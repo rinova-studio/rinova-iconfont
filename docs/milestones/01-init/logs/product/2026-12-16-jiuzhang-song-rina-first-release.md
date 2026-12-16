@@ -259,3 +259,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:51 确认本地图标集的更新方式
+
+- 分支：master
+- 状态：已完成｜R20 已明确手动更新、按图标集定时同步和失败时保留旧副本｜停用项目的处理方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。更新范围限定为已同步的 Iconify 图标集。补充独立设置更新频率、关闭定时同步后仍可手动更新，以及同步中断时继续使用旧副本的验收条件。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
