@@ -153,3 +153,19 @@
 - `docs/milestones/01-init/product/图标导入与更新.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:43 确认未转换的多色图标仅导出 SVG
+
+- 分支：master
+- 状态：已完成｜R04 与 R14 已明确仅导出 SVG 时的引用变化和发布条件｜仅 SVG 图标的编码分配时机待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 A。补充混合发布和全部图标仅提供 SVG 时的验收场景，明确版本预览、字体文件、示例与清单的内容。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
