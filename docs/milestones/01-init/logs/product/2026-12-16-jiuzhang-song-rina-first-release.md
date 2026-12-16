@@ -495,3 +495,20 @@
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:20 确认批量下载 SVG 的来源
+
+- 分支：master
+- 状态：已完成｜R25 支持从共享草稿或指定已发布版本选图下载｜单个图标的尺寸与对齐调整待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。明确首次发布前即可下载草稿 SVG，下载时标明草稿或版本号。补充草稿替换和删除图标后从历史版本取回原图的验收场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
