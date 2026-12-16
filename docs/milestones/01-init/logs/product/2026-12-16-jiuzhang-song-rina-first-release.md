@@ -462,3 +462,19 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/图标导入与更新.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:16 确认相同图形检测
+
+- 分支：master
+- 状态：已完成｜R04 已区分相同图形提示与英文标识冲突｜批量操作范围待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。相同图形可跳过或继续导入，不提示相似图形。补充项目内及同批次重复场景，安排 M2 验证本地上传，M4 补验跨库导入。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
