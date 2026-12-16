@@ -381,3 +381,19 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:05 确认自动备份后完整覆盖项目
+
+- 分支：master
+- 状态：已完成｜R23 已明确覆盖前自动备份、失败停止和恢复原项目的验收条件｜旧备份未记录的已用编码如何处理待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。同步更新覆盖流程与历史版本规则，补充从旧备份覆盖后找回原草稿及历史包的场景，区分恢复备份和单独回滚版本。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
