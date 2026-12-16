@@ -564,3 +564,23 @@
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:30 确认首版范围并交接设计
+
+- 分支：master
+- 状态：已完成｜第 37 至 49 题全部选择 B，26 项产品需求及五个里程碑的验收条件已核对｜M4 接入前仍需验证 Iconify 能力和各图标集分发条件｜用户同意切换角色后由设计从 M1 开始
+
+### 过程
+
+用户确认全部 B。将第 37、38 题写入 R07，第 39 至 42 题分别落实到 R04、R12、R08 和 R21，第 43、44 题写入 R02，第 45、46 题写入 R04，第 47、48 题分别写入 R15 和 R25。按第 49 题确认 M1 至 M5 的交付顺序，补充备份恢复后的历史标识、修改记录和个人资料保留要求。
+
+已核对 6 份产品文档的表格、36 个相对链接和 13 项选择。26 项需求各有一个主要交付里程碑，跨阶段验证单独列出。交接物为需求文档、产品明细和首版交付计划中的 M1 场景清单。本次仅完成产品文档检查，未进行视觉设计、开发或功能验收。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
