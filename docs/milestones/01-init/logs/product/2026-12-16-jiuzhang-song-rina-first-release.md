@@ -289,3 +289,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:54 确认归档与恢复权限
+
+- 分支：master
+- 状态：已完成｜R21 已明确项目创建者和管理员的归档、恢复权限｜永久删除是否必须先归档待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。明确创建者只能归档和恢复自己创建的项目，管理员可管理全部项目。其他成员保留查看和下载权限。将暂缓范围限定为按项目自定义成员权限。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
