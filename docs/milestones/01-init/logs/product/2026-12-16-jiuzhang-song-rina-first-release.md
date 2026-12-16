@@ -48,3 +48,17 @@
 
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:09 确认删除分组时保留图标
+
+- 分支：master
+- 状态：已完成｜R10 已记录删除分组时自动移至「未分组」的规则｜草稿归属待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 A。删除分组后保留全部图标，项目图标总数、Class 和 Unicode 均不变。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
