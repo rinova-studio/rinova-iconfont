@@ -412,3 +412,19 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:10 确认整站恢复前自动备份
+
+- 分支：master
+- 状态：已完成｜R24 与 M5 已覆盖已有部署先备份再完整覆盖的流程｜图标显示名称待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。补充整站覆盖前提示、备份失败停止、恢复中断及使用自动备份找回原站的验收条件。沿用同一项目已用编码不复用的规则。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
