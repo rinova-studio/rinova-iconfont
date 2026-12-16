@@ -274,3 +274,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:52 确认项目归档、恢复和永久删除
+
+- 分支：master
+- 状态：已完成｜R21、R22 已明确归档后的只读范围、恢复结果及仅管理员可永久删除项目｜归档和恢复权限待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。移除首版暂缓永久删除项目的建议，区分永久删除项目和单独删除版本，补充归档期间的草稿与下载规则。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
