@@ -548,3 +548,19 @@
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:25 确认字体输出格式并汇总剩余评审事项
+
+- 分支：master
+- 状态：已完成｜R07 已明确项目级格式选择与 CSS 引用规则｜第 37 至 49 题待集中确认｜产品收到答复后统一更新首版范围
+
+### 过程
+
+用户选择 B。新项目默认全选 WOFF2、WOFF、TTF。补充仅勾选 WOFF2、保留历史格式及全为「仅 SVG」的发布场景。按用户要求将余下功能取舍和已有建议集中列入交付计划，待确认的方案与已确认范围分开记录。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
