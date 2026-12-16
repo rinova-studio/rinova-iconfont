@@ -107,3 +107,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:34 确认自动生成变更明细和选填更新说明
+
+- 分支：master
+- 状态：已完成｜R12 已明确变更明细与更新说明分开展示，说明留空也可发布｜版本 ZIP 是否包含独立 SVG 待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 D。补充首次发布、后续更新和历史版本查看的验收场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
