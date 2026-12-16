@@ -34,3 +34,17 @@
 
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:08 确认单个图标的分组归属
+
+- 分支：master
+- 状态：已完成｜R10 已明确每个图标最多属于一个分组｜删除分组时如何处理组内图标待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 A。补充跨组移动和取消归组的验收口径，保留未分组和项目统一发布规则。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
