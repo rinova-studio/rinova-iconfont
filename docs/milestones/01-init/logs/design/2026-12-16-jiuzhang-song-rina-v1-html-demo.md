@@ -117,3 +117,21 @@
 
 - `docs/milestones/01-init/design/rinova-design-showcase.html`
 - `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
+
+## 2026-12-16 22:39 转向当代平面/字体设计网站风：Specimen 标本陈列版
+
+- 分支：master
+- 状态：已完成｜产出 `rinova-foundry-web.html`（Dinamo / Pangram Pangram 当代平面字体官网风格，石膏白 + 墨黑 + 国际克莱因蓝、一键反色、实时悬停 96px 投影台与建筑感反色矩阵）｜待用户评审并确认方向｜等待用户反馈
+
+### 过程
+
+彻底舍弃圆角阴影卡片与“AI 渐变光晕”套路，以国际一线独立字体与平面设计网站（Dinamo Typefaces / Pangram Pangram / Swiss Graphic Specimen）的编排语言重塑：
+
+- **色彩与平面语言**：采用石膏纸白（`#F4F4F1`）+ 极墨黑（`#0B0B0C`）+ 国际克莱因蓝（`#0038FF`）高对比组合，0px 利落直角、1px 建筑感网格分割线，顶部内置一键 **INVERT（墨黑反色）** 切换。
+- **开屏标本舞台（Hero Specimen Stage）**：左侧超大字号紧字距排印与版本元信息，右侧为「实时投影放大镜」——鼠标滑过下方任意图标即实时 96px 居中投射并同步刷新 Unicode / 来源 / 状态读数。
+- **排印标尺与反色矩阵**：工具栏以无圆角通栏排印控制条呈现（分组切换、搜索、字号标尺、背景底色与多选批量）；图标网格采用 1px 建筑矩阵，悬停瞬间整格反转为高对比克莱因蓝/墨黑，点击滑出精密制图抽屉完成光学微调、多色转单色、发布与在线图标库浏览。
+
+### 改动文件
+
+- `docs/milestones/01-init/design/rinova-foundry-web.html`
+- `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
