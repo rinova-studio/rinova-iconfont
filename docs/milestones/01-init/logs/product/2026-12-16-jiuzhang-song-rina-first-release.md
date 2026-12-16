@@ -62,3 +62,18 @@
 
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:12 确认团队共享草稿
+
+- 分支：master
+- 状态：已完成｜R08 已明确多人保存、统一发布的验收条件｜版本编号方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 A。每个项目共用一份草稿。移除草稿归属待评审项，补充两名成员分别保存改动、由一人统一发布的场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
