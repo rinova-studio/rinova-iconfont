@@ -428,3 +428,22 @@
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:12 确认图标英文标识、显示名称和关键词
+
+- 分支：master
+- 状态：已完成｜R04 和 R06 已明确英文标识唯一性、显示名称与多关键词检索规则｜中文文件名的标识生成方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分英文标识和可重复的显示名称，补充本地及在线导入、版本检索和备份恢复场景。仅改显示名称或关键词不影响代码引用。同步 M1 搜索验收条件。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
