@@ -61,3 +61,21 @@
 - `docs/milestones/01-init/design/demo-d-neobrutalism.html`
 - `docs/milestones/01-init/design/demo-e-spatial-glass.html`
 - `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
+
+## 2026-12-16 22:12 补充方案 F（Figma UI3 专业画布工具风）HTML Demo
+
+- 分支：master
+- 状态：已完成｜产出 Figma UI3 风格交互式 Demo（含浅/深画布切换与 Design / Dev Mode 双模式切换）｜待用户对比选定最终方向后进入完整版打磨与 `设计规范.md` 编写｜等待用户选择方向
+
+### 过程
+
+应用户要求产出 Figma UI3 风格方案（`demo-f-figma-studio.html`）：
+
+- 中央采用全幅微点阵无限画布，图标分组以 Figma Section + 白色画板卡片呈现；选中图标时显示经典的 `#0D99FF` 选框与四角白底控制点。
+- 左右为圆角悬浮面板：左侧承接版本 Pages 与分组 Sections，右上角支持一键切换 Figma 浅色 / 深色画布；右侧检查器采用高密度 28px 紧凑属性框（`X / Y / S / R`）。
+- 底部居中悬浮 UI3 操作坞，内置 **`</> Dev Mode`** 绿色开关：开启后选框与主色调切为 `#14AE5C`，右侧面板自动切为开发者引用视图（HTML Class、CSS Unicode、来源追溯与 ZIP 下载），贴合设计师与开发者双角色协作场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/design/demo-f-figma-studio.html`
+- `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
