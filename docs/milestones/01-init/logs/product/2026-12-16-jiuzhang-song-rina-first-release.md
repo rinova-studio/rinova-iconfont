@@ -1,0 +1,22 @@
+# 首版需求细化
+
+- 角色：产品
+- 人员：Rina
+- 里程碑：01-init
+
+## 2026-12-16 19:59 整理首版产品草案
+
+- 分支：master
+- 状态：已完成｜首版需求草案含 R01 至 R09 的验收口径和三份流程明细｜共享草稿、版本命名、接入库和交付内容待评审｜产品与用户确认后交设计
+
+### 过程
+
+根据用户选择确定前后端分离、私有部署、管理员建号、成员共享全部项目、在线多库搜索和手动发布。所有成员均可发布并记录发布人，开发者仅下载版本 ZIP 自行部署。按两次交付梳理编码稳定性、并发变更、断网和失败处理，区分确认范围与建议方案。本步只编写产品文档，里程碑索引与入口由开发后续维护。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
