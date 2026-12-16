@@ -397,3 +397,18 @@
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:06 确认覆盖项目后保留历史编码
+
+- 分支：master
+- 状态：已完成｜R23 与 R15 的编码保留规则已对齐｜整站恢复到已有部署的处理方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。发布历史按备份还原，编码占用记录合并保留。补充旧备份覆盖后分配 E021、再次用自动备份恢复后分配 E022 的验收示例。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
