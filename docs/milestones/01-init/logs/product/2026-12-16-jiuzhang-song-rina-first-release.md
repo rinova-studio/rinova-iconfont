@@ -229,3 +229,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:48 确认通过 Iconify 接入图标集
+
+- 分支：master
+- 状态：已完成｜R05 已明确按图标集启停、跨集搜索和来源追溯｜Iconify 图标集的获取方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。将首版预置库方案更新为通过 Iconify 接入，由管理员选择图标集。保留自定义 URL 与本地文件导入，列明接入前待验证事项。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
