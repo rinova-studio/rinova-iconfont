@@ -334,3 +334,20 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:02 确认单项目和整站备份与恢复
+
+- 分支：master
+- 状态：已完成｜R23、R24 纳入首版，已核对 24 项需求归属及文档链接｜单项目备份权限待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分发布 ZIP、单项目备份和整站备份，明确解除归档与备份恢复的区别。建议 M3 交付单项目备份，M4 补验图标来源，M5 交付整站备份。移除暂缓项目备份的旧建议。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
