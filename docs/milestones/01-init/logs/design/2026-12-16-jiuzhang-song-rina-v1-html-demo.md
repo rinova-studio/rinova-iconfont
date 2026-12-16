@@ -23,3 +23,23 @@
 
 - `docs/milestones/01-init/design/rinova-iconfont-demo.html`
 - `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
+
+## 2026-12-16 21:46 产出 3 套不同视觉方向的交互式 HTML Demo 供对比选型
+
+- 分支：master
+- 状态：已完成｜产出方案 A（瑞士字铸工坊）、方案 B（暗黑精密仪器）、方案 C（极简白昼画布）三套差异化视觉方向 Demo｜待用户挑选其一后，再基于选定风格补全 V1.0 全流程交互与 `设计规范.md`｜等待用户选择方向
+
+### 过程
+
+首版 Demo 偏通用后台样式，用户反馈缺乏设计感。据此重新探索并产出 3 套视觉气质、信息架构与表面质感截然不同的高完成度交互 Demo，均保留核心字形预览、单图光学微调、多色转单色、角色切换与离线模拟：
+
+- **方案 A（瑞士字铸工坊）**：暖纸底色（`#F5F2EB`）+ 衬线标题与等宽索引 + 1px 建筑感字形标本矩阵 + 朱红（`#D94125`）克制点缀 + 右侧含 Cap-Height / Baseline 辅助线的制图检查器。
+- **方案 B（暗黑精密仪器）**：深碳黑画布（`#0A0B0D`）+ 极窄 60px 左侧图标轨 + 顶部 `⌘K` 命令栏 + 点阵微光字形瓦片 + 冰蓝（`#38BDF8`）精密仪表盘读数与微调器。
+- **方案 C（极简白昼画布）**：浅雾底色（`#EEF1F6`）+ 圆角悬浮三岛布局（侧栏/主画布/检查器独立成岛）+ 毛玻璃顶栏 + 钴蓝（`#3B5BDB`）与轻盈弹簧悬停反馈。
+
+### 改动文件
+
+- `docs/milestones/01-init/design/demo-a-swiss-foundry.html`
+- `docs/milestones/01-init/design/demo-b-obsidian-studio.html`
+- `docs/milestones/01-init/design/demo-c-daylight-canvas.html`
+- `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
