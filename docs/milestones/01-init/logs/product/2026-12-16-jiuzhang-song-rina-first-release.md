@@ -366,3 +366,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:04 确认单项目备份导入权限
+
+- 分支：master
+- 状态：已完成｜R23 已明确新建、覆盖及指定创建者的权限｜覆盖已有项目时如何保留历史版本和编码待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分普通成员导入新项目与管理员覆盖已有项目，补充同名项目、指定创建者和取消覆盖的验收场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
