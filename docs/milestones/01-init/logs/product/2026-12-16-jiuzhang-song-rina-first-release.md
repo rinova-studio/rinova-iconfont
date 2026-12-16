@@ -184,3 +184,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/图标导入与更新.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:45 确认可扩展的图标源管理
+
+- 分支：master
+- 状态：已完成｜R16 已明确预置和自定义图标源的管理权限、启停行为及验收条件｜自定义来源接入方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。补充管理员添加、校验和启停来源的流程，以及来源停用后已导入图标与历史版本的保留规则。预置库名单仍待评估。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
