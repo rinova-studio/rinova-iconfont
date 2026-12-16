@@ -530,3 +530,21 @@
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:23 确认 SVG 下载效果
+
+- 分支：master
+- 状态：已完成｜R09、R25、R26 已明确默认应用调整并可下载原始 SVG｜字体输出格式是否可配置待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。版本 ZIP 保留发布时的调整效果，成员可从草稿或指定版本选图下载原图。补充草稿替换图形和项目备份恢复后按历史版本取图的验收条件。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
