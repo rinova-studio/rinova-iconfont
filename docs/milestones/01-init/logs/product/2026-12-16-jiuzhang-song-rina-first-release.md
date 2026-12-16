@@ -478,3 +478,20 @@
 - `docs/milestones/01-init/product/图标导入与更新.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:19 确认首版图标批量操作范围
+
+- 分支：master
+- 状态：已完成｜R25 已明确六项常用批量操作｜批量下载 SVG 的来源范围待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。区分按需下载 SVG 和正式版本 ZIP。M2 验证批量操作，M3 和 M4 分别补验版本交付与第三方来源声明。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
