@@ -99,3 +99,21 @@
 
 - `docs/milestones/01-init/design/rinova-atelier-demo.html`
 - `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
+
+## 2026-12-16 22:32 按「设计网站」定位重塑视觉：Showcase + 实时 Playground 版
+
+- 分支：master
+- 状态：已完成｜产出 `rinova-design-showcase.html`（设计官网式 Hero 陈列 + 实时交互测试台 + 鼠标聚光灯画廊卡片）｜待用户评审设计风格｜等待用户反馈
+
+### 过程
+
+针对用户强调的「这是设计网站，要有设计风格」，跳出工具后台范式，以当代创意设计网站（Framer / Iconoir / Linear Showcase）标准重塑：
+
+- **开屏双栏设计陈列 Hero**：左侧为大字号渐变排印与版本/交付摘要，右侧内置「实时字体测试台（Interactive Specimen Tester）」，支持直接输入预览文案、实时切换色板和字号。
+- **鼠标聚光灯画廊卡片**：卡片悬停时触发跟随鼠标的微光 Spotlight 与图标抬升，底部轻盈浮出「复制 Class / 微调」快捷胶囊。
+- **暗黑光影展馆 & 美术馆暖白双主题**：支持一键切换两种极具设计网站辨识度的氛围质感。
+
+### 改动文件
+
+- `docs/milestones/01-init/design/rinova-design-showcase.html`
+- `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
