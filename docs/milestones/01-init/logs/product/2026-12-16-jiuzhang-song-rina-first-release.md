@@ -304,3 +304,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:55 确认永久删除前必须归档
+
+- 分支：master
+- 状态：已完成｜R22 已明确先归档及管理员输入项目名称二次确认的要求｜首版范围待用户确认｜产品确认后向设计交接
+
+### 过程
+
+用户选择 A。补充项目名称为空、名称不匹配、确认期间项目已恢复及取消删除时不清除数据的验收条件。版本交付说明同步引用 R22。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
