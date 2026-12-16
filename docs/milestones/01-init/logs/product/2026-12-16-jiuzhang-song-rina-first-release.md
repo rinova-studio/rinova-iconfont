@@ -122,3 +122,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:39 确认版本 ZIP 默认包含独立 SVG
+
+- 分支：master
+- 状态：已完成｜R09 已明确每个版本默认提供独立 SVG，历史包保留当时的图标｜首版多色图标范围待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。移除独立 SVG 导出的待评审项，补充本地与在线图标在替换、删除前后的版本下载验收场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
