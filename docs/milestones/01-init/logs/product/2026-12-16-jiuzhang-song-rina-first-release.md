@@ -92,3 +92,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:21 确认自定义版本号后的递增方式
+
+- 分支：master
+- 状态：已完成｜R11 已记录沿用上次版本号递增和无法识别时按发布次数编号的验收条件｜发布说明待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。移除原先按发布次数优先编号的建议，补充两种格式的示例及取消、失败时的处理。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
