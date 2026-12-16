@@ -214,3 +214,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:47 确认管理员设置默认搜索范围
+
+- 分支：master
+- 状态：已完成｜R18 已覆盖团队默认范围、成员自行切换和来源停用后的处理｜首版预置图标库名单待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分已启用来源和默认搜索范围，补充两名成员独立选择来源，以及停用唯一选中来源后不自动扩大搜索范围的验收条件。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
