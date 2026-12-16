@@ -199,3 +199,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:46 确认在线与本地图标库接入方式
+
+- 分支：master
+- 状态：已完成｜R17 已覆盖 URL 接入、JSON 和 ZIP 文件导入及内网使用｜默认搜索范围待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分管理员添加共享图库和成员向项目添加图标两种操作，补充外网不可用和文件校验失败的验收条件。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
