@@ -351,3 +351,18 @@
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:03 确认单项目备份导出权限
+
+- 分支：master
+- 状态：已完成｜R23 已限定项目创建者和管理员可导出备份｜单项目备份导入权限待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。补充创建者和发布人为不同成员时的验收场景，保留全体成员下载已发布 ZIP 的权限。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
