@@ -169,3 +169,18 @@
 - `docs/milestones/01-init/product/图标导入与更新.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:44 确认按需分配 Unicode
+
+- 分支：master
+- 状态：已完成｜R15 已明确首次用于字体才分配编码及恢复时沿用原编码｜第三方图标库范围待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 B。同步更新编码分配、保留和同名重新导入规则，补充图标切换用途后恢复原编码的示例。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
