@@ -319,3 +319,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:59 确认 V1.0 分里程碑交付
+
+- 分支：master
+- 状态：已完成｜产品交付计划建议分五个里程碑，已核对 R01 至 R22 归属及文档链接｜评审新增建议尚待确认｜产品先确认备份与恢复范围
+
+### 过程
+
+用户选择 C。保留首版全部需求，各里程碑分别开发、测试、验收，全部完成后正式发布。明确跨里程碑验收依赖和待确认事项。此次仅编写产品计划，未开设后续里程碑或切换角色。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
