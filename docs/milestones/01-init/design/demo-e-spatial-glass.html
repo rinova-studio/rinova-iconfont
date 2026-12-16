@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 E · 玻璃拟态 / 空间桌面感 — Rinova Iconfont</title>
+<style>
+  :root {
+    --ink: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --glass: rgba(255, 255, 255, 0.62);
+    --glass-strong: rgba(255, 255, 255, 0.78);
+    --glass-tile: rgba(255, 255, 255, 0.56);
+    --rim: rgba(255, 255, 255, 0.85);
+    --border: rgba(15, 23, 42, 0.08);
+    --accent: #4F46E5;
+    --accent-soft: rgba(79, 70, 229, 0.12);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; font-family: var(--sans); font-size: 13px; color: var(--ink);
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+    /* Soft luminous macOS Sequoia / Arc atmospheric mesh backdrop */
+    background:
+      radial-gradient(62% 58% at 12% 14%, rgba(165, 180, 252, 0.55), transparent 62%),
+      radial-gradient(55% 55% at 88% 18%, rgba(125, 211, 252, 0.52), transparent 60%),
+      radial-gradient(50% 55% at 75% 88%, rgba(249, 168, 212, 0.38), transparent 62%),
+      radial-gradient(50% 50% at 22% 85%, rgba(167, 243, 208, 0.36), transparent 60%),
+      #E8EDF5;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  input, select { outline: none; }
+
+  .desktop {
+    height: 100vh; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+  }
+
+  /* Frosted Glass Surface Mixin */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--rim);
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Floating Top Spotlight / Command Pill */
+  .top-pill {
+    height: 54px; border-radius: 18px; padding: 0 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-shrink: 0;
+  }
+  .traffic { display: flex; gap: 7px; align-items: center; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .brand-pill { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
+  .brand-orb {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #4F46E5, #06B6D4);
+    color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  }
+
+  .spotlight {
+    flex: 1; max-width: 420px; height: 36px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(255,255,255,0.9);
+    box-shadow: inset 0 1px 2px rgba(15,23,42,0.05);
+    display: flex; align-items: center; gap: 8px; padding: 0 12px; transition: all 0.18s var(--ease);
+  }
+  .spotlight:focus-within {
+    background: rgba(255,255,255,0.92); box-shadow: 0 0 0 3px rgba(79,70,229,0.16);
+  }
+  .spotlight input { background: transparent; border: none; flex: 1; font-size: 12.5px; }
+  .kbd {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-3);
+    background: rgba(15,23,42,0.06); padding: 2px 6px; border-radius: 6px;
+  }
+
+  /* Main Spatial Grid */
+  .space { flex: 1; min-height: 0; display: flex; gap: 14px; }
+
+  .left-glass {
+    width: 220px; flex-shrink: 0; border-radius: 20px; padding: 16px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sec-cap { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 10px 10px 6px; }
+  .nav-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 11px; border-radius: 11px; color: var(--ink-2); font-weight: 500;
+    transition: all 0.16s var(--ease); margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.55); color: var(--ink); }
+  .nav-item.active {
+    background: rgba(255,255,255,0.88); color: var(--accent); font-weight: 600;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.06), inset 0 1px 0 #fff;
+  }
+
+  .center-glass {
+    flex: 1; min-width: 0; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .center-head {
+    padding: 16px 22px; border-bottom: 1px solid rgba(15,23,42,0.06);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .grid-scroll { flex: 1; overflow-y: auto; padding: 18px 22px 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+
+  .tile {
+    background: var(--glass-tile); border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 16px; padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    cursor: pointer; transition: all 0.2s var(--ease);
+    box-shadow: 0 4px 14px rgba(15,23,42,0.04), inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+  .tile:hover {
+    background: rgba(255,255,255,0.86); transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 12px 28px rgba(79, 70, 229, 0.11), inset 0 1px 0 #fff;
+  }
+  .tile.active {
+    background: rgba(255,255,255,0.95); border-color: rgba(79,70,229,0.45);
+    box-shadow: 0 0 0 2px rgba(79,70,229,0.16), 0 14px 30px rgba(79,70,229,0.14);
+  }
+  .tile-well {
+    width: 68px; height: 68px; border-radius: 14px;
+    background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.05);
+    display: grid; place-items: center;
+  }
+
+  /* Right Glass Inspector */
+  .right-glass {
+    width: 318px; flex-shrink: 0; border-radius: 20px; padding: 18px;
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  }
+  .insp-stage {
+    height: 150px; border-radius: 16px; background: rgba(255,255,255,0.78);
+    border: 1px solid rgba(255,255,255,0.95); display: grid; place-items: center;
+    box-shadow: inset 0 2px 10px rgba(15,23,42,0.04);
+  }
+
+  .btn {
+    height: 32px; padding: 0 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.16s var(--ease);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #4F46E5, #6366F1); color: #fff;
+    box-shadow: 0 6px 16px rgba(79,70,229,0.28), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-glass {
+    background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.9); color: var(--ink);
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .btn-glass:hover { background: rgba(255,255,255,0.95); }
+
+  .ctrl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ctrl {
+    height: 29px; border-radius: 9px; background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(255,255,255,0.9); font-size: 11px; font-weight: 500; color: var(--ink-2);
+  }
+  .ctrl:hover { background: #fff; color: var(--ink); }
+
+  .code {
+    background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(12px); color: #E0E7FF;
+    border-radius: 12px; padding: 10px 12px; font-family: var(--mono); font-size: 11px; overflow-x: auto; white-space: pre;
+  }
+  .pill {
+    display: inline-flex; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .sel {
+    background: rgba(255,255,255,0.75); border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 9px; padding: 4px 8px; font-size: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.86); backdrop-filter: blur(14px); color: #fff;
+    padding: 9px 18px; border-radius: 99px; font-size: 12px; box-shadow: 0 12px 30px rgba(15,23,42,0.25); z-index: 200;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SVGS = {
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  badge: `<svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="eg5" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#4F46E5"/><stop offset="1" stop-color="#EC4899"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="6" fill="url(#eg5)"/><path d="M12 7l1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4Z" fill="#fff"/></svg>`,
+  badgeMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9 3a6 6 0 0 0-6 6v6a6 6 0 0 0 6 6h6a6 6 0 0 0 6-6V9a6 6 0 0 0-6-6H9Zm3 4 1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4L12 7Z"/></svg>`
+};
+
+const S = {
+  nav: 'workspace',
+  role: 'admin',
+  offline: false,
+  group: 'all',
+  q: '',
+  size: 28,
+  inspectId: 'i1',
+  icons: [
+    { id: 'i1', slug: 'home', name: '首页', group: '导航', mode: 'font', code: 'E001', svg: SVGS.home, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传', by: '林溪 · 20:45' },
+    { id: 'i2', slug: 'search', name: '搜索', group: '导航', mode: 'font', code: 'E002', svg: SVGS.search, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide · 已同步', by: '林溪 · 16:20' },
+    { id: 'i3', slug: 'user', name: '用户', group: '导航', mode: 'font', code: 'E003', svg: SVGS.user, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide · 已同步', by: '林溪 · 16:22' },
+    { id: 'i4', slug: 'settings', name: '系统设置', group: '导航', mode: 'font', code: 'E004', svg: SVGS.settings, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Tabler · 在线', by: '陈默 · 17:05' },
+    { id: 'i5', slug: 'arrow-right', name: '向右箭头', group: '操作', mode: 'font', code: 'E005', svg: SVGS.arrow, t: { s:92, x:0, y:0, r:0, fh:true }, src: '本地上传', by: '林溪 · 20:10' },
+    { id: 'i6', slug: 'download', name: '下载', group: '操作', mode: 'font', code: 'E006', svg: SVGS.download, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide · 已同步', by: '陈默 · 17:10' },
+    { id: 'i7', slug: 'layers', name: '图层', group: '操作', mode: 'font', code: 'E007', svg: SVGS.layers, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地 ZIP', by: '陈默 · 19:30' },
+    { id: 'i8', slug: 'shield', name: '权限安全', group: '状态', mode: 'font', code: 'E008', svg: SVGS.shield, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide · 已同步', by: 'Rina · 18:15' },
+    { id: 'i9', slug: 'brand-badge', name: '品牌徽章', group: '状态', mode: 'svg-only', code: null, multi: true, svg: SVGS.badge, mono: SVGS.badgeMono, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传', by: '林溪 · 20:32' }
+  ]
+};
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+function svgEl(ic, sz, mono = false) {
+  const t = ic.t; const sc = t.s / 100;
+  const raw = (mono && ic.mono) ? ic.mono : ic.svg;
+  return `<div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;transform:translate(${t.x}px,${t.y}px) rotate(${t.r}deg) scale(${(t.fh?-1:1)*sc},${sc});transition:transform .16s var(--ease);">${raw.replace('<svg ', `<svg width="${sz}" height="${sz}" `)}</div>`;
+}
+
+function render() {
+  const list = S.icons.filter(ic => (S.group==='all'||ic.group===S.group) && (!S.q || ic.slug.includes(S.q) || ic.name.includes(S.q) || (ic.code||'').toLowerCase().includes(S.q.toLowerCase())));
+  const insp = S.icons.find(x => x.id === S.inspectId) || S.icons[0];
+
+  document.getElementById('app').innerHTML = `
+    <div class="desktop">
+      <header class="top-pill glass">
+        <div class="row" style="gap:14px;">
+          <div class="traffic">
+            <span class="dot" style="background:#FF5F56;"></span>
+            <span class="dot" style="background:#FFBD2E;"></span>
+            <span class="dot" style="background:#27C93F;"></span>
+          </div>
+          <div class="brand-pill"><div class="brand-orb">Ri</div><span>Rinova Iconfont</span></div>
+        </div>
+
+        <div class="spotlight">
+          <span style="width:14px;height:14px;color:var(--ink-3);display:grid;place-items:center;">${SVGS.search}</span>
+          <input placeholder="全局检索图标、分组、Unicode 或在线图标库..." value="${S.q}" oninput="S.q=this.value;render()" />
+          <span class="kbd">⌘K</span>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-glass" onclick="toast('打开 SVG 上传 / 源码粘贴弹窗')">导入 SVG</button>
+          <button class="btn btn-primary" onclick="toast('进入发布向导：核对 3 项变更 → 发布 v3')">发布 v3</button>
+        </div>
+      </header>
+
+      <div class="space">
+        <aside class="left-glass glass">
+          <div>
+            <div class="sec-cap">空间</div>
+            <button class="nav-item ${S.nav==='workspace'?'active':''}" onclick="S.nav='workspace';render()"><span>管理后台</span><span style="font-family:var(--mono);font-size:11px;">v2</span></button>
+            <button class="nav-item ${S.nav==='library'?'active':''}" onclick="S.nav='library';render()"><span>多来源图标库</span><span style="font-size:11px;">3 源</span></button>
+            ${S.role==='admin'?`<button class="nav-item ${S.nav==='admin'?'active':''}" onclick="S.nav='admin';render()"><span>平台与同步</span></button>`:''}
+
+            <div class="sec-cap">分组</div>
+            ${['all','导航','操作','状态'].map(g => `
+              <button class="nav-item ${S.nav==='workspace'&&S.group===g?'active':''}" onclick="S.nav='workspace';S.group='${g}';render()">
+                <span>${g==='all'?'全部图标':g}</span>
+                <span style="font-family:var(--mono);font-size:11px;opacity:.65;">${g==='all'?S.icons.length:S.icons.filter(x=>x.group===g).length}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div style="background:rgba(255,255,255,0.55);border:1px solid rgba(255,255,255,0.85);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+            <div class="row-b" style="font-size:11px;font-weight:600;color:var(--ink-2);">
+              <span>方案 E · 玻璃空间</span>
+              <button style="font-family:var(--mono);color:${S.offline?'#D97706':'#059669'};" onclick="S.offline=!S.offline;render();toast(S.offline?'离线模拟已开启':'已恢复联网')">${S.offline?'离线':'在线'}</button>
+            </div>
+            <select class="sel" onchange="S.role=this.value;render();toast('已切换演示角色')">
+              <option value="admin" ${S.role==='admin'?'selected':''}>管理员 · Rina</option>
+              <option value="creator" ${S.role==='creator'?'selected':''}>创建者 · 林溪</option>
+              <option value="member" ${S.role==='member'?'selected':''}>开发者 · 陈默</option>
+            </select>
+          </div>
+        </aside>
+
+        <main class="center-glass glass">
+          <div class="center-head">
+            <div class="row">
+              <strong style="font-size:16px;letter-spacing:-0.02em;">${S.nav==='workspace'?'管理后台 · 共享草稿':S.nav==='library'?'多来源图标库':'平台与离线同步'}</strong>
+              ${S.nav==='workspace'?`<span class="pill">3 项未发布变更</span>`:''}
+            </div>
+            <div class="row">
+              <span style="font-size:11.5px;color:var(--ink-3);">预览 ${S.size}px</span>
+              <input type="range" min="22" max="42" value="${S.size}" style="width:84px;accent-color:var(--accent);" oninput="S.size=Number(this.value);render()" />
+            </div>
+          </div>
+
+          <div class="grid-scroll">
+            ${S.nav === 'workspace' ? `
+              <div class="grid">
+                ${list.map(ic => `
+                  <div class="tile ${S.inspectId===ic.id?'active':''}" onclick="S.inspectId='${ic.id}';render()">
+                    <div class="tile-well">${svgEl(ic, S.size, ic.mode==='font'&&ic.multi)}</div>
+                    <div style="text-align:center;">
+                      <div style="font-weight:600;font-size:12.5px;">${ic.name}</div>
+                      <div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-3);">${ic.slug} · ${ic.code||'SVG'}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : S.nav === 'library' ? `
+              <div style="margin-bottom:14px;color:var(--ink-2);">${S.offline?'离线模式：已同步的 Lucide 与本地 ZIP 图库正常可用。':'跨 Lucide、Tabler Icons 与本地业务库统一检索：'}</div>
+              <div class="grid">
+                ${[{slug:'search',src:'Lucide 本地',svg:SVGS.search},{slug:'shield',src:'Lucide 本地',svg:SVGS.shield},{slug:'layers',src:'业务库 ZIP',svg:SVGS.layers},{slug:'brand-badge',src:'品牌集 JSON',svg:SVGS.badge}].map(x=>`
+                  <div class="tile" onclick="toast('已加入「管理后台」共享草稿')">
+                    <div class="tile-well">${x.svg.replace('<svg ','<svg width="28" height="28" ')}</div>
+                    <div style="font-weight:600;font-family:var(--mono);">${x.slug}</div>
+                    <div style="font-size:11px;color:var(--ink-3);">${x.src}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="background:rgba(255,255,255,0.68);border:1px solid rgba(255,255,255,0.9);border-radius:16px;padding:18px;max-width:600px;">
+                <div class="row-b" style="margin-bottom:10px;"><strong>Iconify 离线同步与整站备份</strong><button class="btn btn-primary" onclick="toast('已创建整站备份')">创建整站备份</button></div>
+                <div style="color:var(--ink-2);line-height:1.9;">• Lucide：已同步本地（每天 03:00 定时更新）<br/>• Tabler Icons：仅在线（可一键离线同步）<br/>• 自动保留覆盖前备份 2 份</div>
+              </div>
+            `}
+          </div>
+        </main>
+
+        ${S.nav === 'workspace' && insp ? `
+          <aside class="right-glass glass">
+            <div class="row-b">
+              <div>
+                <div style="font-weight:700;font-size:15px;">${insp.name}</div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">icon-${insp.slug} · ${insp.code ? 'U+'+insp.code : '仅 SVG'}</div>
+              </div>
+              <span class="pill">${insp.mode==='font'?'字体':'仅 SVG'}</span>
+            </div>
+
+            <div class="insp-stage">${svgEl(insp, 58, insp.mode==='font'&&insp.multi)}</div>
+
+            <div>
+              <div class="row-b" style="font-size:11.5px;color:var(--ink-2);margin-bottom:4px;"><span>等比缩放</span><span style="font-family:var(--mono);">${insp.t.s}%</span></div>
+              <input type="range" min="60" max="140" value="${insp.t.s}" style="width:100%;accent-color:var(--accent);" oninput="S.icons.find(x=>x.id==='${insp.id}').t.s=Number(this.value);render()" />
+            </div>
+
+            <div class="ctrl-grid">
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.y-=2;render()">↑</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.y+=2;render()">↓</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.x-=2;render()">←</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.x+=2;render()">→</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.x=0;render()">水平中</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.y=0;render()">垂直中</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.r=(S.icons.find(x=>x.id==='${insp.id}').t.r+90)%360;render()">90°</button>
+              <button class="ctrl" onclick="S.icons.find(x=>x.id==='${insp.id}').t.fh=!S.icons.find(x=>x.id==='${insp.id}').t.fh;render()">翻转</button>
+            </div>
+
+            ${insp.multi && insp.mode==='svg-only' ? `<button class="btn btn-primary" onclick="const x=S.icons.find(i=>i.id==='${insp.id}');x.mode='font';x.code='E009';render();toast('已转为单色字体，分配 U+E009')">转为单色并分配编码</button>` : ''}
+
+            <div class="code">&lt;i class="iconfont icon-${insp.slug}"&gt;&lt;/i&gt;</div>
+
+            <div style="font-size:11.5px;color:var(--ink-2);margin-top:auto;">来源：${insp.src} · ${insp.by}</div>
+            <div class="row">
+              <button class="btn btn-glass" style="flex:1;" onclick="toast('已下载调整后 SVG')">下载 SVG</button>
+              <button class="btn btn-glass" onclick="S.icons.find(x=>x.id==='${insp.id}').t={s:100,x:0,y:0,r:0,fh:false};render();toast('已恢复默认')">恢复默认</button>
+            </div>
+          </aside>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+render();
+</script>
+</body>
+</html>

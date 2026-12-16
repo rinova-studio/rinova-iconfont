@@ -43,3 +43,21 @@
 - `docs/milestones/01-init/design/demo-b-obsidian-studio.html`
 - `docs/milestones/01-init/design/demo-c-daylight-canvas.html`
 - `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
+
+## 2026-12-16 21:58 补充方案 D（新粗野主义）与方案 E（玻璃拟态空间桌面）HTML Demo
+
+- 分支：master
+- 状态：已完成｜补齐方案 D 与方案 E 两套可离线交互 Demo，当前共 5 套差异化风格供用户对比选型｜待用户确定最终视觉方向后进入完整版细化与 `设计规范.md` 编写｜等待用户选择方向
+
+### 过程
+
+应用户要求补充「新粗野主义 / 平面海报感」与「玻璃拟态 / 空间桌面感」两套直观可体验的 HTML Demo：
+
+- **方案 D（新粗野主义 / 平面海报感）**：奶油波点底色（`#FFF9EE`）+ 2px 纯黑实线边框与硬边偏移投影 + 明黄/钴蓝/薄荷绿/珊瑚橙海报色块分区；图标预览槽严格保持纯白，确保多色与单色图形均不受背景干扰。
+- **方案 E（玻璃拟态 / 空间桌面感）**：柔和氛围渐变底色 + 多层高透磨砂玻璃面板（`backdrop-filter: blur(26px) saturate(180%)` + 1px 顶部白色高光描边）+ 桌面窗口式顶部全局 `⌘K` Spotlight 搜索条。
+
+### 改动文件
+
+- `docs/milestones/01-init/design/demo-d-neobrutalism.html`
+- `docs/milestones/01-init/design/demo-e-spatial-glass.html`
+- `docs/milestones/01-init/logs/design/2026-12-16-jiuzhang-song-rina-v1-html-demo.md`
