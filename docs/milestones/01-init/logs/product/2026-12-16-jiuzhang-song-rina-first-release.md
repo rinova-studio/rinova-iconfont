@@ -244,3 +244,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/在线图标库.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:50 确认 Iconify 默认在线获取并支持按需同步
+
+- 分支：master
+- 状态：已完成｜R19 已明确管理员按图标集同步到部署服务器及断网验收条件｜本地副本更新方式待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分启用图标集与同步到本地，补充离线搜索、首次同步中断及更新失败时的验收场景。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/在线图标库.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
