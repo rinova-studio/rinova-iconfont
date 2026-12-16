@@ -512,3 +512,21 @@
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:22 确认单个图标调整能力
+
+- 分支：master
+- 状态：已完成｜R26 已纳入单个图标调整、实时字体预览与恢复默认｜SVG 导出时是否应用调整待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。区分浏览缩放与图形调整，补充保存、取消、恢复默认、发布和备份恢复的验收条件。M2 验证调整及预览，M3 核对发布字体和恢复后的草稿。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/product/备份与恢复.md`
+- `docs/milestones/01-init/product/首版交付计划.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
