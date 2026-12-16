@@ -77,3 +77,18 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:18 确认自动生成的版本号可手动修改
+
+- 分支：master
+- 状态：已完成｜R11 已记录版本号自动递增、手动修改与交付一致性的验收口径｜自定义版本号后如何递增待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 D。同步更新发布确认流程和手动修改版本号的示例，将自定义编号对下次默认值的影响单列为待评审项。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
