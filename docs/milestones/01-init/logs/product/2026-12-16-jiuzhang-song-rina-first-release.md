@@ -447,3 +447,18 @@
 - `docs/milestones/01-init/product/备份与恢复.md`
 - `docs/milestones/01-init/product/首版交付计划.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 21:13 确认中文文件名的英文标识生成方式
+
+- 分支：master
+- 状态：已完成｜R04 已明确本地词典优先、未命中时使用拼音｜图形重复检测待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 D。补充中文显示名称预填、离线生成、手动修改和批量导入时英文标识冲突的验收示例。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
