@@ -137,3 +137,19 @@
 - `docs/milestones/01-init/需求文档.md`
 - `docs/milestones/01-init/product/草稿与版本发布.md`
 - `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
+
+## 2026-12-16 20:41 确认保留多色 SVG 并支持单色转换
+
+- 分支：master
+- 状态：已完成｜R13 已覆盖保留原图、单色转换与版本交付｜未转换的多色图标如何发布待确认｜产品继续逐项确认
+
+### 过程
+
+用户选择 C。删除原先拒绝多色图标的导入限制，补充单色效果预览、取消或失败时保留原图，以及字体与独立 SVG 分别验收的要求。
+
+### 改动文件
+
+- `docs/milestones/01-init/需求文档.md`
+- `docs/milestones/01-init/product/图标导入与更新.md`
+- `docs/milestones/01-init/product/草稿与版本发布.md`
+- `docs/milestones/01-init/logs/product/2026-12-16-jiuzhang-song-rina-first-release.md`
