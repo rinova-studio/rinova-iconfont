@@ -41,13 +41,19 @@ describe('filename suggestions', () => {
     expect(suggestDisplayNameFromFileName(`${'a'.repeat(50)}.svg`)).toHaveLength(40);
   });
 
-  it('derives a valid slug from ASCII filenames only', () => {
+  it('derives a valid slug from ASCII and Chinese filenames', () => {
     expect(suggestSlugFromFileName('Home Icon.svg')).toBe('home-icon');
     expect(suggestSlugFromFileName('user_management.svg')).toBe('user-management');
     expect(suggestSlugFromFileName('../dir/home.svg')).toBe('home');
     expect(suggestSlugFromFileName('C:\\icons\\Foo.SVG')).toBe('foo');
     expect(suggestSlugFromFileName('home--icon.svg')).toBe('home-icon');
-    expect(suggestSlugFromFileName('用户管理.svg')).toBeNull();
+    expect(suggestSlugFromFileName('用户管理.svg')).toBe('user-management');
+    expect(suggestSlugFromFileName('订单中心.svg')).toBe('order-center');
+    expect(suggestSlugFromFileName('首页.svg')).toBe('home');
+    expect(suggestSlugFromFileName('星河入口.svg')).toBe('xing-he-ru-kou');
+    expect(suggestSlugFromFileName('用户管理中心.svg')).toBe('user-management-center');
+    expect(suggestSlugFromFileName('用户-management.svg')).toBe('user-management');
+    expect(suggestSlugFromFileName('Hello 世界.svg')).toBe('hello-shi-jie');
     expect(suggestSlugFromFileName('2home.svg')).toBeNull();
     expect(suggestSlugFromFileName('.svg')).toBeNull();
   });

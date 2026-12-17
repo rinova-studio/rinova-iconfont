@@ -161,13 +161,20 @@ describe('POST /api/projects/:id/imports/analyze', () => {
     expect((explicit.json() as { analysis: Record<string, unknown> }).analysis.slugAvailable).toBe(false);
   });
 
-  it('keeps the display name for Chinese filenames without a slug suggestion', async () => {
+  it('suggests slug via offline dictionary for Chinese filenames', async () => {
     const projectId = await createProject();
-    const response = await analyze(projectId, { svg: SVG_HOME, fileName: '首页.svg' });
-    expect((response.json() as { analysis: Record<string, unknown> }).analysis).toMatchObject({
-      suggestedSlug: null,
+    const dictResponse = await analyze(projectId, { svg: SVG_HOME, fileName: '首页.svg' });
+    expect((dictResponse.json() as { analysis: Record<string, unknown> }).analysis).toMatchObject({
+      suggestedSlug: 'home',
       suggestedDisplayName: '首页',
-      slugAvailable: null,
+      slugAvailable: true,
+    });
+
+    const pinyinResponse = await analyze(projectId, { svg: SVG_HOME, fileName: '星河入口.svg' });
+    expect((pinyinResponse.json() as { analysis: Record<string, unknown> }).analysis).toMatchObject({
+      suggestedSlug: 'xing-he-ru-kou',
+      suggestedDisplayName: '星河入口',
+      slugAvailable: true,
     });
   });
 

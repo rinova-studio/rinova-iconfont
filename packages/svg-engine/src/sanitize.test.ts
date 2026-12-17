@@ -127,6 +127,7 @@ describe('computeGraphicHash', () => {
     const hash = computeGraphicHash(sanitizedSvg);
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(computeGraphicHash(sanitizedSvg)).toBe(hash);
-    expect(computeGraphicHash(`${sanitizedSvg} `)).not.toBe(hash);
+    expect(computeGraphicHash(`  ${sanitizedSvg}  `)).toBe(hash);
+    expect(computeGraphicHash(sanitizeSvg('<svg viewBox="0 0 24 24"><path d="M0 0h11v10z"/></svg>').sanitizedSvg)).not.toBe(hash);
   });
 });

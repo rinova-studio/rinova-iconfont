@@ -1,4 +1,6 @@
+import { pinyin } from 'pinyin-pro';
 import { z } from 'zod';
+import zhIconDict from './dict/zh-icon-dict.json' with { type: 'json' };
 
 export const iconSlugSchema = z
   .string()
@@ -156,10 +158,26 @@ export function suggestDisplayNameFromFileName(fileName: string): string | null 
   return base.slice(0, 40);
 }
 
-export function suggestSlugFromFileName(fileName: string): string | null {
-  const base = baseFileName(fileName).replace(/\.svg$/i, '');
-  const slug = base
-    .normalize('NFKD')
+const ICON_DICT = zhIconDict as Record<string, string>;
+const ICON_DICT_ENTRIES = Object.entries(ICON_DICT).sort(
+  (left, right) => right[0].length - left[0].length,
+);
+
+function isCjkCharacter(char: string): boolean {
+  return /[\u3400-\u9fff\uf900-\ufaff]/.test(char);
+}
+
+function matchDictionaryAt(text: string, index: number): [string, string] | null {
+  for (const entry of ICON_DICT_ENTRIES) {
+    if (text.startsWith(entry[0], index)) {
+      return entry;
+    }
+  }
+  return null;
+}
+
+function normalizeSlugParts(value: string): string | null {
+  const slug = value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -167,4 +185,59 @@ export function suggestSlugFromFileName(fileName: string): string | null {
     return null;
   }
   return slug;
+}
+
+function translateFileNameBase(base: string): string {
+  const exact = ICON_DICT[base];
+  if (exact) {
+    return exact;
+  }
+  const tokens: string[] = [];
+  let index = 0;
+  while (index < base.length) {
+    const dictMatch = matchDictionaryAt(base, index);
+    if (dictMatch) {
+      tokens.push(dictMatch[1]);
+      index += dictMatch[0].length;
+      continue;
+    }
+    const char = base[index]!;
+    if (isCjkCharacter(char)) {
+      let end = index + 1;
+      while (
+        end < base.length &&
+        isCjkCharacter(base[end]!) &&
+        !matchDictionaryAt(base, end)
+      ) {
+        end += 1;
+      }
+      const run = base.slice(index, end);
+      tokens.push(pinyin(run, { toneType: 'none', separator: '-', type: 'string' }));
+      index = end;
+      continue;
+    }
+    if (/[a-zA-Z0-9]/.test(char)) {
+      let end = index + 1;
+      while (end < base.length && /[a-zA-Z0-9]/.test(base[end]!)) {
+        end += 1;
+      }
+      tokens.push(base.slice(index, end).toLowerCase());
+      index = end;
+      continue;
+    }
+    index += 1;
+  }
+  return tokens.join('-');
+}
+
+export function suggestSlugFromFileName(fileName: string): string | null {
+  const base = baseFileName(fileName)
+    .replace(/\.svg$/i, '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  if (!base) {
+    return null;
+  }
+  return normalizeSlugParts(translateFileNameBase(base));
 }
