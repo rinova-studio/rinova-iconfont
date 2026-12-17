@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_TRANSFORM,
+  iconKeywordsSchema,
+  iconSlugSchema,
+  importAnalyzeSchema,
+  importCommitSchema,
+  suggestDisplayNameFromFileName,
+  suggestSlugFromFileName,
+} from './icons.js';
+
+describe('iconSlugSchema', () => {
+  it('accepts valid lowercase hyphenated identifiers', () => {
+    for (const slug of ['home', 'arrow-left-2', 'a', 'a1-b2', 'check-circle']) {
+      expect(iconSlugSchema.safeParse(slug).success).toBe(true);
+    }
+  });
+
+  it('rejects invalid identifiers', () => {
+    for (const slug of [
+      '',
+      '2home',
+      'Home',
+      'home_alt',
+      'a--b',
+      'home-',
+      '-home',
+      'home icon',
+      'h'.repeat(65),
+    ]) {
+      expect(iconSlugSchema.safeParse(slug).success).toBe(false);
+    }
+  });
+});
+
+describe('filename suggestions', () => {
+  it('derives a display name without the .svg extension', () => {
+    expect(suggestDisplayNameFromFileName('用户管理.svg')).toBe('用户管理');
+    expect(suggestDisplayNameFromFileName('C:\\fakepath\\User Home.SVG')).toBe('User Home');
+    expect(suggestDisplayNameFromFileName('.svg')).toBeNull();
+    expect(suggestDisplayNameFromFileName(`${'a'.repeat(50)}.svg`)).toHaveLength(40);
+  });
+
+  it('derives a valid slug from ASCII filenames only', () => {
+    expect(suggestSlugFromFileName('Home Icon.svg')).toBe('home-icon');
+    expect(suggestSlugFromFileName('user_management.svg')).toBe('user-management');
+    expect(suggestSlugFromFileName('../dir/home.svg')).toBe('home');
+    expect(suggestSlugFromFileName('C:\\icons\\Foo.SVG')).toBe('foo');
+    expect(suggestSlugFromFileName('home--icon.svg')).toBe('home-icon');
+    expect(suggestSlugFromFileName('用户管理.svg')).toBeNull();
+    expect(suggestSlugFromFileName('2home.svg')).toBeNull();
+    expect(suggestSlugFromFileName('.svg')).toBeNull();
+  });
+});
+
+describe('import schemas', () => {
+  it('deduplicates keywords while preserving order', () => {
+    expect(iconKeywordsSchema.parse(['主页', '房子', '主页', 'house'])).toEqual([
+      '主页',
+      '房子',
+      'house',
+    ]);
+    expect(iconKeywordsSchema.safeParse(['']).success).toBe(false);
+    expect(iconKeywordsSchema.safeParse(Array.from({ length: 21 }, (_, i) => `k${i}`)).success).toBe(false);
+  });
+
+  it('validates analyze and commit payloads', () => {
+    expect(importAnalyzeSchema.safeParse({ svg: '<svg/>', fileName: 'home.svg' }).success).toBe(true);
+    expect(importAnalyzeSchema.safeParse({ svg: '' }).success).toBe(false);
+    expect(
+      importCommitSchema.parse({ svg: '<svg/>', slug: 'home', displayName: ' 首页 ', keywords: ['主页'] }),
+    ).toEqual({ svg: '<svg/>', slug: 'home', displayName: '首页', keywords: ['主页'] });
+    expect(importCommitSchema.safeParse({ svg: '<svg/>', slug: 'Home' }).success).toBe(false);
+    expect(DEFAULT_TRANSFORM).toEqual({
+      scale: 100,
+      offsetX: 0,
+      offsetY: 0,
+      rotate: 0,
+      flipH: false,
+      flipV: false,
+    });
+  });
+});

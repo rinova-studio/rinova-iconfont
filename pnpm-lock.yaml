@@ -29,6 +29,9 @@ importers:
       '@rinova/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@rinova/svg-engine':
+        specifier: workspace:*
+        version: link:../../packages/svg-engine
       better-sqlite3:
         specifier: 13.2.0
         version: 13.2.0
@@ -89,6 +92,25 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  packages/svg-engine:
+    dependencies:
+      '@rinova/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@xmldom/xmldom':
+        specifier: 0.9.12
+        version: 0.9.12
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -824,6 +846,10 @@ packages:
 
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
+
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
 
   abstract-logging@2.0.1:
     resolution: {integrity: sha512-2BjRTZxTPvheOvGbBslFSYOUkr+SjPtOnrLP33f+VIWLzezQpZcqVg7ja3L4dBXmzzgwT+a029jRx5PCi3JuiA==}
@@ -1917,6 +1943,8 @@ snapshots:
       '@vue/shared': 3.5.47
 
   '@vue/shared@3.5.47': {}
+
+  '@xmldom/xmldom@0.9.12': {}
 
   abstract-logging@2.0.1: {}
 

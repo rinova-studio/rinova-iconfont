@@ -1,5 +1,6 @@
 export * from './auth.js';
 export * from './error-codes.js';
+export * from './icons.js';
 export * from './id.js';
 export * from './projects.js';
 
