@@ -2,6 +2,7 @@
 import {
   createGroupSchema,
   type IconItem,
+  type IconSelection,
   type ProjectSummary,
 } from '@rinova/shared';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -12,9 +13,16 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
+import BatchAddKeywordsModal from '../components/workbench/BatchAddKeywordsModal.vue';
+import BatchBar from '../components/workbench/BatchBar.vue';
+import BatchDeleteModal from '../components/workbench/BatchDeleteModal.vue';
+import BatchDownloadModal from '../components/workbench/BatchDownloadModal.vue';
+import BatchMonochromeModal from '../components/workbench/BatchMonochromeModal.vue';
+import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
 import FontConfigModal from '../components/workbench/FontConfigModal.vue';
 import IconDrawer from '../components/workbench/IconDrawer.vue';
 import ImportSvgModal from '../components/workbench/ImportSvgModal.vue';
+import { useSelectionStore } from '../stores/selection';
 import { useSpecimenStore, type CellBackground } from '../stores/specimen';
 import { useToastStore } from '../stores/toast';
 import { formatDateTime, formatUnicode } from '../utils/format';
@@ -23,11 +31,18 @@ import { getIconPreview } from '../utils/preview';
 const route = useRoute();
 const router = useRouter();
 const store = useSpecimenStore();
+const selection = useSelectionStore();
 const toast = useToastStore();
 
 const projectId = computed(() => String(route.params.projectId ?? ''));
 const project = computed(() => store.project);
 const isEditable = computed(() => project.value?.status === 'active');
+
+type BatchModalKind = 'move' | 'keywords' | 'delete' | 'monochrome' | 'download';
+
+const batchModal = ref<BatchModalKind | null>(null);
+const batchSelection = ref<IconSelection | null>(null);
+const batchSelectedCount = ref(0);
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -83,19 +98,38 @@ watch(
 );
 
 onMounted(() => {
+  selection.resetAll();
   void store.load(projectId.value);
 });
 
 watch(projectId, (next, previous) => {
   if (next && next !== previous) {
+    selection.resetAll();
+    batchModal.value = null;
+    batchSelection.value = null;
     void store.load(next);
   }
 });
+
+watch(
+  () => [store.query, store.activeGroup] as const,
+  ([q, groupId]) => {
+    selection.syncContext({ q, groupId });
+  },
+);
+
+watch(
+  () => store.total,
+  (total) => {
+    selection.setTotal(total);
+  },
+);
 
 onBeforeUnmount(() => {
   if (searchTimer) {
     clearTimeout(searchTimer);
   }
+  selection.resetAll();
 });
 
 const activeGroupObject = computed(
@@ -155,6 +189,7 @@ function openImport(): void {
 }
 
 async function onImported(icons: IconItem[]): Promise<void> {
+  selection.resetAll();
   await store.refreshAfterImport(projectId.value);
   const last = icons[icons.length - 1];
   if (last) {
@@ -166,6 +201,47 @@ const drawerIconId = ref<string | null>(null);
 
 function openDrawer(icon: IconItem): void {
   drawerIconId.value = icon.id;
+}
+
+function onCellActivate(icon: IconItem): void {
+  if (selection.selectMode) {
+    selection.toggle(icon.id);
+    return;
+  }
+  openDrawer(icon);
+}
+
+function openBatchModal(kind: BatchModalKind): void {
+  const payload = selection.toSelection();
+  if (!payload) {
+    return;
+  }
+  batchSelection.value = payload;
+  batchSelectedCount.value = selection.selectedCount;
+  batchModal.value = kind;
+}
+
+function closeBatchModal(): void {
+  batchModal.value = null;
+  batchSelection.value = null;
+}
+
+async function onBatchApplied(): Promise<void> {
+  selection.clear();
+  await store.refreshAll(projectId.value);
+}
+
+function selectAllIcons(): void {
+  selection.selectAll(store.total);
+}
+
+function invertSelection(): void {
+  selection.invert(store.total);
+}
+
+function exitSelectMode(): void {
+  closeBatchModal();
+  selection.exitSelectMode();
 }
 
 async function onDrawerUpdated(icon: IconItem): Promise<void> {
@@ -412,6 +488,14 @@ async function confirmDeleteGroup(): Promise<void> {
           <RButton size="sm" @click="cycleBackground">
             BG:{{ store.preview.cellBg.toUpperCase() }}
           </RButton>
+          <RButton
+            size="sm"
+            :variant="selection.selectMode ? 'primary' : 'default'"
+            :aria-pressed="selection.selectMode ? 'true' : 'false'"
+            @click="selection.toggleSelectMode()"
+          >
+            {{ selection.selectMode ? '完成多选' : '多选' }}
+          </RButton>
         </div>
       </div>
 
@@ -439,17 +523,31 @@ async function confirmDeleteGroup(): Promise<void> {
             v-for="icon in store.icons"
             :key="icon.id"
             class="cell"
-            :class="cellBackgroundClass()"
+            :class="[
+              cellBackgroundClass(),
+              {
+                selected: selection.selectMode && selection.isSelected(icon.id),
+                'select-mode': selection.selectMode,
+              },
+            ]"
             role="button"
             tabindex="0"
-            :aria-label="`编辑图标 ${icon.displayName || icon.slug}`"
+            :aria-label="
+              selection.selectMode
+                ? `${selection.isSelected(icon.id) ? '取消选择图标' : '选择图标'} ${icon.displayName || icon.slug}`
+                : `编辑图标 ${icon.displayName || icon.slug}`
+            "
+            :aria-pressed="selection.selectMode ? (selection.isSelected(icon.id) ? 'true' : 'false') : undefined"
             @mouseenter="store.setHoveredIcon(icon.id)"
-            @click="openDrawer(icon)"
-            @keydown.enter="openDrawer(icon)"
-            @keydown.space.prevent="openDrawer(icon)"
+            @click="onCellActivate(icon)"
+            @keydown.enter="onCellActivate(icon)"
+            @keydown.space.prevent="onCellActivate(icon)"
           >
             <div class="cell-top">
-              <span>{{ formatUnicode(icon.unicode) }}</span>
+              <span
+                >{{ selection.selectMode ? (selection.isSelected(icon.id) ? '■ ' : '□ ') : ''
+                }}{{ formatUnicode(icon.unicode) }}</span
+              >
               <span>{{ icon.mode === 'svg-only' ? 'SVG ONLY' : groupName(icon) }}</span>
             </div>
             <div class="cell-mid">
@@ -491,6 +589,68 @@ async function confirmDeleteGroup(): Promise<void> {
           </RButton>
         </div>
       </template>
+
+      <BatchBar
+        v-if="selection.selectMode && selection.selectedCount > 0"
+        :selected-count="selection.selectedCount"
+        :total-count="store.total"
+        :editable="isEditable"
+        @select-all="selectAllIcons"
+        @invert="invertSelection"
+        @download="openBatchModal('download')"
+        @move="openBatchModal('move')"
+        @monochrome="openBatchModal('monochrome')"
+        @keywords="openBatchModal('keywords')"
+        @delete="openBatchModal('delete')"
+        @exit="exitSelectMode"
+      />
+
+      <BatchMoveGroupModal
+        v-if="batchSelection && batchModal === 'move'"
+        :open="true"
+        :project-id="projectId"
+        :selection="batchSelection"
+        :selected-count="batchSelectedCount"
+        :groups="store.groups"
+        @close="closeBatchModal"
+        @applied="onBatchApplied"
+      />
+      <BatchAddKeywordsModal
+        v-if="batchSelection && batchModal === 'keywords'"
+        :open="true"
+        :project-id="projectId"
+        :selection="batchSelection"
+        :selected-count="batchSelectedCount"
+        @close="closeBatchModal"
+        @applied="onBatchApplied"
+      />
+      <BatchDeleteModal
+        v-if="batchSelection && batchModal === 'delete'"
+        :open="true"
+        :project-id="projectId"
+        :selection="batchSelection"
+        :selected-count="batchSelectedCount"
+        @close="closeBatchModal"
+        @applied="onBatchApplied"
+      />
+      <BatchMonochromeModal
+        v-if="batchSelection && batchModal === 'monochrome'"
+        :open="true"
+        :project-id="projectId"
+        :selection="batchSelection"
+        :selected-count="batchSelectedCount"
+        @close="closeBatchModal"
+        @applied="onBatchApplied"
+      />
+      <BatchDownloadModal
+        v-if="batchSelection && batchModal === 'download'"
+        :open="true"
+        :project-id="projectId"
+        :project-slug="project.slug"
+        :selection="batchSelection"
+        :selected-count="batchSelectedCount"
+        @close="closeBatchModal"
+      />
 
       <ImportSvgModal
         :open="importOpen"
@@ -851,6 +1011,10 @@ async function confirmDeleteGroup(): Promise<void> {
 .cell:hover {
   background: var(--klein) !important;
   color: #ffffff !important;
+}
+
+.cell.selected {
+  box-shadow: inset 0 0 0 2px var(--klein);
 }
 
 .cell-top {

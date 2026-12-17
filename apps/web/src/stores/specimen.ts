@@ -85,6 +85,11 @@ export const useSpecimenStore = defineStore('specimen', () => {
       if (seq !== iconRequestSeq) {
         return;
       }
+      if (response.totalPages > 0 && response.page > response.totalPages) {
+        page.value = response.totalPages;
+        await fetchIcons(projectId);
+        return;
+      }
       icons.value = response.icons;
       total.value = response.total;
       page.value = response.page;

@@ -124,12 +124,30 @@ export interface ApiDownloadResult {
   filename: string | null;
 }
 
-export async function apiDownload(path: string): Promise<ApiDownloadResult> {
+export interface ApiDownloadOptions {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+}
+
+export async function apiDownload(
+  path: string,
+  options: ApiDownloadOptions = {},
+): Promise<ApiDownloadResult> {
+  const method = options.method ?? 'GET';
+  const headers = new Headers();
+  let body: string | undefined;
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(options.body);
+  }
+
   let response: Response;
   try {
     response = await fetch(path, {
       credentials: 'same-origin',
-      method: 'GET',
+      method,
+      headers,
+      body,
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');

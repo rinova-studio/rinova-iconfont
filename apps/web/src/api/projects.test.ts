@@ -122,4 +122,113 @@ describe('projectsApi batch and maintenance endpoints', () => {
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/projects/p1/icons/i1/svg?variant=original');
     expect(result.filename).toBe('home-draft-original.svg');
   });
+
+  it('calls batch endpoints with selection payloads', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(_input);
+      if (url.includes('/delete-preview')) {
+        return jsonResponse({ total: 0, icons: [], invalidReferences: [] });
+      }
+      if (url.includes('/monochrome-preview')) {
+        return jsonResponse({ total: 0, convertible: 0, skipped: 0, failed: 0, items: [] });
+      }
+      if (url.includes('/monochrome-confirm')) {
+        return jsonResponse({ total: 0, confirmed: 0, skipped: 0, failed: 0, results: [] });
+      }
+      if (url.includes('/batch/delete')) {
+        return jsonResponse({ total: 0, deleted: 0 });
+      }
+      return jsonResponse({ total: 0, updated: 0, unchanged: 0 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const idsSelection = { mode: 'ids' as const, ids: ['i1', 'i2'] };
+    const complementSelection = {
+      mode: 'complement' as const,
+      filter: { q: '首页', groupId: 'ungrouped' },
+      excludeIds: ['i3'],
+    };
+
+    await projectsApi.moveGroupBatch('p1', { selection: idsSelection, groupId: 'g1' });
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/projects/p1/icons/batch/move-group');
+    expect(fetchMock.mock.calls[0]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({
+      selection: idsSelection,
+      groupId: 'g1',
+    });
+
+    await projectsApi.moveGroupBatch('p1', { selection: complementSelection, groupId: null });
+    expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body))).toEqual({
+      selection: complementSelection,
+      groupId: null,
+    });
+
+    await projectsApi.addKeywordsBatch('p1', {
+      selection: idsSelection,
+      keywords: ['导航', '首页'],
+    });
+    expect(fetchMock.mock.calls[2]![0]).toBe('/api/projects/p1/icons/batch/add-keywords');
+    expect(fetchMock.mock.calls[2]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1]?.body))).toEqual({
+      selection: idsSelection,
+      keywords: ['导航', '首页'],
+    });
+
+    await projectsApi.deletePreview('p1', complementSelection);
+    expect(fetchMock.mock.calls[3]![0]).toBe('/api/projects/p1/icons/batch/delete-preview');
+    expect(fetchMock.mock.calls[3]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[3]![1]?.body))).toEqual({
+      selection: complementSelection,
+    });
+
+    await projectsApi.monochromePreview('p1', complementSelection);
+    expect(fetchMock.mock.calls[4]![0]).toBe('/api/projects/p1/icons/batch/monochrome-preview');
+    expect(fetchMock.mock.calls[4]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[4]![1]?.body))).toEqual({
+      selection: complementSelection,
+    });
+
+    await projectsApi.monochromeConfirm('p1', idsSelection);
+    expect(fetchMock.mock.calls[5]![0]).toBe('/api/projects/p1/icons/batch/monochrome-confirm');
+    expect(fetchMock.mock.calls[5]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[5]![1]?.body))).toEqual({
+      selection: idsSelection,
+    });
+
+    await projectsApi.deleteBatch('p1', idsSelection);
+    expect(fetchMock.mock.calls[6]![0]).toBe('/api/projects/p1/icons/batch/delete');
+    expect(fetchMock.mock.calls[6]![1]?.method).toBe('POST');
+    expect(JSON.parse(String(fetchMock.mock.calls[6]![1]?.body))).toEqual({
+      selection: idsSelection,
+    });
+  });
+
+  it('downloads draft svg zip with POST selection and variant payload', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(new Blob(['zip'], { type: 'application/zip' }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/zip',
+            'content-disposition': 'attachment; filename="demo-draft-original-svgs.zip"',
+          },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const selection = { mode: 'complement' as const, excludeIds: ['i9'] };
+    const result = await projectsApi.exportDraftSvgs('p1', selection, 'original');
+
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/projects/p1/svg-export');
+    const init = fetchMock.mock.calls[0]![1];
+    expect(init?.method).toBe('POST');
+    expect(init?.credentials).toBe('same-origin');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      selection,
+      variant: 'original',
+    });
+    expect(result.filename).toBe('demo-draft-original-svgs.zip');
+    expect(result.blob.size).toBeGreaterThan(0);
+  });
 });

@@ -1,11 +1,20 @@
 import type {
+  BatchAddKeywordsInput,
+  BatchDeletePreview,
+  BatchDeleteResult,
+  BatchMonochromeConfirmResult,
+  BatchMonochromePreviewResult,
+  BatchMoveGroupInput,
+  BatchMoveResult,
   CreateGroupInput,
   CreateProjectInput,
+  DownloadSvgVariant,
   FontConfigInput,
   GroupItem,
   GroupsResponse,
   IconItem,
   IconListResponse,
+  IconSelection,
   ImportAnalysis,
   ImportAnalyzeInput,
   ImportBatchAnalysisItem,
@@ -211,5 +220,64 @@ export const projectsApi = {
     return apiDownload(
       `/api/projects/${projectId}/icons/${iconId}/svg?variant=${variant}`,
     );
+  },
+
+  moveGroupBatch(projectId: string, input: BatchMoveGroupInput): Promise<BatchMoveResult> {
+    return apiPost<BatchMoveResult>(
+      `/api/projects/${projectId}/icons/batch/move-group`,
+      input,
+    );
+  },
+
+  addKeywordsBatch(projectId: string, input: BatchAddKeywordsInput): Promise<BatchMoveResult> {
+    return apiPost<BatchMoveResult>(
+      `/api/projects/${projectId}/icons/batch/add-keywords`,
+      input,
+    );
+  },
+
+  deletePreview(projectId: string, selection: IconSelection): Promise<BatchDeletePreview> {
+    return apiPost<BatchDeletePreview>(
+      `/api/projects/${projectId}/icons/batch/delete-preview`,
+      { selection },
+    );
+  },
+
+  deleteBatch(projectId: string, selection: IconSelection): Promise<BatchDeleteResult> {
+    return apiPost<BatchDeleteResult>(
+      `/api/projects/${projectId}/icons/batch/delete`,
+      { selection },
+    );
+  },
+
+  monochromePreview(
+    projectId: string,
+    selection: IconSelection,
+  ): Promise<BatchMonochromePreviewResult> {
+    return apiPost<BatchMonochromePreviewResult>(
+      `/api/projects/${projectId}/icons/batch/monochrome-preview`,
+      { selection },
+    );
+  },
+
+  monochromeConfirm(
+    projectId: string,
+    selection: IconSelection,
+  ): Promise<BatchMonochromeConfirmResult> {
+    return apiPost<BatchMonochromeConfirmResult>(
+      `/api/projects/${projectId}/icons/batch/monochrome-confirm`,
+      { selection },
+    );
+  },
+
+  exportDraftSvgs(
+    projectId: string,
+    selection: IconSelection,
+    variant: DownloadSvgVariant = 'adjusted',
+  ): Promise<ApiDownloadResult> {
+    return apiDownload(`/api/projects/${projectId}/svg-export`, {
+      method: 'POST',
+      body: { selection, variant },
+    });
   },
 };

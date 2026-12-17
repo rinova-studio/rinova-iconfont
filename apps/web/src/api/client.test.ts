@@ -164,4 +164,34 @@ describe('apiDownload', () => {
     expect(error).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
     expect(handler).toHaveBeenCalledTimes(1);
   });
+
+  it('supports POST downloads with a JSON body', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(new Blob(['zip'], { type: 'application/zip' }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/zip',
+            'content-disposition': 'attachment; filename="demo-draft-svgs.zip"',
+          },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await apiDownload('/api/projects/p1/svg-export', {
+      method: 'POST',
+      body: { selection: { mode: 'ids', ids: ['i1'] }, variant: 'adjusted' },
+    });
+
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(String(path)).toBe('/api/projects/p1/svg-export');
+    expect(init?.method).toBe('POST');
+    expect(init?.credentials).toBe('same-origin');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      selection: { mode: 'ids', ids: ['i1'] },
+      variant: 'adjusted',
+    });
+    expect(result.filename).toBe('demo-draft-svgs.zip');
+  });
 });
