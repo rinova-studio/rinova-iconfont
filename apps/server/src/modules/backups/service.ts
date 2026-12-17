@@ -116,6 +116,7 @@ export interface BackupsService {
   analyzeBackup(buffer: Buffer): BackupAnalysisResult;
   importBackup(actor: AuthUser, buffer: Buffer, input: BackupImportInput): BackupImportResult;
   listAutoBackups(filter: AutoBackupFilter): { autoBackups: AutoBackupEntry[] };
+  getAutoBackupEntry(entryId: string): AutoBackupEntry | null;
   restoreAutoBackup(entryId: string, actor: AuthUser): BackupImportResult;
 }
 
@@ -1248,6 +1249,10 @@ export function createBackupsService(deps: BackupsServiceDeps): BackupsService {
 
     listAutoBackups(filter) {
       return { autoBackups: listAutoBackupEntries(paths, filter) };
+    },
+
+    getAutoBackupEntry(entryId) {
+      return readAutoBackupIndex(paths).entries.find((item) => item.id === entryId) ?? null;
     },
 
     restoreAutoBackup(entryId, actor) {

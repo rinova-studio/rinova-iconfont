@@ -11,12 +11,14 @@ import Fastify, {
   type FastifyRequest,
 } from 'fastify';
 import type { AppConfig } from './config.js';
-import { createOrm, type SqliteDatabase } from './db/client.js';
+import type { SqliteDatabase } from './db/client.js';
+import { createDatabaseConnectionHolder } from './db/connection-holder.js';
 import { AppError, errorBody } from './errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import { backupsRoutes } from './modules/backups/routes.js';
 import { createBackupsService } from './modules/backups/service.js';
+import { createSiteBackupService, type SiteBackupHooks } from './modules/backups/site-backup.js';
 import { groupsRoutes } from './modules/groups/routes.js';
 import { createGroupsService } from './modules/groups/service.js';
 import { iconsRoutes } from './modules/icons/routes.js';
@@ -28,6 +30,7 @@ import { createProjectsService } from './modules/projects/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
+import { registerMaintenanceGuard } from './plugins/maintenance.js';
 import { sourcesRoutes } from './modules/sources/routes.js';
 import { adminSourcesRoutes } from './modules/sources/admin-routes.js';
 import { createAdminSourcesService } from './modules/sources/admin-service.js';
@@ -42,17 +45,21 @@ export interface BuildAppOptions {
   config: AppConfig;
   sqlite: SqliteDatabase;
   logger?: boolean;
+  siteBackupHooks?: SiteBackupHooks;
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
-  const { config, sqlite } = options;
+  const { config } = options;
   const app = Fastify({
     logger: options.logger ?? true,
     trustProxy: config.trustProxy,
     bodyLimit: config.maxUploadMb * 1024 * 1024,
   });
 
-  const orm = createOrm(sqlite);
+  const databaseHolder = createDatabaseConnectionHolder(options.sqlite);
+  const sqlite = databaseHolder.sqlite;
+  const orm = databaseHolder.orm;
+  app.decorate('databaseHolder', databaseHolder);
   const authService = createAuthService({ sqlite, orm, config });
   const usersService = createUsersService({ sqlite, orm, config });
   const dataPaths = getDataPaths(config.dataDir);
@@ -68,6 +75,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const sourcesService = createSourcesService({ sqlite, orm, config });
   const adminSourcesService = createAdminSourcesService({ sqlite, orm, config });
   const syncService = createSyncService({ sqlite, orm, config });
+  const syncScheduler = createSyncScheduler({ orm, syncService });
+  const siteBackupService = createSiteBackupService({
+    config,
+    paths: dataPaths,
+    holder: databaseHolder,
+    scheduler: syncScheduler,
+    hooks: options.siteBackupHooks,
+  });
   const hasProjectsTable = sqlite
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
     .get();
@@ -131,6 +146,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     return reply.code(500).send(errorBody(ERROR_CODES.INTERNAL_ERROR, '服务器内部错误'));
   });
 
+  registerMaintenanceGuard(app);
   registerAuthGuard(app, { authService });
 
   app.register(healthRoutes, { sqlite });
@@ -140,11 +156,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(groupsRoutes, { groupsService });
   app.register(iconsRoutes, { iconsService });
   app.register(releasesRoutes, { releasesService });
-  app.register(backupsRoutes, { config, backupsService });
+  app.register(backupsRoutes, { config, backupsService, siteBackupService });
   app.register(sourcesRoutes, { sourcesService });
   app.register(adminSourcesRoutes, { adminService: adminSourcesService, config });
   app.register(syncRoutes, { syncService });
-  const syncScheduler = createSyncScheduler({ orm, syncService });
   syncScheduler.start();
   app.addHook('onClose', async () => {
     syncScheduler.stop();

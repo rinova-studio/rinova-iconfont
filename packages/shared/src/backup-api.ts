@@ -145,3 +145,95 @@ export interface BackupExportSummary {
   sourceAppVersion: string;
   project: BackupProjectInfo;
 }
+
+export const SITE_BACKUP_FORMAT = 'rinova-site-backup';
+export const SITE_BACKUP_SCHEMA_VERSION = 1;
+export const SITE_BACKUP_MANIFEST_FILENAME = 'backup-manifest.json';
+export const SITE_BACKUP_DB_PATH = 'db/rinova.db';
+
+export interface SiteBackupMeta {
+  exportedAt: number;
+  sourceAppVersion: string;
+  format: typeof SITE_BACKUP_FORMAT;
+  schemaVersion: typeof SITE_BACKUP_SCHEMA_VERSION;
+}
+
+export interface SiteBackupStats {
+  storageFiles: number;
+  storageBytes: number;
+  dbSize: number;
+  dbSha256: string;
+}
+
+export interface SiteBackupManifest {
+  format: typeof SITE_BACKUP_FORMAT;
+  schemaVersion: typeof SITE_BACKUP_SCHEMA_VERSION;
+  exportedAt: number;
+  sourceAppVersion: string;
+  files: BackupManifestFile[];
+  stats?: SiteBackupStats;
+}
+
+export interface SiteBackupCounts {
+  users: number;
+  projects: number;
+  releases: number;
+  icons: number;
+  groups: number;
+  unicodes: number;
+  sources: number;
+  sourceIcons: number;
+  storageFiles: number;
+}
+
+export interface SiteBackupProjectSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status: ProjectStatus;
+  iconCount: number;
+  releaseCount: number;
+}
+
+export interface SiteBackupCurrentProjectSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status: ProjectStatus;
+}
+
+export interface SiteBackupCurrentSummary {
+  initialized: boolean;
+  counts: {
+    users: number;
+    projects: number;
+    releases: number;
+    sources: number;
+  };
+  projects: SiteBackupCurrentProjectSummary[];
+}
+
+export interface SiteBackupAnalysisResponse {
+  backupMeta: SiteBackupMeta;
+  counts: SiteBackupCounts;
+  projects: SiteBackupProjectSummary[];
+  currentInitialized: boolean;
+  currentSummary: SiteBackupCurrentSummary;
+}
+
+export interface SiteBackupRestoreResponse {
+  restored: true;
+  autoBackupId: string | null;
+  restoredFromAutoBackupId: string | null;
+  backupMeta: SiteBackupMeta;
+  projectCount: number;
+  counts: SiteBackupCounts;
+  restoredAt: number;
+}
+
+export interface SiteAutoBackupEntry extends AutoBackupEntry {
+  kind: 'site';
+  projectId: null;
+  projectName: null;
+  projectSlug: null;
+}

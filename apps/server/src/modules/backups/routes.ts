@@ -7,10 +7,12 @@ import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { parseInput } from '../../validation.js';
 import { BACKUP_ERROR_CODES } from './codes.js';
 import type { BackupImportInput, BackupsService } from './service.js';
+import type { SiteBackupService } from './site-backup.js';
 
 export interface BackupsRoutesOptions {
   config: AppConfig;
   backupsService: BackupsService;
+  siteBackupService: SiteBackupService;
 }
 
 function emptyToUndefined(value: unknown): unknown {
@@ -129,7 +131,7 @@ export async function backupsRoutes(
   app: FastifyInstance,
   options: BackupsRoutesOptions,
 ): Promise<void> {
-  const { config, backupsService } = options;
+  const { config, backupsService, siteBackupService } = options;
 
   app.post<{ Params: { id: string } }>(
     '/api/projects/:id/backup/export',
@@ -170,6 +172,31 @@ export async function backupsRoutes(
     return reply.code(result.mode === 'new' ? 201 : 200).send(result);
   });
 
+  app.post('/api/admin/site-backup/export', async (request, reply) => {
+    const actor = requireAuthUser(request);
+    const result = await siteBackupService.exportSiteBackup(actor);
+    return reply
+      .type('application/gzip')
+      .header('Content-Disposition', `attachment; filename="${result.filename}"`)
+      .header('X-Content-SHA256', result.sha256)
+      .header('X-Backup-Size', String(result.size))
+      .send(result.data);
+  });
+
+  app.post('/api/admin/site-backup/analyze', async (request) => {
+    requireAuthUser(request);
+    const upload = await readBackupUpload(request, config);
+    return siteBackupService.analyzeSiteBackup(upload.buffer);
+  });
+
+  app.post('/api/admin/site-backup/restore', async (request) => {
+    const actor = requireAuthUser(request);
+    const upload = await readBackupUpload(request, config);
+    return siteBackupService.restoreSiteBackup(actor, upload.buffer, {
+      sourceAutoBackupId: null,
+    });
+  });
+
   app.get('/api/admin/auto-backups', async (request) => {
     const query = parseInput(autoBackupListQuerySchema, request.query);
     return backupsService.listAutoBackups(query);
@@ -179,6 +206,10 @@ export async function backupsRoutes(
     '/api/admin/auto-backups/:id/restore',
     async (request) => {
       const actor = requireAuthUser(request);
+      const entry = backupsService.getAutoBackupEntry(request.params.id);
+      if (entry?.kind === 'site') {
+        return siteBackupService.restoreSiteAutoBackup(request.params.id, actor);
+      }
       return backupsService.restoreAutoBackup(request.params.id, actor);
     },
   );
