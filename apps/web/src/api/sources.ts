@@ -5,21 +5,20 @@ import {
   type AdminSourcesResponse,
   type CustomSourceImportResponse,
   type CustomUrlSourceRequest,
-  type IconSourceItem,
+  type MemberSourcesResponse,
   type SourceFetchIconsInput,
   type SourceFetchIconsResponse,
   type SourceSearchInput,
   type SourceSearchResponse,
+  type SourceSyncStatusResponse,
+  type TriggerSourceSyncResponse,
   type UpdateIconSourceInput,
   type UpdateSearchScopeInput,
+  type UpdateSourceSyncScheduleInput,
+  type UpdateSourceSyncScheduleResponse,
   type UserSearchScopeResponse,
 } from '@rinova/shared';
 import { apiGet, apiPatch, apiPost, apiPut, apiUploadForm } from './client';
-
-export interface MemberSourcesResponse {
-  sources: IconSourceItem[];
-  scope: UserSearchScopeResponse;
-}
 
 function buildCatalogQuery(q: string): string {
   const trimmed = q.trim();
@@ -91,6 +90,28 @@ export const sourcesApi = {
     return apiUploadForm<CustomSourceImportResponse>(
       '/api/admin/sources/local-zip',
       buildUploadForm(file),
+    );
+  },
+
+  adminSyncSource(id: string): Promise<TriggerSourceSyncResponse> {
+    return apiPost<TriggerSourceSyncResponse>(
+      `/api/admin/sources/${encodeURIComponent(id)}/sync`,
+    );
+  },
+
+  adminGetSyncStatus(id: string): Promise<SourceSyncStatusResponse> {
+    return apiGet<SourceSyncStatusResponse>(
+      `/api/admin/sources/${encodeURIComponent(id)}/sync-status`,
+    );
+  },
+
+  adminUpdateSchedule(
+    id: string,
+    input: UpdateSourceSyncScheduleInput,
+  ): Promise<UpdateSourceSyncScheduleResponse> {
+    return apiPut<UpdateSourceSyncScheduleResponse>(
+      `/api/admin/sources/${encodeURIComponent(id)}/schedule`,
+      input,
     );
   },
 };

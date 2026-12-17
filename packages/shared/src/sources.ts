@@ -130,6 +130,12 @@ export interface SourceFetchIconsResponse {
   failures: SourceFetchIconFailure[];
 }
 
+export interface MemberSourcesResponse {
+  sources: IconSourceItem[];
+  scope: UserSearchScopeResponse;
+  offlineMode: boolean;
+}
+
 export interface IconifyCatalogItem {
   prefix: string;
   name: string;

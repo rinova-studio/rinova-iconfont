@@ -21,9 +21,40 @@ export class ApiError extends Error {
 }
 
 let unauthorizedHandler: (() => void) | null = null;
+let maintenanceHandler: ((active: boolean) => void) | null = null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
+}
+
+export function setMaintenanceHandler(handler: ((active: boolean) => void) | null): void {
+  maintenanceHandler = handler;
+}
+
+function notifyMaintenance(active: boolean): void {
+  if (maintenanceHandler) {
+    maintenanceHandler(active);
+  }
+}
+
+function isSiteRestoringResponse(status: number, code: string, data: unknown): boolean {
+  if (status !== 503) {
+    return false;
+  }
+  if (code === 'SITE_RESTORING') {
+    return true;
+  }
+  if (typeof data === 'string') {
+    return data.includes('SITE_RESTORING');
+  }
+  if (typeof data === 'object' && data !== null) {
+    try {
+      return JSON.stringify(data).includes('SITE_RESTORING');
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 function isAuthEndpoint(path: string): boolean {
@@ -53,6 +84,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (response.status === 204) {
+    notifyMaintenance(false);
     return undefined as T;
   }
 
@@ -76,6 +108,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
       payload?.message ?? '请求失败，请稍后重试',
       payload?.details,
     );
+    if (isSiteRestoringResponse(response.status, error.code, data)) {
+      notifyMaintenance(true);
+    }
     if (
       response.status === 401 &&
       error.code === 'UNAUTHENTICATED' &&
@@ -87,6 +122,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     throw error;
   }
 
+  notifyMaintenance(false);
   return data as T;
 }
 
@@ -134,15 +170,48 @@ export interface ApiDownloadResult {
   filename: string | null;
 }
 
+export interface ApiDownloadMetaResult extends ApiDownloadResult {
+  headers: Headers;
+}
+
 export interface ApiDownloadOptions {
   method?: 'GET' | 'POST';
   body?: unknown;
 }
 
-export async function apiDownload(
+export function parseDownloadFilename(disposition: string): string | null {
+  if (!disposition) {
+    return null;
+  }
+  const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
+  if (extended?.[1]) {
+    try {
+      const decoded = decodeURIComponent(extended[1].trim().replace(/^"|"$/g, ''));
+      if (decoded) {
+        return decoded;
+      }
+    } catch {
+      void 0;
+    }
+  }
+  const quoted = /filename="([^"]+)"/i.exec(disposition);
+  if (quoted?.[1]) {
+    return quoted[1];
+  }
+  const bare = /filename=([^;]+)/i.exec(disposition);
+  if (bare?.[1]) {
+    const value = bare[1].trim().replace(/^"|"$/g, '');
+    if (value) {
+      return value;
+    }
+  }
+  return null;
+}
+
+export async function apiDownloadWithMeta(
   path: string,
   options: ApiDownloadOptions = {},
-): Promise<ApiDownloadResult> {
+): Promise<ApiDownloadMetaResult> {
   const method = options.method ?? 'GET';
   const headers = new Headers();
   let body: string | undefined;
@@ -178,6 +247,9 @@ export async function apiDownload(
       payload?.message ?? '下载失败，请稍后重试',
       payload?.details,
     );
+    if (isSiteRestoringResponse(response.status, error.code, data)) {
+      notifyMaintenance(true);
+    }
     if (
       response.status === 401 &&
       error.code === 'UNAUTHENTICATED' &&
@@ -189,8 +261,16 @@ export async function apiDownload(
     throw error;
   }
 
+  notifyMaintenance(false);
   const blob = await response.blob();
   const disposition = response.headers.get('content-disposition') ?? '';
-  const match = /filename="([^"]+)"/i.exec(disposition);
-  return { blob, filename: match?.[1] ?? null };
+  return { blob, filename: parseDownloadFilename(disposition), headers: response.headers };
+}
+
+export async function apiDownload(
+  path: string,
+  options: ApiDownloadOptions = {},
+): Promise<ApiDownloadResult> {
+  const result = await apiDownloadWithMeta(path, options);
+  return { blob: result.blob, filename: result.filename };
 }

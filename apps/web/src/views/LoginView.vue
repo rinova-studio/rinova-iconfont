@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { loginSchema } from '@rinova/shared';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import AuthShell from '../components/layout/AuthShell.vue';
@@ -8,9 +8,20 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
+import { clearSiteRestoreNotice, readSiteRestoreNotice } from '../utils/site-backup';
 
 const auth = useAuthStore();
 const toast = useToastStore();
+const restoreNotice = ref('');
+
+onMounted(() => {
+  const notice = readSiteRestoreNotice();
+  if (notice) {
+    restoreNotice.value = notice;
+    clearSiteRestoreNotice();
+    toast.show(notice);
+  }
+});
 const route = useRoute();
 const router = useRouter();
 
@@ -73,6 +84,9 @@ async function submit(): Promise<void> {
 
 <template>
   <AuthShell mode="login">
+    <div v-if="restoreNotice" class="site-restore-notice" role="status">
+      {{ restoreNotice }}
+    </div>
     <h2 class="auth-title">成员登录</h2>
     <p class="field-hint">账号由管理员统一创建，不支持公开注册或自助找回密码。</p>
     <form class="auth-form" novalidate @submit.prevent="submit">
@@ -106,5 +120,16 @@ async function submit(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.site-restore-notice {
+  border: 1px solid var(--mint);
+  border-left-width: 4px;
+  background: var(--bg-3);
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 </style>

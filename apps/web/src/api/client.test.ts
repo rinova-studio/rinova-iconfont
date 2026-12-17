@@ -3,9 +3,12 @@ import {
   ApiError,
   apiDelete,
   apiDownload,
+  apiDownloadWithMeta,
   apiGet,
   apiPost,
   apiRequest,
+  parseDownloadFilename,
+  setMaintenanceHandler,
   setUnauthorizedHandler,
 } from './client';
 
@@ -19,6 +22,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 afterEach(() => {
   vi.unstubAllGlobals();
   setUnauthorizedHandler(null);
+  setMaintenanceHandler(null);
 });
 
 describe('apiRequest', () => {
@@ -215,5 +219,125 @@ describe('apiDownload', () => {
       variant: 'adjusted',
     });
     expect(result.filename).toBe('demo-draft-svgs.zip');
+  });
+});
+
+describe('maintenance interception', () => {
+  it('notifies maintenance on 503 SITE_RESTORING and clears on next successful response', async () => {
+    const handler = vi.fn();
+    setMaintenanceHandler(handler);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { code: 'SITE_RESTORING', message: '站点正在恢复备份，请稍后刷新重试' } },
+          503,
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const error = await apiGet('/api/projects').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 503,
+      code: 'SITE_RESTORING',
+      message: '站点正在恢复备份，请稍后刷新重试',
+    });
+    expect(handler).toHaveBeenCalledWith(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    await apiGet('/api/projects');
+    expect(handler).toHaveBeenLastCalledWith(false);
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it('notifies maintenance when a 503 body contains SITE_RESTORING even without JSON envelope', async () => {
+    const handler = vi.fn();
+    setMaintenanceHandler(handler);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('SITE_RESTORING', { status: 503 })),
+    );
+
+    const error = await apiGet('/api/projects').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 503 });
+    expect(handler).toHaveBeenCalledWith(true);
+  });
+
+  it('ignores other 503 errors and still clears on 204 success', async () => {
+    const handler = vi.fn();
+    setMaintenanceHandler(handler);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ error: { code: 'SERVICE_UNAVAILABLE', message: '服务暂不可用' } }, 503),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 })),
+    );
+
+    await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+    expect(handler).not.toHaveBeenCalledWith(true);
+
+    await apiRequest<void>('/api/auth/logout', { method: 'POST' });
+    expect(handler).toHaveBeenCalledWith(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('intercepts maintenance on downloads and returns headers on success', async () => {
+    const handler = vi.fn();
+    setMaintenanceHandler(handler);
+    const gzipResponse = (): Response =>
+      new Response(new Blob(['tar-gz'], { type: 'application/gzip' }), {
+        status: 200,
+        headers: {
+          'content-disposition': 'attachment; filename="site.tar.gz"',
+          'x-content-sha256': 'abc123',
+        },
+      });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ error: { code: 'SITE_RESTORING', message: '站点正在恢复备份' } }, 503),
+        )
+        .mockResolvedValueOnce(gzipResponse())
+        .mockResolvedValueOnce(gzipResponse()),
+    );
+
+    await expect(apiDownload('/api/admin/site-backup/export')).rejects.toMatchObject({
+      status: 503,
+      code: 'SITE_RESTORING',
+    });
+    expect(handler).toHaveBeenCalledWith(true);
+
+    const result = await apiDownloadWithMeta('/api/admin/site-backup/export', {
+      method: 'POST',
+    });
+    expect(handler).toHaveBeenLastCalledWith(false);
+    expect(result.filename).toBe('site.tar.gz');
+    expect(result.headers.get('x-content-sha256')).toBe('abc123');
+
+    const legacy = await apiDownload('/api/admin/site-backup/export');
+    expect(legacy.filename).toBe('site.tar.gz');
+    expect(legacy.blob.size).toBeGreaterThan(0);
+  });
+});
+
+describe('parseDownloadFilename', () => {
+  it('supports quoted, unquoted and extended filename formats', () => {
+    expect(parseDownloadFilename('attachment; filename="demo.svg"')).toBe('demo.svg');
+    expect(parseDownloadFilename('attachment; filename=site.tar.gz')).toBe('site.tar.gz');
+    expect(
+      parseDownloadFilename(
+        "attachment; filename*=UTF-8''rinova-site-backup-20261218T015200Z.tar.gz",
+      ),
+    ).toBe('rinova-site-backup-20261218T015200Z.tar.gz');
+    expect(parseDownloadFilename('attachment')).toBeNull();
+    expect(parseDownloadFilename('')).toBeNull();
   });
 });

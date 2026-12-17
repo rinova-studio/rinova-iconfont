@@ -7,6 +7,7 @@ import {
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ApiError } from '../../api/client';
 import { sourcesApi } from '../../api/sources';
+import { useRuntimeStore } from '../../stores/runtime';
 import { useToastStore } from '../../stores/toast';
 import { formatDateTime } from '../../utils/format';
 import {
@@ -24,13 +25,16 @@ import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
 import RTag from '../base/RTag.vue';
 import AddSourceModal from './AddSourceModal.vue';
+import SourceSyncControls from './SourceSyncControls.vue';
 
 const toast = useToastStore();
+const runtime = useRuntimeStore();
 
 const sources = ref<IconSourceItem[]>([]);
 const sourcesLoading = ref(true);
 const sourcesError = ref<MappedSourceError | null>(null);
 const busySourceId = ref<string | null>(null);
+const refreshToken = ref(0);
 
 const renameOpen = ref(false);
 const renameTarget = ref<IconSourceItem | null>(null);
@@ -68,11 +72,23 @@ async function loadSources(): Promise<void> {
   try {
     const response = await sourcesApi.adminList();
     sources.value = response.sources;
+    refreshToken.value += 1;
   } catch (error) {
     sourcesError.value = mapSourceError(error, '加载图标源失败，请稍后重试');
   } finally {
     sourcesLoading.value = false;
   }
+}
+
+function offlinePrefix(mapped: MappedSourceError): string {
+  if (mapped.kind === 'offline' && !mapped.message.includes('离线模式不可外网同步')) {
+    return `离线模式不可外网同步：${mapped.message}`;
+  }
+  return mapped.message;
+}
+
+function refreshSources(): void {
+  void loadSources();
 }
 
 async function loadCatalog(query?: string): Promise<void> {
@@ -143,7 +159,7 @@ async function patchSource(
     const mapped = mapSourceError(error, '更新图标源失败，请稍后重试');
     const details = describeSourceErrorDetails(mapped.details);
     toast.show(
-      details.length > 0 ? `${mapped.message}（${details.join('；')}）` : mapped.message,
+      details.length > 0 ? `${offlinePrefix(mapped)}（${details.join('；')}）` : offlinePrefix(mapped),
       'danger',
     );
   } finally {
@@ -251,7 +267,7 @@ async function enableIconify(item: AdminIconifyCatalogItem): Promise<void> {
   } catch (error) {
     const mapped = mapSourceError(error, '启用图标集失败，请稍后重试');
     const details = describeSourceErrorDetails(mapped.details);
-    const message = details.length > 0 ? `${mapped.message}（${details.join('；')}）` : mapped.message;
+    const message = details.length > 0 ? `${offlinePrefix(mapped)}（${details.join('；')}）` : offlinePrefix(mapped);
     catalogItemErrors.value = { ...catalogItemErrors.value, [item.prefix]: message };
     if (mapped.details && typeof mapped.details === 'object' && !Array.isArray(mapped.details)) {
       const missing = (mapped.details as { missingFields?: unknown }).missingFields;
@@ -267,7 +283,7 @@ async function enableIconify(item: AdminIconifyCatalogItem): Promise<void> {
       }
     }
     if (error instanceof ApiError) {
-      toast.show(mapped.message, 'danger');
+      toast.show(offlinePrefix(mapped), 'danger');
     } else {
       toast.show(message, 'danger');
     }
@@ -332,6 +348,9 @@ onBeforeUnmount(() => {
     <p class="field-hint section-hint">
       停用来源会停止后续搜索与导入，并自动移出团队默认搜索范围；已导入图标、来源记录与历史版本不受影响。团队默认搜索范围仅能包含已启用的来源。
     </p>
+    <div v-if="runtime.offlineMode" class="offline-notice" role="status">
+      离线模式已开启：离线模式不可外网同步，目录查询、自定义在线 URL 校验、Iconify 手动同步与定时更新均不可用；本地库与已同步副本仍可搜索、导入、发布。
+    </div>
 
     <div v-if="sourcesError" class="form-error inline-error" role="alert">
       <span>
@@ -348,7 +367,13 @@ onBeforeUnmount(() => {
       尚未接入任何图标源。可从下方 Iconify 目录启用图标集，或添加自定义在线 URL / 本地 JSON / 本地 ZIP。
     </div>
     <ul v-else class="source-admin-list">
-      <li v-for="source in sources" :key="source.id" class="source-admin-row">
+      <li
+        v-for="source in sources"
+        :key="source.id"
+        class="source-admin-row"
+        :data-source-id="source.id"
+        :data-source-kind="source.kind"
+      >
         <div class="source-main">
           <div class="source-title-line">
             <span class="source-name">{{ source.name }}</span>
@@ -371,6 +396,14 @@ onBeforeUnmount(() => {
               · <a class="text-link" :href="source.licenseUrl" target="_blank" rel="noopener noreferrer">许可链接</a>
             </template>
           </div>
+          <SourceSyncControls
+            v-if="source.kind === 'iconify'"
+            :source="source"
+            :offline-mode="runtime.offlineMode"
+            :refresh-token="refreshToken"
+            @updated="upsertSource"
+            @refresh="refreshSources"
+          />
         </div>
         <div class="source-actions">
           <RButton
@@ -408,7 +441,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <p class="field-hint section-hint">
-        在 Iconify 目录中按前缀或名称查找图标集，核对作者与许可后按集启用；启用仅写入元数据，不会自动下载整集。同步与定时更新将在后续接入。
+        在 Iconify 目录中按前缀或名称查找图标集，核对作者与许可后按集启用；启用仅写入元数据，不会自动下载整集。请在下方已接入来源中对 Iconify 图标集执行「同步到本地」或配置单集定时同步。
       </p>
 
       <form class="catalog-search" novalidate @submit.prevent="submitCatalogSearch">
@@ -427,7 +460,7 @@ onBeforeUnmount(() => {
 
       <div v-if="catalogError" class="form-error inline-error" role="alert">
         <span>
-          <template v-if="catalogError.kind === 'offline'">离线模式不可用：</template>
+          <template v-if="catalogError.kind === 'offline'">离线模式不可外网同步：</template>
           <template v-else-if="catalogError.kind === 'maintenance'">站点维护中：</template>
           {{ catalogError.message }}
         </span>
@@ -595,6 +628,16 @@ onBeforeUnmount(() => {
   margin-bottom: 6px;
 }
 
+.offline-notice {
+  border: 1px solid var(--warn);
+  border-left-width: 4px;
+  background: var(--bg-3);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
 .inline-error {
   display: flex;
   align-items: center;
@@ -631,6 +674,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  flex: 1;
 }
 
 .source-title-line {

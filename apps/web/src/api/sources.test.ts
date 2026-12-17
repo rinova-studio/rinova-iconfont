@@ -119,6 +119,34 @@ describe('sourcesApi admin endpoints', () => {
     expect(((zipInit?.body as FormData).get('file') as File).name).toBe('demo.zip');
   });
 
+  it('calls admin sync, sync-status and schedule endpoints', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse({}),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sourcesApi.adminSyncSource('src 1');
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('/api/admin/sources/src%201/sync');
+    expect(fetchMock.mock.calls[0]![1]?.method).toBe('POST');
+
+    await sourcesApi.adminGetSyncStatus('src 1');
+    expect(String(fetchMock.mock.calls[1]![0])).toBe(
+      '/api/admin/sources/src%201/sync-status',
+    );
+    expect(fetchMock.mock.calls[1]![1]?.method).toBe('GET');
+
+    await sourcesApi.adminUpdateSchedule('src 1', { enabled: true, frequency: 'weekly' });
+    const scheduleInit = fetchMock.mock.calls[2]![1];
+    expect(String(fetchMock.mock.calls[2]![0])).toBe(
+      '/api/admin/sources/src%201/schedule',
+    );
+    expect(scheduleInit?.method).toBe('PUT');
+    expect(JSON.parse(String(scheduleInit?.body))).toEqual({
+      enabled: true,
+      frequency: 'weekly',
+    });
+  });
+
   it('keeps unified ApiError parsing with validation details for uploads', async () => {
     vi.stubGlobal(
       'fetch',

@@ -7,6 +7,7 @@ import {
 import { computed, onMounted, reactive, ref } from 'vue';
 import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
+import AdminSiteBackupPanel from '../components/admin/AdminSiteBackupPanel.vue';
 import AdminSourcesPanel from '../components/admin/AdminSourcesPanel.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
@@ -494,13 +495,7 @@ async function confirmRestore(): Promise<void> {
         </ul>
       </section>
 
-      <div class="card-box placeholder-tab site-backup-placeholder">
-        <div class="mono mast-index">SITE BACKUP &amp; RESTORE · M5</div>
-        <h3 class="placeholder-title">整站备份与恢复</h3>
-        <p class="field-hint">
-          整站备份与恢复将在 M5 里程碑开放（含整站备份导出、整站恢复与整站自动备份）。
-        </p>
-      </div>
+      <AdminSiteBackupPanel />
     </template>
 
     <RModal :open="createOpen" title="创建成员账号" size="sm" @close="createOpen = false">
@@ -658,18 +653,6 @@ async function confirmRestore(): Promise<void> {
   flex-wrap: wrap;
 }
 
-.placeholder-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-}
-
-.placeholder-title {
-  font-size: 18px;
-  font-weight: 600;
-}
-
 .confirm-text {
   font-size: 13px;
   line-height: 1.6;
@@ -752,9 +735,5 @@ async function confirmRestore(): Promise<void> {
 
 .auto-backup-meta {
   line-height: 1.5;
-}
-
-.site-backup-placeholder {
-  border-style: dashed;
 }
 </style>

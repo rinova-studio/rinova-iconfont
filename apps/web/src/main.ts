@@ -3,9 +3,10 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import './assets/tokens.css';
 import './assets/base.css';
-import { setUnauthorizedHandler } from './api/client';
+import { setMaintenanceHandler, setUnauthorizedHandler } from './api/client';
 import { router } from './router';
 import { useAuthStore } from './stores/auth';
+import { useRuntimeStore } from './stores/runtime';
 import { useThemeStore } from './stores/theme';
 import { useToastStore } from './stores/toast';
 
@@ -15,6 +16,10 @@ app.use(pinia);
 app.use(router);
 
 useThemeStore(pinia).init();
+
+setMaintenanceHandler((active) => {
+  useRuntimeStore(pinia).setMaintenance(active);
+});
 
 setUnauthorizedHandler(() => {
   const auth = useAuthStore(pinia);

@@ -19,6 +19,7 @@ import SourceCartDrawer from '../components/library/SourceCartDrawer.vue';
 import SourceImportModal from '../components/library/SourceImportModal.vue';
 import SourcePreviewModal from '../components/library/SourcePreviewModal.vue';
 import { useProjectsStore } from '../stores/projects';
+import { useRuntimeStore } from '../stores/runtime';
 import { useSourceCartStore } from '../stores/source-cart';
 import { useToastStore } from '../stores/toast';
 import {
@@ -50,6 +51,7 @@ const router = useRouter();
 const toast = useToastStore();
 const cart = useSourceCartStore();
 const projectsStore = useProjectsStore();
+const runtime = useRuntimeStore();
 
 const sources = ref<IconSourceItem[]>([]);
 const scope = ref<UserSearchScopeResponse | null>(null);
@@ -155,6 +157,7 @@ async function loadSources(): Promise<void> {
     const response = await sourcesApi.listMine();
     sources.value = response.sources;
     scope.value = response.scope;
+    runtime.setOffline(response.offlineMode === true);
     selectedIds.value = normalizeSelectedSourceIds(
       response.scope.effectiveSourceIds,
       response.sources,
@@ -637,6 +640,10 @@ onBeforeUnmount(() => {
           {{ privacySplit.remote.length }} 个
         </span>
       </p>
+
+      <div v-if="runtime.offlineMode" class="warning-box offline-inline-hint" role="status">
+        离线模式：未同步的在线图标源不可用，本地库与已同步副本仍可搜索、导入、发布。
+      </div>
 
       <div v-if="sourcesError" class="form-error inline-error" role="alert">
         <span>

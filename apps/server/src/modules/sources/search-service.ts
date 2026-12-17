@@ -1,5 +1,6 @@
 import type {
   IconSourceItem,
+  MemberSourcesResponse,
   SourceFetchIconsInput,
   SourceFetchIconsResponse,
   SourceIconItem,
@@ -26,11 +27,6 @@ import {
   getUserSearchScope,
   setUserSearchScope,
 } from './scope.js';
-
-export interface MemberSourcesResponse {
-  sources: IconSourceItem[];
-  scope: UserSearchScopeResponse;
-}
 
 export interface SourcesService {
   listMemberSources(userId: string): MemberSourcesResponse;
@@ -89,6 +85,7 @@ export function createSourcesService(deps: SourcesServiceDeps): SourcesService {
       return {
         sources: listEnabledSources(orm),
         scope: getUserSearchScope(orm, userId),
+        offlineMode: config.offlineMode,
       };
     },
 

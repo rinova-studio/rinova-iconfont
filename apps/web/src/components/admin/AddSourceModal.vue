@@ -96,7 +96,14 @@ function onPickZip(event: Event): void {
 
 function handleSubmitError(error: unknown, fallback: string): void {
   if (error instanceof ApiError) {
-    submitError.value = error.message || fallback;
+    if (error.code === 'SOURCE_OFFLINE_UNAVAILABLE') {
+      const message = error.message || '当前处于离线模式，无法访问外部图标源';
+      submitError.value = message.includes('离线模式不可外网同步')
+        ? message
+        : `离线模式不可外网同步：${message}`;
+    } else {
+      submitError.value = error.message || fallback;
+    }
     submitDetails.value = describeSourceErrorDetails(error.details);
     return;
   }
