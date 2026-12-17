@@ -4,6 +4,7 @@ export * from './error-codes.js';
 export * from './icons.js';
 export * from './id.js';
 export * from './projects.js';
+export * from './source-admin-api.js';
 export * from './sources.js';
 export * from './sync-api.js';
 export * from './release-api.js';
