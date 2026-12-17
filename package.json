@@ -1,0 +1,24 @@
+{
+  "name": "rinova-iconfont",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @rinova/shared build && pnpm --filter @rinova/web dev",
+    "dev:server": "pnpm --filter @rinova/shared build && pnpm --filter @rinova/server dev",
+    "build": "pnpm -r build",
+    "build:packages": "pnpm --filter './packages/*' build",
+    "typecheck": "pnpm --filter @rinova/shared build && pnpm -r typecheck",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @rinova/e2e test"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
