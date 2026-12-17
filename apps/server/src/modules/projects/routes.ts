@@ -1,5 +1,6 @@
 import {
   createProjectSchema,
+  deleteProjectSchema,
   fontConfigSchema,
   listProjectsQuerySchema,
   updateProjectSchema,
@@ -44,5 +45,22 @@ export async function projectsRoutes(
     const actor = requireAuthUser(request);
     const input = parseInput(fontConfigSchema, request.body);
     return { project: projectsService.updateFontConfig(request.params.id, actor, input) };
+  });
+
+  app.post<{ Params: { id: string } }>('/api/projects/:id/archive', async (request) => {
+    const actor = requireAuthUser(request);
+    return { project: projectsService.archiveProject(request.params.id, actor) };
+  });
+
+  app.post<{ Params: { id: string } }>('/api/projects/:id/unarchive', async (request) => {
+    const actor = requireAuthUser(request);
+    return { project: projectsService.unarchiveProject(request.params.id, actor) };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/projects/:id', async (request, reply) => {
+    const actor = requireAuthUser(request);
+    const input = parseInput(deleteProjectSchema, request.body ?? {});
+    projectsService.deleteProject(request.params.id, actor, input);
+    return reply.code(204).send();
   });
 }

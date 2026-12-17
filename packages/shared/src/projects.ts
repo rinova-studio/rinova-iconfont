@@ -30,6 +30,10 @@ export const updateProjectSchema = z.object({
   name: projectNameSchema,
 });
 
+export const deleteProjectSchema = z.object({
+  confirmName: z.string().trim().min(1, '请输入完整项目名称').max(60, '项目名称不能超过 60 个字符'),
+});
+
 export const listProjectsQuerySchema = z.object({
   q: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -150,6 +154,7 @@ export type FontConfigInput = z.infer<typeof fontConfigSchema>;
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
+export type DeleteProjectInput = z.infer<typeof deleteProjectSchema>;
 export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;

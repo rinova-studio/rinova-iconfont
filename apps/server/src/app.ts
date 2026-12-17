@@ -25,6 +25,7 @@ import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
 import { AVATAR_MAX_BYTES } from './modules/users/avatar.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
+import { getDataPaths } from './storage/paths.js';
 import { healthRoutes } from './routes/health.js';
 
 export interface BuildAppOptions {
@@ -44,7 +45,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const orm = createOrm(sqlite);
   const authService = createAuthService({ sqlite, orm, config });
   const usersService = createUsersService({ sqlite, orm, config });
-  const projectsService = createProjectsService({ sqlite, orm });
+  const dataPaths = getDataPaths(config.dataDir);
+  const projectsService = createProjectsService({
+    sqlite,
+    orm,
+    releasesDir: dataPaths.releasesDir,
+  });
   const groupsService = createGroupsService({ sqlite, orm });
   const iconsService = createIconsService({ sqlite, orm });
 

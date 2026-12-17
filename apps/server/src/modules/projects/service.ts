@@ -1,9 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   DEFAULT_FONT_CONFIG,
   ERROR_CODES,
   createUlid,
   type AuthUser,
   type CreateProjectInput,
+  type DeleteProjectInput,
   type FontConfig,
   type FontConfigInput,
   type ProjectStatus,
@@ -29,11 +32,15 @@ export interface ProjectsService {
   getProject(projectId: string): ProjectSummary;
   renameProject(projectId: string, input: UpdateProjectInput): ProjectSummary;
   updateFontConfig(projectId: string, actor: AuthUser, input: FontConfigInput): ProjectSummary;
+  archiveProject(projectId: string, actor: AuthUser): ProjectSummary;
+  unarchiveProject(projectId: string, actor: AuthUser): ProjectSummary;
+  deleteProject(projectId: string, actor: AuthUser, input: DeleteProjectInput): void;
 }
 
 export interface ProjectsServiceDeps {
   sqlite: SqliteDatabase;
   orm: OrmDatabase;
+  releasesDir?: string;
 }
 
 export function requireProjectRow(orm: OrmDatabase, projectId: string): ProjectRow {
@@ -111,6 +118,12 @@ function deriveSlug(name: string, now: number): string {
     return base;
   }
   return `project-${createUlid(now).slice(-6).toLowerCase()}`;
+}
+
+function assertCanManageArchive(project: ProjectRow, actor: AuthUser): void {
+  if (actor.role !== 'admin' && project.creatorId !== actor.id) {
+    throw new AppError(403, ERROR_CODES.FORBIDDEN, '仅项目创建者或管理员可归档或解除归档');
+  }
 }
 
 export function createProjectsService(deps: ProjectsServiceDeps): ProjectsService {
@@ -243,6 +256,75 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           countIcons(orm, projectId),
         );
       });
+    },
+
+    archiveProject(projectId: string, actor: AuthUser): ProjectSummary {
+      return withImmediateTransaction(sqlite, () => {
+        const row = requireProjectRow(orm, projectId);
+        assertCanManageArchive(row, actor);
+        if (row.isPublishing) {
+          throw new AppError(409, ERROR_CODES.PROJECT_PUBLISHING, '项目正在发布中，暂不能归档');
+        }
+        if (row.status === 'archived') {
+          return toProjectSummary(row, countIcons(orm, projectId));
+        }
+        const now = Date.now();
+        orm
+          .update(projects)
+          .set({ status: 'archived', updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toProjectSummary(
+          { ...row, status: 'archived', updatedAt: now },
+          countIcons(orm, projectId),
+        );
+      });
+    },
+
+    unarchiveProject(projectId: string, actor: AuthUser): ProjectSummary {
+      return withImmediateTransaction(sqlite, () => {
+        const row = requireProjectRow(orm, projectId);
+        assertCanManageArchive(row, actor);
+        if (row.isPublishing) {
+          throw new AppError(409, ERROR_CODES.PROJECT_PUBLISHING, '项目正在发布中，暂不能解除归档');
+        }
+        if (row.status === 'active') {
+          return toProjectSummary(row, countIcons(orm, projectId));
+        }
+        const now = Date.now();
+        orm
+          .update(projects)
+          .set({ status: 'active', updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toProjectSummary(
+          { ...row, status: 'active', updatedAt: now },
+          countIcons(orm, projectId),
+        );
+      });
+    },
+
+    deleteProject(projectId: string, actor: AuthUser, input: DeleteProjectInput): void {
+      if (actor.role !== 'admin') {
+        throw new AppError(403, ERROR_CODES.FORBIDDEN, '仅管理员可永久删除项目');
+      }
+      withImmediateTransaction(sqlite, () => {
+        const row = requireProjectRow(orm, projectId);
+        if (row.status !== 'archived') {
+          throw new AppError(409, ERROR_CODES.PROJECT_NOT_ARCHIVED, '仅已归档项目可永久删除');
+        }
+        if (input.confirmName.trim() !== row.name) {
+          throw new AppError(400, ERROR_CODES.PROJECT_NAME_MISMATCH, '输入的项目名称与当前项目不一致');
+        }
+        orm.delete(projects).where(eq(projects.id, projectId)).run();
+      });
+      if (deps.releasesDir) {
+        try {
+          fs.rmSync(path.join(deps.releasesDir, projectId), { recursive: true, force: true });
+        } catch {
+          void 0;
+        }
+      }
     },
   };
 }
