@@ -49,6 +49,27 @@ export const importCommitSchema = z.object({
   keywords: iconKeywordsSchema,
   groupId: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   fileName: z.string().trim().max(255, '文件名不能超过 255 个字符').optional(),
+  replaceExisting: z.boolean().optional(),
+  confirmHistoryReuse: z.boolean().optional(),
+  allowDuplicateGraphic: z.boolean().optional(),
+});
+
+export const batchImportAnalyzeSchema = z.object({
+  items: z
+    .array(importAnalyzeSchema)
+    .min(1, '至少提供一项待分析内容')
+    .max(500, '单次最多分析 500 项'),
+});
+
+export const importBatchItemSchema = importCommitSchema.extend({
+  skip: z.boolean().optional(),
+});
+
+export const importBatchCommitSchema = z.object({
+  items: z
+    .array(importBatchItemSchema)
+    .min(1, '至少提供一项导入内容')
+    .max(500, '单次最多导入 500 项'),
 });
 
 export const listIconsQuerySchema = z.object({
@@ -69,6 +90,7 @@ export const listIconsQuerySchema = z.object({
 
 export type ImportAnalyzeInput = z.infer<typeof importAnalyzeSchema>;
 export type ImportCommitInput = z.infer<typeof importCommitSchema>;
+export type ImportBatchItemInput = z.infer<typeof importBatchItemSchema>;
 export type ListIconsQuery = z.infer<typeof listIconsQuerySchema>;
 
 export type IconMode = 'font' | 'svg-only';
@@ -137,12 +159,72 @@ export interface IconListResponse {
   totalPages: number;
 }
 
+export interface SlugHistoryInfo {
+  slug: string;
+  lastUnicode: number | null;
+  lastMode: IconMode;
+  lastSvg: string;
+  fate: 'deleted' | 'renamed';
+  renamedToSlug: string | null;
+  recordedByName: string;
+  recordedAt: number;
+}
+
+export interface ImportDuplicateGraphicInfo {
+  existingIcons: IconItem[];
+  batchIndices: number[];
+}
+
 export interface ImportAnalysis {
   sanitizedSvg: string;
   viewBox: string;
   suggestedSlug: string | null;
   suggestedDisplayName: string | null;
   slugAvailable: boolean | null;
+  isMulticolor: boolean;
+  mode: IconMode;
+  candidateSlug: string | null;
+  slugConflict: { existingIcon: IconItem } | null;
+  batchSlugConflict: { indices: number[]; count: number } | null;
+  duplicateGraphic: ImportDuplicateGraphicInfo | null;
+  historyReuse: SlugHistoryInfo | null;
+}
+
+export interface ImportBatchAnalysisItem {
+  index: number;
+  fileName: string | null;
+  ok: boolean;
+  error?: { code: string; message: string };
+  analysis?: ImportAnalysis;
+}
+
+export type ImportSkipReason =
+  | 'USER_SKIPPED'
+  | 'SLUG_CONFLICT'
+  | 'DUPLICATE_GRAPHIC'
+  | 'HISTORY_REUSE_UNCONFIRMED';
+
+export interface ImportDuplicateRef {
+  id?: string;
+  slug: string;
+  displayName: string;
+  scope: 'project' | 'batch';
+}
+
+export interface ImportBatchCommitResultItem {
+  index: number;
+  status: 'created' | 'replaced' | 'skipped';
+  reason?: ImportSkipReason;
+  message?: string;
+  icon?: IconItem;
+  existingIcon?: IconItem;
+  history?: SlugHistoryInfo;
+  duplicateOf?: ImportDuplicateRef[];
+}
+
+export interface ImportBatchCommitResponse {
+  results: ImportBatchCommitResultItem[];
+  icons: IconItem[];
 }
 
 function baseFileName(fileName: string): string {

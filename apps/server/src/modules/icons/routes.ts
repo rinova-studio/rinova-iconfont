@@ -1,5 +1,7 @@
 import {
+  batchImportAnalyzeSchema,
   importAnalyzeSchema,
+  importBatchCommitSchema,
   importCommitSchema,
   listIconsQuerySchema,
 } from '@rinova/shared';
@@ -12,6 +14,10 @@ export interface IconsRoutesOptions {
   iconsService: IconsService;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export async function iconsRoutes(
   app: FastifyInstance,
   options: IconsRoutesOptions,
@@ -21,7 +27,12 @@ export async function iconsRoutes(
   app.post<{ Params: { id: string } }>(
     '/api/projects/:id/imports/analyze',
     async (request) => {
-      const input = parseInput(importAnalyzeSchema, request.body);
+      const body = request.body;
+      if (isRecord(body) && Array.isArray(body.items)) {
+        const input = parseInput(batchImportAnalyzeSchema, body);
+        return { items: iconsService.analyzeImportBatch(request.params.id, input.items) };
+      }
+      const input = parseInput(importAnalyzeSchema, body);
       return { analysis: iconsService.analyzeImport(request.params.id, input) };
     },
   );
@@ -30,7 +41,13 @@ export async function iconsRoutes(
     '/api/projects/:id/imports/commit',
     async (request, reply) => {
       const actor = requireAuthUser(request);
-      const input = parseInput(importCommitSchema, request.body);
+      const body = request.body;
+      if (isRecord(body) && Array.isArray(body.items)) {
+        const input = parseInput(importBatchCommitSchema, body);
+        const result = iconsService.commitImportBatch(request.params.id, actor, input.items);
+        return reply.code(200).send(result);
+      }
+      const input = parseInput(importCommitSchema, body);
       const icon = iconsService.commitImport(request.params.id, actor, input);
       return reply.code(201).send({ icon });
     },

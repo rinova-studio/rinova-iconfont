@@ -6,26 +6,40 @@ import {
   suggestSlugFromFileName,
   type AuthUser,
   type IconItem,
+  type IconMode,
   type IconSourceMeta,
   type IconTransform,
   type ImportAnalysis,
   type ImportAnalyzeInput,
+  type ImportBatchAnalysisItem,
+  type ImportBatchCommitResponse,
+  type ImportBatchCommitResultItem,
+  type ImportBatchItemInput,
   type ImportCommitInput,
+  type ImportDuplicateRef,
   type ListIconsQuery,
+  type SlugHistoryInfo,
 } from '@rinova/shared';
-import { computeGraphicHash, sanitizeSvg, SvgEngineError } from '@rinova/svg-engine';
-import { and, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { analyzeSvgColors, computeGraphicHash, sanitizeSvg, SvgEngineError } from '@rinova/svg-engine';
+import { and, desc, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectGroups, projectIcons, projects } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { assertProjectActive, requireProjectRow } from '../projects/service.js';
+import { findLatestSlugHistory } from './slug-history.js';
 
 export type IconRow = typeof projectIcons.$inferSelect;
 
 export interface IconsService {
   analyzeImport(projectId: string, input: ImportAnalyzeInput): ImportAnalysis;
+  analyzeImportBatch(projectId: string, items: ImportAnalyzeInput[]): ImportBatchAnalysisItem[];
   commitImport(projectId: string, actor: AuthUser, input: ImportCommitInput): IconItem;
+  commitImportBatch(
+    projectId: string,
+    actor: AuthUser,
+    items: ImportBatchItemInput[],
+  ): ImportBatchCommitResponse;
   listIcons(projectId: string, query: ListIconsQuery): {
     icons: IconItem[];
     total: number;
@@ -39,6 +53,28 @@ export interface IconsService {
 export interface IconsServiceDeps {
   sqlite: SqliteDatabase;
   orm: OrmDatabase;
+}
+
+interface PreparedImport {
+  index: number;
+  input: ImportBatchItemInput;
+  sanitizedSvg: string;
+  graphicHash: string;
+  isMulticolor: boolean;
+  mode: IconMode;
+}
+
+interface AnalyzePrepared {
+  index: number;
+  input: ImportAnalyzeInput;
+  sanitizedSvg: string;
+  viewBox: string;
+  suggestedSlug: string | null;
+  suggestedDisplayName: string | null;
+  candidateSlug: string | null;
+  graphicHash: string;
+  isMulticolor: boolean;
+  mode: IconMode;
 }
 
 function sanitizeOrThrow(svg: string): ReturnType<typeof sanitizeSvg> {
@@ -117,17 +153,28 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
+function buildSourceMeta(fileName: string | undefined): IconSourceMeta {
+  return fileName
+    ? { kind: 'local_file', sourceName: fileName, license: '团队自有' }
+    : { kind: 'paste', sourceName: '粘贴源码', license: '团队自有' };
+}
+
+function toRowMap(rows: IconRow[]): Map<string, IconRow> {
+  return new Map(rows.map((row) => [row.slug, row]));
+}
+
+function toHashMap(rows: IconRow[]): Map<string, IconRow[]> {
+  const map = new Map<string, IconRow[]>();
+  for (const row of rows) {
+    const list = map.get(row.graphicHash) ?? [];
+    list.push(row);
+    map.set(row.graphicHash, list);
+  }
+  return map;
+}
+
 export function createIconsService(deps: IconsServiceDeps): IconsService {
   const { sqlite, orm } = deps;
-
-  function slugExists(projectId: string, slug: string): boolean {
-    const row = orm
-      .select({ id: projectIcons.id })
-      .from(projectIcons)
-      .where(and(eq(projectIcons.projectId, projectId), eq(projectIcons.slug, slug)))
-      .get();
-    return row !== undefined;
-  }
 
   function requireGroupInProject(projectId: string, groupId: string): void {
     const group = orm
@@ -140,38 +187,387 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
     }
   }
 
-  return {
-    analyzeImport(projectId: string, input: ImportAnalyzeInput): ImportAnalysis {
-      const project = requireProjectRow(orm, projectId);
-      assertProjectActive(project);
+  function loadProjectIcons(projectId: string): IconRow[] {
+    return orm.select().from(projectIcons).where(eq(projectIcons.projectId, projectId)).all();
+  }
 
-      const result = sanitizeOrThrow(input.svg);
+  function buildAnalysis(
+    projectId: string,
+    prepared: AnalyzePrepared,
+    existingBySlug: Map<string, IconRow>,
+    existingByHash: Map<string, IconRow[]>,
+    duplicateBatchIndices: number[],
+    batchSlugConflict: { indices: number[]; count: number } | null,
+    historyCache: Map<string, SlugHistoryInfo | null>,
+  ): ImportAnalysis {
+    const slugMatch = prepared.candidateSlug
+      ? existingBySlug.get(prepared.candidateSlug)
+      : undefined;
+    const existingGraphicIcons = existingByHash.get(prepared.graphicHash) ?? [];
+    const duplicateGraphic =
+      existingGraphicIcons.length > 0 || duplicateBatchIndices.length > 0
+        ? {
+            existingIcons: existingGraphicIcons.map(toIconItem),
+            batchIndices: duplicateBatchIndices,
+          }
+        : null;
+    let historyReuse: SlugHistoryInfo | null = null;
+    if (prepared.candidateSlug && !slugMatch) {
+      if (historyCache.has(prepared.candidateSlug)) {
+        historyReuse = historyCache.get(prepared.candidateSlug) ?? null;
+      } else {
+        historyReuse = findLatestSlugHistory(orm, projectId, prepared.candidateSlug);
+        historyCache.set(prepared.candidateSlug, historyReuse);
+      }
+    }
+    return {
+      sanitizedSvg: prepared.sanitizedSvg,
+      viewBox: prepared.viewBox,
+      suggestedSlug: prepared.suggestedSlug,
+      suggestedDisplayName: prepared.suggestedDisplayName,
+      slugAvailable: prepared.candidateSlug ? !slugMatch : null,
+      isMulticolor: prepared.isMulticolor,
+      mode: prepared.mode,
+      candidateSlug: prepared.candidateSlug,
+      slugConflict: slugMatch ? { existingIcon: toIconItem(slugMatch) } : null,
+      batchSlugConflict,
+      duplicateGraphic,
+      historyReuse,
+    };
+  }
+
+  function prepareAnalyzeItem(
+    index: number,
+    input: ImportAnalyzeInput,
+  ): { ok: true; prepared: AnalyzePrepared } | { ok: false; code: string; message: string } {
+    try {
+      const sanitized = sanitizeSvg(input.svg);
+      const isMulticolor = analyzeSvgColors(sanitized.sanitizedSvg).isMulticolor;
       const suggestedSlug = input.fileName ? suggestSlugFromFileName(input.fileName) : null;
       const suggestedDisplayName = input.fileName
         ? suggestDisplayNameFromFileName(input.fileName)
         : null;
-      const candidateSlug = input.slug ?? suggestedSlug;
-      const slugAvailable = candidateSlug ? !slugExists(projectId, candidateSlug) : null;
-
       return {
-        sanitizedSvg: result.sanitizedSvg,
-        viewBox: result.viewBox,
-        suggestedSlug,
-        suggestedDisplayName,
-        slugAvailable,
+        ok: true,
+        prepared: {
+          index,
+          input,
+          sanitizedSvg: sanitized.sanitizedSvg,
+          viewBox: sanitized.viewBox,
+          suggestedSlug,
+          suggestedDisplayName,
+          candidateSlug: input.slug ?? suggestedSlug,
+          graphicHash: computeGraphicHash(sanitized.sanitizedSvg),
+          isMulticolor,
+          mode: isMulticolor ? 'svg-only' : 'font',
+        },
       };
-    },
+    } catch (error) {
+      if (error instanceof SvgEngineError) {
+        return { ok: false, code: error.code, message: error.message };
+      }
+      throw error;
+    }
+  }
 
-    commitImport(projectId: string, actor: AuthUser, input: ImportCommitInput): IconItem {
-      const result = sanitizeOrThrow(input.svg);
-      const graphicHash = computeGraphicHash(result.sanitizedSvg);
+  function prepareCommitItems(
+    items: ImportBatchItemInput[],
+    batchMode: boolean,
+  ): PreparedImport[] {
+    const prepared: PreparedImport[] = [];
+    const errors: Array<{ index: number; code: string; message: string }> = [];
+    for (let index = 0; index < items.length; index += 1) {
+      const input = items[index]!;
+      if (input.skip === true) {
+        continue;
+      }
+      try {
+        const sanitized = sanitizeSvg(input.svg);
+        const isMulticolor = analyzeSvgColors(sanitized.sanitizedSvg).isMulticolor;
+        prepared.push({
+          index,
+          input,
+          sanitizedSvg: sanitized.sanitizedSvg,
+          graphicHash: computeGraphicHash(sanitized.sanitizedSvg),
+          isMulticolor,
+          mode: isMulticolor ? 'svg-only' : 'font',
+        });
+      } catch (error) {
+        if (error instanceof SvgEngineError) {
+          if (!batchMode && items.length === 1) {
+            throw new AppError(400, error.code, error.message);
+          }
+          errors.push({ index, code: error.code, message: error.message });
+          continue;
+        }
+        throw error;
+      }
+    }
+    if (errors.length > 0) {
+      throw new AppError(400, errors[0]!.code, errors[0]!.message, { errors });
+    }
+    return prepared;
+  }
 
-      return withImmediateTransaction(sqlite, () => {
-        const project = requireProjectRow(orm, projectId);
-        assertProjectActive(project);
+  function assertNoBatchSlugConflicts(
+    items: ImportBatchItemInput[],
+    batchMode: boolean,
+  ): void {
+    if (!batchMode) {
+      return;
+    }
+    const groups = new Map<string, number[]>();
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index]!;
+      if (item.skip === true) {
+        continue;
+      }
+      const indices = groups.get(item.slug) ?? [];
+      indices.push(index);
+      groups.set(item.slug, indices);
+    }
+    const conflicts = Array.from(groups.entries())
+      .filter(([, indices]) => indices.length > 1)
+      .map(([slug, indices]) => ({ slug, indices }));
+    if (conflicts.length > 0) {
+      throw new AppError(
+        409,
+        ERROR_CODES.BATCH_SLUG_CONFLICT,
+        '同一批次存在重复的英文标识，请修改标识或仅保留一项',
+        { conflicts },
+      );
+    }
+  }
 
-        if (slugExists(projectId, input.slug)) {
-          throw new AppError(409, ERROR_CODES.ICON_SLUG_CONFLICT, '英文标识已存在');
+  function processCommit(
+    projectId: string,
+    actor: AuthUser,
+    items: ImportBatchItemInput[],
+    batchMode: boolean,
+  ): ImportBatchCommitResponse {
+    const preparedByIndex = new Map<number, PreparedImport>();
+    const preparedList = prepareCommitItems(items, batchMode);
+    for (const item of preparedList) {
+      preparedByIndex.set(item.index, item);
+    }
+    assertNoBatchSlugConflicts(items, batchMode);
+
+    const batchGraphicCounts = new Map<string, number>();
+    for (const item of preparedList) {
+      batchGraphicCounts.set(item.graphicHash, (batchGraphicCounts.get(item.graphicHash) ?? 0) + 1);
+    }
+
+    return withImmediateTransaction(sqlite, () => {
+      const project = requireProjectRow(orm, projectId);
+      assertProjectActive(project);
+      const now = Date.now();
+      const results: ImportBatchCommitResultItem[] = [];
+      const icons: IconItem[] = [];
+      const batchIds = new Set<string>();
+      let writeCount = 0;
+
+      const duplicateRefs = (rows: IconRow[]): ImportDuplicateRef[] =>
+        rows.map((row) => ({
+          id: row.id,
+          slug: row.slug,
+          displayName: row.displayName,
+          scope: batchIds.has(row.id) ? 'batch' : 'project',
+        }));
+
+      for (let index = 0; index < items.length; index += 1) {
+        const input = items[index]!;
+        if (input.skip === true) {
+          results.push({
+            index,
+            status: 'skipped',
+            reason: 'USER_SKIPPED',
+            message: '已跳过',
+          });
+          continue;
+        }
+        const prepared = preparedByIndex.get(index)!;
+
+        const existing = orm
+          .select()
+          .from(projectIcons)
+          .where(and(eq(projectIcons.projectId, projectId), eq(projectIcons.slug, input.slug)))
+          .get();
+
+        if (existing) {
+          if (input.replaceExisting !== true) {
+            if (batchMode) {
+              results.push({
+                index,
+                status: 'skipped',
+                reason: 'SLUG_CONFLICT',
+                message: '英文标识已存在',
+                existingIcon: toIconItem(existing),
+              });
+              continue;
+            }
+            throw new AppError(409, ERROR_CODES.ICON_SLUG_CONFLICT, '英文标识已存在');
+          }
+
+          const duplicates = orm
+            .select()
+            .from(projectIcons)
+            .where(
+              and(
+                eq(projectIcons.projectId, projectId),
+                eq(projectIcons.graphicHash, prepared.graphicHash),
+                ne(projectIcons.id, existing.id),
+              ),
+            )
+            .all();
+          if (duplicates.length > 0 && input.allowDuplicateGraphic !== true) {
+            if (batchMode) {
+              results.push({
+                index,
+                status: 'skipped',
+                reason: 'DUPLICATE_GRAPHIC',
+                message: '检测到相同图形，需确认后继续导入',
+                duplicateOf: duplicateRefs(duplicates),
+                existingIcon: toIconItem(existing),
+              });
+              continue;
+            }
+            throw new AppError(
+              409,
+              ERROR_CODES.DUPLICATE_GRAPHIC_CONFIRMATION_REQUIRED,
+              '检测到相同图形，请确认是否继续导入',
+              { duplicates: duplicates.map(toIconItem) },
+            );
+          }
+
+          if (input.groupId !== undefined) {
+            requireGroupInProject(projectId, input.groupId);
+          }
+
+          const nextGroupId = input.groupId !== undefined ? input.groupId : existing.groupId;
+          const nextDisplayName =
+            input.displayName !== undefined ? input.displayName : existing.displayName;
+          const nextKeywordsJson =
+            input.keywords !== undefined ? JSON.stringify(input.keywords) : existing.keywordsJson;
+          const nextMode: IconMode = prepared.isMulticolor ? 'svg-only' : existing.mode;
+          const nextMonochromeSvg = prepared.isMulticolor ? existing.monochromeSvg : null;
+          const nextMonochromeStale = prepared.isMulticolor
+            ? existing.monochromeSvg !== null
+            : false;
+
+          orm
+            .update(projectIcons)
+            .set({
+              groupId: nextGroupId,
+              displayName: nextDisplayName,
+              keywordsJson: nextKeywordsJson,
+              mode: nextMode,
+              isMulticolor: prepared.isMulticolor,
+              monochromeSvg: nextMonochromeSvg,
+              monochromeStale: nextMonochromeStale,
+              originalSvg: prepared.sanitizedSvg,
+              graphicHash: prepared.graphicHash,
+              transformJson: JSON.stringify(DEFAULT_TRANSFORM),
+              sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
+              version: existing.version + 1,
+              updatedBy: actor.id,
+              updatedByName: actor.displayName,
+              updatedAt: now,
+            })
+            .where(eq(projectIcons.id, existing.id))
+            .run();
+
+          const updatedRow: IconRow = {
+            ...existing,
+            groupId: nextGroupId,
+            displayName: nextDisplayName,
+            keywordsJson: nextKeywordsJson,
+            mode: nextMode,
+            isMulticolor: prepared.isMulticolor,
+            monochromeSvg: nextMonochromeSvg,
+            monochromeStale: nextMonochromeStale,
+            originalSvg: prepared.sanitizedSvg,
+            graphicHash: prepared.graphicHash,
+            transformJson: JSON.stringify(DEFAULT_TRANSFORM),
+            sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
+            version: existing.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          };
+          const icon = toIconItem(updatedRow);
+          icons.push(icon);
+          results.push({ index, status: 'replaced', icon });
+          batchIds.add(existing.id);
+          writeCount += 1;
+          continue;
+        }
+
+        const history = findLatestSlugHistory(orm, projectId, input.slug);
+        if (history && input.confirmHistoryReuse !== true) {
+          if (batchMode) {
+            results.push({
+              index,
+              status: 'skipped',
+              reason: 'HISTORY_REUSE_UNCONFIRMED',
+              message: '该英文标识曾被历史图标使用，请确认复用',
+              history,
+            });
+            continue;
+          }
+          throw new AppError(
+            409,
+            ERROR_CODES.SLUG_HISTORY_CONFIRMATION_REQUIRED,
+            '该英文标识曾被历史图标使用，请确认复用',
+            { history },
+          );
+        }
+
+        const duplicates = orm
+          .select()
+          .from(projectIcons)
+          .where(
+            and(
+              eq(projectIcons.projectId, projectId),
+              eq(projectIcons.graphicHash, prepared.graphicHash),
+            ),
+          )
+          .all();
+        const batchDuplicate =
+          (batchGraphicCounts.get(prepared.graphicHash) ?? 0) > 1 &&
+          input.allowDuplicateGraphic !== true;
+        if ((duplicates.length > 0 || batchDuplicate) && input.allowDuplicateGraphic !== true) {
+          const refs: ImportDuplicateRef[] = duplicateRefs(duplicates);
+          if (batchDuplicate) {
+            for (let otherIndex = 0; otherIndex < items.length; otherIndex += 1) {
+              if (otherIndex === index || items[otherIndex]!.skip === true) {
+                continue;
+              }
+              const other = preparedByIndex.get(otherIndex);
+              if (other && other.graphicHash === prepared.graphicHash) {
+                refs.push({
+                  slug: items[otherIndex]!.slug,
+                  displayName: items[otherIndex]!.displayName ?? '',
+                  scope: 'batch',
+                });
+              }
+            }
+          }
+          if (batchMode) {
+            results.push({
+              index,
+              status: 'skipped',
+              reason: 'DUPLICATE_GRAPHIC',
+              message: '检测到相同图形，需确认后继续导入',
+              duplicateOf: refs,
+            });
+            continue;
+          }
+          throw new AppError(
+            409,
+            ERROR_CODES.DUPLICATE_GRAPHIC_CONFIRMATION_REQUIRED,
+            '检测到相同图形，请确认是否继续导入',
+            { duplicates: duplicates.map(toIconItem) },
+          );
         }
 
         const groupId = input.groupId ?? null;
@@ -179,10 +575,6 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           requireGroupInProject(projectId, groupId);
         }
 
-        const now = Date.now();
-        const sourceMeta: IconSourceMeta = input.fileName
-          ? { kind: 'local_file', sourceName: input.fileName, license: '团队自有' }
-          : { kind: 'paste', sourceName: '粘贴源码', license: '团队自有' };
         const row: IconRow = {
           id: createUlid(now),
           projectId,
@@ -190,15 +582,15 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           slug: input.slug,
           displayName: input.displayName ?? '',
           keywordsJson: JSON.stringify(input.keywords ?? []),
-          mode: 'font',
+          mode: prepared.mode,
           unicode: null,
-          isMulticolor: false,
+          isMulticolor: prepared.isMulticolor,
           monochromeStale: false,
-          originalSvg: result.sanitizedSvg,
+          originalSvg: prepared.sanitizedSvg,
           monochromeSvg: null,
-          graphicHash,
+          graphicHash: prepared.graphicHash,
           transformJson: JSON.stringify(DEFAULT_TRANSFORM),
-          sourceMetaJson: JSON.stringify(sourceMeta),
+          sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
           version: 1,
           updatedBy: actor.id,
           updatedByName: actor.displayName,
@@ -214,15 +606,168 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           }
           throw error;
         }
+        batchIds.add(row.id);
+        const icon = toIconItem(row);
+        icons.push(icon);
+        results.push({ index, status: 'created', icon });
+        writeCount += 1;
+      }
 
+      if (writeCount > 0) {
         orm
           .update(projects)
-          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .set({
+            draftRevision: sql`${projects.draftRevision} + ${writeCount}`,
+            updatedAt: now,
+          })
           .where(eq(projects.id, projectId))
           .run();
+      }
 
-        return toIconItem(row);
+      return { results, icons };
+    });
+  }
+
+  return {
+    analyzeImport(projectId: string, input: ImportAnalyzeInput): ImportAnalysis {
+      const project = requireProjectRow(orm, projectId);
+      assertProjectActive(project);
+      const sanitized = sanitizeOrThrow(input.svg);
+      const isMulticolor = analyzeSvgColors(sanitized.sanitizedSvg).isMulticolor;
+      const suggestedSlug = input.fileName ? suggestSlugFromFileName(input.fileName) : null;
+      const suggestedDisplayName = input.fileName
+        ? suggestDisplayNameFromFileName(input.fileName)
+        : null;
+      const prepared: AnalyzePrepared = {
+        index: 0,
+        input,
+        sanitizedSvg: sanitized.sanitizedSvg,
+        viewBox: sanitized.viewBox,
+        suggestedSlug,
+        suggestedDisplayName,
+        candidateSlug: input.slug ?? suggestedSlug,
+        graphicHash: computeGraphicHash(sanitized.sanitizedSvg),
+        isMulticolor,
+        mode: isMulticolor ? 'svg-only' : 'font',
+      };
+      const existingIcons = loadProjectIcons(projectId);
+      const existingBySlug = toRowMap(existingIcons);
+      const existingByHash = toHashMap(existingIcons);
+      const historyReuse =
+        prepared.candidateSlug && !existingBySlug.has(prepared.candidateSlug)
+          ? findLatestSlugHistory(orm, projectId, prepared.candidateSlug)
+          : null;
+      return buildAnalysis(
+        projectId,
+        prepared,
+        existingBySlug,
+        existingByHash,
+        [],
+        null,
+        new Map(prepared.candidateSlug ? [[prepared.candidateSlug, historyReuse]] : []),
+      );
+    },
+
+    analyzeImportBatch(projectId: string, items: ImportAnalyzeInput[]): ImportBatchAnalysisItem[] {
+      const project = requireProjectRow(orm, projectId);
+      assertProjectActive(project);
+
+      const existingIcons = loadProjectIcons(projectId);
+      const existingBySlug = toRowMap(existingIcons);
+      const existingByHash = toHashMap(existingIcons);
+
+      const preparedItems: AnalyzePrepared[] = [];
+      const failures = new Map<number, { code: string; message: string }>();
+      for (let index = 0; index < items.length; index += 1) {
+        const result = prepareAnalyzeItem(index, items[index]!);
+        if (result.ok) {
+          preparedItems.push(result.prepared);
+        } else {
+          failures.set(index, { code: result.code, message: result.message });
+        }
+      }
+
+      const slugGroups = new Map<string, number[]>();
+      for (const item of preparedItems) {
+        if (!item.candidateSlug) {
+          continue;
+        }
+        const indices = slugGroups.get(item.candidateSlug) ?? [];
+        indices.push(item.index);
+        slugGroups.set(item.candidateSlug, indices);
+      }
+
+      const hashGroups = new Map<string, number[]>();
+      for (const item of preparedItems) {
+        const indices = hashGroups.get(item.graphicHash) ?? [];
+        indices.push(item.index);
+        hashGroups.set(item.graphicHash, indices);
+      }
+
+      const historyCache = new Map<string, SlugHistoryInfo | null>();
+      const analysisByIndex = new Map<number, ImportAnalysis>();
+      for (const item of preparedItems) {
+        const slugIndices = item.candidateSlug ? slugGroups.get(item.candidateSlug) ?? [] : [];
+        const batchSlugConflict =
+          item.candidateSlug && slugIndices.length > 1
+            ? {
+                indices: slugIndices.filter((value) => value !== item.index),
+                count: slugIndices.length,
+              }
+            : null;
+        const sameHashIndices = hashGroups.get(item.graphicHash) ?? [];
+        const duplicateBatchIndices = sameHashIndices.filter((value) => value !== item.index);
+        if (item.candidateSlug && !existingBySlug.has(item.candidateSlug) && !historyCache.has(item.candidateSlug)) {
+          historyCache.set(item.candidateSlug, findLatestSlugHistory(orm, projectId, item.candidateSlug));
+        }
+        analysisByIndex.set(
+          item.index,
+          buildAnalysis(
+            projectId,
+            item,
+            existingBySlug,
+            existingByHash,
+            duplicateBatchIndices,
+            batchSlugConflict,
+            historyCache,
+          ),
+        );
+      }
+
+      return items.map((item, index) => {
+        const failure = failures.get(index);
+        if (failure) {
+          return {
+            index,
+            fileName: item.fileName ?? null,
+            ok: false,
+            error: failure,
+          };
+        }
+        return {
+          index,
+          fileName: item.fileName ?? null,
+          ok: true,
+          analysis: analysisByIndex.get(index)!,
+        };
       });
+    },
+
+    commitImport(projectId: string, actor: AuthUser, input: ImportCommitInput): IconItem {
+      const result = processCommit(projectId, actor, [input], false);
+      const icon = result.icons[0];
+      if (!icon) {
+        throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, '导入结果异常');
+      }
+      return icon;
+    },
+
+    commitImportBatch(
+      projectId: string,
+      actor: AuthUser,
+      items: ImportBatchItemInput[],
+    ): ImportBatchCommitResponse {
+      return processCommit(projectId, actor, items, true);
     },
 
     listIcons(projectId: string, query: ListIconsQuery) {

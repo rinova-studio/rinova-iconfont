@@ -112,3 +112,28 @@ export const projectIcons = sqliteTable(
     index('idx_project_icons_project_unicode').on(table.projectId, table.unicode),
   ],
 );
+
+export const projectSlugHistory = sqliteTable(
+  'project_slug_history',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    slug: text('slug').notNull(),
+    lastUnicode: integer('last_unicode'),
+    lastMode: text('last_mode', { enum: ['font', 'svg-only'] }).notNull(),
+    lastSvg: text('last_svg').notNull(),
+    fate: text('fate', { enum: ['deleted', 'renamed'] }).notNull(),
+    renamedToSlug: text('renamed_to_slug'),
+    recordedByName: text('recorded_by_name').notNull(),
+    recordedAt: integer('recorded_at').notNull(),
+  },
+  (table) => [
+    index('idx_project_slug_history_project_slug_at').on(
+      table.projectId,
+      table.slug,
+      table.recordedAt,
+    ),
+  ],
+);
