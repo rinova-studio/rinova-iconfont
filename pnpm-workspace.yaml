@@ -3,6 +3,7 @@ packages:
   - 'packages/*'
   - 'tests/e2e'
 allowBuilds:
+  better-sqlite3: true
   esbuild: true
 minimumReleaseAgeExclude:
   - '@volar/language-core@2.4.34'
