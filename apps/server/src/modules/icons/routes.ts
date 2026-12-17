@@ -1,7 +1,13 @@
 import {
+  batchAddKeywordsSchema,
+  batchDeleteSchema,
   batchImportAnalyzeSchema,
+  batchMonochromeConfirmSchema,
+  batchMonochromePreviewSchema,
+  batchMoveGroupSchema,
   deleteIconQuerySchema,
   downloadSvgQuerySchema,
+  draftSvgExportSchema,
   importAnalyzeSchema,
   importBatchCommitSchema,
   importCommitSchema,
@@ -104,6 +110,70 @@ export async function iconsRoutes(
     const query = parseInput(listIconsQuerySchema, request.query);
     return iconsService.listIcons(request.params.id, query);
   });
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/move-group',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(batchMoveGroupSchema, request.body);
+      return iconsService.moveGroupBatch(request.params.id, actor, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/add-keywords',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(batchAddKeywordsSchema, request.body);
+      return iconsService.addKeywordsBatch(request.params.id, actor, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/delete-preview',
+    async (request) => {
+      const input = parseInput(batchDeleteSchema, request.body);
+      return iconsService.previewDeleteBatch(request.params.id, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/delete',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(batchDeleteSchema, request.body);
+      return iconsService.deleteBatch(request.params.id, actor, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/monochrome-preview',
+    async (request) => {
+      const input = parseInput(batchMonochromePreviewSchema, request.body);
+      return iconsService.previewMonochromeBatch(request.params.id, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/icons/batch/monochrome-confirm',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(batchMonochromeConfirmSchema, request.body);
+      return iconsService.confirmMonochromeBatch(request.params.id, actor, input);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/projects/:id/svg-export',
+    async (request, reply) => {
+      const input = parseInput(draftSvgExportSchema, request.body);
+      const result = iconsService.exportDraftSvgs(request.params.id, input);
+      return reply
+        .type('application/zip')
+        .header('Content-Disposition', `attachment; filename="${result.filename}"`)
+        .send(Buffer.from(result.data));
+    },
+  );
 
   app.get<{ Params: { id: string; iconId: string } }>(
     '/api/projects/:id/icons/:iconId/svg',

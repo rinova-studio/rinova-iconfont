@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRANSFORM,
+  batchAddKeywordsSchema,
+  batchDeleteSchema,
+  batchMoveGroupSchema,
   deleteIconQuerySchema,
   downloadSvgQuerySchema,
+  draftSvgExportSchema,
+  iconFilterSchema,
   iconKeywordsSchema,
+  iconSelectionSchema,
   iconSlugSchema,
   importAnalyzeSchema,
   importCommitSchema,
@@ -163,5 +169,100 @@ describe('parseUnicodeQuery', () => {
     expect(parseUnicodeQuery('home')).toEqual([]);
     expect(parseUnicodeQuery('  ')).toEqual([]);
     expect(parseUnicodeQuery('U+110000')).toEqual([]);
+  });
+});
+
+describe('batch selection and operation schemas', () => {
+  it('parses exact ids and complement selections', () => {
+    expect(iconSelectionSchema.parse({ mode: 'ids', ids: ['a', 'b', 'a'] })).toEqual({
+      mode: 'ids',
+      ids: ['a', 'b'],
+    });
+    expect(iconSelectionSchema.parse({ mode: 'complement' })).toMatchObject({
+      mode: 'complement',
+      excludeIds: [],
+    });
+    expect(
+      iconSelectionSchema.parse({
+        mode: 'complement',
+        filter: { q: ' 首页 ', groupId: 'group-1' },
+        excludeIds: ['a', 'a'],
+      }),
+    ).toMatchObject({
+      mode: 'complement',
+      filter: { q: '首页', groupId: 'group-1' },
+      excludeIds: ['a'],
+    });
+    expect(iconFilterSchema.parse({ q: '', groupId: '' })).toEqual({
+      q: undefined,
+      groupId: undefined,
+    });
+    expect(iconSelectionSchema.safeParse({ mode: 'ids', ids: [] }).success).toBe(false);
+    expect(
+      iconSelectionSchema.safeParse({ mode: 'complement', filter: { q: 'a'.repeat(101) } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('validates batch move, keywords, delete and export payloads', () => {
+    expect(
+      batchMoveGroupSchema.parse({
+        selection: { mode: 'ids', ids: ['a'] },
+        groupId: '',
+      }),
+    ).toMatchObject({ groupId: null });
+    expect(
+      batchMoveGroupSchema.parse({
+        selection: { mode: 'ids', ids: ['a'] },
+        groupId: null,
+      }).groupId,
+    ).toBeNull();
+    expect(
+      batchMoveGroupSchema.safeParse({ selection: { mode: 'ids', ids: ['a'] } }).success,
+    ).toBe(false);
+    expect(
+      batchMoveGroupSchema.safeParse({
+        selection: { mode: 'ids', ids: ['a'] },
+        groupId: 123,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      batchAddKeywordsSchema.parse({
+        selection: { mode: 'ids', ids: ['a'] },
+        keywords: [' 首页 ', '首页', '导航'],
+      }).keywords,
+    ).toEqual(['首页', '导航']);
+    expect(
+      batchAddKeywordsSchema.safeParse({
+        selection: { mode: 'ids', ids: ['a'] },
+        keywords: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      batchAddKeywordsSchema.safeParse({
+        selection: { mode: 'ids', ids: ['a'] },
+        keywords: [''],
+      }).success,
+    ).toBe(false);
+    expect(
+      batchAddKeywordsSchema.safeParse({
+        selection: { mode: 'ids', ids: ['a'] },
+        keywords: ['a'.repeat(31)],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      batchDeleteSchema.safeParse({ selection: { mode: 'complement' } }).success,
+    ).toBe(true);
+    expect(draftSvgExportSchema.parse({ selection: { mode: 'ids', ids: ['a'] } })).toMatchObject({
+      variant: 'adjusted',
+    });
+    expect(
+      draftSvgExportSchema.safeParse({
+        selection: { mode: 'ids', ids: ['a'] },
+        variant: 'raw',
+      }).success,
+    ).toBe(false);
   });
 });

@@ -50,7 +50,7 @@ export function assertProjectActive(project: ProjectRow): void {
   }
 }
 
-function parseFontConfig(json: string): FontConfig {
+export function parseFontConfig(json: string): FontConfig {
   try {
     const parsed = JSON.parse(json) as Partial<FontConfig>;
     return {

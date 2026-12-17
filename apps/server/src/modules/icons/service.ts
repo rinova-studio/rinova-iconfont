@@ -6,8 +6,23 @@ import {
   suggestDisplayNameFromFileName,
   suggestSlugFromFileName,
   type AuthUser,
+  type BatchAddKeywordsInput,
+  type BatchDeletePreview,
+  type BatchDeleteResult,
+  type BatchIconSummary,
+  type BatchInvalidReference,
+  type BatchMonochromeConfirmResult,
+  type BatchMonochromeConfirmResultItem,
+  type BatchMonochromePreviewItem,
+  type BatchMonochromePreviewResult,
+  type BatchMoveGroupInput,
+  type BatchMoveResult,
+  type BatchSelectionInput,
+  type DraftSvgExportInput,
+  type IconFilter,
   type IconItem,
   type IconMode,
+  type IconSelection,
   type IconSourceMeta,
   type IconTransform,
   type ImportAnalysis,
@@ -36,15 +51,21 @@ import {
   sanitizeSvg,
   SvgEngineError,
 } from '@rinova/svg-engine';
-import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { strToU8, zipSync } from 'fflate';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectGroups, projectIcons, projects } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
-import { assertProjectActive, requireProjectRow } from '../projects/service.js';
+import {
+  assertProjectActive,
+  parseFontConfig,
+  requireProjectRow,
+  type ProjectRow,
+} from '../projects/service.js';
 import { findLatestSlugHistory, recordSlugHistory } from './slug-history.js';
 import {
-  allocateUnicode,
+  allocateUnicodes,
   detachUnicodeFromIcon,
   UNICODE_RANGE_LABEL,
   UnicodeExhaustedError,
@@ -117,6 +138,35 @@ export interface IconsService {
     iconId: string,
     variant: DownloadSvgVariant,
   ): { svg: string; filename: string };
+  moveGroupBatch(
+    projectId: string,
+    actor: AuthUser,
+    input: BatchMoveGroupInput,
+  ): BatchMoveResult;
+  addKeywordsBatch(
+    projectId: string,
+    actor: AuthUser,
+    input: BatchAddKeywordsInput,
+  ): BatchMoveResult;
+  previewDeleteBatch(projectId: string, input: BatchSelectionInput): BatchDeletePreview;
+  deleteBatch(
+    projectId: string,
+    actor: AuthUser,
+    input: BatchSelectionInput,
+  ): BatchDeleteResult;
+  previewMonochromeBatch(
+    projectId: string,
+    input: BatchSelectionInput,
+  ): BatchMonochromePreviewResult;
+  confirmMonochromeBatch(
+    projectId: string,
+    actor: AuthUser,
+    input: BatchSelectionInput,
+  ): BatchMonochromeConfirmResult;
+  exportDraftSvgs(
+    projectId: string,
+    input: DraftSvgExportInput,
+  ): { filename: string; data: Uint8Array };
 }
 
 export interface IconsServiceDeps {
@@ -215,6 +265,57 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
 }
 
+function buildIconSearchCondition(q: string): SQL | undefined {
+  const pattern = `%${escapeLike(q.toLowerCase())}%`;
+  const textCondition = or(
+    sql`lower(${projectIcons.slug}) like ${pattern} escape '\\'`,
+    sql`lower(${projectIcons.displayName}) like ${pattern} escape '\\'`,
+    sql`lower(${projectIcons.keywordsJson}) like ${pattern} escape '\\'`,
+  );
+  const unicodeCodes = parseUnicodeQuery(q);
+  return unicodeCodes.length > 0
+    ? or(textCondition, inArray(projectIcons.unicode, unicodeCodes))
+    : textCondition;
+}
+
+function formatUnicodeLabel(code: number): string {
+  return `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
+}
+
+function buildNoticeText(
+  project: ProjectRow,
+  variant: DraftSvgExportInput['variant'],
+  entries: Array<{ row: IconRow; fileName: string }>,
+  now: number,
+): string {
+  const lines = [
+    'Rinova Iconfont 草稿 SVG 导出',
+    `项目：${project.name} (${project.slug})`,
+    '来源：共享草稿（draft）',
+    `导出图形：${variant === 'original' ? '原始 SVG' : '调整后 SVG'}`,
+    `导出时间：${new Date(now).toISOString()}`,
+    `文件数：${entries.length}`,
+    '',
+    '图标来源与许可声明：',
+  ];
+  for (const entry of entries) {
+    const meta = parseSourceMeta(entry.row.sourceMetaJson);
+    const parts = [
+      `来源类型：${meta.kind}`,
+      `来源：${meta.sourceName}`,
+      `许可：${meta.license}`,
+    ];
+    if (meta.collectionName) parts.push(`图标集：${meta.collectionName}`);
+    if (meta.originalId) parts.push(`原始 ID：${meta.originalId}`);
+    if (meta.author) parts.push(`作者：${meta.author}`);
+    if (meta.sourceUrl) parts.push(`来源地址：${meta.sourceUrl}`);
+    if (meta.licenseUrl) parts.push(`许可地址：${meta.licenseUrl}`);
+    const display = entry.row.displayName ? ` (${entry.row.displayName})` : '';
+    lines.push(`- ${entry.row.slug}${display} | ${parts.join(' | ')} | 文件：${entry.fileName}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 function isUniqueConstraintError(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -279,14 +380,13 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
     }
   }
 
-  function allocateCodeOrThrow(
+  function allocateCodesOrThrow(
     projectId: string,
-    iconId: string,
-    slug: string,
+    requests: Array<{ iconId: string; slug: string }>,
     now: number,
-  ): number {
+  ): number[] {
     try {
-      return allocateUnicode(orm, projectId, iconId, slug, now);
+      return allocateUnicodes(orm, projectId, requests, now);
     } catch (error) {
       if (error instanceof UnicodeExhaustedError) {
         throw new AppError(
@@ -303,6 +403,90 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
       }
       throw error;
     }
+  }
+
+  function allocateCodeOrThrow(
+    projectId: string,
+    iconId: string,
+    slug: string,
+    now: number,
+  ): number {
+    const [code] = allocateCodesOrThrow(projectId, [{ iconId, slug }], now);
+    if (code === undefined) {
+      throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, '编码分配结果异常');
+    }
+    return code;
+  }
+
+  function incrementProjectRevision(projectId: string, now: number, amount: number): void {
+    if (amount <= 0) {
+      return;
+    }
+    orm
+      .update(projects)
+      .set({ draftRevision: sql`${projects.draftRevision} + ${amount}`, updatedAt: now })
+      .where(eq(projects.id, projectId))
+      .run();
+  }
+
+  function loadSelectionRows(projectId: string, selection: IconSelection): IconRow[] {
+    if (selection.mode === 'ids') {
+      const rows = orm
+        .select()
+        .from(projectIcons)
+        .where(
+          and(
+            eq(projectIcons.projectId, projectId),
+            inArray(projectIcons.id, selection.ids),
+          ),
+        )
+        .orderBy(desc(projectIcons.createdAt), desc(projectIcons.id))
+        .all();
+      if (rows.length !== selection.ids.length) {
+        const found = new Set(rows.map((row) => row.id));
+        const missingIds = selection.ids.filter((id) => !found.has(id));
+        throw new AppError(404, ERROR_CODES.ICON_NOT_FOUND, '部分选中的图标不存在', {
+          missingIds,
+        });
+      }
+      return rows;
+    }
+
+    const filter: IconFilter = selection.filter ?? {};
+    const conditions: SQL[] = [eq(projectIcons.projectId, projectId)];
+    if (filter.groupId) {
+      if (filter.groupId === 'ungrouped') {
+        conditions.push(isNull(projectIcons.groupId));
+      } else {
+        requireGroupInProject(projectId, filter.groupId);
+        conditions.push(eq(projectIcons.groupId, filter.groupId));
+      }
+    }
+    if (filter.q) {
+      const searchCondition = buildIconSearchCondition(filter.q);
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
+    }
+    if (selection.excludeIds.length > 0) {
+      conditions.push(notInArray(projectIcons.id, selection.excludeIds));
+    }
+    return orm
+      .select()
+      .from(projectIcons)
+      .where(and(...conditions))
+      .orderBy(desc(projectIcons.createdAt), desc(projectIcons.id))
+      .all();
+  }
+
+  function requireSelectionRows(projectId: string, selection: IconSelection): IconRow[] {
+    const rows = loadSelectionRows(projectId, selection);
+    if (rows.length === 0) {
+      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, '所选图标为空', [
+        { path: 'selection', message: '未匹配到任何图标' },
+      ]);
+    }
+    return rows;
   }
 
   function convertMonochromeOrThrow(originalSvg: string): string {
@@ -932,17 +1116,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
       }
 
       if (query.q) {
-        const pattern = `%${escapeLike(query.q.toLowerCase())}%`;
-        const textCondition = or(
-          sql`lower(${projectIcons.slug}) like ${pattern} escape '\\'`,
-          sql`lower(${projectIcons.displayName}) like ${pattern} escape '\\'`,
-          sql`lower(${projectIcons.keywordsJson}) like ${pattern} escape '\\'`,
-        );
-        const unicodeCodes = parseUnicodeQuery(query.q);
-        const searchCondition =
-          unicodeCodes.length > 0
-            ? or(textCondition, inArray(projectIcons.unicode, unicodeCodes))
-            : textCondition;
+        const searchCondition = buildIconSearchCondition(query.q);
         if (searchCondition) {
           conditions.push(searchCondition);
         }
@@ -1429,6 +1603,373 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
       }
       const svg = applyTransformToSvg(row.originalSvg, parseTransform(row.transformJson));
       return { svg, filename: `${row.slug}-draft.svg` };
+    },
+
+    moveGroupBatch(
+      projectId: string,
+      actor: AuthUser,
+      input: BatchMoveGroupInput,
+    ): BatchMoveResult {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        if (input.groupId !== null) {
+          requireGroupInProject(projectId, input.groupId);
+        }
+        const rows = requireSelectionRows(projectId, input.selection);
+        const now = Date.now();
+        const changed = rows.filter((row) => row.groupId !== input.groupId);
+        if (changed.length > 0) {
+          orm
+            .update(projectIcons)
+            .set({
+              groupId: input.groupId,
+              version: sql`${projectIcons.version} + 1`,
+              updatedBy: actor.id,
+              updatedByName: actor.displayName,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(projectIcons.projectId, projectId),
+                inArray(projectIcons.id, changed.map((row) => row.id)),
+              ),
+            )
+            .run();
+          incrementProjectRevision(projectId, now, changed.length);
+        }
+        return {
+          total: rows.length,
+          updated: changed.length,
+          unchanged: rows.length - changed.length,
+        };
+      });
+    },
+
+    addKeywordsBatch(
+      projectId: string,
+      actor: AuthUser,
+      input: BatchAddKeywordsInput,
+    ): BatchMoveResult {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const rows = requireSelectionRows(projectId, input.selection);
+        const now = Date.now();
+        const incoming = Array.from(new Set(input.keywords));
+        const plans: Array<{ row: IconRow; keywords: string[] }> = [];
+        const violations: Array<{ id: string; slug: string; count: number }> = [];
+        let unchanged = 0;
+        for (const row of rows) {
+          const existing = parseKeywords(row.keywordsJson);
+          const additions = incoming.filter((keyword) => !existing.includes(keyword));
+          if (additions.length === 0) {
+            unchanged += 1;
+            continue;
+          }
+          const nextKeywords = [...existing, ...additions];
+          if (nextKeywords.length > 20) {
+            violations.push({ id: row.id, slug: row.slug, count: nextKeywords.length });
+            continue;
+          }
+          plans.push({ row, keywords: nextKeywords });
+        }
+        if (violations.length > 0) {
+          throw new AppError(
+            400,
+            ERROR_CODES.KEYWORD_LIMIT_EXCEEDED,
+            '添加后关键词不能超过 20 个',
+            { icons: violations },
+          );
+        }
+        for (const plan of plans) {
+          orm
+            .update(projectIcons)
+            .set({
+              keywordsJson: JSON.stringify(plan.keywords),
+              version: sql`${projectIcons.version} + 1`,
+              updatedBy: actor.id,
+              updatedByName: actor.displayName,
+              updatedAt: now,
+            })
+            .where(eq(projectIcons.id, plan.row.id))
+            .run();
+        }
+        if (plans.length > 0) {
+          incrementProjectRevision(projectId, now, plans.length);
+        }
+        return { total: rows.length, updated: plans.length, unchanged };
+      });
+    },
+
+    previewDeleteBatch(projectId: string, input: BatchSelectionInput): BatchDeletePreview {
+      const project = requireProjectRow(orm, projectId);
+      const rows = requireSelectionRows(projectId, input.selection);
+      const { prefix } = parseFontConfig(project.fontConfigJson);
+      const icons: BatchIconSummary[] = [];
+      const invalidReferences: BatchInvalidReference[] = [];
+      for (const row of rows) {
+        const className = row.mode === 'font' ? `${prefix}${row.slug}` : null;
+        icons.push({
+          id: row.id,
+          slug: row.slug,
+          displayName: row.displayName,
+          groupId: row.groupId ?? null,
+          mode: row.mode,
+          unicode: row.unicode ?? null,
+          className,
+          isMulticolor: row.isMulticolor,
+          monochromeStale: row.monochromeStale,
+          version: row.version,
+        });
+        if (row.mode === 'font') {
+          invalidReferences.push({
+            iconId: row.id,
+            slug: row.slug,
+            displayName: row.displayName,
+            className: `${prefix}${row.slug}`,
+            unicode: row.unicode ?? null,
+            unicodeLabel: row.unicode === null ? null : formatUnicodeLabel(row.unicode),
+          });
+        }
+      }
+      return { total: rows.length, icons, invalidReferences };
+    },
+
+    deleteBatch(
+      projectId: string,
+      actor: AuthUser,
+      input: BatchSelectionInput,
+    ): BatchDeleteResult {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const rows = requireSelectionRows(projectId, input.selection);
+        const now = Date.now();
+        for (const row of rows) {
+          recordSlugHistory(orm, {
+            projectId,
+            slug: row.slug,
+            lastUnicode: row.unicode,
+            lastMode: row.mode,
+            lastSvg: row.originalSvg,
+            fate: 'deleted',
+            renamedToSlug: null,
+            recordedByName: actor.displayName,
+            recordedAt: now,
+          });
+          detachUnicodeFromIcon(orm, projectId, row.id);
+        }
+        orm
+          .delete(projectIcons)
+          .where(
+            and(
+              eq(projectIcons.projectId, projectId),
+              inArray(projectIcons.id, rows.map((row) => row.id)),
+            ),
+          )
+          .run();
+        incrementProjectRevision(projectId, now, rows.length);
+        return { total: rows.length, deleted: rows.length };
+      });
+    },
+
+    previewMonochromeBatch(
+      projectId: string,
+      input: BatchSelectionInput,
+    ): BatchMonochromePreviewResult {
+      requireProjectRow(orm, projectId);
+      const rows = requireSelectionRows(projectId, input.selection);
+      const items: BatchMonochromePreviewItem[] = [];
+      let convertible = 0;
+      let skipped = 0;
+      let failed = 0;
+      for (const row of rows) {
+        if (!row.isMulticolor) {
+          skipped += 1;
+          items.push({
+            iconId: row.id,
+            slug: row.slug,
+            displayName: row.displayName,
+            status: 'skipped',
+            reason: 'NOT_MULTICOLOR',
+            message: '仅多色图标支持单色转换',
+          });
+          continue;
+        }
+        try {
+          const previewSvg = convertToMonochrome(row.originalSvg);
+          convertible += 1;
+          items.push({
+            iconId: row.id,
+            slug: row.slug,
+            displayName: row.displayName,
+            status: 'ready',
+            previewSvg,
+            monochromeStale: row.monochromeStale,
+            hasMonochrome: row.monochromeSvg !== null,
+          });
+        } catch (error) {
+          failed += 1;
+          const reason = error instanceof Error ? error.message : '单色转换失败';
+          items.push({
+            iconId: row.id,
+            slug: row.slug,
+            displayName: row.displayName,
+            status: 'failed',
+            reason: 'MONOCHROME_CONVERSION_FAILED',
+            message: `单色转换失败：${reason}`,
+          });
+        }
+      }
+      return { total: rows.length, convertible, skipped, failed, items };
+    },
+
+    confirmMonochromeBatch(
+      projectId: string,
+      actor: AuthUser,
+      input: BatchSelectionInput,
+    ): BatchMonochromeConfirmResult {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const rows = requireSelectionRows(projectId, input.selection);
+        const now = Date.now();
+        const outcomes: Array<BatchMonochromeConfirmResultItem | undefined> = new Array(
+          rows.length,
+        );
+        const pending: Array<{
+          index: number;
+          row: IconRow;
+          previewSvg: string;
+          needsUnicode: boolean;
+        }> = [];
+        let skipped = 0;
+        let failed = 0;
+        rows.forEach((row, index) => {
+          if (!row.isMulticolor) {
+            skipped += 1;
+            outcomes[index] = {
+              iconId: row.id,
+              slug: row.slug,
+              displayName: row.displayName,
+              status: 'skipped',
+              reason: 'NOT_MULTICOLOR',
+              message: '仅多色图标支持单色转换',
+            };
+            return;
+          }
+          try {
+            const previewSvg = convertToMonochrome(row.originalSvg);
+            pending.push({
+              index,
+              row,
+              previewSvg,
+              needsUnicode: row.unicode === null,
+            });
+          } catch (error) {
+            failed += 1;
+            const reason = error instanceof Error ? error.message : '单色转换失败';
+            outcomes[index] = {
+              iconId: row.id,
+              slug: row.slug,
+              displayName: row.displayName,
+              status: 'failed',
+              reason: 'MONOCHROME_CONVERSION_FAILED',
+              message: `单色转换失败：${reason}`,
+            };
+          }
+        });
+
+        const codeRequests = pending
+          .filter((item) => item.needsUnicode)
+          .map((item) => ({ iconId: item.row.id, slug: item.row.slug }));
+        const allocatedCodes = allocateCodesOrThrow(projectId, codeRequests, now);
+        const codeByIcon = new Map<string, number>();
+        codeRequests.forEach((request, index) => {
+          const code = allocatedCodes[index];
+          if (code !== undefined) {
+            codeByIcon.set(request.iconId, code);
+          }
+        });
+
+        let confirmed = 0;
+        for (const item of pending) {
+          const unicode = item.row.unicode ?? codeByIcon.get(item.row.id);
+          if (unicode === undefined) {
+            throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, '编码分配结果异常');
+          }
+          const nextRow: IconRow = {
+            ...item.row,
+            monochromeSvg: item.previewSvg,
+            monochromeStale: false,
+            mode: 'font',
+            unicode,
+            version: item.row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          };
+          orm
+            .update(projectIcons)
+            .set({
+              monochromeSvg: item.previewSvg,
+              monochromeStale: false,
+              mode: 'font',
+              unicode,
+              version: item.row.version + 1,
+              updatedBy: actor.id,
+              updatedByName: actor.displayName,
+              updatedAt: now,
+            })
+            .where(eq(projectIcons.id, item.row.id))
+            .run();
+          confirmed += 1;
+          outcomes[item.index] = {
+            iconId: item.row.id,
+            slug: item.row.slug,
+            displayName: item.row.displayName,
+            status: 'confirmed',
+            icon: toIconItem(nextRow),
+          };
+        }
+        if (confirmed > 0) {
+          incrementProjectRevision(projectId, now, confirmed);
+        }
+        return {
+          total: rows.length,
+          confirmed,
+          skipped,
+          failed,
+          results: outcomes as BatchMonochromeConfirmResultItem[],
+        };
+      });
+    },
+
+    exportDraftSvgs(
+      projectId: string,
+      input: DraftSvgExportInput,
+    ): { filename: string; data: Uint8Array } {
+      const project = requireProjectRow(orm, projectId);
+      const rows = requireSelectionRows(projectId, input.selection);
+      const now = Date.now();
+      const files: Record<string, Uint8Array> = {};
+      const noticeEntries: Array<{ row: IconRow; fileName: string }> = [];
+      for (const row of rows) {
+        const baseName =
+          input.variant === 'original' ? `${row.slug}-draft-original` : `${row.slug}-draft`;
+        const fileName = `svg/${baseName}.svg`;
+        const svg =
+          input.variant === 'original'
+            ? row.originalSvg
+            : applyTransformToSvg(row.originalSvg, parseTransform(row.transformJson));
+        files[fileName] = strToU8(svg);
+        noticeEntries.push({ row, fileName });
+      }
+      files['NOTICE.txt'] = strToU8(buildNoticeText(project, input.variant, noticeEntries, now));
+      const data = zipSync(files);
+      const variantPart = input.variant === 'original' ? 'original-svgs' : 'svgs';
+      return { filename: `${project.slug}-draft-${variantPart}.zip`, data };
     },
   };
 }

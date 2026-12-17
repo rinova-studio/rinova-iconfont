@@ -126,12 +126,15 @@ export const setIconModeSchema = z.object({
   expectedVersion: z.number().int().min(1, 'expectedVersion 必须为正整数'),
 });
 
-export const listIconsQuerySchema = z.object({
+export const iconFilterSchema = z.object({
   q: z.preprocess(
     emptyToUndefined,
     z.string().trim().max(100, '搜索关键词不能超过 100 个字符').optional(),
   ),
   groupId: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+});
+
+export const listIconsQuerySchema = iconFilterSchema.extend({
   page: z.preprocess(
     emptyToUndefined,
     z.coerce.number().int().min(1, '页码必须大于 0').default(1),
@@ -140,6 +143,67 @@ export const listIconsQuerySchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(1, '每页数量必须大于 0').max(100, '每页数量不能超过 100').default(24),
   ),
+});
+
+const batchIconIdSchema = z.string().min(1, '图标 ID 不能为空');
+const MAX_BATCH_SELECTION = 10_000;
+
+export const iconSelectionSchema = z.discriminatedUnion('mode', [
+  z.object({
+    mode: z.literal('ids'),
+    ids: z
+      .array(batchIconIdSchema)
+      .min(1, '至少选择一个图标')
+      .max(MAX_BATCH_SELECTION, `单次最多选择 ${MAX_BATCH_SELECTION} 个图标`)
+      .transform((ids) => Array.from(new Set(ids))),
+  }),
+  z.object({
+    mode: z.literal('complement'),
+    filter: iconFilterSchema.optional(),
+    excludeIds: z
+      .array(batchIconIdSchema)
+      .max(MAX_BATCH_SELECTION, `排除的图标不能超过 ${MAX_BATCH_SELECTION} 个`)
+      .optional()
+      .transform((ids) => Array.from(new Set(ids ?? []))),
+  }),
+]);
+
+const nullableGroupIdSchema = z.preprocess(
+  (value) => (value === undefined ? undefined : value === null || value === '' ? null : value),
+  z.string().min(1, '分组 ID 不能为空').nullable(),
+);
+
+export const batchMoveGroupSchema = z.object({
+  selection: iconSelectionSchema,
+  groupId: nullableGroupIdSchema,
+});
+
+export const batchAddKeywordsSchema = z.object({
+  selection: iconSelectionSchema,
+  keywords: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, '关键词不能为空')
+        .max(30, '单个关键词不能超过 30 个字符'),
+    )
+    .min(1, '至少提供一个关键词')
+    .max(20, '单次最多添加 20 个关键词')
+    .transform((keywords) => Array.from(new Set(keywords))),
+});
+
+export const batchDeleteSchema = z.object({
+  selection: iconSelectionSchema,
+});
+
+export const batchMonochromePreviewSchema = batchDeleteSchema;
+
+export const batchMonochromeConfirmSchema = batchDeleteSchema;
+
+export const draftSvgExportSchema = z.object({
+  selection: iconSelectionSchema,
+  variant: z.enum(['adjusted', 'original']).default('adjusted'),
 });
 
 export type ImportAnalyzeInput = z.infer<typeof importAnalyzeSchema>;
@@ -152,6 +216,131 @@ export type ReplaceIconInput = z.infer<typeof replaceIconSchema>;
 export type TransformIconInput = z.infer<typeof transformIconSchema>;
 export type DownloadSvgVariant = z.infer<typeof downloadSvgQuerySchema>['variant'];
 export type SetIconModeInput = z.infer<typeof setIconModeSchema>;
+export type IconFilter = z.infer<typeof iconFilterSchema>;
+export type IconSelection = z.infer<typeof iconSelectionSchema>;
+export type BatchMoveGroupInput = z.infer<typeof batchMoveGroupSchema>;
+export type BatchAddKeywordsInput = z.infer<typeof batchAddKeywordsSchema>;
+export type BatchSelectionInput = z.infer<typeof batchDeleteSchema>;
+export type DraftSvgExportInput = z.infer<typeof draftSvgExportSchema>;
+
+export interface BatchMoveResult {
+  total: number;
+  updated: number;
+  unchanged: number;
+}
+
+export interface BatchDeleteResult {
+  total: number;
+  deleted: number;
+}
+
+export interface BatchIconSummary {
+  id: string;
+  slug: string;
+  displayName: string;
+  groupId: string | null;
+  mode: IconMode;
+  unicode: number | null;
+  className: string | null;
+  isMulticolor: boolean;
+  monochromeStale: boolean;
+  version: number;
+}
+
+export interface BatchInvalidReference {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  className: string;
+  unicode: number | null;
+  unicodeLabel: string | null;
+}
+
+export interface BatchDeletePreview {
+  total: number;
+  icons: BatchIconSummary[];
+  invalidReferences: BatchInvalidReference[];
+}
+
+export interface BatchMonochromePreviewReadyItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'ready';
+  previewSvg: string;
+  monochromeStale: boolean;
+  hasMonochrome: boolean;
+}
+
+export interface BatchMonochromePreviewSkippedItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'skipped';
+  reason: 'NOT_MULTICOLOR';
+  message: string;
+}
+
+export interface BatchMonochromePreviewFailedItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'failed';
+  reason: 'MONOCHROME_CONVERSION_FAILED';
+  message: string;
+}
+
+export type BatchMonochromePreviewItem =
+  | BatchMonochromePreviewReadyItem
+  | BatchMonochromePreviewSkippedItem
+  | BatchMonochromePreviewFailedItem;
+
+export interface BatchMonochromePreviewResult {
+  total: number;
+  convertible: number;
+  skipped: number;
+  failed: number;
+  items: BatchMonochromePreviewItem[];
+}
+
+export interface BatchMonochromeConfirmConfirmedItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'confirmed';
+  icon: IconItem;
+}
+
+export interface BatchMonochromeConfirmSkippedItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'skipped';
+  reason: 'NOT_MULTICOLOR';
+  message: string;
+}
+
+export interface BatchMonochromeConfirmFailedItem {
+  iconId: string;
+  slug: string;
+  displayName: string;
+  status: 'failed';
+  reason: 'MONOCHROME_CONVERSION_FAILED';
+  message: string;
+}
+
+export type BatchMonochromeConfirmResultItem =
+  | BatchMonochromeConfirmConfirmedItem
+  | BatchMonochromeConfirmSkippedItem
+  | BatchMonochromeConfirmFailedItem;
+
+export interface BatchMonochromeConfirmResult {
+  total: number;
+  confirmed: number;
+  skipped: number;
+  failed: number;
+  results: BatchMonochromeConfirmResultItem[];
+}
 
 export interface MonochromePreview {
   previewSvg: string;
