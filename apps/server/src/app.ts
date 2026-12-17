@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
 import { ERROR_CODES } from '@rinova/shared';
 import Fastify, {
   type FastifyError,
@@ -48,7 +51,26 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(cookie);
   app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
 
-  app.setNotFoundHandler((_request: FastifyRequest, reply: FastifyReply) => {
+  const serveStaticWeb = existsSync(path.join(config.webDistDir, 'index.html'));
+  if (serveStaticWeb) {
+    app.register(fastifyStatic, {
+      root: config.webDistDir,
+      prefix: '/',
+      wildcard: false,
+    });
+  }
+
+  app.setNotFoundHandler((request: FastifyRequest, reply: FastifyReply) => {
+    const pathname = request.url.split('?')[0] ?? '';
+    const isApiRequest = pathname === '/api' || pathname.startsWith('/api/');
+    if (
+      serveStaticWeb &&
+      request.method === 'GET' &&
+      !isApiRequest &&
+      !pathname.startsWith('/assets/')
+    ) {
+      return reply.type('text/html; charset=utf-8').sendFile('index.html');
+    }
     return reply.code(404).send(errorBody(ERROR_CODES.NOT_FOUND, '资源不存在'));
   });
 

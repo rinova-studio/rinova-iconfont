@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 export const defaultMigrationsDir = fileURLToPath(new URL('../drizzle', import.meta.url));
+export const defaultWebDistDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 export interface AppConfig {
   port: number;
@@ -15,6 +16,7 @@ export interface AppConfig {
   publicOrigin?: string;
   maxUploadMb: number;
   migrationsDir: string;
+  webDistDir: string;
 }
 
 function emptyToUndefined(value: unknown): unknown {
@@ -80,5 +82,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     publicOrigin: data.PUBLIC_ORIGIN,
     maxUploadMb: data.MAX_UPLOAD_MB,
     migrationsDir: defaultMigrationsDir,
+    webDistDir: defaultWebDistDir,
   };
 }

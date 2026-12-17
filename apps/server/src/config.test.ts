@@ -15,6 +15,7 @@ describe('loadConfig', () => {
     expect(config.publicOrigin).toBeUndefined();
     expect(config.maxUploadMb).toBe(50);
     expect(config.migrationsDir).toContain('drizzle');
+    expect(config.webDistDir).toContain(path.join('web', 'dist'));
   });
 
   it('parses overrides from environment variables', () => {
