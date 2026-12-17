@@ -7,6 +7,7 @@ import {
 import { computed, onMounted, reactive, ref } from 'vue';
 import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
+import AdminSourcesPanel from '../components/admin/AdminSourcesPanel.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
@@ -404,6 +405,10 @@ async function confirmRestore(): Promise<void> {
       </ul>
     </template>
 
+    <template v-else-if="activeTab === 'sources'">
+      <AdminSourcesPanel />
+    </template>
+
     <template v-else-if="activeTab === 'backup'">
       <section class="backup-section">
         <div class="backup-bar">
@@ -497,14 +502,6 @@ async function confirmRestore(): Promise<void> {
         </p>
       </div>
     </template>
-
-    <div v-else class="card-box placeholder-tab">
-      <div class="mono mast-index">ICON SOURCES · M4 / M5</div>
-      <h3 class="placeholder-title">图标源与离线同步</h3>
-      <p class="field-hint">
-        图标源管理、跨库搜索与 Iconify 离线同步将在 M4–M5 里程碑开放。
-      </p>
-    </div>
 
     <RModal :open="createOpen" title="创建成员账号" size="sm" @close="createOpen = false">
       <form class="modal-form" novalidate @submit.prevent="submitCreate">

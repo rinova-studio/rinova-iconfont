@@ -108,6 +108,13 @@ export function apiPut<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+export function apiUploadForm<T>(path: string, form: FormData): Promise<T> {
+  return apiRequest<T>(path, {
+    method: 'POST',
+    body: form,
+  });
+}
+
 export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return apiRequest<T>(path, {
     method: 'PATCH',

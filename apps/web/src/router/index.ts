@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import AppLayout from '../components/layout/AppLayout.vue';
 import AdminView from '../views/AdminView.vue';
+import LibraryView from '../views/LibraryView.vue';
 import LoginView from '../views/LoginView.vue';
-import PlaceholderView from '../views/PlaceholderView.vue';
 import ProjectWorkbenchView from '../views/ProjectWorkbenchView.vue';
 import ProjectsView from '../views/ProjectsView.vue';
 import ProfileView from '../views/ProfileView.vue';
@@ -50,12 +50,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'library',
         name: 'library',
-        component: PlaceholderView,
-        props: {
-          kicker: 'MULTI-SOURCE LIBRARY',
-          title: '多来源图标库',
-          message: '多来源图标库将在 M4 阶段开放。',
-        },
+        component: LibraryView,
       },
       {
         path: 'versions',

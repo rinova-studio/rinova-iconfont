@@ -516,7 +516,11 @@ async function confirmDeleteGroup(): Promise<void> {
               <RButton variant="primary" :disabled="!isEditable" @click="openImport">
                 + IMPORT SVG
               </RButton>
-              <RButton @click="router.push('/library')">ICONIFY LIBRARY</RButton>
+              <RButton
+                @click="router.push({ path: '/library', query: { projectId: projectId } })"
+              >
+                ICONIFY LIBRARY
+              </RButton>
               <RButton
                 :disabled="!isEditable"
                 :title="!isEditable ? '项目已归档（只读），解除归档后方可修改字体配置' : '字体生成配置'"
