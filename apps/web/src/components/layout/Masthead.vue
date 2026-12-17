@@ -15,13 +15,23 @@ const menuOpen = ref(false);
 const menuRoot = ref<HTMLElement | null>(null);
 
 const navItems = computed(() => {
-  const items = [
-    { key: 'specimen', label: '字形标本', to: '/', match: (name: unknown) => name === 'specimen' },
+  const items: Array<{
+    key: string;
+    label: string;
+    to: string;
+    match: (name: unknown) => boolean;
+  }> = [
+    {
+      key: 'specimen',
+      label: '字形标本',
+      to: '/',
+      match: (name: unknown) => name === 'specimen' || name === 'project',
+    },
     {
       key: 'projects',
       label: '项目索引',
       to: '/projects',
-      match: (name: unknown) => name === 'projects' || String(name ?? '').startsWith('project-'),
+      match: (name: unknown) => name === 'projects',
     },
     { key: 'library', label: '图标库', to: '/library', match: (name: unknown) => name === 'library' },
     { key: 'versions', label: '版本交付', to: '/versions', match: (name: unknown) => name === 'versions' },

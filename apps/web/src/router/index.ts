@@ -3,6 +3,8 @@ import AppLayout from '../components/layout/AppLayout.vue';
 import AdminView from '../views/AdminView.vue';
 import LoginView from '../views/LoginView.vue';
 import PlaceholderView from '../views/PlaceholderView.vue';
+import ProjectWorkbenchView from '../views/ProjectWorkbenchView.vue';
+import ProjectsView from '../views/ProjectsView.vue';
 import ProfileView from '../views/ProfileView.vue';
 import SetupView from '../views/SetupView.vue';
 import { useAuthStore } from '../stores/auth';
@@ -27,23 +29,17 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: '',
-        name: 'specimen',
-        component: PlaceholderView,
-        props: {
-          kicker: 'SPECIMEN WORKBENCH',
-          title: '字形标本',
-          message: '项目工作台将在下一开发任务（T1-08）中开放。',
-        },
+        redirect: '/projects',
       },
       {
         path: 'projects',
         name: 'projects',
-        component: PlaceholderView,
-        props: {
-          kicker: 'SHARED PROJECTS',
-          title: '共享项目索引',
-          message: '共享项目索引与字形标本工作台将在下一开发任务（T1-08）中开放。',
-        },
+        component: ProjectsView,
+      },
+      {
+        path: 'projects/:projectId',
+        name: 'project',
+        component: ProjectWorkbenchView,
       },
       {
         path: 'library',
@@ -62,7 +58,7 @@ const routes: RouteRecordRaw[] = [
         props: {
           kicker: 'RELEASE HISTORY',
           title: '版本交付',
-          message: '版本交付历史将在项目工作台与 M3 阶段逐步开放。',
+          message: '版本交付历史将在 M3 阶段开放。',
         },
       },
       {
