@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@rinova/shared": "workspace:*",
-    "@xmldom/xmldom": "0.9.12"
+    "@xmldom/xmldom": "0.9.12",
+    "stroke-outline": "0.1.8"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
