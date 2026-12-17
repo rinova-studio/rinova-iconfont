@@ -55,7 +55,7 @@ describe('unified error handling', () => {
   });
 
   it('maps AppError to the configured status code and envelope', async () => {
-    app.get('/api/test-app-error', () => {
+    app.get('/api/test-app-error', { config: { public: true } }, () => {
       throw new AppError(409, 'ICON_CONFLICT', '图标已被其他成员修改', { currentVersion: 2 });
     });
 
@@ -72,7 +72,7 @@ describe('unified error handling', () => {
   });
 
   it('omits details when AppError has none', async () => {
-    app.get('/api/test-forbidden', () => {
+    app.get('/api/test-forbidden', { config: { public: true } }, () => {
       throw new AppError(403, 'PROJECT_ARCHIVED', '项目已归档，只读');
     });
 
@@ -85,7 +85,7 @@ describe('unified error handling', () => {
   });
 
   it('hides internal error details behind INTERNAL_ERROR', async () => {
-    app.get('/api/test-crash', () => {
+    app.get('/api/test-crash', { config: { public: true } }, () => {
       throw new Error('secret internal detail');
     });
 
@@ -99,7 +99,7 @@ describe('unified error handling', () => {
   });
 
   it('returns a 4xx envelope for malformed JSON bodies', async () => {
-    app.post('/api/test-echo', async (request) => request.body);
+    app.post('/api/test-echo', { config: { public: true } }, async (request) => request.body);
 
     const response = await app.inject({
       method: 'POST',

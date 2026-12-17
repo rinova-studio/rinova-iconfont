@@ -1,3 +1,5 @@
+import cookie from '@fastify/cookie';
+import { ERROR_CODES } from '@rinova/shared';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -5,8 +7,11 @@ import Fastify, {
   type FastifyRequest,
 } from 'fastify';
 import type { AppConfig } from './config.js';
-import type { SqliteDatabase } from './db/client.js';
+import { createOrm, type SqliteDatabase } from './db/client.js';
 import { AppError, errorBody } from './errors.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { createAuthService } from './modules/auth/service.js';
+import { registerAuthGuard } from './plugins/auth-guard.js';
 import { healthRoutes } from './routes/health.js';
 
 export interface BuildAppOptions {
@@ -23,8 +28,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     bodyLimit: config.maxUploadMb * 1024 * 1024,
   });
 
+  const orm = createOrm(sqlite);
+  const authService = createAuthService({ sqlite, orm, config });
+
+  app.register(cookie);
+
   app.setNotFoundHandler((_request: FastifyRequest, reply: FastifyReply) => {
-    return reply.code(404).send(errorBody('NOT_FOUND', '资源不存在'));
+    return reply.code(404).send(errorBody(ERROR_CODES.NOT_FOUND, '资源不存在'));
   });
 
   app.setErrorHandler((error: FastifyError, request: FastifyRequest, reply: FastifyReply) => {
@@ -33,19 +43,26 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     }
 
     if (error.validation) {
-      return reply.code(400).send(errorBody('VALIDATION_ERROR', '请求参数不合法', error.validation));
+      return reply
+        .code(400)
+        .send(errorBody(ERROR_CODES.VALIDATION_ERROR, '请求参数不合法', error.validation));
     }
 
     const statusCode = typeof error.statusCode === 'number' ? error.statusCode : 500;
     if (statusCode >= 400 && statusCode < 500) {
-      return reply.code(statusCode).send(errorBody(error.code ?? 'BAD_REQUEST', error.message));
+      return reply
+        .code(statusCode)
+        .send(errorBody(error.code ?? ERROR_CODES.BAD_REQUEST, error.message));
     }
 
     request.log.error({ err: error }, '未处理的服务器错误');
-    return reply.code(500).send(errorBody('INTERNAL_ERROR', '服务器内部错误'));
+    return reply.code(500).send(errorBody(ERROR_CODES.INTERNAL_ERROR, '服务器内部错误'));
   });
 
+  registerAuthGuard(app, { authService });
+
   app.register(healthRoutes, { sqlite });
+  app.register(authRoutes, { config, authService });
 
   return app;
 }

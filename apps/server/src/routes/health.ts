@@ -9,7 +9,7 @@ export async function healthRoutes(
   app: FastifyInstance,
   options: HealthRoutesOptions,
 ): Promise<void> {
-  app.get('/api/health', async (_request, reply) => {
+  app.get('/api/health', { config: { public: true } }, async (_request, reply) => {
     try {
       options.sqlite.prepare('SELECT 1').get();
       return { status: 'ok', db: 'ok' };

@@ -1,0 +1,202 @@
+import { ERROR_CODES, createUlid, type AuthUser, type LoginInput, type SetupInput } from '@rinova/shared';
+import { eq, lt } from 'drizzle-orm';
+import type { AppConfig } from '../../config.js';
+import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
+import { sessions, systemSettings, users } from '../../db/schema.js';
+import { withImmediateTransaction } from '../../db/transaction.js';
+import { AppError } from '../../errors.js';
+import { hashPassword, verifyPassword } from './password.js';
+import { createSessionToken, hashSessionToken } from './session.js';
+
+const INITIALIZED_KEY = 'initialized';
+
+export type UserRow = typeof users.$inferSelect;
+
+export interface SessionResult {
+  user: AuthUser;
+  token: string;
+  expiresAt: number;
+}
+
+export interface ResolvedSession {
+  sessionId: string;
+  user: AuthUser;
+  isActive: boolean;
+}
+
+export interface AuthService {
+  isInitialized(): boolean;
+  setupAdmin(input: SetupInput): Promise<SessionResult>;
+  login(input: LoginInput): Promise<SessionResult>;
+  logout(sessionId: string): void;
+  resolveSession(token: string): ResolvedSession | null;
+}
+
+export interface AuthServiceDeps {
+  sqlite: SqliteDatabase;
+  orm: OrmDatabase;
+  config: AppConfig;
+}
+
+export function toAuthUser(row: UserRow): AuthUser {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.displayName,
+    role: row.role,
+    avatarPath: row.avatarPath ?? null,
+  };
+}
+
+function insertSession(
+  orm: OrmDatabase,
+  userId: string,
+  token: string,
+  ttlHours: number,
+  now: number,
+): number {
+  const expiresAt = now + ttlHours * 60 * 60 * 1000;
+  orm
+    .insert(sessions)
+    .values({
+      id: createUlid(now),
+      userId,
+      tokenHash: hashSessionToken(token),
+      expiresAt,
+      createdAt: now,
+      lastSeenAt: now,
+    })
+    .run();
+  return expiresAt;
+}
+
+export function createAuthService(deps: AuthServiceDeps): AuthService {
+  const { sqlite, orm, config } = deps;
+
+  function isInitialized(): boolean {
+    const row = orm
+      .select({ key: systemSettings.key })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, INITIALIZED_KEY))
+      .get();
+    return row !== undefined;
+  }
+
+  return {
+    isInitialized,
+
+    async setupAdmin(input: SetupInput): Promise<SessionResult> {
+      const passwordHash = await hashPassword(input.password);
+      const now = Date.now();
+      const token = createSessionToken();
+
+      return withImmediateTransaction(sqlite, () => {
+        if (isInitialized()) {
+          throw new AppError(
+            409,
+            ERROR_CODES.ALREADY_INITIALIZED,
+            '系统已完成初始化，无法重复创建管理员',
+          );
+        }
+
+        const userId = createUlid(now);
+        orm
+          .insert(users)
+          .values({
+            id: userId,
+            username: input.username,
+            passwordHash,
+            displayName: input.displayName,
+            avatarPath: null,
+            role: 'admin',
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .run();
+        orm
+          .insert(systemSettings)
+          .values({
+            key: INITIALIZED_KEY,
+            valueJson: JSON.stringify(true),
+            updatedAt: now,
+          })
+          .run();
+        const expiresAt = insertSession(orm, userId, token, config.sessionTtlHours, now);
+
+        return {
+          user: {
+            id: userId,
+            username: input.username,
+            displayName: input.displayName,
+            role: 'admin',
+            avatarPath: null,
+          },
+          token,
+          expiresAt,
+        };
+      });
+    },
+
+    async login(input: LoginInput): Promise<SessionResult> {
+      const row = orm.select().from(users).where(eq(users.username, input.username)).get();
+      if (!row) {
+        throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, '账号或密码错误');
+      }
+
+      const valid = await verifyPassword(input.password, row.passwordHash);
+      if (!valid) {
+        throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, '账号或密码错误');
+      }
+
+      if (!row.isActive) {
+        throw new AppError(
+          403,
+          ERROR_CODES.ACCOUNT_DISABLED,
+          '该账号已被管理员停用，无法查看项目或下载历史包',
+        );
+      }
+
+      const now = Date.now();
+      const token = createSessionToken();
+      orm.delete(sessions).where(lt(sessions.expiresAt, now)).run();
+      const expiresAt = insertSession(orm, row.id, token, config.sessionTtlHours, now);
+
+      return { user: toAuthUser(row), token, expiresAt };
+    },
+
+    logout(sessionId: string): void {
+      orm.delete(sessions).where(eq(sessions.id, sessionId)).run();
+    },
+
+    resolveSession(token: string): ResolvedSession | null {
+      const tokenHash = hashSessionToken(token);
+      const row = orm
+        .select({ session: sessions, user: users })
+        .from(sessions)
+        .innerJoin(users, eq(sessions.userId, users.id))
+        .where(eq(sessions.tokenHash, tokenHash))
+        .get();
+
+      if (!row) {
+        return null;
+      }
+
+      const now = Date.now();
+      if (row.session.expiresAt <= now) {
+        orm.delete(sessions).where(eq(sessions.id, row.session.id)).run();
+        return null;
+      }
+
+      if (now - row.session.lastSeenAt > 60_000) {
+        orm.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, row.session.id)).run();
+      }
+
+      return {
+        sessionId: row.session.id,
+        user: toAuthUser(row.user),
+        isActive: row.user.isActive,
+      };
+    },
+  };
+}
