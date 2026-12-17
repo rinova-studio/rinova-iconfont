@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="360" viewBox="0 0 920 360" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="360" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="359" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-06</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">实时投影与光学舞台（projection-stage）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">28PX GRID · KLEIN CROSSHAIR · 96PX GLYPH</text>
+  
+          <rect x="28" y="88" width="520" height="240" fill="#FFFFFF" stroke="rgba(11,11,12,0.16)"/>
+          <!-- Top bar -->
+          <line x1="28" y1="124" x2="548" y2="124" stroke="rgba(11,11,12,0.14)"/>
+          <text x="44" y="110" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">LIVE PROJECTION · 96PX</text>
+          <text x="532" y="110" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">U+E001 · LOCAL · home.svg</text>
+          <!-- Grid stage -->
+          <rect x="28" y="124" width="520" height="168" fill="url(#grid28)"/>
+          <line x1="28" y1="208" x2="548" y2="208" stroke="rgba(0,56,255,0.28)"/>
+          <line x1="288" y1="124" x2="288" y2="292" stroke="rgba(0,56,255,0.28)"/>
+          <g transform="translate(240,160) scale(4)" stroke="#0B0B0C" stroke-width="1.5" fill="none">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+          </g>
+          <!-- Foot bar -->
+          <line x1="28" y1="292" x2="548" y2="292" stroke="rgba(11,11,12,0.14)"/>
+          <text x="44" y="314" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0038FF">.icon-home</text>
+          <text x="532" y="314" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#8A8A90">首页 · 林溪 20:45</text>
+
+          <!-- Annotations -->
+          <text x="580" y="112" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="#0038FF">SPECIFICATIONS</text>
+          <text x="580" y="142" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#0B0B0C">• 网格单元：28 × 28px 细线方格</text>
+          <text x="580" y="168" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#0B0B0C">• 中心基准：克莱因蓝 24% 透明十字线</text>
+          <text x="580" y="194" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#0B0B0C">• Hero 投射尺寸：96 × 96px（实时跟随悬停）</text>
+          <text x="580" y="220" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#0B0B0C">• 抽屉微调尺寸：74 × 74px（支持原图/字体切换）</text>
+          <text x="580" y="246" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#0B0B0C">• 变换实时反映 scale / translate / rotate / flip</text>
+        
+</svg>

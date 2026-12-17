@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="210" viewBox="0 0 920 210" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="210" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="209" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-10</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">底部悬浮批量操作条（batch-bar）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">FIXED BOTTOM 20PX · INK BG · KLEIN BORDER</text>
+  
+          <rect x="64" y="106" width="792" height="52" fill="#0B0B0C" stroke="#0038FF" stroke-width="1.5"/>
+          <text x="84" y="136" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#F4F4F1">已选 4 项（跨分页）</text>
+          <rect x="228" y="119" width="86" height="26" stroke="rgba(244,244,241,0.35)"/><text x="271" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">全选筛选</text>
+          <rect x="322" y="119" width="52" height="26" stroke="rgba(244,244,241,0.35)"/><text x="348" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">反选</text>
+          <rect x="382" y="119" width="80" height="26" fill="#0038FF"/><text x="422" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF">下载 SVG</text>
+          <rect x="470" y="119" width="76" height="26" stroke="rgba(244,244,241,0.35)"/><text x="508" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">移动分组</text>
+          <rect x="554" y="119" width="64" height="26" stroke="rgba(244,244,241,0.35)"/><text x="586" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">转单色</text>
+          <rect x="626" y="119" width="76" height="26" stroke="rgba(244,244,241,0.35)"/><text x="664" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">加关键词</text>
+          <rect x="710" y="119" width="56" height="26" stroke="#D92626"/><text x="738" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FCA5A5">删除</text>
+          <rect x="774" y="119" width="64" height="26" stroke="rgba(244,244,241,0.35)"/><text x="806" y="136" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1">退出</text>
+          <text x="64" y="182" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">已归档项目中自动隐藏「移动分组 / 转单色 / 加关键词 / 删除」，仅保留选择与「下载 SVG」</text>
+        
+</svg>

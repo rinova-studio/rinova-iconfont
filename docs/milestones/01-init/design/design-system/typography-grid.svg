@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="610" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="959" height="609" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="960" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="960" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / DS-02</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">排版阶梯、间距与建筑网格系统</text>
+  <text x="932" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">8PX BASE · 28PX STAGE GRID</text>
+  
+      <text x="28" y="92" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">01 / TYPE SCALE（无衬线 + 等宽技术字体阶梯）</text>
+      <line x1="28" y1="104" x2="932" y2="104" stroke="rgba(11,11,12,0.14)"/>
+      <text x="28" y="164" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="48" font-weight="600" fill="#0B0B0C" letter-spacing="-2">管理后台<tspan fill="#0038FF">.</tspan> Specimen</text>
+      <text x="680" y="156" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">H1 · 40–66px / 0.98 / -0.045em</text>
+      <line x1="28" y1="184" x2="932" y2="184" stroke="rgba(11,11,12,0.14)"/>
+
+      <text x="28" y="226" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="30" font-weight="600" fill="#0B0B0C" letter-spacing="-0.8">多来源图标库 · Page Title</text>
+      <text x="680" y="222" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">H2 · 32px / 1.05 / -0.03em</text>
+      <line x1="28" y1="244" x2="932" y2="244" stroke="rgba(11,11,12,0.14)"/>
+
+      <text x="28" y="278" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="20" font-weight="600" fill="#0B0B0C">首页 · Drawer &amp; Row Title</text>
+      <text x="680" y="276" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">H3 · 20px / 1.2 / -0.02em</text>
+      <line x1="28" y1="296" x2="932" y2="296" stroke="rgba(11,11,12,0.14)"/>
+
+      <text x="28" y="324" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" fill="#525256">正文说明与表单标签：悬停下方任意图元即可在右侧实时 96px 投影检视。</text>
+      <text x="680" y="324" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">BODY · 13px / 1.5</text>
+      <line x1="28" y1="342" x2="932" y2="342" stroke="rgba(11,11,12,0.14)"/>
+
+      <text x="28" y="370" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0038FF" letter-spacing="0.5">U+E001 · .ICON-HOME · PUBLISH V3 · 2026-12-16 20:45</text>
+      <text x="680" y="370" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">MONO · 10.5–11.5px / +0.04em</text>
+
+      <text x="28" y="424" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">02 / 8PX 基准间距与 0PX / 1PX 建筑网格体系</text>
+      <rect x="28" y="440" width="904" height="140" fill="#FFFFFF" stroke="rgba(11,11,12,0.16)"/>
+      <rect x="28" y="440" width="904" height="140" fill="url(#grid28)"/>
+      <!-- Spacing tokens -->
+      <rect x="52" y="468" width="8" height="36" fill="#0038FF"/><text x="52" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">8px</text>
+      <rect x="108" y="468" width="16" height="36" fill="#0038FF"/><text x="108" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">16px</text>
+      <rect x="176" y="468" width="24" height="36" fill="#0038FF"/><text x="176" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">24px</text>
+      <rect x="252" y="468" width="32" height="36" fill="#0038FF"/><text x="252" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">32px</text>
+      <rect x="336" y="468" width="48" height="36" fill="#0038FF"/><text x="336" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">48px (Ruler)</text>
+      <rect x="444" y="468" width="54" height="36" fill="#0B0B0C"/><text x="444" y="522" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">54px (Masthead)</text>
+      <text x="600" y="486" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0B0B0C">RADIUS: 0PX（全站锐利直角）</text>
+      <text x="600" y="508" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0B0B0C">HAIRLINE: 1PX SOLID VAR(--LINE)</text>
+      <text x="600" y="530" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0038FF">GRID UNIT: 28PX · MATRIX CELL ≥ 176PX</text>
+    
+</svg>

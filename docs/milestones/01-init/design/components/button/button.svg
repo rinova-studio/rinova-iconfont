@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="440" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="439" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-01</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">按钮（button）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">HEIGHT 30PX / 24PX · 0PX RADIUS</text>
+  
+          <text x="28" y="92" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">LIGHT MODE · VARIANTS &amp; STATES</text>
+          <!-- Row 1: Default / Hover / Focus / Disabled -->
+          <rect x="28" y="112" width="126" height="30" fill="none" stroke="rgba(11,11,12,0.18)"/>
+          <text x="91" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0B0B0C">DEFAULT</text>
+
+          <rect x="174" y="112" width="126" height="30" fill="#0B0B0C" stroke="#0B0B0C"/>
+          <text x="237" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#F4F4F1">HOVER</text>
+
+          <rect x="320" y="112" width="126" height="30" fill="#0038FF" stroke="#0038FF"/>
+          <text x="383" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#FFFFFF">PRIMARY BLUE</text>
+
+          <rect x="466" y="112" width="126" height="30" fill="none" stroke="#D92626"/>
+          <text x="529" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#D92626">DANGER</text>
+
+          <rect x="612" y="112" width="126" height="30" fill="#D92626" stroke="#D92626"/>
+          <text x="675" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#FFFFFF">DANGER HOVER</text>
+
+          <rect x="758" y="112" width="126" height="30" fill="none" stroke="rgba(11,11,12,0.18)" opacity="0.35"/>
+          <text x="821" y="131" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0B0B0C" opacity="0.35">DISABLED</text>
+
+          <!-- Row 2: Small & Focus -->
+          <rect x="28" y="166" width="96" height="24" fill="none" stroke="rgba(11,11,12,0.18)"/>
+          <text x="76" y="182" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#0B0B0C">SM · 24PX</text>
+
+          <rect x="148" y="166" width="126" height="30" fill="#0038FF" stroke="#0038FF"/>
+          <rect x="145" y="163" width="132" height="36" fill="none" stroke="#0038FF" stroke-width="2"/>
+          <text x="211" y="185" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#FFFFFF">FOCUS RING</text>
+          <text x="294" y="185" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">padding: 6px 12px (sm: 4px 8px) · border: 1px · radius: 0px</text>
+
+          <!-- INVERT strip -->
+          <rect x="0" y="240" width="920" height="200" fill="#0B0B0C"/>
+          <text x="28" y="276" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">INVERT MODE（body.invert）</text>
+          <rect x="28" y="298" width="126" height="30" fill="none" stroke="rgba(244,244,241,0.22)"/>
+          <text x="91" y="317" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#F4F4F1">DEFAULT</text>
+
+          <rect x="174" y="298" width="126" height="30" fill="#F4F4F1" stroke="#F4F4F1"/>
+          <text x="237" y="317" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#0B0B0C">HOVER</text>
+
+          <rect x="320" y="298" width="126" height="30" fill="#2E5BFF" stroke="#2E5BFF"/>
+          <text x="383" y="317" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#FFFFFF">PRIMARY BLUE</text>
+
+          <rect x="466" y="298" width="126" height="30" fill="none" stroke="#F87171"/>
+          <text x="529" y="317" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#F87171">DANGER</text>
+
+          <rect x="612" y="298" width="126" height="30" fill="none" stroke="rgba(244,244,241,0.22)" opacity="0.35"/>
+          <text x="675" y="317" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" fill="#F4F4F1" opacity="0.35">DISABLED</text>
+          <text x="28" y="370" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#A0A0A8">TRANSITION: ALL 120MS CUBIC-BEZIER(0.16, 1, 0.3, 1)</text>
+        
+</svg>

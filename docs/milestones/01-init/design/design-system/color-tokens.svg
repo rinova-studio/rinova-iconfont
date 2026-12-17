@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="630" viewBox="0 0 960 630" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="630" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="959" height="629" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="960" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="960" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / DS-01</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">色彩令牌系统（Light / INVERT）</text>
+  <text x="932" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">0PX · HIGH CONTRAST · V1.0</text>
+  <text x="28" y="92" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">01 / LIGHT MODE（默认石膏纸白标本模式）</text>
+          <rect x="28" y="108" width="172" height="60" fill="#F4F4F1" stroke="rgba(11,11,12,0.18)"/>
+          <text x="38" y="132" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#F4F4F1</text>
+          <text x="38" y="154" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--bg</text>
+          <text x="28" y="186" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">主画布</text>
+        
+          <rect x="212" y="108" width="172" height="60" fill="#FFFFFF" stroke="rgba(11,11,12,0.18)"/>
+          <text x="222" y="132" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#FFFFFF</text>
+          <text x="222" y="154" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--bg-2</text>
+          <text x="212" y="186" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">表面/弹层</text>
+        
+          <rect x="396" y="108" width="172" height="60" fill="#EAEAE5" stroke="rgba(11,11,12,0.18)"/>
+          <text x="406" y="132" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#EAEAE5</text>
+          <text x="406" y="154" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--bg-3</text>
+          <text x="396" y="186" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">状态横幅</text>
+        
+          <rect x="580" y="108" width="172" height="60" fill="#0B0B0C" stroke="rgba(11,11,12,0.18)"/>
+          <text x="590" y="132" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#0B0B0C</text>
+          <text x="590" y="154" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--ink</text>
+          <text x="580" y="186" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">主文字/图形</text>
+        
+          <rect x="764" y="108" width="172" height="60" fill="#525256" stroke="rgba(11,11,12,0.18)"/>
+          <text x="774" y="132" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#525256</text>
+          <text x="774" y="154" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--ink-2</text>
+          <text x="764" y="186" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">次要文字</text>
+        
+          <rect x="28" y="216" width="172" height="60" fill="#8A8A90" stroke="rgba(11,11,12,0.18)"/>
+          <text x="38" y="240" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#8A8A90</text>
+          <text x="38" y="262" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--ink-3</text>
+          <text x="28" y="294" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">元信息/索引</text>
+        
+          <rect x="212" y="216" width="172" height="60" fill="#0038FF" stroke="rgba(11,11,12,0.18)"/>
+          <text x="222" y="240" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#0038FF</text>
+          <text x="222" y="262" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--klein</text>
+          <text x="212" y="294" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">品牌强调色</text>
+        
+          <rect x="396" y="216" width="172" height="60" fill="#008A52" stroke="rgba(11,11,12,0.18)"/>
+          <text x="406" y="240" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#008A52</text>
+          <text x="406" y="262" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--mint</text>
+          <text x="396" y="294" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">成功/已同步</text>
+        
+          <rect x="580" y="216" width="172" height="60" fill="#C25E00" stroke="rgba(11,11,12,0.18)"/>
+          <text x="590" y="240" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#C25E00</text>
+          <text x="590" y="262" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--warn</text>
+          <text x="580" y="294" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">警告/离线</text>
+        
+          <rect x="764" y="216" width="172" height="60" fill="#D92626" stroke="rgba(11,11,12,0.18)"/>
+          <text x="774" y="240" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#D92626</text>
+          <text x="774" y="262" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--danger</text>
+          <text x="764" y="294" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#525256">危险/拦截</text>
+        <rect x="0" y="340" width="960" height="290" fill="#0B0B0C"/><text x="28" y="376" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">02 / INVERT MODE（body.invert 墨黑反色模式）</text>
+          <rect x="28" y="394" width="172" height="60" fill="#0B0B0C" stroke="rgba(244,244,241,0.22)"/>
+          <text x="38" y="418" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#0B0B0C</text>
+          <text x="38" y="440" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--bg</text>
+          <text x="28" y="472" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">主画布</text>
+        
+          <rect x="212" y="394" width="172" height="60" fill="#141417" stroke="rgba(244,244,241,0.22)"/>
+          <text x="222" y="418" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#141417</text>
+          <text x="222" y="440" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--bg-2</text>
+          <text x="212" y="472" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">表面/弹层</text>
+        
+          <rect x="396" y="394" width="172" height="60" fill="#1C1C20" stroke="rgba(244,244,241,0.22)"/>
+          <text x="406" y="418" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#1C1C20</text>
+          <text x="406" y="440" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--bg-3</text>
+          <text x="396" y="472" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">状态横幅</text>
+        
+          <rect x="580" y="394" width="172" height="60" fill="#F4F4F1" stroke="rgba(244,244,241,0.22)"/>
+          <text x="590" y="418" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#F4F4F1</text>
+          <text x="590" y="440" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--ink</text>
+          <text x="580" y="472" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">主文字/图形</text>
+        
+          <rect x="764" y="394" width="172" height="60" fill="#A0A0A8" stroke="rgba(244,244,241,0.22)"/>
+          <text x="774" y="418" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#A0A0A8</text>
+          <text x="774" y="440" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--ink-2</text>
+          <text x="764" y="472" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">次要文字</text>
+        
+          <rect x="28" y="502" width="172" height="60" fill="#686870" stroke="rgba(244,244,241,0.22)"/>
+          <text x="38" y="526" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#F4F4F1">#686870</text>
+          <text x="38" y="548" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#F4F4F1" opacity="0.85">--ink-3</text>
+          <text x="28" y="580" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">元信息/索引</text>
+        
+          <rect x="212" y="502" width="172" height="60" fill="#2E5BFF" stroke="rgba(244,244,241,0.22)"/>
+          <text x="222" y="526" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">#2E5BFF</text>
+          <text x="222" y="548" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF" opacity="0.85">--klein</text>
+          <text x="212" y="580" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">品牌强调色</text>
+        
+          <rect x="396" y="502" width="172" height="60" fill="#10B981" stroke="rgba(244,244,241,0.22)"/>
+          <text x="406" y="526" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#10B981</text>
+          <text x="406" y="548" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--mint</text>
+          <text x="396" y="580" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">成功/已同步</text>
+        
+          <rect x="580" y="502" width="172" height="60" fill="#F59E0B" stroke="rgba(244,244,241,0.22)"/>
+          <text x="590" y="526" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#F59E0B</text>
+          <text x="590" y="548" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--warn</text>
+          <text x="580" y="580" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">警告/离线</text>
+        
+          <rect x="764" y="502" width="172" height="60" fill="#F87171" stroke="rgba(244,244,241,0.22)"/>
+          <text x="774" y="526" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C">#F87171</text>
+          <text x="774" y="548" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C" opacity="0.85">--danger</text>
+          <text x="764" y="580" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11.5" fill="#A0A0A8">危险/拦截</text>
+        
+</svg>
