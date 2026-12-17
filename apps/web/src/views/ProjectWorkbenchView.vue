@@ -4,6 +4,7 @@ import {
   type IconItem,
   type IconSelection,
   type ProjectSummary,
+  type ReleaseDetail,
 } from '@rinova/shared';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -22,6 +23,7 @@ import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue
 import FontConfigModal from '../components/workbench/FontConfigModal.vue';
 import IconDrawer from '../components/workbench/IconDrawer.vue';
 import ImportSvgModal from '../components/workbench/ImportSvgModal.vue';
+import PublishWizardModal from '../components/workbench/PublishWizardModal.vue';
 import { useSelectionStore } from '../stores/selection';
 import { useSpecimenStore, type CellBackground } from '../stores/specimen';
 import { useToastStore } from '../stores/toast';
@@ -97,9 +99,66 @@ watch(
   },
 );
 
+let latestVersionSeq = 0;
+const latestVersion = ref<string | null>(null);
+const publishOpen = ref(false);
+const canPublish = computed(
+  () => project.value?.status === 'active' && !project.value.isPublishing,
+);
+const publishDisabledReason = computed(() => {
+  if (!project.value) {
+    return '项目尚未加载';
+  }
+  if (project.value.status === 'archived') {
+    return '项目已归档（只读），解除归档后方可发布新版本';
+  }
+  if (project.value.isPublishing) {
+    return '项目正在发布中，请稍后刷新再试';
+  }
+  return '';
+});
+
+async function loadLatestVersion(): Promise<void> {
+  const seq = ++latestVersionSeq;
+  const id = projectId.value;
+  if (!id) {
+    latestVersion.value = null;
+    return;
+  }
+  try {
+    const response = await projectsApi.listReleases(id);
+    if (seq !== latestVersionSeq) {
+      return;
+    }
+    latestVersion.value = response.releases[0]?.version ?? null;
+  } catch {
+    if (seq === latestVersionSeq) {
+      latestVersion.value = null;
+    }
+  }
+}
+
+function openPublish(): void {
+  if (!project.value) {
+    return;
+  }
+  if (!canPublish.value) {
+    toast.show(publishDisabledReason.value, 'danger');
+    return;
+  }
+  publishOpen.value = true;
+}
+
+async function onPublished(release: ReleaseDetail): Promise<void> {
+  latestVersion.value = release.version;
+  await store.refreshAll(projectId.value);
+  await loadLatestVersion();
+}
+
 onMounted(() => {
   selection.resetAll();
   void store.load(projectId.value);
+  void loadLatestVersion();
 });
 
 watch(projectId, (next, previous) => {
@@ -107,7 +166,10 @@ watch(projectId, (next, previous) => {
     selection.resetAll();
     batchModal.value = null;
     batchSelection.value = null;
+    publishOpen.value = false;
+    latestVersion.value = null;
     void store.load(next);
+    void loadLatestVersion();
   }
 });
 
@@ -126,6 +188,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  latestVersionSeq += 1;
   if (searchTimer) {
     clearTimeout(searchTimer);
   }
@@ -358,8 +421,14 @@ async function confirmDeleteGroup(): Promise<void> {
           <div class="ed-kicker">
             <span>{{ project.slug.toUpperCase() }} · 共享草稿</span>
             <span>
-              {{ project.latestReleaseId ? '已发布' : '未发布' }} · DRAFT REV
-              {{ project.draftRevision }}
+              {{
+                latestVersion
+                  ? `最新 ${latestVersion}`
+                  : project.latestReleaseId
+                    ? '已发布'
+                    : '未发布'
+              }}
+              · DRAFT REV {{ project.draftRevision }}
             </span>
           </div>
           <div>
@@ -378,6 +447,20 @@ async function confirmDeleteGroup(): Promise<void> {
               </RButton>
               <RButton @click="router.push('/library')">ICONIFY LIBRARY</RButton>
               <RButton @click="openFontConfig">FONT CONFIG</RButton>
+              <RButton
+                variant="primary"
+                :disabled="!canPublish"
+                :title="publishDisabledReason || '发布新版本'"
+                @click="openPublish"
+              >
+                PUBLISH
+              </RButton>
+              <span v-if="project.status === 'archived'" class="mono publish-note">
+                ARCHIVED · 只读，不可发布
+              </span>
+              <span v-else-if="project.isPublishing" class="mono publish-note">
+                发布中 · 暂不可重复发布
+              </span>
             </div>
           </div>
         </div>
@@ -669,6 +752,14 @@ async function confirmDeleteGroup(): Promise<void> {
         @saved="onFontConfigSaved"
       />
 
+      <PublishWizardModal
+        :open="publishOpen"
+        :project-id="projectId"
+        :project="project"
+        @close="publishOpen = false"
+        @published="onPublished"
+      />
+
       <IconDrawer
         :open="drawerIconId !== null"
         :project-id="projectId"
@@ -798,6 +889,12 @@ async function confirmDeleteGroup(): Promise<void> {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.publish-note {
+  font-size: 10.5px;
+  color: var(--warn);
 }
 
 .ed-right {

@@ -14,6 +14,18 @@ const router = useRouter();
 const menuOpen = ref(false);
 const menuRoot = ref<HTMLElement | null>(null);
 
+const versionsLink = computed(() => {
+  const id = route.params.projectId;
+  if (
+    (route.name === 'project' || route.name === 'project-versions') &&
+    typeof id === 'string' &&
+    id
+  ) {
+    return `/projects/${id}/versions`;
+  }
+  return '/versions';
+});
+
 const navItems = computed(() => {
   const items: Array<{
     key: string;
@@ -34,7 +46,12 @@ const navItems = computed(() => {
       match: (name: unknown) => name === 'projects',
     },
     { key: 'library', label: '图标库', to: '/library', match: (name: unknown) => name === 'library' },
-    { key: 'versions', label: '版本交付', to: '/versions', match: (name: unknown) => name === 'versions' },
+    {
+      key: 'versions',
+      label: '版本交付',
+      to: versionsLink.value,
+      match: (name: unknown) => name === 'versions' || name === 'project-versions',
+    },
   ];
   if (auth.isAdmin) {
     items.push({

@@ -23,6 +23,12 @@ import type {
   ImportCommitInput,
   MonochromePreview,
   ProjectSummary,
+  PublishReleaseInput,
+  ReleaseDetailResponse,
+  ReleaseIconSelection,
+  ReleaseListResponse,
+  ReleasePreviewResponse,
+  ReleasePublishResponse,
   ReplaceIconInput,
   SetIconModeInput,
   TransformIconInput,
@@ -30,6 +36,28 @@ import type {
   UpdateProjectInput,
 } from '@rinova/shared';
 import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiPut, type ApiDownloadResult } from './client';
+
+export interface ReleaseDetailParams {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+function buildReleaseQuery(params: ReleaseDetailParams): string {
+  const search = new URLSearchParams();
+  const q = params.q?.trim();
+  if (q) {
+    search.set('q', q);
+  }
+  if (params.page !== undefined) {
+    search.set('page', String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    search.set('pageSize', String(params.pageSize));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
 
 export interface IconListParams {
   q?: string;
@@ -276,6 +304,44 @@ export const projectsApi = {
     variant: DownloadSvgVariant = 'adjusted',
   ): Promise<ApiDownloadResult> {
     return apiDownload(`/api/projects/${projectId}/svg-export`, {
+      method: 'POST',
+      body: { selection, variant },
+    });
+  },
+
+  previewRelease(projectId: string): Promise<ReleasePreviewResponse> {
+    return apiPost<ReleasePreviewResponse>(`/api/projects/${projectId}/releases/preview`);
+  },
+
+  publishRelease(projectId: string, input: PublishReleaseInput): Promise<ReleasePublishResponse> {
+    return apiPost<ReleasePublishResponse>(`/api/projects/${projectId}/releases`, input);
+  },
+
+  listReleases(projectId: string): Promise<ReleaseListResponse> {
+    return apiGet<ReleaseListResponse>(`/api/projects/${projectId}/releases`);
+  },
+
+  getRelease(
+    projectId: string,
+    releaseId: string,
+    params: ReleaseDetailParams = {},
+  ): Promise<ReleaseDetailResponse> {
+    return apiGet<ReleaseDetailResponse>(
+      `/api/projects/${projectId}/releases/${releaseId}${buildReleaseQuery(params)}`,
+    );
+  },
+
+  downloadReleaseZip(projectId: string, releaseId: string): Promise<ApiDownloadResult> {
+    return apiDownload(`/api/projects/${projectId}/releases/${releaseId}/download`);
+  },
+
+  exportReleaseSvgs(
+    projectId: string,
+    releaseId: string,
+    selection: ReleaseIconSelection,
+    variant: DownloadSvgVariant = 'adjusted',
+  ): Promise<ApiDownloadResult> {
+    return apiDownload(`/api/projects/${projectId}/releases/${releaseId}/svg-export`, {
       method: 'POST',
       body: { selection, variant },
     });

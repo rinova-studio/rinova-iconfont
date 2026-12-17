@@ -7,6 +7,7 @@ import ProjectWorkbenchView from '../views/ProjectWorkbenchView.vue';
 import ProjectsView from '../views/ProjectsView.vue';
 import ProfileView from '../views/ProfileView.vue';
 import SetupView from '../views/SetupView.vue';
+import VersionsView from '../views/VersionsView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const routes: RouteRecordRaw[] = [
@@ -42,6 +43,11 @@ const routes: RouteRecordRaw[] = [
         component: ProjectWorkbenchView,
       },
       {
+        path: 'projects/:projectId/versions',
+        name: 'project-versions',
+        component: VersionsView,
+      },
+      {
         path: 'library',
         name: 'library',
         component: PlaceholderView,
@@ -54,12 +60,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'versions',
         name: 'versions',
-        component: PlaceholderView,
-        props: {
-          kicker: 'RELEASE HISTORY',
-          title: '版本交付',
-          message: '版本交付历史将在 M3 阶段开放。',
-        },
+        component: VersionsView,
       },
       {
         path: 'profile',

@@ -50,7 +50,12 @@ export function applyTransformToSvgSource(svg: string, transform: IconTransform)
   return `<svg${attrs}><g transform="${matrixToSvgString(matrix)}">${inner}</g></svg>`;
 }
 
-export function getIconPreview(icon: IconItem): PreviewGlyph {
+export type PreviewIconSource = Pick<
+  IconItem,
+  'mode' | 'isMulticolor' | 'monochromeSvg' | 'originalSvg' | 'transform'
+>;
+
+export function getReleaseIconPreview(icon: PreviewIconSource): PreviewGlyph {
   if (icon.mode === 'font') {
     const base =
       icon.isMulticolor && icon.monochromeSvg ? icon.monochromeSvg : icon.originalSvg;
@@ -63,6 +68,10 @@ export function getIconPreview(icon: IconItem): PreviewGlyph {
     svg: applyTransformToSvgSource(icon.originalSvg, icon.transform),
     preserveColor: true,
   };
+}
+
+export function getIconPreview(icon: IconItem): PreviewGlyph {
+  return getReleaseIconPreview(icon);
 }
 
 export function getDrawerPreview(
