@@ -1,31 +1,36 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const externalBaseUrl = process.env.E2E_BASE_URL;
-const previewUrl = 'http://127.0.0.1:4173';
+const port = Number(process.env.E2E_PORT ?? 3100);
+const dataDir = process.env.E2E_DATA_DIR ?? '/tmp/rinova-e2e-data';
+const appUrl = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.ts',
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  retries: 0,
   reporter: 'list',
   use: {
-    baseURL: externalBaseUrl ?? previewUrl,
-    trace: 'on-first-retry',
+    baseURL: externalBaseUrl ?? appUrl,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   webServer: externalBaseUrl
     ? undefined
     : {
-        command: 'pnpm --dir ../.. build && pnpm --dir ../.. --filter @rinova/web preview --port 4173 --strictPort',
-        url: previewUrl,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        command: `rm -rf ${dataDir} && pnpm --dir ../.. build && DATA_DIR=${dataDir} PORT=${port} HOST=127.0.0.1 node ../../apps/server/dist/index.js`,
+        url: `${appUrl}/api/health`,
+        cwd: undefined,
+        reuseExistingServer: false,
+        timeout: 180_000,
       },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },
   ],
 });
