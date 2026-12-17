@@ -47,3 +47,20 @@
 - `docs/milestones/01-init/测试报告.md`
 - `docs/milestones/01-init/logs/test/2026-12-17-jiuzhang-song-rina-m1-acceptance.md`
 - 同批提交第 1 轮产物：`docs/milestones/01-init/测试用例.md`、`tests/e2e/playwright.config.ts`、`tests/e2e/m1-acceptance.spec.ts`
+
+## 2026-12-18 00:21 补验 H09：Docker 镜像构建与容器运行通过
+
+- 分支：master
+- 状态：已完成（H09 通过，M1 测试验收结论更新为通过）｜基线 `7d6e006`；`docker build` 成功（337MB），容器以非 root `rinova` 运行，健康检查 `healthy`，`/`、`/setup`、`/assets/*` 与 `/api/health` 正常，`/api/nope` 返回 JSON 404；生产依赖仅含服务端运行依赖；`/data` 单卷初始化与 `docker restart` 后旧会话/项目/图标/关键词搜索/新登录均保留；`--network none` 离线启动健康检查与页面正常；已清理验证容器、卷与镜像｜待办：`AGENTS.md` 协作配置测试/检查命令由开发同步；里程碑文档状态由开发/用户收尾｜下一负责人：开发/用户（协作配置同步与 M1 收尾）
+
+### 过程
+
+- 本机 Docker daemon 已可用（Server 29.9.2，linux/aarch64）。首次构建因基础镜像与 Alpine 包下载网络较慢被中止，重试复用缓存后构建成功，未改动 Dockerfile。
+- 启动容器挂载命名单卷 `rinova-m1-verify-data:/data` 并映射 `3199:3000`，逐项验证用户、健康检查、静态托管、生产依赖、`/data` 目录结构、初始化/建项目/导入闭环、容器重启持久化与 `--network none` 离线启动。
+- 清理验证容器、临时卷与验证镜像，未触碰本机其它无关容器/卷。
+- 在 `docs/milestones/01-init/测试报告.md` 追加第 3 轮与截至第 3 轮结论（通过），提交测试报告与日志。
+
+### 改动文件
+
+- `docs/milestones/01-init/测试报告.md`
+- `docs/milestones/01-init/logs/test/2026-12-17-jiuzhang-song-rina-m1-acceptance.md`
