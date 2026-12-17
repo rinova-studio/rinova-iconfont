@@ -30,6 +30,9 @@ import { createUsersService } from './modules/users/service.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
 import { sourcesRoutes } from './modules/sources/routes.js';
 import { createSourcesService } from './modules/sources/search-service.js';
+import { syncRoutes } from './modules/sources/sync-routes.js';
+import { createSyncService } from './modules/sources/sync-service.js';
+import { createSyncScheduler } from './jobs/sync-scheduler.js';
 import { getDataPaths } from './storage/paths.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -61,6 +64,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const releasesService = createReleasesService({ sqlite, orm, paths: dataPaths });
   const backupsService = createBackupsService({ sqlite, orm, paths: dataPaths });
   const sourcesService = createSourcesService({ sqlite, orm, config });
+  const syncService = createSyncService({ sqlite, orm, config });
   const hasProjectsTable = sqlite
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
     .get();
@@ -135,6 +139,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(releasesRoutes, { releasesService });
   app.register(backupsRoutes, { config, backupsService });
   app.register(sourcesRoutes, { sourcesService });
+  app.register(syncRoutes, { syncService });
+  const syncScheduler = createSyncScheduler({ orm, syncService });
+  syncScheduler.start();
+  app.addHook('onClose', async () => {
+    syncScheduler.stop();
+  });
 
   return app;
 }
