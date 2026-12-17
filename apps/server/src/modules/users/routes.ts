@@ -14,7 +14,7 @@ import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { getDataPaths } from '../../storage/paths.js';
 import { parseInput } from '../../validation.js';
 import { setSessionCookie } from '../auth/cookies.js';
-import { isSafeAvatarFilename, avatarContentType } from './avatar.js';
+import { AVATAR_MAX_BYTES, isSafeAvatarFilename, avatarContentType } from './avatar.js';
 import type { UsersService } from './service.js';
 
 export interface UsersRoutesOptions {
@@ -43,7 +43,7 @@ export async function usersRoutes(
 
     let buffer: Buffer;
     try {
-      const file = await request.file();
+      const file = await request.file({ limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
       if (!file) {
         throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, '请选择头像文件');
       }
@@ -51,6 +51,9 @@ export async function usersRoutes(
         throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, '请使用 avatar 字段上传头像');
       }
       buffer = await file.toBuffer();
+      if (buffer.length > AVATAR_MAX_BYTES) {
+        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 2 MB');
+      }
     } catch (error) {
       if (error instanceof AppError) {
         throw error;

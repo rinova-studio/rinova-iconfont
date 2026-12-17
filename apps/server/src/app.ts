@@ -15,6 +15,8 @@ import { createOrm, type SqliteDatabase } from './db/client.js';
 import { AppError, errorBody } from './errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
+import { backupsRoutes } from './modules/backups/routes.js';
+import { createBackupsService } from './modules/backups/service.js';
 import { groupsRoutes } from './modules/groups/routes.js';
 import { createGroupsService } from './modules/groups/service.js';
 import { iconsRoutes } from './modules/icons/routes.js';
@@ -25,7 +27,6 @@ import { createReleasesService } from './modules/releases/service.js';
 import { createProjectsService } from './modules/projects/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
-import { AVATAR_MAX_BYTES } from './modules/users/avatar.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
 import { getDataPaths } from './storage/paths.js';
 import { healthRoutes } from './routes/health.js';
@@ -56,6 +57,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const groupsService = createGroupsService({ sqlite, orm });
   const iconsService = createIconsService({ sqlite, orm });
   const releasesService = createReleasesService({ sqlite, orm, paths: dataPaths });
+  const backupsService = createBackupsService({ sqlite, orm, paths: dataPaths });
   const hasProjectsTable = sqlite
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
     .get();
@@ -64,7 +66,15 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   }
 
   app.register(cookie);
-  app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
+  app.register(multipart, {
+    limits: {
+      fileSize: config.maxUploadMb * 1024 * 1024,
+      files: 1,
+      fields: 20,
+      fieldSize: 64 * 1024,
+      parts: 30,
+    },
+  });
 
   const serveStaticWeb = existsSync(path.join(config.webDistDir, 'index.html'));
   if (serveStaticWeb) {
@@ -120,6 +130,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(groupsRoutes, { groupsService });
   app.register(iconsRoutes, { iconsService });
   app.register(releasesRoutes, { releasesService });
+  app.register(backupsRoutes, { config, backupsService });
 
   return app;
 }
