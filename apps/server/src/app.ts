@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import { ERROR_CODES } from '@rinova/shared';
 import Fastify, {
   type FastifyError,
@@ -11,6 +12,9 @@ import { createOrm, type SqliteDatabase } from './db/client.js';
 import { AppError, errorBody } from './errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
+import { usersRoutes } from './modules/users/routes.js';
+import { createUsersService } from './modules/users/service.js';
+import { AVATAR_MAX_BYTES } from './modules/users/avatar.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -30,8 +34,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   const orm = createOrm(sqlite);
   const authService = createAuthService({ sqlite, orm, config });
+  const usersService = createUsersService({ sqlite, orm, config });
 
   app.register(cookie);
+  app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
 
   app.setNotFoundHandler((_request: FastifyRequest, reply: FastifyReply) => {
     return reply.code(404).send(errorBody(ERROR_CODES.NOT_FOUND, '资源不存在'));
@@ -63,6 +69,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   app.register(healthRoutes, { sqlite });
   app.register(authRoutes, { config, authService });
+  app.register(usersRoutes, { config, usersService });
 
   return app;
 }

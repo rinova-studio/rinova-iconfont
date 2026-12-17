@@ -70,6 +70,13 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
       throw new AppError(401, ERROR_CODES.ACCOUNT_DISABLED, '账号已停用，无法访问');
     }
 
+    if (
+      (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) &&
+      resolved.user.role !== 'admin'
+    ) {
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, '需要管理员权限');
+    }
+
     request.authUser = resolved.user;
     request.sessionId = resolved.sessionId;
   });

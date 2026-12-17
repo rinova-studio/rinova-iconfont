@@ -1,67 +1,14 @@
 import { ERROR_CODES, loginSchema, setupSchema, type AuthUser } from '@rinova/shared';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { z } from 'zod';
+import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../../config.js';
 import { AppError } from '../../errors.js';
-import { SESSION_COOKIE_NAME } from './session.js';
+import { parseInput } from '../../validation.js';
+import { clearSessionCookie, setSessionCookie } from './cookies.js';
 import type { AuthService } from './service.js';
 
 export interface AuthRoutesOptions {
   config: AppConfig;
   authService: AuthService;
-}
-
-interface ValidationIssue {
-  path: string;
-  message: string;
-}
-
-function parseInput<T>(schema: z.ZodType<T>, payload: unknown): T {
-  const result = schema.safeParse(payload);
-  if (!result.success) {
-    const issues: ValidationIssue[] = result.error.issues.map((issue) => ({
-      path: issue.path.join('.'),
-      message: issue.message,
-    }));
-    throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, '请求参数不合法', issues);
-  }
-  return result.data;
-}
-
-function isSecureRequest(config: AppConfig, request: FastifyRequest): boolean {
-  if (config.publicOrigin) {
-    return config.publicOrigin.startsWith('https://');
-  }
-  return request.protocol === 'https';
-}
-
-function baseCookieOptions(config: AppConfig, request: FastifyRequest) {
-  return {
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    path: '/',
-    secure: isSecureRequest(config, request),
-  };
-}
-
-function setSessionCookie(
-  config: AppConfig,
-  request: FastifyRequest,
-  reply: FastifyReply,
-  token: string,
-): void {
-  reply.setCookie(SESSION_COOKIE_NAME, token, {
-    ...baseCookieOptions(config, request),
-    maxAge: config.sessionTtlHours * 60 * 60,
-  });
-}
-
-function clearSessionCookie(
-  config: AppConfig,
-  request: FastifyRequest,
-  reply: FastifyReply,
-): void {
-  reply.clearCookie(SESSION_COOKIE_NAME, baseCookieOptions(config, request));
 }
 
 export async function authRoutes(

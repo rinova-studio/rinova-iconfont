@@ -48,7 +48,7 @@ export function toAuthUser(row: UserRow): AuthUser {
   };
 }
 
-function insertSession(
+export function insertSession(
   orm: OrmDatabase,
   userId: string,
   token: string,

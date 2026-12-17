@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fastify/cookie": "11.1.6",
+    "@fastify/multipart": "10.1.10",
     "@rinova/shared": "workspace:*",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",

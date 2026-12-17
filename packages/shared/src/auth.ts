@@ -38,10 +38,42 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export type UserRole = 'admin' | 'member';
 
+export const roleSchema = z.enum(['admin', 'member']);
+
+export const updateProfileSchema = z.object({
+  displayName: displayNameSchema,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, '请填写当前密码'),
+  newPassword: passwordSchema,
+});
+
+export const adminCreateUserSchema = z.object({
+  username: usernameSchema,
+  displayName: displayNameSchema,
+  role: roleSchema.default('member'),
+});
+
+export const setUserStatusSchema = z.object({
+  isActive: z.boolean(),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
+export type SetUserStatusInput = z.infer<typeof setUserStatusSchema>;
+
 export interface AuthUser {
   id: string;
   username: string;
   displayName: string;
   role: UserRole;
   avatarPath: string | null;
+}
+
+export interface AdminUser extends AuthUser {
+  isActive: boolean;
+  createdAt: number;
+  updatedAt: number;
 }
