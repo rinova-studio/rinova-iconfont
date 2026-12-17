@@ -115,8 +115,11 @@ export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
-export function apiDelete<T>(path: string): Promise<T> {
-  return apiRequest<T>(path, { method: 'DELETE' });
+export function apiDelete<T>(path: string, body?: unknown): Promise<T> {
+  return apiRequest<T>(path, {
+    method: 'DELETE',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 }
 
 export interface ApiDownloadResult {

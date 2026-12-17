@@ -102,6 +102,18 @@ export const projectsApi = {
     return apiPatch<{ project: ProjectSummary }>(`/api/projects/${projectId}`, input);
   },
 
+  archiveProject(projectId: string): Promise<{ project: ProjectSummary }> {
+    return apiPost<{ project: ProjectSummary }>(`/api/projects/${projectId}/archive`);
+  },
+
+  unarchiveProject(projectId: string): Promise<{ project: ProjectSummary }> {
+    return apiPost<{ project: ProjectSummary }>(`/api/projects/${projectId}/unarchive`);
+  },
+
+  deleteProject(projectId: string, input: { confirmName: string }): Promise<void> {
+    return apiDelete<void>(`/api/projects/${projectId}`, input);
+  },
+
   listGroups(projectId: string): Promise<GroupsResponse> {
     return apiGet<GroupsResponse>(`/api/projects/${projectId}/groups`);
   },

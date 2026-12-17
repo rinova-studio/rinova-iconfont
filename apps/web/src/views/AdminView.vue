@@ -5,6 +5,7 @@ import {
   type UserRole,
 } from '@rinova/shared';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
@@ -12,6 +13,13 @@ import RModal from '../components/base/RModal.vue';
 import RTag from '../components/base/RTag.vue';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
+import {
+  autoBackupReasonLabel,
+  collectAutoBackupProjects,
+  mapBackupError,
+  type AutoBackupProjectOption,
+} from '../utils/backup';
+import { formatFileSize } from '../utils/release';
 
 type AdminTab = 'sources' | 'members' | 'backup';
 type ConfirmType = 'reset' | 'disable' | 'enable';
@@ -221,6 +229,82 @@ async function copyPassword(): Promise<void> {
 onMounted(() => {
   void loadUsers();
 });
+
+const autoBackups = ref<AutoBackupEntry[]>([]);
+const autoBackupLoading = ref(false);
+const autoBackupError = ref('');
+const autoBackupProjectFilter = ref('');
+const autoBackupProjectOptions = ref<AutoBackupProjectOption[]>([]);
+const restoreTarget = ref<AutoBackupEntry | null>(null);
+const restoreBusy = ref(false);
+const restoreError = ref('');
+
+let autoBackupSeq = 0;
+
+async function loadAutoBackups(): Promise<void> {
+  const seq = ++autoBackupSeq;
+  autoBackupLoading.value = true;
+  autoBackupError.value = '';
+  try {
+    const response = await backupsApi.listAutoBackups({
+      kind: 'project',
+      projectId: autoBackupProjectFilter.value || undefined,
+    });
+    if (seq !== autoBackupSeq) {
+      return;
+    }
+    autoBackups.value = response.autoBackups;
+    if (!autoBackupProjectFilter.value) {
+      autoBackupProjectOptions.value = collectAutoBackupProjects(response.autoBackups);
+    }
+  } catch (error) {
+    if (seq !== autoBackupSeq) {
+      return;
+    }
+    autoBackupError.value = mapBackupError(error, '加载自动备份列表失败，请稍后重试');
+  } finally {
+    if (seq === autoBackupSeq) {
+      autoBackupLoading.value = false;
+    }
+  }
+}
+
+function openBackupTab(): void {
+  activeTab.value = 'backup';
+  void loadAutoBackups();
+}
+
+function askRestore(entry: AutoBackupEntry): void {
+  restoreTarget.value = entry;
+  restoreError.value = '';
+}
+
+function closeRestore(): void {
+  if (restoreBusy.value) {
+    return;
+  }
+  restoreTarget.value = null;
+  restoreError.value = '';
+}
+
+async function confirmRestore(): Promise<void> {
+  const entry = restoreTarget.value;
+  if (!entry || restoreBusy.value) {
+    return;
+  }
+  restoreBusy.value = true;
+  restoreError.value = '';
+  try {
+    const result = await backupsApi.restoreAutoBackup(entry.id);
+    restoreTarget.value = null;
+    toast.show(`已从自动备份还原项目「${result.project.name}」，还原前自动备份已留存`);
+    await loadAutoBackups();
+  } catch (error) {
+    restoreError.value = mapBackupError(error, '从自动备份还原失败，请稍后重试');
+  } finally {
+    restoreBusy.value = false;
+  }
+}
 </script>
 
 <template>
@@ -259,7 +343,7 @@ onMounted(() => {
         type="button"
         role="tab"
         :aria-selected="activeTab === 'backup'"
-        @click="activeTab = 'backup'"
+        @click="openBackupTab"
       >
         整站备份与恢复
       </button>
@@ -320,19 +404,105 @@ onMounted(() => {
       </ul>
     </template>
 
-    <div v-else class="card-box placeholder-tab">
-      <div class="mono mast-index">
-        {{ activeTab === 'sources' ? 'ICON SOURCES · M4 / M5' : 'SITE BACKUP & RESTORE · M5' }}
+    <template v-else-if="activeTab === 'backup'">
+      <section class="backup-section">
+        <div class="backup-bar">
+          <div>
+            <div class="mono mast-index">PROJECT AUTO BACKUPS · R23</div>
+            <h3 class="backup-heading">单项目自动备份与还原</h3>
+          </div>
+          <div class="backup-controls">
+            <select
+              v-model="autoBackupProjectFilter"
+              class="select backup-filter"
+              aria-label="按项目过滤自动备份"
+              @change="loadAutoBackups"
+            >
+              <option value="">全部项目</option>
+              <option
+                v-for="project in autoBackupProjectOptions"
+                :key="project.id"
+                :value="project.id"
+              >
+                {{ project.name }}{{ project.slug ? `（${project.slug}）` : '' }}
+              </option>
+            </select>
+            <RButton size="sm" :disabled="autoBackupLoading" @click="loadAutoBackups">
+              {{ autoBackupLoading ? 'LOADING...' : '刷新' }}
+            </RButton>
+          </div>
+        </div>
+        <p class="field-hint backup-hint">
+          覆盖已有项目或从自动备份恢复前，系统会自动留存目标项目的完整备份。自动备份独立保存，可按目标项目和覆盖时间找回并还原；从备份还原前同样会先自动备份当前项目，自动备份失败将中止操作。
+        </p>
+
+        <div v-if="autoBackupError" class="form-error members-error" role="alert">
+          {{ autoBackupError }}
+          <RButton size="sm" :disabled="autoBackupLoading" @click="loadAutoBackups">重试</RButton>
+        </div>
+        <div
+          v-else-if="autoBackupLoading && autoBackups.length === 0"
+          class="empty-box mono"
+        >
+          LOADING AUTO BACKUPS...
+        </div>
+        <div v-else-if="autoBackups.length === 0" class="empty-box">
+          {{
+            autoBackupProjectFilter
+              ? '该项目暂无自动备份记录。'
+              : '暂无项目自动备份。覆盖已有项目或从自动备份还原后，操作前的项目副本会保留在这里。'
+          }}
+        </div>
+        <ul v-else class="auto-backup-list">
+          <li v-for="entry in autoBackups" :key="entry.id" class="row-line auto-backup-row">
+            <div class="auto-backup-main">
+              <div class="auto-backup-title-line">
+                <span class="row-title auto-backup-title">
+                  {{ entry.projectName ?? '未知项目' }}
+                </span>
+                <span class="mono mast-index">
+                  {{ entry.projectSlug ?? entry.projectId ?? '—' }}
+                </span>
+                <RTag variant="blue">{{ autoBackupReasonLabel(entry.reason) }}</RTag>
+                <RTag v-if="entry.restoreCount > 0" variant="mint">
+                  已还原 {{ entry.restoreCount }} 次
+                </RTag>
+              </div>
+              <div class="mono mast-index auto-backup-meta">
+                备份时间 {{ formatDateTime(entry.createdAt) }} · 大小 {{ formatFileSize(entry.size) }}
+                · 来源 {{ entry.triggeredByName ?? '系统' }}
+                <template v-if="entry.sourceAppVersion">
+                  · 来源平台 v{{ entry.sourceAppVersion }}
+                </template>
+                <template v-if="entry.backupExportedAt">
+                  · 备份时点 {{ formatDateTime(entry.backupExportedAt) }}
+                </template>
+                <template v-if="entry.lastRestoredAt">
+                  · 最近还原 {{ formatDateTime(entry.lastRestoredAt) }}
+                </template>
+              </div>
+            </div>
+            <div class="member-actions">
+              <RButton size="sm" @click="askRestore(entry)">从此备份还原</RButton>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <div class="card-box placeholder-tab site-backup-placeholder">
+        <div class="mono mast-index">SITE BACKUP &amp; RESTORE · M5</div>
+        <h3 class="placeholder-title">整站备份与恢复</h3>
+        <p class="field-hint">
+          整站备份与恢复将在 M5 里程碑开放（含整站备份导出、整站恢复与整站自动备份）。
+        </p>
       </div>
-      <h3 class="placeholder-title">
-        {{ activeTab === 'sources' ? '图标源与离线同步' : '整站备份与恢复' }}
-      </h3>
+    </template>
+
+    <div v-else class="card-box placeholder-tab">
+      <div class="mono mast-index">ICON SOURCES · M4 / M5</div>
+      <h3 class="placeholder-title">图标源与离线同步</h3>
       <p class="field-hint">
-        {{
-          activeTab === 'sources'
-            ? '图标源管理、跨库搜索与 Iconify 离线同步将在 M4–M5 里程碑开放。'
-            : '整站备份导出、恢复与自动备份回退将在 M5 里程碑开放。'
-        }}
+        图标源管理、跨库搜索与 Iconify 离线同步将在 M4–M5 里程碑开放。
       </p>
     </div>
 
@@ -405,6 +575,34 @@ onMounted(() => {
       <template #footer>
         <RButton @click="copyPassword">复制密码</RButton>
         <RButton variant="primary" @click="resultPassword = null">我已保存，关闭</RButton>
+      </template>
+    </RModal>
+
+    <RModal
+      :open="Boolean(restoreTarget)"
+      title="从自动备份还原项目"
+      size="sm"
+      @close="closeRestore"
+    >
+      <template v-if="restoreTarget">
+        <p class="confirm-text">
+          将使用 {{ formatDateTime(restoreTarget.createdAt) }} 的自动备份（{{
+            autoBackupReasonLabel(restoreTarget.reason)
+          }}，{{ formatFileSize(restoreTarget.size) }}）还原项目「{{
+            restoreTarget.projectName ?? '未知项目'
+          }}」。
+        </p>
+        <p class="confirm-text">
+          还原前系统会先自动备份当前项目；若自动备份失败将中止还原，原项目保持不变。已使用的 Unicode
+          占用记录会保留，还原后不会重新分配。归档项目还原后仍为只读。
+        </p>
+        <div v-if="restoreError" class="form-error" role="alert">{{ restoreError }}</div>
+      </template>
+      <template #footer>
+        <RButton :disabled="restoreBusy" @click="closeRestore">取消</RButton>
+        <RButton variant="primary" :disabled="restoreBusy" @click="confirmRestore">
+          {{ restoreBusy ? 'RESTORING...' : '确认还原' }}
+        </RButton>
       </template>
     </RModal>
   </div>
@@ -492,5 +690,74 @@ onMounted(() => {
   letter-spacing: 0.12em;
   text-align: center;
   padding: 14px;
+}
+
+.backup-section {
+  margin-bottom: 24px;
+}
+
+.backup-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.backup-heading {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.backup-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.backup-filter {
+  width: 220px;
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.backup-hint {
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.auto-backup-row {
+  align-items: center;
+}
+
+.auto-backup-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auto-backup-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auto-backup-title {
+  font-size: 16px;
+}
+
+.auto-backup-meta {
+  line-height: 1.5;
+}
+
+.site-backup-placeholder {
+  border-style: dashed;
 }
 </style>

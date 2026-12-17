@@ -62,6 +62,16 @@ export const useProjectsStore = defineStore('projects', () => {
     currentProject.value = project;
   }
 
+  function syncProject(project: ProjectSummary): void {
+    const index = projects.value.findIndex((item) => item.id === project.id);
+    if (index >= 0) {
+      projects.value[index] = project;
+    }
+    if (currentProject.value?.id === project.id) {
+      currentProject.value = project;
+    }
+  }
+
   return {
     projects,
     loading,
@@ -73,5 +83,6 @@ export const useProjectsStore = defineStore('projects', () => {
     createProject,
     renameProject,
     setCurrentProject,
+    syncProject,
   };
 });

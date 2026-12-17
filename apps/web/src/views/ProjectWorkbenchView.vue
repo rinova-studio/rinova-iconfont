@@ -24,17 +24,26 @@ import FontConfigModal from '../components/workbench/FontConfigModal.vue';
 import IconDrawer from '../components/workbench/IconDrawer.vue';
 import ImportSvgModal from '../components/workbench/ImportSvgModal.vue';
 import PublishWizardModal from '../components/workbench/PublishWizardModal.vue';
+import { useAuthStore } from '../stores/auth';
+import { useProjectsStore } from '../stores/projects';
 import { useSelectionStore } from '../stores/selection';
 import { useSpecimenStore, type CellBackground } from '../stores/specimen';
 import { useToastStore } from '../stores/toast';
 import { formatDateTime, formatUnicode } from '../utils/format';
 import { getIconPreview } from '../utils/preview';
+import {
+  archiveActionBlockedReason,
+  canManageProjectArchive,
+  mapProjectActionError,
+} from '../utils/project-admin';
 
 const route = useRoute();
 const router = useRouter();
 const store = useSpecimenStore();
 const selection = useSelectionStore();
 const toast = useToastStore();
+const auth = useAuthStore();
+const projectsStore = useProjectsStore();
 
 const projectId = computed(() => String(route.params.projectId ?? ''));
 const project = computed(() => store.project);
@@ -321,15 +330,62 @@ function onDrawerDeleted(iconId: string): void {
 const fontConfigOpen = ref(false);
 
 function openFontConfig(): void {
-  if (project.value) {
-    fontConfigOpen.value = true;
+  if (!project.value) {
+    return;
   }
+  if (!isEditable.value) {
+    toast.show('项目已归档（只读），解除归档后方可修改字体配置', 'danger');
+    return;
+  }
+  fontConfigOpen.value = true;
 }
 
 function onFontConfigSaved(updatedProject: ProjectSummary): void {
   store.setProject(updatedProject);
   fontConfigOpen.value = false;
 }
+
+const unarchiveBusy = ref(false);
+const canUnarchive = computed(() =>
+  project.value ? canManageProjectArchive(project.value, auth.user) : false,
+);
+const unarchiveBlockedReason = computed(() =>
+  project.value ? archiveActionBlockedReason(project.value) : '',
+);
+
+async function handleUnarchive(): Promise<void> {
+  if (!project.value || unarchiveBusy.value) {
+    return;
+  }
+  const blocked = archiveActionBlockedReason(project.value);
+  if (blocked) {
+    toast.show(blocked, 'danger');
+    return;
+  }
+  unarchiveBusy.value = true;
+  try {
+    const response = await projectsApi.unarchiveProject(projectId.value);
+    store.setProject(response.project);
+    projectsStore.syncProject(response.project);
+    toast.show('已解除归档，恢复可编辑状态');
+  } catch (caught) {
+    toast.show(mapProjectActionError(caught, '解除归档失败，请稍后重试'), 'danger');
+    if (caught instanceof ApiError && (caught.status === 404 || caught.status === 409)) {
+      await store.refreshAll(projectId.value);
+    }
+  } finally {
+    unarchiveBusy.value = false;
+  }
+}
+
+watch(
+  () => store.project,
+  (next) => {
+    if (next) {
+      projectsStore.syncProject(next);
+    }
+  },
+);
 
 const projectionGlyph = computed(() =>
   store.projectionIcon ? getIconPreview(store.projectionIcon) : null,
@@ -416,6 +472,21 @@ async function confirmDeleteGroup(): Promise<void> {
     </div>
 
     <template v-else>
+      <div v-if="project.status === 'archived'" class="archive-banner" role="status">
+        <span class="archive-banner-text">
+          ARCHIVED · 「{{ project.name }}」已归档（只读模式）：全体成员可查看与下载历史 ZIP，不可修改草稿或发布。
+        </span>
+        <RButton
+          v-if="canUnarchive"
+          size="sm"
+          :disabled="unarchiveBusy || Boolean(unarchiveBlockedReason)"
+          :title="unarchiveBlockedReason || '解除归档后恢复编辑与发布'"
+          @click="handleUnarchive"
+        >
+          {{ unarchiveBusy ? 'UNARCHIVING...' : '解除归档' }}
+        </RButton>
+      </div>
+
       <section class="editorial-band">
         <div class="ed-left">
           <div class="ed-kicker">
@@ -446,7 +517,13 @@ async function confirmDeleteGroup(): Promise<void> {
                 + IMPORT SVG
               </RButton>
               <RButton @click="router.push('/library')">ICONIFY LIBRARY</RButton>
-              <RButton @click="openFontConfig">FONT CONFIG</RButton>
+              <RButton
+                :disabled="!isEditable"
+                :title="!isEditable ? '项目已归档（只读），解除归档后方可修改字体配置' : '字体生成配置'"
+                @click="openFontConfig"
+              >
+                FONT CONFIG
+              </RButton>
               <RButton
                 variant="primary"
                 :disabled="!canPublish"
@@ -813,6 +890,25 @@ async function confirmDeleteGroup(): Promise<void> {
 <style scoped>
 .workbench {
   min-height: calc(100vh - 54px);
+}
+
+.archive-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 32px;
+  background: var(--bg-3);
+  border-left: 4px solid var(--klein);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.archive-banner-text {
+  line-height: 1.5;
 }
 
 .loading-line {

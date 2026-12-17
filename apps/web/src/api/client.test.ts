@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
+  apiDelete,
   apiDownload,
   apiGet,
   apiPost,
@@ -59,6 +60,27 @@ describe('apiRequest', () => {
   it('returns undefined for 204 responses', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
     await expect(apiRequest<void>('/api/auth/logout', { method: 'POST' })).resolves.toBeUndefined();
+  });
+
+  it('supports DELETE with a JSON body and without a body', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      void _input;
+      void _init;
+      return new Response(null, { status: 204 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await apiDelete('/api/projects/p1', { confirmName: '管理后台' });
+    const withBodyInit = fetchMock.mock.calls[0]![1];
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/projects/p1');
+    expect(withBodyInit?.method).toBe('DELETE');
+    expect(new Headers(withBodyInit?.headers).get('Content-Type')).toBe('application/json');
+    expect(withBodyInit?.body).toBe(JSON.stringify({ confirmName: '管理后台' }));
+
+    await apiDelete('/api/projects/p1/groups/g1');
+    const noBodyInit = fetchMock.mock.calls[1]![1];
+    expect(noBodyInit?.method).toBe('DELETE');
+    expect(noBodyInit?.body).toBeUndefined();
   });
 
   it('throws ApiError with the unified error envelope', async () => {

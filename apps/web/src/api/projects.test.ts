@@ -233,6 +233,49 @@ describe('projectsApi batch and maintenance endpoints', () => {
   });
 });
 
+describe('projectsApi archive and delete endpoints', () => {
+  it('calls archive and unarchive with POST', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return jsonResponse({ project: { id: 'p1', status: 'archived' } });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const archived = await projectsApi.archiveProject('p1');
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/projects/p1/archive');
+    expect(fetchMock.mock.calls[0]![1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[0]![1]?.body).toBeUndefined();
+    expect(archived.project.id).toBe('p1');
+
+    await projectsApi.unarchiveProject('p1');
+    expect(fetchMock.mock.calls[1]![0]).toBe('/api/projects/p1/unarchive');
+    expect(fetchMock.mock.calls[1]![1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[1]![1]?.body).toBeUndefined();
+  });
+
+  it('calls delete with DELETE body containing confirmName', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      void _input;
+      void _init;
+      return new Response(null, { status: 204 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      projectsApi.deleteProject('p1', { confirmName: '管理后台' }),
+    ).resolves.toBeUndefined();
+
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(String(path)).toBe('/api/projects/p1');
+    expect(init?.method).toBe('DELETE');
+    expect(init?.credentials).toBe('same-origin');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
+    expect(JSON.parse(String(init?.body))).toEqual({ confirmName: '管理后台' });
+  });
+});
+
 describe('projectsApi release endpoints', () => {
   it('calls release preview, publish and list endpoints', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
