@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rinova Iconfont · V1.0 官方交互原型（当代平面字形标本风）</title>
+<style>
+  /* ============================================================
+     Rinova Iconfont V1.0 — Contemporary Graphic / Type Foundry Web
+     Tokens: Stone-White (#F4F4F1) + Jet Ink (#0B0B0C) + Klein Blue (#0038FF)
+     True Specimen INVERT Mode + 0px Architectural Geometry
+     ============================================================ */
+  :root {
+    --bg: #F4F4F1;
+    --bg-2: #FFFFFF;
+    --bg-3: #EAEAE5;
+    --ink: #0B0B0C;
+    --ink-2: #525256;
+    --ink-3: #8A8A90;
+    --line: rgba(11, 11, 12, 0.14);
+    --line-strong: rgba(11, 11, 12, 0.85);
+    --klein: #0038FF;
+    --klein-soft: rgba(0, 56, 255, 0.08);
+    --mint: #008A52;
+    --warn: #C25E00;
+    --danger: #D92626;
+    --sans: "Helvetica Neue", "Neue Haas Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.invert {
+    --bg: #0B0B0C;
+    --bg-2: #141417;
+    --bg-3: #1C1C20;
+    --ink: #F4F4F1;
+    --ink-2: #A0A0A8;
+    --ink-3: #686870;
+    --line: rgba(244, 244, 241, 0.15);
+    --line-strong: rgba(244, 244, 241, 0.85);
+    --klein: #2E5BFF;
+    --klein-soft: rgba(46, 91, 255, 0.14);
+    --mint: #10B981;
+    --warn: #F59E0B;
+    --danger: #F87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; transition: background 0.18s, color 0.18s;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  input, select, textarea { outline: none; }
+  .mono { font-family: var(--mono); }
+
+  /* Focus ring */
+  :focus-visible { outline: 2px solid var(--klein); outline-offset: 2px; }
+
+  /* ============================================================
+     Buttons & Tags (0px sharp architectural system)
+     ============================================================ */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 6px 12px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+    transition: all 0.12s var(--ease); white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-blue { background: var(--klein); color: #fff; border-color: var(--klein); }
+  .btn-blue:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 4px 8px; font-size: 10.5px; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 2px 6px; border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .tag-blue { border-color: var(--klein); color: var(--klein); }
+  .tag-mint { border-color: var(--mint); color: var(--mint); }
+  .tag-warn { border-color: var(--warn); color: var(--warn); }
+  .tag-danger { border-color: var(--danger); color: var(--danger); }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+  .input, .select, .textarea {
+    border: 1px solid var(--line); background: var(--bg-2); padding: 8px 10px; font-size: 12.5px; width: 100%;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--klein); }
+  .textarea { resize: vertical; min-height: 90px; font-family: var(--mono); font-size: 11.5px; }
+
+  /* ============================================================
+     Band 1: 54px Sticky Studio Masthead
+     ============================================================ */
+  .mast {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    height: 54px; padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .mast-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .mast-mark { width: 10px; height: 10px; background: var(--klein); display: inline-block; }
+  .mast-name { font-weight: 700; font-size: 13.5px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .mast-index { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+  .mast-nav { display: flex; align-items: center; gap: 26px; overflow-x: auto; }
+  .mast-nav button {
+    font-size: 12.5px; font-weight: 500; color: var(--ink-2); padding: 17px 0;
+    position: relative; white-space: nowrap; transition: color 0.12s;
+  }
+  .mast-nav button:hover { color: var(--ink); }
+  .mast-nav button.active { color: var(--ink); font-weight: 600; }
+  .mast-nav button.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--klein);
+  }
+
+  .mast-right { display: flex; align-items: center; gap: 10px; position: relative; }
+
+  /* Status Strip (Offline / Archived) */
+  .banner {
+    padding: 9px 32px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-family: var(--mono); font-size: 11px; background: var(--bg-3);
+  }
+  .banner-warn { border-left: 4px solid var(--warn); }
+  .banner-blue { border-left: 4px solid var(--klein); }
+
+  /* ============================================================
+     Band 2: Editorial Giant Title + Live 96px Hover Projection
+     ============================================================ */
+  .editorial-band { display: grid; grid-template-columns: 1.35fr 1fr; border-bottom: 1px solid var(--line); }
+  @media (max-width: 960px) { .editorial-band { grid-template-columns: 1fr; } }
+
+  .ed-left {
+    padding: 40px 32px 34px; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+  }
+  .ed-kicker {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .ed-h1 {
+    font-size: clamp(40px, 4.8vw, 66px); font-weight: 600; letter-spacing: -0.045em; line-height: 0.98;
+  }
+  .ed-h1 span { color: var(--klein); }
+  .ed-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  .ed-desc { max-width: 430px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+
+  .ed-right { display: flex; flex-direction: column; background: var(--bg-2); }
+  .proj-top {
+    padding: 12px 24px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  }
+  .proj-stage {
+    flex: 1; min-height: 204px; position: relative; display: grid; place-items: center;
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .proj-cross-h { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 56, 255, 0.24); pointer-events: none; }
+  .proj-cross-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0, 56, 255, 0.24); pointer-events: none; }
+  .proj-foot {
+    padding: 11px 24px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-family: var(--mono); font-size: 11.5px;
+  }
+
+  /* ============================================================
+     Band 3: 48px Sticky Typographer's Ruler
+     ============================================================ */
+  .ruler {
+    position: sticky; top: 54px; z-index: 30;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: 0 32px; min-height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .ruler-groups { display: flex; align-items: center; gap: 18px; overflow-x: auto; }
+  .r-tab { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; padding: 14px 0; position: relative; }
+  .r-tab:hover { color: var(--ink); }
+  .r-tab.active { color: var(--ink); font-weight: 700; }
+  .r-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); }
+
+  .ruler-tools { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+  .r-search {
+    border: none; border-bottom: 1px solid var(--line); background: transparent;
+    padding: 4px 0; width: 190px; font-size: 12.5px;
+  }
+  .r-search:focus { border-bottom-color: var(--klein); }
+  .swatch { width: 14px; height: 14px; border: 1px solid var(--line-strong); display: inline-block; }
+
+  /* ============================================================
+     Band 4: Full-Bleed Architectural Specimen Matrix
+     ============================================================ */
+  .matrix {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .cell {
+    aspect-ratio: 1 / 1; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 15px; display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; position: relative; background: var(--bg);
+    transition: background 0.14s var(--ease), color 0.14s var(--ease);
+  }
+  .cell.bg-white { background: #FFFFFF; color: #0B0B0C; }
+  .cell.bg-dark { background: #141417; color: #F4F4F1; }
+  .cell.selected { box-shadow: inset 0 0 0 2px var(--klein); }
+  .cell:hover { background: var(--klein) !important; color: #FFFFFF !important; }
+  .cell-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 10.5px; opacity: 0.6;
+  }
+  .cell:hover .cell-top { opacity: 0.92; }
+  .cell-mid { flex: 1; display: grid; place-items: center; }
+  .cell-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .cell-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell-slug { font-family: var(--mono); font-size: 10.5px; opacity: 0.58; }
+  .cell:hover .cell-slug { opacity: 0.92; }
+  .cell-actions { display: none; gap: 6px; width: 100%; }
+  .cell:hover .cell-foot { display: none; }
+  .cell:hover .cell-actions { display: flex; }
+  .cell-btn {
+    flex: 1; height: 26px; border: 1px solid rgba(255,255,255,0.5); color: #fff;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em;
+  }
+  .cell-btn:hover { background: #fff; color: var(--klein); border-color: #fff; }
+
+  /* Floating Sharp Batch Bar */
+  .batch-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 50;
+    background: var(--ink); color: var(--bg); border: 1px solid var(--klein);
+    padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    max-width: calc(100vw - 32px);
+  }
+  .batch-bar .btn { border-color: rgba(244,244,241,0.35); color: var(--bg); }
+  .batch-bar .btn:hover { background: var(--klein); border-color: var(--klein); color: #fff; }
+
+  /* ============================================================
+     Secondary Pages, Tables, Drawers, Modals, Auth Screen
+     ============================================================ */
+  .page-pad { padding: 36px 32px 96px; max-width: 1280px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .page-title { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+  .row-line {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 18px 0; border-bottom: 1px solid var(--line);
+  }
+  .row-click { cursor: pointer; }
+  .row-click:hover .row-title { color: var(--klein); }
+  .row-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; transition: color 0.12s; }
+
+  .subtabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+  .subtab { padding: 10px 0; font-size: 12.5px; color: var(--ink-2); position: relative; }
+  .subtab.active { color: var(--ink); font-weight: 700; }
+  .subtab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--klein); }
+
+  /* Right Architectural Slide-Over Drawer (420px) */
+  .mask {
+    position: fixed; inset: 0; background: rgba(11, 11, 12, 0.48);
+    z-index: 70; display: flex; justify-content: flex-end;
+  }
+  .mask-center { align-items: center; justify-content: center; padding: 20px; }
+  .drawer {
+    width: 440px; max-width: 100vw; height: 100%; background: var(--bg);
+    border-left: 1px solid var(--line-strong); display: flex; flex-direction: column;
+  }
+  .modal {
+    width: 680px; max-width: 100%; max-height: 90vh; background: var(--bg);
+    border: 1px solid var(--line-strong); display: flex; flex-direction: column;
+  }
+  .drawer-head, .modal-head {
+    padding: 18px 24px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .drawer-body, .modal-body {
+    flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .drawer-foot, .modal-foot {
+    padding: 14px 24px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+
+  .ctrl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ctrl { height: 30px; border: 1px solid var(--line); background: var(--bg-2); font-size: 11px; }
+  .ctrl:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .ctrl:disabled { opacity: 0.35; cursor: not-allowed; }
+  .code {
+    background: #0B0B0C; color: #F4F4F1; padding: 12px 14px; font-family: var(--mono);
+    font-size: 11.5px; overflow-x: auto; white-space: pre; border: 1px solid var(--line);
+  }
+  .card-box { border: 1px solid var(--line); background: var(--bg-2); padding: 14px 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .popover {
+    position: absolute; top: 44px; right: 0; width: 250px; background: var(--bg-2);
+    border: 1px solid var(--ink); padding: 8px; display: flex; flex-direction: column; gap: 2px; z-index: 60;
+  }
+  .pop-item {
+    padding: 7px 9px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; text-align: left; color: var(--ink-2);
+  }
+  .pop-item:hover { background: var(--bg); color: var(--ink); }
+  .pop-item.active { background: var(--klein); color: #fff; }
+  .pop-sep { height: 1px; background: var(--line); margin: 4px 0; }
+
+  .auth-wrap {
+    min-height: 100vh; display: grid; grid-template-columns: 1.2fr 1fr;
+  }
+  @media (max-width: 860px) { .auth-wrap { grid-template-columns: 1fr; } }
+  .auth-left {
+    padding: 48px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .auth-right {
+    padding: 48px; background: var(--bg-2); display: flex; flex-direction: column; justify-content: center;
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 28px; background: var(--ink); color: var(--bg);
+    padding: 10px 16px; font-family: var(--mono); font-size: 11.5px; z-index: 200;
+    border-left: 4px solid var(--klein); max-width: 420px;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const SVGS = {
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></svg>`,
+  order: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`,
+  badge: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#0038FF"/><path d="M12 7l1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4Z" fill="#F4F4F1"/></svg>`,
+  badgeMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 3a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V7a4 4 0 0 0-4-4H7Zm5 4 1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4L12 7Z"/></svg>`
+};
+
+const USERS = {
+  admin: { id: 'admin', login: 'rina', name: 'Rina', role: 'admin', label: '管理员', active: true },
+  creator: { id: 'creator', login: 'linxi', name: '林溪', role: 'creator', label: '设计师（创建者）', active: true },
+  member: { id: 'member', login: 'chenmo', name: '陈默', role: 'member', label: '开发者', active: true },
+  disabled: { id: 'disabled', login: 'olduser', name: '离职成员', role: 'member', label: '已停用', active: false }
+};
+
+const S = {
+  invert: false,
+  screen: 'app', // 'app' | 'login' | 'setup'
+  nav: 'specimen', // 'specimen' | 'projects' | 'library' | 'versions' | 'admin' | 'profile'
+  adminTab: 'sources', // 'members' | 'sources' | 'backup'
+  role: 'admin',
+  offline: false,
+  menuOpen: false,
+
+  projectId: 'p1',
+  projects: [
+    { id: 'p1', name: '管理后台', slug: 'admin-console', creator: 'creator', archived: false, latestVer: 'v2', releaseCount: 2, draftChanges: 3, updated: '2026-12-16 20:45',
+      groups: ['导航', '操作', '状态'],
+      fontCfg: { fontName: 'iconfont', baseClass: 'iconfont', prefix: 'icon-', fontDir: 'fonts/', fileName: 'iconfont', woff2: true, woff: true, ttf: true },
+      nextCode: 0xE00C, usedCodes: ['E001','E002','E003','E004','E005','E006','E007','E008','E009','E00A','E00B'] },
+    { id: 'p2', name: '移动端商城', slug: 'mobile-shop', creator: 'member', archived: false, latestVer: 'v1', releaseCount: 1, draftChanges: 0, updated: '2026-12-15 11:20',
+      groups: ['底部导航', '交易'], fontCfg: { fontName: 'shopfont', baseClass: 'shopfont', prefix: 'sf-', fontDir: 'assets/fonts/', fileName: 'shopfont', woff2: true, woff: false, ttf: true },
+      nextCode: 0xE005, usedCodes: ['E001','E002','E003','E004'] },
+    { id: 'p3', name: '旧版营销页', slug: 'legacy-landing', creator: 'creator', archived: true, latestVer: 'v1', releaseCount: 1, draftChanges: 0, updated: '2026-11-30 18:00',
+      groups: ['活动'], fontCfg: { fontName: 'iconfont', baseClass: 'iconfont', prefix: 'icon-', fontDir: 'fonts/', fileName: 'iconfont', woff2: true, woff: true, ttf: true },
+      nextCode: 0xE005, usedCodes: ['E001','E002','E003','E004'] }
+  ],
+
+  group: 'all',
+  q: '',
+  projQ: '',
+  size: 36,
+  cellBg: 'default', // 'default' | 'white' | 'dark'
+  fgColor: '',
+  selectMode: false,
+  selectedIds: [],
+  hoverId: 'i1',
+  drawerId: null,
+  drawerView: 'font', // 'font' | 'orig'
+
+  modal: null, // 'import' | 'publish' | 'fontcfg' | 'delete-project' | 'import-backup' | 'batch-download'
+  importTab: 'file', // 'file' | 'paste'
+  importDraft: { slug: 'order-center', name: '订单中心', keywords: '订单, 账单', group: '导航', multi: false, status: 'ok', svg: SVGS.order, note: '中文文件名「订单中心.svg」已离线通过本地词典生成 order-center' },
+  publishStep: 1,
+  publishVer: 'v3',
+  publishNotes: '',
+  publishConfirmBreak: false,
+  deleteConfirmName: '',
+  batchDlSource: 'draft',
+  batchDlMode: 'adjusted',
+
+  icons: [
+    { id: 'i1', slug: 'home', name: '首页', keywords: ['主页','仪表盘'], group: '导航', mode: 'font', code: 'E001', svg: SVGS.home, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LOCAL · home.svg', license: '自研', by: '林溪 20:45' },
+    { id: 'i2', slug: 'search', name: '搜索', keywords: ['查找','检索'], group: '导航', mode: 'font', code: 'E002', svg: SVGS.search, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: '林溪 16:20' },
+    { id: 'i3', slug: 'user', name: '用户', keywords: ['账号','个人'], group: '导航', mode: 'font', code: 'E003', svg: SVGS.user, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: '林溪 16:22' },
+    { id: 'i4', slug: 'settings', name: '系统设置', keywords: ['齿轮','配置'], group: '导航', mode: 'font', code: 'E004', svg: SVGS.settings, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'TABLER (Iconify)', license: 'MIT', by: '陈默 17:05' },
+    { id: 'i5', slug: 'arrow-right', name: '向右箭头', keywords: ['前进','跳转'], group: '操作', mode: 'font', code: 'E005', svg: SVGS.arrow, t: { s:94, x:0, y:0, r:0, fh:true, fv:false }, src: 'LOCAL · arrow.svg', license: '自研', by: '林溪 20:10' },
+    { id: 'i6', slug: 'download', name: '下载', keywords: ['导出','保存'], group: '操作', mode: 'font', code: 'E006', svg: SVGS.download, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: '陈默 17:10' },
+    { id: 'i7', slug: 'edit', name: '编辑', keywords: ['修改','铅笔'], group: '操作', mode: 'font', code: 'E007', svg: SVGS.edit, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: '林溪 17:12' },
+    { id: 'i8', slug: 'check-circle', name: '成功状态', keywords: ['通过','完成'], group: '状态', mode: 'font', code: 'E008', svg: SVGS.check, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'ZIP · 团队业务库', license: '内部授权', by: '陈默 19:30' },
+    { id: 'i9', slug: 'brand-badge', name: '品牌徽章', keywords: ['多色','标识'], group: '状态', mode: 'svg-only', code: null, multi: true, svg: SVGS.badge, mono: SVGS.badgeMono, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LOCAL · badge.svg', license: '自研', by: '林溪 20:32' },
+    { id: 'i10', slug: 'shield', name: '权限安全', keywords: ['保护','审核'], group: '状态', mode: 'font', code: 'E009', svg: SVGS.shield, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: 'Rina 18:15' },
+    { id: 'i11', slug: 'bell', name: '消息通知', keywords: ['提醒','铃铛'], group: '未分组', mode: 'font', code: 'E00A', svg: SVGS.bell, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LUCIDE (Iconify)', license: 'ISC', by: '陈默 18:40' },
+    { id: 'i12', slug: 'sparkles', name: '灵感亮点', keywords: ['AI','推荐'], group: '未分组', mode: 'font', code: 'E00B', svg: SVGS.sparkles, t: { s:100, x:0, y:0, r:0, fh:false, fv:false }, src: 'LOCAL · sparkles.svg', license: '自研', by: '林溪 19:05' }
+  ],
+
+  versions: [
+    { ver: 'v2', publisher: '陈默', time: '2026-12-16 14:20', notes: '统一导航栏图标线宽至 1.6px，补充状态图标。',
+      changes: ['替换 home（林溪 · 13:50）', '新增 shield（Rina · 14:02）', '新增 check-circle（陈默 · 14:10）'],
+      formats: ['WOFF2','WOFF','TTF'], count: 11 },
+    { ver: 'v1', publisher: '林溪', time: '2026-12-14 18:00', notes: '首次发布基础导航与操作图标。',
+      changes: ['初始化 8 枚基础图标（林溪 · 17:45）'], formats: ['WOFF2','WOFF','TTF'], count: 8 }
+  ],
+
+  sources: [
+    { id: 's1', name: 'Lucide', type: 'Iconify', license: 'ISC', enabled: true, synced: true, scheduled: true, freq: '每天 03:00', defaultScope: true },
+    { id: 's2', name: 'Tabler Icons', type: 'Iconify', license: 'MIT', enabled: true, synced: false, scheduled: false, freq: '手动', defaultScope: false },
+    { id: 's3', name: '团队业务图标包', type: '本地 ZIP', license: '内部授权', enabled: true, synced: true, scheduled: false, freq: '离线本地', defaultScope: true },
+    { id: 's4', name: '品牌图形 JSON', type: '本地 JSON', license: '内部授权', enabled: true, synced: true, scheduled: false, freq: '离线本地', defaultScope: true },
+    { id: 's5', name: '合作方 CDN 源', type: '在线 URL', license: 'CC-BY-4.0', enabled: false, synced: false, scheduled: false, freq: '在线', defaultScope: false }
+  ],
+  userScope: ['s1', 's3', 's4'],
+  libQ: '',
+
+  autoBackups: [
+    { id: 'ab1', target: '整站自动备份（恢复前留存）', time: '2026-12-15 21:10', size: '42.8 MB' }
+  ]
+};
+
+function curProject() { return S.projects.find(p => p.id === S.projectId) || S.projects[0]; }
+function curUser() { return USERS[S.role]; }
+function canArchive(p) { return S.role === 'admin' || p.creator === S.role; }
+function canEditProject() { return !curProject().archived; }
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2400);
+}
+function nextVersionSuggest(latest, count) {
+  if (/^v(\d+)$/i.test(latest)) return 'v' + (Number(latest.slice(1)) + 1);
+  const sem = latest.match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (sem) return `${sem[1]}.${sem[2]}.${Number(sem[3]) + 1}`;
+  return 'v' + (count + 1);
+}
+function svgEl(ic, sz, useMono = false, ignoreTransform = false) {
+  const t = ignoreTransform ? { s:100, x:0, y:0, r:0, fh:false, fv:false } : ic.t;
+  const sc = t.s / 100;
+  const raw = (useMono && ic.mono) ? ic.mono : ic.svg;
+  const colorStyle = S.fgColor && !(ic.multi && !useMono) ? `color:${S.fgColor};` : '';
+  return `<div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;${colorStyle}transform:translate(${t.x}px,${t.y}px) rotate(${t.r}deg) scale(${(t.fh?-1:1)*sc},${(t.fv?-1:1)*sc});transition:transform .16s var(--ease);">${raw.replace('<svg ', `<svg width="${sz}" height="${sz}" `)}</div>`;
+}
+function updateProjection(id) {
+  S.hoverId = id;
+  const ic = S.icons.find(x => x.id === id);
+  if (!ic) return;
+  const p = curProject();
+  const stage = document.getElementById('proj-glyph');
+  const meta = document.getElementById('proj-meta');
+  const footL = document.getElementById('proj-foot-l');
+  const footR = document.getElementById('proj-foot-r');
+  if (stage) stage.innerHTML = svgEl(ic, 96, ic.mode==='font'&&ic.multi);
+  if (meta) meta.textContent = `${ic.code ? 'U+'+ic.code : 'SVG ONLY'} · ${ic.src}`;
+  if (footL) footL.textContent = `.${p.fontCfg.prefix}${ic.slug}`;
+  if (footR) footR.textContent = `${ic.name} · ${ic.by}`;
+}
+
+function toggleSelect(id) {
+  const i = S.selectedIds.indexOf(id);
+  if (i >= 0) S.selectedIds.splice(i, 1); else S.selectedIds.push(id);
+  render();
+}
+function filteredIcons() {
+  const q = S.q.trim().toLowerCase();
+  return S.icons.filter(ic =>
+    (S.group === 'all' || ic.group === S.group) &&
+    (!q || ic.slug.toLowerCase().includes(q) || ic.name.toLowerCase().includes(q) ||
+      (ic.code || '').toLowerCase().includes(q) || ic.keywords.some(k => k.toLowerCase().includes(q)))
+  );
+}
+
+function openPublish() {
+  const p = curProject();
+  if (p.archived) return toast('已归档项目为只读状态，解除归档后方可发布');
+  S.publishStep = 1;
+  S.publishVer = nextVersionSuggest(p.latestVer, p.releaseCount);
+  S.publishNotes = '';
+  S.publishConfirmBreak = false;
+  S.modal = 'publish';
+  render();
+}
+
+function doPublish() {
+  const p = curProject();
+  const ver = S.publishVer.trim() || nextVersionSuggest(p.latestVer, p.releaseCount);
+  const fmts = [];
+  if (p.fontCfg.woff2) fmts.push('WOFF2');
+  if (p.fontCfg.woff) fmts.push('WOFF');
+  if (p.fontCfg.ttf) fmts.push('TTF');
+  if (S.icons.some(x => x.mode === 'font') && fmts.length === 0) {
+    return toast('含字体图标时至少保留一种字体格式（WOFF2/WOFF/TTF）');
+  }
+  p.latestVer = ver;
+  p.releaseCount += 1;
+  p.draftChanges = 0;
+  p.updated = '2026-12-16 22:50';
+  S.versions.unshift({
+    ver, publisher: curUser().name, time: '2026-12-16 22:50',
+    notes: S.publishNotes.trim(),
+    changes: ['更新 home 图形微调（林溪 · 20:45）', '新增 brand-badge 仅 SVG（林溪 · 20:32）', '调整 arrow-right 水平翻转（林溪 · 20:10）'],
+    formats: fmts, count: S.icons.length
+  });
+  S.publishStep = 3;
+  render();
+}
+
+function render() {
+  document.body.className = S.invert ? 'invert' : '';
+  if (S.screen === 'login' || S.screen === 'setup') {
+    document.getElementById('app').innerHTML = renderAuth();
+    return;
+  }
+
+  const p = curProject();
+  const list = filteredIcons();
+  const proj = S.icons.find(x => x.id === S.hoverId) || S.icons[0];
+  const editable = canEditProject();
+
+  document.getElementById('app').innerHTML = `
+    <header class="mast">
+      <div class="mast-brand" onclick="S.nav='specimen';render()">
+        <span class="mast-mark"></span>
+        <span class="mast-name">Rinova Iconfont</span>
+        <span class="mast-index">/ V1.0</span>
+      </div>
+
+      <nav class="mast-nav">
+        <button class="${S.nav==='specimen'?'active':''}" onclick="S.nav='specimen';render()">字形标本</button>
+        <button class="${S.nav==='projects'?'active':''}" onclick="S.nav='projects';render()">项目索引</button>
+        <button class="${S.nav==='library'?'active':''}" onclick="S.nav='library';render()">图标库</button>
+        <button class="${S.nav==='versions'?'active':''}" onclick="S.nav='versions';render()">版本交付</button>
+        ${S.role==='admin'?`<button class="${S.nav==='admin'?'active':''}" onclick="S.nav='admin';render()">平台管理</button>`:''}
+      </nav>
+
+      <div class="mast-right">
+        <button class="btn" onclick="S.invert=!S.invert;render()">${S.invert?'LIGHT':'INVERT'}</button>
+        <button class="btn" onclick="S.menuOpen=!S.menuOpen;render()">${curUser().name}${S.offline?' / OFF':''}</button>
+        <button class="btn btn-blue" ${!editable?'disabled':''} onclick="openPublish()">PUBLISH ${nextVersionSuggest(p.latestVer, p.releaseCount).toUpperCase()}</button>
+
+        ${S.menuOpen ? `
+          <div class="popover">
+            <div style="padding:4px 9px;font-family:var(--mono);font-size:10px;color:var(--ink-3);">切换角色（演示）</div>
+            <button class="pop-item ${S.role==='admin'?'active':''}" onclick="S.role='admin';S.menuOpen=false;render();toast('当前身份：管理员 Rina')"><span>Rina · 管理员</span><span class="mono">ALL</span></button>
+            <button class="pop-item ${S.role==='creator'?'active':''}" onclick="S.role='creator';S.menuOpen=false;if(S.nav==='admin')S.nav='specimen';render();toast('当前身份：创建者 林溪')"><span>林溪 · 创建者</span><span class="mono">OWNER</span></button>
+            <button class="pop-item ${S.role==='member'?'active':''}" onclick="S.role='member';S.menuOpen=false;if(S.nav==='admin')S.nav='specimen';render();toast('当前身份：开发者 陈默')"><span>陈默 · 开发者</span><span class="mono">DEV</span></button>
+            <div class="pop-sep"></div>
+            <button class="pop-item" onclick="S.nav='profile';S.menuOpen=false;render()"><span>个人资料与密码</span><span class="mono">R02</span></button>
+            <button class="pop-item ${S.offline?'active':''}" onclick="S.offline=!S.offline;S.menuOpen=false;render();toast(S.offline?'已切换为断开外网模式':'已恢复联网模式')"><span>模拟断开外网</span><span class="mono">${S.offline?'ON':'OFF'}</span></button>
+            <div class="pop-sep"></div>
+            <button class="pop-item" onclick="S.screen='login';S.menuOpen=false;render()"><span>查看登录页</span><span class="mono">AUTH</span></button>
+            <button class="pop-item" onclick="S.screen='setup';S.menuOpen=false;render()"><span>首次部署初始化</span><span class="mono">INIT</span></button>
+          </div>
+        ` : ''}
+      </div>
+    </header>
+
+    ${S.offline ? `<div class="banner banner-warn"><span>OFFLINE MODE · 已断开外网：本地 SVG 导入、中文词典/拼音转标识、已同步图库与发布打包均可正常使用；未同步在线库自动降级。</span><button class="btn btn-sm" onclick="S.offline=false;render()">恢复联网</button></div>` : ''}
+    ${p.archived && S.nav==='specimen' ? `<div class="banner banner-blue"><span>ARCHIVED · 「${p.name}」已归档（只读模式）：全体成员可浏览与下载历史 ZIP，不可修改草稿或发布。</span>${canArchive(p)?`<button class="btn btn-sm" onclick="curProject().archived=false;render();toast('已解除归档，恢复可编辑状态')">解除归档</button>`:''}</div>` : ''}
+
+    <div onclick="if(S.menuOpen){S.menuOpen=false;render();}">
+      ${S.nav === 'specimen' ? renderSpecimen(p, list, proj, editable) :
+        S.nav === 'projects' ? renderProjects() :
+        S.nav === 'library' ? renderLibrary() :
+        S.nav === 'versions' ? renderVersions(p) :
+        S.nav === 'profile' ? renderProfile() : renderAdmin()}
+    </div>
+
+    ${S.selectMode && S.selectedIds.length > 0 ? renderBatchBar(editable) : ''}
+    ${S.drawerId ? renderDrawer(p, editable) : ''}
+    ${S.modal ? renderModal(p) : ''}
+  `;
+}
+
+function renderSpecimen(p, list, proj, editable) {
+  return `
+    <section class="editorial-band">
+      <div class="ed-left">
+        <div class="ed-kicker">
+          <span>${p.slug.toUpperCase()} · 共享草稿</span>
+          <span>${p.latestVer.toUpperCase()} → ${p.draftChanges} UNPUBLISHED CHANGES</span>
+        </div>
+        <h1 class="ed-h1">${p.name}<span>.</span><br/>Glyph Specimen</h1>
+        <div class="ed-bottom">
+          <p class="ed-desc">悬停下方任意图元即可在右侧实时 96px 投影检视；点击滑出精密制图抽屉调整大小、位移、方向或转换多色 SVG。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-blue" ${!editable?'disabled':''} onclick="S.modal='import';render()">+ IMPORT SVG</button>
+            <button class="btn" onclick="S.nav='library';render()">ICONIFY LIBRARY</button>
+            <button class="btn" onclick="S.modal='fontcfg';render()">FONT CONFIG</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-right">
+        <div class="proj-top">
+          <span>LIVE PROJECTION · 96PX</span>
+          <span id="proj-meta">${proj ? (proj.code ? 'U+'+proj.code : 'SVG ONLY') + ' · ' + proj.src : ''}</span>
+        </div>
+        <div class="proj-stage">
+          <div class="proj-cross-h"></div>
+          <div class="proj-cross-v"></div>
+          <div id="proj-glyph">${proj ? svgEl(proj, 96, proj.mode==='font'&&proj.multi) : ''}</div>
+        </div>
+        <div class="proj-foot">
+          <span id="proj-foot-l" style="color:var(--klein);font-weight:700;">${proj ? '.'+p.fontCfg.prefix+proj.slug : ''}</span>
+          <span id="proj-foot-r" style="color:var(--ink-3);">${proj ? proj.name+' · '+proj.by : ''}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="ruler">
+      <div class="ruler-groups">
+        ${['all', ...p.groups, '未分组'].map(g => `
+          <button class="r-tab ${S.group===g?'active':''}" onclick="S.group='${g}';render()">${g==='all'?'全部':g} (${g==='all'?S.icons.length:S.icons.filter(x=>x.group===g).length})</button>
+        `).join('')}
+        ${editable ? `<button class="btn btn-sm" onclick="const n=prompt('新建分组名称（如：数据可视化）');if(n&&n.trim()){curProject().groups.push(n.trim());render();toast('已新建分组「'+n.trim()+'」')}">+ 分组</button>` : ''}
+        ${editable && S.group!=='all' && S.group!=='未分组' ? `<button class="btn btn-sm btn-danger" onclick="const g=S.group;S.icons.forEach(x=>{if(x.group===g)x.group='未分组'});curProject().groups=curProject().groups.filter(x=>x!==g);S.group='all';render();toast('已删除分组「'+g+'」，组内图标移至未分组')">删此组</button>` : ''}
+      </div>
+
+      <div class="ruler-tools">
+        <input class="r-search" placeholder="标识 / 名称 / 关键词 / E001" value="${S.q}" oninput="S.q=this.value;render()" />
+        ${S.q ? `<button class="btn btn-sm" onclick="S.q='';render()">清空</button>` : ''}
+        <span class="mono" style="font-size:11px;color:var(--ink-3);">${S.size}PX</span>
+        <input type="range" min="20" max="54" value="${S.size}" style="width:76px;accent-color:var(--klein);" oninput="S.size=Number(this.value);render()" />
+        <button class="swatch" title="切换预览前景色" style="background:${S.fgColor||'var(--ink)'};" onclick="S.fgColor=S.fgColor===''?'#0038FF':S.fgColor==='#0038FF'?'#D92626':'';render()"></button>
+        <button class="btn btn-sm" title="切换画布底色" onclick="S.cellBg=S.cellBg==='default'?'white':S.cellBg==='white'?'dark':'default';render()">BG:${S.cellBg.toUpperCase()}</button>
+        <button class="btn btn-sm ${S.selectMode?'btn-blue':''}" onclick="S.selectMode=!S.selectMode;if(!S.selectMode)S.selectedIds=[];render()">${S.selectMode?'完成多选':'多选'}</button>
+      </div>
+    </div>
+
+    ${list.length === 0 ? `
+      <div class="page-pad" style="text-align:center;color:var(--ink-3);">
+        <div class="mono" style="font-size:12px;margin-bottom:10px;">NO MATCHING GLYPHS</div>
+        <button class="btn" onclick="S.q='';S.group='all';render()">清空筛选恢复全部</button>
+      </div>
+    ` : `
+      <section class="matrix">
+        ${list.map(ic => {
+          const sel = S.selectedIds.includes(ic.id);
+          return `
+            <div class="cell ${S.cellBg==='white'?'bg-white':S.cellBg==='dark'?'bg-dark':''} ${sel?'selected':''}"
+              onmouseenter="updateProjection('${ic.id}')"
+              onclick="${S.selectMode ? `toggleSelect('${ic.id}')` : `S.drawerId='${ic.id}';S.drawerView='font';render()`}">
+              <div class="cell-top">
+                <span>${S.selectMode ? (sel ? '■ ' : '□ ') : ''}${ic.code || 'SVG'}</span>
+                <span>${ic.mode==='svg-only' ? 'SVG ONLY' : ic.group}</span>
+              </div>
+              <div class="cell-mid">${svgEl(ic, S.size, ic.mode==='font'&&ic.multi)}</div>
+              <div class="cell-foot">
+                <span class="cell-name">${ic.name}</span>
+                <span class="cell-slug">${ic.slug}</span>
+              </div>
+              <div class="cell-actions" onclick="event.stopPropagation()">
+                <button class="cell-btn" onclick="toast('已复制 .${p.fontCfg.prefix}${ic.slug}')">COPY</button>
+                <button class="cell-btn" onclick="S.drawerId='${ic.id}';render()">EDIT</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </section>
+    `}
+  `;
+}
+
+function renderBatchBar(editable) {
+  const list = filteredIcons();
+  return `
+    <div class="batch-bar">
+      <span class="mono" style="font-size:11.5px;">已选 ${S.selectedIds.length} 项（跨分页）</span>
+      <button class="btn btn-sm" onclick="S.selectedIds=filteredIcons().map(x=>x.id);render()">全选当前筛选 (${list.length})</button>
+      <button class="btn btn-sm" onclick="const cur=new Set(S.selectedIds);S.selectedIds=filteredIcons().filter(x=>!cur.has(x.id)).map(x=>x.id);render()">反选</button>
+      <button class="btn btn-sm" onclick="S.modal='batch-download';render()">下载 SVG</button>
+      ${editable ? `
+        <button class="btn btn-sm" onclick="const g=prompt('移动到哪个分组？（输入「未分组」或已有分组名）','导航');if(g){S.icons.forEach(x=>{if(S.selectedIds.includes(x.id))x.group=g});render();toast('已批量移动至「'+g+'」')}">移动分组</button>
+        <button class="btn btn-sm" onclick="let n=0;S.icons.forEach(x=>{if(S.selectedIds.includes(x.id)&&x.mode==='svg-only'){x.mode='font';if(!x.code){x.code=curProject().nextCode.toString(16).toUpperCase();curProject().nextCode++}n++}});render();toast(n?'已将 '+n+' 枚多色图标转为单色字体':'所选图标均已为字体图标')">转单色</button>
+        <button class="btn btn-sm" onclick="const kw=prompt('批量添加搜索关键词');if(kw&&kw.trim()){S.icons.forEach(x=>{if(S.selectedIds.includes(x.id))x.keywords.push(kw.trim())});render();toast('已批量添加关键词「'+kw.trim()+'」')}">加关键词</button>
+        <button class="btn btn-sm" style="border-color:var(--danger);color:#FCA5A5;" onclick="S.icons=S.icons.filter(x=>!S.selectedIds.includes(x.id));S.selectedIds=[];curProject().draftChanges++;render();toast('已删除所选图标（已分配 Unicode 永久保留）')">删除</button>
+      ` : ''}
+      <button class="btn btn-sm" onclick="S.selectedIds=[];S.selectMode=false;render()">退出</button>
+    </div>
+  `;
+}
+
+function renderProjects() {
+  const list = S.projects.filter(p => !S.projQ || p.name.includes(S.projQ) || p.slug.includes(S.projQ));
+  return `
+    <div class="page-pad">
+      <div class="page-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:6px;">SHARED PROJECTS · R03 / R21 / R22 / R23</div>
+          <h2 class="page-title">全部共享项目</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="input" style="width:200px;" placeholder="搜索项目名称..." value="${S.projQ}" oninput="S.projQ=this.value;render()" />
+          <button class="btn" onclick="S.modal='import-backup';render()">导入项目备份</button>
+          <button class="btn btn-blue" onclick="const n=prompt('新建共享项目名称');if(n&&n.trim()){S.projects.unshift({id:'p'+Date.now(),name:n.trim(),slug:'project-'+Date.now().toString().slice(-3),creator:S.role,archived:false,latestVer:'未发布',releaseCount:0,draftChanges:0,updated:'刚刚',groups:['默认'],fontCfg:{fontName:'iconfont',baseClass:'iconfont',prefix:'icon-',fontDir:'fonts/',fileName:'iconfont',woff2:true,woff:true,ttf:true},nextCode:0xE001,usedCodes:[]});render();toast('已创建共享项目「'+n.trim()+'」')}">+ 新建项目</button>
+        </div>
+      </div>
+
+      ${list.map((p, idx) => `
+        <div class="row-line">
+          <div class="row-click" onclick="S.projectId='${p.id}';S.nav='specimen';render()" style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">
+            <span class="mono" style="color:var(--ink-3);">0${idx+1}</span>
+            <span class="row-title">${p.name}</span>
+            <span class="mono" style="font-size:11.5px;color:var(--ink-3);">${p.slug}</span>
+            ${p.archived ? `<span class="tag tag-warn">ARCHIVED · 只读</span>` : p.draftChanges>0 ? `<span class="tag tag-blue">草稿 ${p.draftChanges} 项待发</span>` : `<span class="tag tag-mint">已同步</span>`}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);margin-right:6px;">${p.latestVer} · ${p.updated}</span>
+            ${canArchive(p) ? `<button class="btn btn-sm" onclick="toast('已导出项目备份包 ${p.slug}-backup.zip')">导出备份</button>` : ''}
+            ${canArchive(p) ? `<button class="btn btn-sm" onclick="const x=S.projects.find(i=>i.id==='${p.id}');x.archived=!x.archived;render();toast(x.archived?'已归档，项目切换为只读':'已解除归档')">${p.archived?'解除归档':'归档'}</button>` : ''}
+            ${S.role==='admin' && p.archived ? `<button class="btn btn-sm btn-danger" onclick="S.projectId='${p.id}';S.deleteConfirmName='';S.modal='delete-project';render()">永久删除</button>` : ''}
+            <button class="btn btn-sm btn-blue" onclick="S.projectId='${p.id}';S.nav='specimen';render()">打开 →</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderLibrary() {
+  const enabledSources = S.sources.filter(s => s.enabled);
+  const catalog = [
+    { slug:'search', name:'搜索', sid:'s1', src:'Lucide', license:'ISC', local:true, svg:SVGS.search },
+    { slug:'shield', name:'权限安全', sid:'s1', src:'Lucide', license:'ISC', local:true, svg:SVGS.shield },
+    { slug:'settings', name:'系统设置', sid:'s2', src:'Tabler Icons', license:'MIT', local:false, svg:SVGS.settings },
+    { slug:'layers', name:'图层模块', sid:'s3', src:'团队业务图标包', license:'内部授权', local:true, svg:SVGS.layers },
+    { slug:'brand-badge', name:'品牌徽章', sid:'s4', src:'品牌图形 JSON', license:'内部授权', local:true, svg:SVGS.badge }
+  ];
+  const visible = catalog.filter(x => S.userScope.includes(x.sid) && (!S.libQ || x.slug.includes(S.libQ) || x.name.includes(S.libQ)));
+  const blockedOnline = enabledSources.filter(s => S.userScope.includes(s.id) && !s.synced && S.offline);
+
+  return `
+    <div class="page-pad">
+      <div class="page-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:6px;">MULTI-SOURCE LIBRARY · R05 / R16–R20</div>
+          <h2 class="page-title">多来源图标库</h2>
+        </div>
+        <input class="input" style="width:260px;" placeholder="跨库搜索（如 search / shield）..." value="${S.libQ}" oninput="S.libQ=this.value;render()" />
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+        <span class="mono" style="font-size:11px;color:var(--ink-3);">我的搜索范围（默认跟随团队配置，个人切换不影响他人）：</span>
+        ${enabledSources.map(s => {
+          const on = S.userScope.includes(s.id);
+          return `<button class="btn btn-sm ${on?'btn-blue':''}" onclick="const i=S.userScope.indexOf('${s.id}');if(i>=0)S.userScope.splice(i,1);else S.userScope.push('${s.id}');render()">${s.name} · ${s.synced?'本地可用':'仅在线'}</button>`;
+        }).join('')}
+      </div>
+
+      ${blockedOnline.length ? `<div class="card-box" style="border-left:4px solid var(--warn);margin-bottom:18px;font-size:12px;">离线提示：<strong>${blockedOnline.map(x=>x.name).join('、')}</strong> 未同步本地，当前在线服务不可用；已自动展示其余本地/已同步图标集结果。</div>` : ''}
+
+      <div class="matrix" style="border-top:1px solid var(--line);border-left:1px solid var(--line);">
+        ${visible.filter(x => !(S.offline && !x.local)).map(x => `
+          <div class="cell" onclick="toast('已将 ${x.slug}（来源：${x.src} · ${x.license}）加入「${curProject().name}」共享草稿')">
+            <div class="cell-top"><span>${x.src}</span><span>${x.license}</span></div>
+            <div class="cell-mid">${x.svg.replace('<svg ','<svg width="34" height="34" ')}</div>
+            <div class="cell-foot"><span class="cell-name">${x.name}</span><span class="cell-slug">${x.slug}</span></div>
+            <div class="cell-actions"><button class="cell-btn">+ 加入草稿</button></div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderVersions(p) {
+  return `
+    <div class="page-pad">
+      <div class="page-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:6px;">RELEASE ARCHIVE · R09 / R11 / R12</div>
+          <h2 class="page-title">${p.name} · 版本交付历史</h2>
+        </div>
+        <button class="btn btn-blue" ${p.archived?'disabled':''} onclick="openPublish()">发布新版本 →</button>
+      </div>
+
+      ${S.versions.map(v => `
+        <div class="card-box" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);">
+            <div style="display:flex;align-items:baseline;gap:14px;">
+              <span class="mono" style="font-size:24px;font-weight:700;">${v.ver}</span>
+              <span class="tag tag-mint">${v.count} GLYPHS</span>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);">发布人：${v.publisher} · ${v.time} · ${v.formats.join('/')}</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" onclick="toast('已复制 ${v.ver} HTML/CSS 引用代码')">复制引用代码</button>
+              <button class="btn btn-sm btn-blue" onclick="toast('已下载 ${p.slug}-${v.ver}.zip（含 svg/ + ${v.formats.join('/')} + CSS + THIRD_PARTY_LICENSES.txt）')">DOWNLOAD ZIP</button>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:14px;">
+            <div>
+              <div class="mono" style="font-size:10.5px;color:var(--ink-3);margin-bottom:6px;">更新说明（发布人填写）</div>
+              <div style="font-size:12.5px;color:var(--ink-2);">${v.notes || '未填写更新说明'}</div>
+              <div class="mono" style="font-size:10.5px;color:var(--ink-3);margin:12px 0 6px;">变更明细（保留每项最后修改人）</div>
+              <ul style="padding-left:16px;font-size:12px;color:var(--ink-2);">${v.changes.map(c=>`<li>${c}</li>`).join('')}</ul>
+            </div>
+            <div>
+              <div class="mono" style="font-size:10.5px;color:var(--ink-3);margin-bottom:6px;">ZIP 交付包目录结构</div>
+              <div class="code">${p.slug}-${v.ver}.zip
+├── ${p.fontCfg.fontDir}${p.fontCfg.fileName}.{woff2,woff,ttf}
+├── ${p.fontCfg.fileName}.css
+├── manifest.json / demo.html
+├── THIRD_PARTY_LICENSES.txt
+└── svg/ (${v.count} 个独立调整后 SVG)</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAdmin() {
+  return `
+    <div class="page-pad">
+      <div class="page-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:6px;">ADMINISTRATION · R02 / R16–R20 / R24</div>
+          <h2 class="page-title">平台管理</h2>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab ${S.adminTab==='sources'?'active':''}" onclick="S.adminTab='sources';render()">图标源与离线同步</button>
+        <button class="subtab ${S.adminTab==='members'?'active':''}" onclick="S.adminTab='members';render()">成员账号管理</button>
+        <button class="subtab ${S.adminTab==='backup'?'active':''}" onclick="S.adminTab='backup';render()">整站备份与恢复</button>
+      </div>
+
+      ${S.adminTab === 'sources' ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <span class="mono" style="font-size:11px;color:var(--ink-3);">逐个启用/停用 Iconify 集合或添加自定义源（在线 URL / 本地 JSON / 本地 ZIP）</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="toast('已添加在线 URL 图标源')">+ 在线 URL</button>
+            <button class="btn btn-sm" onclick="toast('已上传本地 JSON 图标库（离线可用）')">+ 本地 JSON</button>
+            <button class="btn btn-sm btn-blue" onclick="toast('已上传本地 ZIP 图标库（离线可用）')">+ 本地 ZIP</button>
+          </div>
+        </div>
+        ${S.sources.map(s => `
+          <div class="row-line">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="row-title" style="font-size:17px;">${s.name}</span>
+                <span class="tag">${s.type}</span>
+                <span class="tag">${s.license}</span>
+                ${s.defaultScope ? `<span class="tag tag-blue">团队默认搜索</span>` : ''}
+                ${s.synced ? `<span class="tag tag-mint">本地已同步</span>` : `<span class="tag tag-warn">仅在线</span>`}
+              </div>
+              <div class="mono" style="font-size:11px;color:var(--ink-3);margin-top:4px;">更新策略：${s.scheduled ? '定时同步（'+s.freq+'）' : s.freq}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${s.type==='Iconify' && !s.synced ? `<button class="btn btn-sm btn-blue" onclick="const x=S.sources.find(i=>i.id==='${s.id}');x.synced=true;x.freq='手动';render();toast('已同步 ${s.name} 到本地服务器')">同步到本地</button>` : ''}
+              ${s.type==='Iconify' && s.synced ? `<button class="btn btn-sm" onclick="toast('已触发 ${s.name} 手动更新（失败时自动保留上次成功副本）')">手动更新</button>` : ''}
+              ${s.type==='Iconify' && s.synced ? `<button class="btn btn-sm" onclick="const x=S.sources.find(i=>i.id==='${s.id}');x.scheduled=!x.scheduled;x.freq=x.scheduled?'每天 03:00':'手动';render()">${s.scheduled?'关闭定时':'开启定时'}</button>` : ''}
+              <button class="btn btn-sm" onclick="const x=S.sources.find(i=>i.id==='${s.id}');x.defaultScope=!x.defaultScope;render()">${s.defaultScope?'移出默认范围':'设为默认范围'}</button>
+              <button class="btn btn-sm ${s.enabled?'btn-danger':'btn-blue'}" onclick="const x=S.sources.find(i=>i.id==='${s.id}');x.enabled=!x.enabled;render();toast(x.enabled?'已启用 ${s.name}':'已停用 ${s.name}（已入库图标与历史版本不受影响）')">${s.enabled?'停用':'启用'}</button>
+            </div>
+          </div>
+        `).join('')}
+      ` : S.adminTab === 'members' ? `
+        <div style="margin-bottom:14px;display:flex;justify-content:flex-end;">
+          <button class="btn btn-blue" onclick="toast('已创建新成员账号并生成初始密码')">+ 创建成员账号</button>
+        </div>
+        ${Object.values(USERS).map(u => `
+          <div class="row-line">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="row-title" style="font-size:17px;">${u.name}</span>
+                <span class="mono" style="color:var(--ink-3);">@${u.login}</span>
+                <span class="tag ${u.active?'tag-mint':'tag-danger'}">${u.active?'正常':'已停用'}</span>
+              </div>
+              <div class="mono" style="font-size:11px;color:var(--ink-3);margin-top:4px;">${u.label} · 登录名固定不可修改</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" onclick="toast('已为 ${u.name} 重置登录密码')">重置密码</button>
+              ${u.id!=='admin' ? `<button class="btn btn-sm ${u.active?'btn-danger':'btn-blue'}" onclick="USERS['${u.id}'].active=!USERS['${u.id}'].active;render();toast('账号状态已更新（已停用账号无法查看项目或下载历史包）')">${u.active?'停用账号':'恢复启用'}</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      ` : `
+        <div class="grid-2">
+          <div class="card-box">
+            <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:8px;">FULL SITE EXPORT</div>
+            <h3 style="font-size:18px;margin-bottom:8px;">创建整站备份</h3>
+            <p style="color:var(--ink-2);font-size:12.5px;margin-bottom:16px;">包含全部账号权限、共享项目、草稿、历史版本 ZIP、已同步图库与平台设置。</p>
+            <button class="btn btn-blue" onclick="toast('已生成并下载 rinova-site-backup-20261216.tar.gz')">创建并下载整站备份</button>
+          </div>
+          <div class="card-box">
+            <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:8px;">FULL SITE RESTORE</div>
+            <h3 style="font-size:18px;margin-bottom:8px;">从备份恢复整站</h3>
+            <p style="color:var(--ink-2);font-size:12.5px;margin-bottom:16px;">向已有数据部署恢复时，系统将先自动备份当前整站；自动备份失败则立即中止，原站数据不变。</p>
+            <button class="btn btn-danger" onclick="S.autoBackups.unshift({id:'ab'+Date.now(),target:'整站自动备份（恢复前留存）',time:'2026-12-16 22:52',size:'43.1 MB'});render();toast('已先自动备份当前整站，随后按导入包完成恢复')">上传备份并恢复</button>
+          </div>
+        </div>
+        <div style="margin-top:24px;">
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:8px;">AUTO BACKUPS RETAINED（覆盖前独立留存）</div>
+          ${S.autoBackups.map(b => `
+            <div class="row-line">
+              <div><div style="font-weight:600;">${b.target}</div><div class="mono" style="font-size:11px;color:var(--ink-3);">${b.time} · ${b.size}</div></div>
+              <button class="btn btn-sm" onclick="toast('已使用自动备份还原原站数据')">从此备份还原</button>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderProfile() {
+  const u = curUser();
+  return `
+    <div class="page-pad" style="max-width:680px;">
+      <div class="page-head">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);margin-bottom:6px;">ACCOUNT PROFILE · R02</div>
+          <h2 class="page-title">个人资料与密码</h2>
+        </div>
+      </div>
+      <div class="card-box" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <div class="field"><label>登录名（固定不可改）</label><input class="input mono" value="${u.login}" disabled /></div>
+          <div class="field"><label>昵称</label><input class="input" value="${u.name}" onchange="USERS['${u.id}'].name=this.value;toast('昵称已保存')" /></div>
+        </div>
+        <div class="field"><label>当前密码（校验通过才可改密）</label><input id="pw-old" type="password" class="input" placeholder="输入当前密码（演示：123456）" /></div>
+        <div class="field"><label>新密码</label><input id="pw-new" type="password" class="input" placeholder="输入新密码" /></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn btn-blue" onclick="const o=document.getElementById('pw-old').value;if(o!=='123456')return toast('当前密码错误，修改失败');toast('密码已更新，旧密码立即失效')">保存密码修改</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAuth() {
+  const isSetup = S.screen === 'setup';
+  return `
+    <div class="auth-wrap">
+      <div class="auth-left">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="mast-mark"></span>
+          <span class="mast-name">Rinova Iconfont</span>
+          <span class="mast-index">/ PRIVATE DEPLOYMENT</span>
+        </div>
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--klein);margin-bottom:12px;">${isSetup?'FIRST-TIME INITIALIZATION · R01/R02':'PRIVATE TEAM ACCESS · R02'}</div>
+          <h1 class="ed-h1">${isSetup?'初始化<br/>管理员账号':'团队字形<br/>标本工作台'}<span>.</span></h1>
+          <p class="ed-desc" style="margin-top:18px;">私有化部署、无公开注册。所有成员由管理员创建，共享项目草稿与离线 ZIP 发布交付。</p>
+        </div>
+        <div class="mono" style="font-size:11px;color:var(--ink-3);">SELF-HOSTED · OFFLINE READY · WOFF2 / WOFF / TTF / SVG</div>
+      </div>
+      <div class="auth-right">
+        <div style="max-width:360px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+          <h2 style="font-size:24px;letter-spacing:-0.02em;">${isSetup?'创建首个管理员':'成员登录'}</h2>
+          <div class="field"><label>登录名</label><input id="auth-user" class="input mono" value="${isSetup?'admin':'rina'}" /></div>
+          ${isSetup ? `<div class="field"><label>显示昵称</label><input class="input" value="Rina" /></div>` : ''}
+          <div class="field"><label>密码</label><input type="password" class="input" value="123456" /></div>
+          <button class="btn btn-blue" style="padding:10px;" onclick="const u=document.getElementById('auth-user').value.trim();if(u==='olduser')return toast('该账号已停用，无法登录或查看项目');S.screen='app';render();toast('${isSetup?'初始化完成，已进入平台':'登录成功'}')">${isSetup?'完成初始化并进入':'登录工作台 →'}</button>
+          ${!isSetup ? `<div class="mono" style="font-size:11px;color:var(--ink-3);">提示：输入 <strong>olduser</strong> 可测试已停用账号拦截。</div>` : ''}
+          <button class="btn btn-sm" style="align-self:flex-start;" onclick="S.screen='app';render()">← 返回工作台演示</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDrawer(p, editable) {
+  const ic = S.icons.find(x => x.id === S.drawerId);
+  if (!ic) return '';
+  return `
+    <div class="mask" onclick="if(event.target===this){S.drawerId=null;render()}">
+      <aside class="drawer">
+        <div class="drawer-head">
+          <div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em;">${ic.name}</div>
+            <div class="mono" style="font-size:11px;color:var(--klein);">.${p.fontCfg.prefix}${ic.slug} · ${ic.code ? 'U+'+ic.code : 'SVG ONLY'}</div>
+          </div>
+          <button class="btn btn-sm" onclick="S.drawerId=null;render()">ESC</button>
+        </div>
+        <div class="drawer-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="mono" style="font-size:10.5px;color:var(--ink-3);">OPTICAL STAGE</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm ${S.drawerView==='font'?'btn-blue':''}" onclick="S.drawerView='font';render()">调整后 / 字体</button>
+              <button class="btn btn-sm ${S.drawerView==='orig'?'btn-blue':''}" onclick="S.drawerView='orig';render()">原始 SVG</button>
+            </div>
+          </div>
+          <div class="proj-stage" style="min-height:165px;border:1px solid var(--line);background-color:var(--bg-2);">
+            <div class="proj-cross-h"></div><div class="proj-cross-v"></div>
+            ${svgEl(ic, 74, S.drawerView==='font' && ic.mode==='font' && ic.multi, S.drawerView==='orig')}
+          </div>
+
+          <div class="grid-2">
+            <div class="field"><label>显示名称（不改引用）</label><input class="input" ${!editable?'disabled':''} value="${ic.name}" onchange="S.icons.find(x=>x.id==='${ic.id}').name=this.value;render()" /></div>
+            <div class="field"><label>所属分组（单组）</label>
+              <select class="select" ${!editable?'disabled':''} onchange="S.icons.find(x=>x.id==='${ic.id}').group=this.value;render()">
+                ${[...p.groups,'未分组'].map(g=>`<option value="${g}" ${ic.group===g?'selected':''}>${g}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="field"><label>搜索关键词（逗号分隔，不改引用）</label><input class="input" ${!editable?'disabled':''} value="${ic.keywords.join(', ')}" onchange="S.icons.find(x=>x.id==='${ic.id}').keywords=this.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);toast('关键词已保存')" /></div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;margin-bottom:6px;">
+              <span>SCALE / OFFSET / ROTATE</span><span>${ic.t.s}% · (${ic.t.x},${ic.t.y}) · ${ic.t.r}°</span>
+            </div>
+            <input type="range" min="60" max="140" value="${ic.t.s}" ${!editable?'disabled':''} style="width:100%;accent-color:var(--klein);" oninput="S.icons.find(x=>x.id==='${ic.id}').t.s=Number(this.value);render()" />
+          </div>
+          <div class="ctrl-grid">
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.y-=2;render()">↑ 上移</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.y+=2;render()">↓ 下移</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.x-=2;render()">← 左移</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.x+=2;render()">→ 右移</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.x=0;render()">水平居中</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.y=0;render()">垂直居中</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.r=(S.icons.find(x=>x.id==='${ic.id}').t.r+90)%360;render()">旋转90°</button>
+            <button class="ctrl" ${!editable?'disabled':''} onclick="S.icons.find(x=>x.id==='${ic.id}').t.fh=!S.icons.find(x=>x.id==='${ic.id}').t.fh;render()">水平翻转</button>
+          </div>
+
+          ${ic.multi && ic.mode==='svg-only' && editable ? `
+            <button class="btn btn-blue" style="width:100%;padding:9px;" onclick="const x=S.icons.find(i=>i.id==='${ic.id}');x.mode='font';if(!x.code){x.code=curProject().nextCode.toString(16).toUpperCase();curProject().nextCode++}curProject().draftChanges++;render();toast('已确认单色转换并按需分配 U+'+x.code+'（原色 SVG 保留）')">确认转为单色字体（按需分配 Unicode）</button>
+          ` : ic.mode==='font' && editable ? `
+            <button class="btn btn-sm" onclick="const x=S.icons.find(i=>i.id==='${ic.id}');x.mode='svg-only';curProject().draftChanges++;render();toast('已改为仅 SVG（原编码 U+'+x.code+' 永久保留，发布前将提示失效引用）')">改为「仅 SVG」（保留编码 U+${ic.code}）</button>
+          ` : ''}
+
+          ${ic.mode==='font' ? `<div class="code">&lt;i class="${p.fontCfg.baseClass} ${p.fontCfg.prefix}${ic.slug}"&gt;&lt;/i&gt;\n/* Unicode: \\${ic.code} */</div>` : `<div class="code">&lt;!-- 仅 SVG 输出，不生成字体字形 --&gt;\n&lt;img src="svg/${ic.slug}.svg" /&gt;</div>`}
+          <div class="mono" style="font-size:11px;color:var(--ink-3);">来源：${ic.src}（${ic.license}）<br/>最后修改：${ic.by}</div>
+        </div>
+        <div class="drawer-foot">
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-blue btn-sm" onclick="toast('已下载调整后 SVG：${ic.slug}.svg')">下载 SVG</button>
+            <button class="btn btn-sm" onclick="toast('已下载原始 SVG：${ic.slug}.orig.svg')">原始 SVG</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${editable ? `<button class="btn btn-sm" onclick="S.icons.find(x=>x.id==='${ic.id}').t={s:100,x:0,y:0,r:0,fh:false,fv:false};render();toast('已恢复默认图形调整')">恢复默认</button>` : ''}
+            ${editable ? `<button class="btn btn-sm btn-danger" onclick="S.icons=S.icons.filter(x=>x.id!=='${ic.id}');S.drawerId=null;curProject().draftChanges++;render();toast('已从草稿删除（已分配 Unicode 不释放）')">删除</button>` : ''}
+          </div>
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
+function renderModal(p) {
+  if (S.modal === 'import') {
+    const d = S.importDraft;
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--ink-3);">IMPORT & VALIDATE · R04 / R13 / R15</div><h3 style="font-size:18px;">导入本地 SVG</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm ${S.importTab==='file'?'btn-blue':''}" onclick="S.importTab='file';render()">上传单个/多个 SVG</button>
+              <button class="btn btn-sm ${S.importTab==='paste'?'btn-blue':''}" onclick="S.importTab='paste';render()">粘贴单枚 SVG 源码</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="mono" style="font-size:10.5px;color:var(--ink-3);align-self:center;">校验场景样本：</span>
+              <button class="btn btn-sm" onclick="S.importDraft={slug:'order-center',name:'订单中心',keywords:'订单',group:'导航',multi:false,status:'ok',svg:SVGS.order,note:'中文文件名「订单中心.svg」已离线通过本地词典生成 order-center'};render()">中文文件名</button>
+              <button class="btn btn-sm" onclick="S.importDraft={slug:'promo-star',name:'活动徽章',keywords:'多色',group:'状态',multi:true,status:'multi',svg:SVGS.badge,note:'检测到多色 SVG：默认以「仅 SVG」导入，不占用 Unicode'};render()">多色 SVG</button>
+              <button class="btn btn-sm" onclick="S.importDraft={slug:'home-copy',name:'首页副本',keywords:'',group:'导航',multi:false,status:'dup',svg:SVGS.home,note:'检测到与项目内 home 图形完全相同：可跳过或改不同标识继续导入'};render()">相同图形</button>
+              <button class="btn btn-sm" onclick="S.importDraft={slug:'unsafe-svg',name:'异常文件',keywords:'',group:'未分组',multi:false,status:'err',svg:SVGS.shield,note:'已拦截：SVG 包含禁止的 <script> 脚本或外部引用'};render()">危险脚本拦截</button>
+            </div>
+            ${S.importTab === 'paste' ? `<div class="field"><label>SVG 源码</label><textarea class="textarea">&lt;svg viewBox="0 0 24 24"&gt;...&lt;/svg&gt;</textarea></div>` : ''}
+            <div class="card-box" style="display:flex;gap:16px;align-items:center;">
+              <div style="width:68px;height:68px;border:1px solid var(--line);display:grid;place-items:center;flex-shrink:0;">${d.svg.replace('<svg ','<svg width="40" height="40" ')}</div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                <div class="mono" style="font-size:11px;color:${d.status==='err'?'var(--danger)':d.status==='dup'?'var(--warn)':'var(--klein)'};">${d.note}</div>
+                <div class="grid-2">
+                  <div class="field"><label>英文标识（必填，唯一）</label><input class="input mono" value="${d.slug}" oninput="S.importDraft.slug=this.value" /></div>
+                  <div class="field"><label>显示名称（选填）</label><input class="input" value="${d.name}" oninput="S.importDraft.name=this.value" /></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">规则：^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="S.modal=null;render()">取消</button>
+              <button class="btn btn-blue" ${d.status==='err'?'disabled':''} onclick="if(!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(S.importDraft.slug))return toast('英文标识格式不合法');const code=S.importDraft.multi?null:(curProject().nextCode++).toString(16).toUpperCase();S.icons.unshift({id:'i'+Date.now(),slug:S.importDraft.slug,name:S.importDraft.name||S.importDraft.slug,keywords:[S.importDraft.keywords].filter(Boolean),group:S.importDraft.group,mode:S.importDraft.multi?'svg-only':'font',code,multi:S.importDraft.multi,svg:S.importDraft.svg,mono:S.importDraft.multi?SVGS.badgeMono:null,t:{s:100,x:0,y:0,r:0,fh:false,fv:false},src:'LOCAL · '+S.importDraft.slug+'.svg',license:'自研',by:curUser().name+' 刚刚'});curProject().draftChanges++;S.modal=null;render();toast('已导入草稿：'+S.importDraft.slug)">确认导入草稿</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (S.modal === 'fontcfg') {
+    const c = p.fontCfg;
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--ink-3);">FONT GENERATION CONFIG · R07</div><h3 style="font-size:18px;">字体生成配置</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            <div class="grid-2">
+              <div class="field"><label>字体名称 (font-family)</label><input class="input mono" value="${c.fontName}" oninput="curProject().fontCfg.fontName=this.value;render()" /></div>
+              <div class="field"><label>基础 Class</label><input class="input mono" value="${c.baseClass}" oninput="curProject().fontCfg.baseClass=this.value;render()" /></div>
+              <div class="field"><label>图标 Class 前缀</label><input class="input mono" value="${c.prefix}" oninput="curProject().fontCfg.prefix=this.value;render()" /></div>
+              <div class="field"><label>字体相对目录</label><input class="input mono" value="${c.fontDir}" oninput="curProject().fontCfg.fontDir=this.value;render()" /></div>
+              <div class="field"><label>字体文件名主体</label><input class="input mono" value="${c.fileName}" oninput="curProject().fontCfg.fileName=this.value;render()" /></div>
+              <div class="field"><label>输出字体格式（含字体图标至少选 1 项）</label>
+                <div style="display:flex;gap:14px;padding-top:8px;">
+                  <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${c.woff2?'checked':''} onchange="curProject().fontCfg.woff2=this.checked;render()" /> WOFF2</label>
+                  <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${c.woff?'checked':''} onchange="curProject().fontCfg.woff=this.checked;render()" /> WOFF</label>
+                  <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${c.ttf?'checked':''} onchange="curProject().fontCfg.ttf=this.checked;render()" /> TTF</label>
+                </div>
+              </div>
+            </div>
+            <div class="code">@font-face {
+  font-family: "${c.fontName}";
+  src: ${[c.woff2&&`url("${c.fontDir}${c.fileName}.woff2") format("woff2")`, c.woff&&`url("${c.fontDir}${c.fileName}.woff") format("woff")`, c.ttf&&`url("${c.fontDir}${c.fileName}.ttf") format("truetype")`].filter(Boolean).join(',\n       ') || '/* 请至少选择一种字体格式 */'};
+}
+.${c.baseClass} { font-family: "${c.fontName}" !important; }
+.${c.prefix}home::before { content: "\\e001"; }</div>
+          </div>
+          <div class="modal-foot">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">修改前缀或字体名将在发布前提示对已有引用的影响</span>
+            <button class="btn btn-blue" onclick="S.modal=null;render();toast('字体生成配置已保存至草稿')">保存配置</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (S.modal === 'publish') {
+    const hasBreak = S.icons.some(x => x.mode === 'svg-only' && x.code);
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--ink-3);">MANUAL RELEASE · R08 / R11 / R12</div><h3 style="font-size:18px;">发布新版本（步骤 ${S.publishStep}/3）</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            ${S.publishStep === 1 ? `
+              <div class="grid-2">
+                <div class="field"><label>版本号（自动递增，可手动修改）</label><input class="input mono" value="${S.publishVer}" oninput="S.publishVer=this.value" /></div>
+                <div class="field"><label>本次发布人</label><input class="input" value="${curUser().name}" disabled /></div>
+              </div>
+              <div class="field"><label>更新说明（选填，留空也可发布）</label><textarea class="textarea" placeholder="例：补充业务图标并微调箭头方向" oninput="S.publishNotes=this.value">${S.publishNotes}</textarea></div>
+              <div class="card-box">
+                <div class="mono" style="font-size:10.5px;color:var(--ink-3);margin-bottom:8px;">共享草稿变更明细（保留每项最后修改人）</div>
+                <ul style="padding-left:16px;font-size:12px;color:var(--ink-2);">
+                  <li>更新 home 光学缩放 · 最后修改：林溪 20:45</li>
+                  <li>新增 brand-badge（仅 SVG，不生成字体字形） · 最后修改：林溪 20:32</li>
+                  <li>调整 arrow-right 水平翻转 · 最后修改：林溪 20:10</li>
+                </ul>
+              </div>
+            ` : S.publishStep === 2 ? `
+              <div class="card-box" style="border-left:4px solid var(--danger);">
+                <div class="mono" style="font-size:11px;color:var(--danger);margin-bottom:6px;">BREAKING REFERENCE CHECK · 失效引用二次确认</div>
+                <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px;">检测到以下图标原有字体引用将失效，请核对影响范围并勾选确认：</p>
+                <div class="mono" style="font-size:11.5px;margin-bottom:12px;">${S.icons.filter(x=>x.mode==='svg-only'&&x.code).map(x=>`• .${p.fontCfg.prefix}${x.slug} (U+${x.code}) 已改为仅 SVG`).join('<br/>')}</div>
+                <label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input type="checkbox" ${S.publishConfirmBreak?'checked':''} onchange="S.publishConfirmBreak=this.checked;render()" /> 我已核对失效引用清单，确认继续发布 ${S.publishVer}</label>
+              </div>
+            ` : `
+              <div class="card-box" style="border-left:4px solid var(--mint);">
+                <div class="mono" style="font-size:11px;color:var(--mint);margin-bottom:6px;">PUBLISHED SUCCESSFULLY</div>
+                <h3 style="font-size:20px;margin-bottom:8px;">${p.name} · ${p.latestVer} 已发布</h3>
+                <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:12px;">开发者可直接下载完整 ZIP 离线部署，或在版本历史页复制引用代码。</p>
+                <button class="btn btn-blue" onclick="toast('已下载 ${p.slug}-${p.latestVer}.zip')">DOWNLOAD ${p.slug}-${p.latestVer}.zip</button>
+              </div>
+            `}
+          </div>
+          <div class="modal-foot">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">发布后历史包不可篡改</span>
+            <div style="display:flex;gap:8px;">
+              ${S.publishStep===1 ? `<button class="btn" onclick="S.modal=null;render()">取消</button><button class="btn btn-blue" onclick="if(${hasBreak}){S.publishStep=2;render();}else{doPublish();}">下一步 / 确认发布</button>` :
+                S.publishStep===2 ? `<button class="btn" onclick="S.publishStep=1;render()">上一步</button><button class="btn btn-danger" ${!S.publishConfirmBreak?'disabled':''} onclick="doPublish()">确认发布 ${S.publishVer}</button>` :
+                `<button class="btn btn-blue" onclick="S.modal=null;S.nav='versions';render()">前往版本交付页 →</button>`}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (S.modal === 'delete-project') {
+    const match = S.deleteConfirmName.trim() === p.name;
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal" style="width:520px;">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--danger);">PERMANENT DELETE · R22</div><h3 style="font-size:18px;">永久删除已归档项目</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            <div class="card-box" style="border-left:4px solid var(--danger);font-size:12.5px;">
+              此操作<strong>无法撤销</strong>。将永久清除「<strong>${p.name}</strong>」的全部图标、配置、草稿、历史版本与 ZIP 下载链接（不影响其他项目与共享图库）。
+            </div>
+            <div class="field">
+              <label>请输入项目名称「${p.name}」以确认删除</label>
+              <input class="input" value="${S.deleteConfirmName}" placeholder="${p.name}" oninput="S.deleteConfirmName=this.value;render()" />
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span></span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="S.modal=null;render()">取消</button>
+              <button class="btn btn-danger" ${!match?'disabled':''} onclick="S.projects=S.projects.filter(x=>x.id!=='${p.id}');S.projectId=S.projects[0].id;S.modal=null;render();toast('已永久删除项目「${p.name}」')">永久删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (S.modal === 'import-backup') {
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal" style="width:540px;">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--ink-3);">PROJECT BACKUP IMPORT · R23</div><h3 style="font-size:18px;">导入单项目备份</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            <div class="field"><label>导入方式</label>
+              <select class="select">
+                <option>导入为新项目（全体成员可用，默认自己为创建者）</option>
+                ${S.role==='admin' ? `<option>覆盖已有项目（仅管理员：覆盖前自动备份，保留已用 Unicode 并集）</option>` : ''}
+              </select>
+            </div>
+            ${S.role==='admin' ? `<div class="field"><label>指定创建者（仅管理员可选）</label><select class="select"><option>Rina</option><option>林溪</option><option>陈默</option></select></div>` : ''}
+          </div>
+          <div class="modal-foot">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">自动备份失败将中止覆盖</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="S.modal=null;render()">取消</button>
+              <button class="btn btn-blue" onclick="S.modal=null;render();toast('项目备份导入成功')">确认导入</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (S.modal === 'batch-download') {
+    return `
+      <div class="mask mask-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal" style="width:520px;">
+          <div class="modal-head">
+            <div><div class="mono" style="font-size:10.5px;color:var(--ink-3);">BATCH SVG DOWNLOAD · R25</div><h3 style="font-size:18px;">批量下载 SVG（已选 ${S.selectedIds.length} 枚）</h3></div>
+            <button class="btn btn-sm" onclick="S.modal=null;render()">ESC</button>
+          </div>
+          <div class="modal-body">
+            <div class="field"><label>下载来源</label>
+              <select class="select" onchange="S.batchDlSource=this.value">
+                <option value="draft">当前共享草稿（不触发发布）</option>
+                ${S.versions.map(v=>`<option value="${v.ver}">已发布版本 ${v.ver}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field"><label>图形版本</label>
+              <select class="select" onchange="S.batchDlMode=this.value">
+                <option value="adjusted">应用该来源的图形调整效果（默认）</option>
+                <option value="orig">该来源的原始 SVG</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">自动附带必要第三方来源声明</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="S.modal=null;render()">取消</button>
+              <button class="btn btn-blue" onclick="S.modal=null;render();toast('已打包下载 '+S.selectedIds.length+' 枚 SVG（来源：'+(S.batchDlSource==='draft'?'草稿':S.batchDlSource)+' · '+(S.batchDlMode==='adjusted'?'调整后':'原始')+'）')">下载 ZIP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (S.modal) { S.modal = null; render(); }
+    else if (S.drawerId) { S.drawerId = null; render(); }
+    else if (S.menuOpen) { S.menuOpen = false; render(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>

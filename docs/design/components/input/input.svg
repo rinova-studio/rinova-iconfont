@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="460" viewBox="0 0 920 460" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="460" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="459" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-02</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">表单输入与控制项（input）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">BORDER 1PX · FOCUS #0038FF</text>
+  
+          <text x="28" y="92" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">TEXT INPUT (DEFAULT / FOCUS / DISABLED)</text>
+          <rect x="28" y="102" width="260" height="34" fill="#FFFFFF" stroke="rgba(11,11,12,0.16)"/>
+          <text x="38" y="123" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#0B0B0C">管理后台</text>
+
+          <rect x="312" y="102" width="260" height="34" fill="#FFFFFF" stroke="#0038FF" stroke-width="1.5"/>
+          <text x="322" y="123" font-family="SF Mono, Menlo, Consolas, monospace" font-size="12" fill="#0B0B0C">order-center|</text>
+
+          <rect x="596" y="102" width="260" height="34" fill="#EAEAE5" stroke="rgba(11,11,12,0.14)"/>
+          <text x="606" y="123" font-family="SF Mono, Menlo, Consolas, monospace" font-size="12" fill="#8A8A90">rina (登录名固定不可改)</text>
+
+          <text x="28" y="176" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">RULER UNDERLINE SEARCH</text>
+          <text x="28" y="204" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#8A8A90">标识 / 名称 / 关键词 / E001</text>
+          <line x1="28" y1="214" x2="288" y2="214" stroke="#0038FF" stroke-width="1.5"/>
+
+          <text x="312" y="176" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">SELECT DROPDOWN</text>
+          <rect x="312" y="186" width="260" height="34" fill="#FFFFFF" stroke="rgba(11,11,12,0.16)"/>
+          <text x="322" y="207" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#0B0B0C">导航</text>
+          <path d="M 552 200 L 557 206 L 562 200" stroke="#0B0B0C" stroke-width="1.4" fill="none"/>
+
+          <text x="596" y="176" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">CHECKBOX &amp; RANGE SLIDER</text>
+          <rect x="596" y="194" width="14" height="14" fill="#0038FF"/>
+          <path d="M 599 201 L 602 204 L 607 198" stroke="#FFFFFF" stroke-width="1.6" fill="none"/>
+          <text x="618" y="205" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#0B0B0C">WOFF2</text>
+          <rect x="680" y="194" width="14" height="14" fill="#FFFFFF" stroke="#0B0B0C"/>
+          <text x="702" y="205" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#0B0B0C">TTF</text>
+          <line x1="752" y1="201" x2="856" y2="201" stroke="rgba(11,11,12,0.2)" stroke-width="3"/>
+          <line x1="752" y1="201" x2="812" y2="201" stroke="#0038FF" stroke-width="3"/>
+          <rect x="808" y="195" width="8" height="12" fill="#0038FF"/>
+
+          <text x="28" y="264" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">TEXTAREA (SVG SOURCE / RELEASE NOTES)</text>
+          <rect x="28" y="276" width="544" height="110" fill="#FFFFFF" stroke="rgba(11,11,12,0.16)"/>
+          <text x="40" y="302" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#525256">&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor"&gt;</text>
+          <text x="40" y="324" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#525256">  &lt;path d="M3 10.5 12 3l9 7.5"/&gt;</text>
+          <text x="40" y="346" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11.5" fill="#525256">&lt;/svg&gt;</text>
+
+          <text x="596" y="264" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#D92626">VALIDATION ERROR STATE</text>
+          <rect x="596" y="276" width="260" height="34" fill="#FFFFFF" stroke="#D92626" stroke-width="1.5"/>
+          <text x="606" y="297" font-family="SF Mono, Menlo, Consolas, monospace" font-size="12" fill="#0B0B0C">Home_Icon-</text>
+          <text x="596" y="328" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#D92626">须以小写字母开头，仅含 a-z / 0-9 / 单连字符</text>
+        
+</svg>

@@ -15,6 +15,7 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/svg-engine/package.json packages/svg-engine/package.json
+COPY packages/font-compiler/package.json packages/font-compiler/package.json
 COPY tests/e2e/package.json tests/e2e/package.json
 RUN pnpm install --frozen-lockfile
 COPY . .
@@ -30,6 +31,7 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/svg-engine/package.json packages/svg-engine/package.json
+COPY packages/font-compiler/package.json packages/font-compiler/package.json
 COPY tests/e2e/package.json tests/e2e/package.json
 RUN pnpm install --prod --frozen-lockfile --filter @rinova/server...
 RUN apk del .build-deps && npm uninstall -g pnpm
@@ -46,6 +48,7 @@ RUN addgroup -S rinova && adduser -S -G rinova -H rinova \
 COPY --from=prod-deps --chown=rinova:rinova /app /app
 COPY --from=builder --chown=rinova:rinova /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder --chown=rinova:rinova /app/packages/svg-engine/dist ./packages/svg-engine/dist
+COPY --from=builder --chown=rinova:rinova /app/packages/font-compiler/dist ./packages/font-compiler/dist
 COPY --from=builder --chown=rinova:rinova /app/apps/server/dist ./apps/server/dist
 COPY --from=builder --chown=rinova:rinova /app/apps/server/drizzle ./apps/server/drizzle
 COPY --from=builder --chown=rinova:rinova /app/apps/web/dist ./apps/web/dist

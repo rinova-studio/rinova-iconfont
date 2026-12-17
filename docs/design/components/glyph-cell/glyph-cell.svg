@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="340" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="339" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-05</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">字形矩阵单元格（glyph-cell）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">ASPECT 1:1 · MIN 176PX · HOVER INVERT</text>
+  
+          <!-- Cell 1: Default -->
+          <rect x="28" y="96" width="188" height="188" fill="#F4F4F1" stroke="rgba(11,11,12,0.16)"/>
+          <text x="42" y="116" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">E001</text>
+          <text x="202" y="116" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">导航</text>
+          <g transform="translate(102,166) scale(1.7)" stroke="#0B0B0C" stroke-width="1.5" fill="none">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+          </g>
+          <text x="42" y="268" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" font-weight="600" fill="#0B0B0C">首页</text>
+          <text x="202" y="268" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">home</text>
+          <text x="122" y="308" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">01 DEFAULT</text>
+
+          <!-- Cell 2: Hover Invert -->
+          <rect x="244" y="96" width="188" height="188" fill="#0038FF" stroke="#0038FF"/>
+          <text x="258" y="116" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#FFFFFF" opacity="0.9">E001</text>
+          <text x="418" y="116" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#FFFFFF" opacity="0.9">导航</text>
+          <g transform="translate(318,166) scale(1.7)" stroke="#FFFFFF" stroke-width="1.5" fill="none">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+          </g>
+          <rect x="258" y="246" width="76" height="24" stroke="rgba(255,255,255,0.6)"/>
+          <text x="296" y="262" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#FFFFFF">COPY</text>
+          <rect x="342" y="246" width="76" height="24" fill="#FFFFFF"/>
+          <text x="380" y="262" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0038FF">EDIT</text>
+          <text x="338" y="308" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#0038FF">02 HOVER INVERT</text>
+
+          <!-- Cell 3: Multi-Select Selected -->
+          <rect x="460" y="96" width="188" height="188" fill="#F4F4F1" stroke="#0038FF" stroke-width="2"/>
+          <text x="474" y="116" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#0038FF">■ E002</text>
+          <text x="634" y="116" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">导航</text>
+          <g transform="translate(534,166) scale(1.7)" stroke="#0B0B0C" stroke-width="1.5" fill="none">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </g>
+          <text x="474" y="268" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" font-weight="600" fill="#0B0B0C">搜索</text>
+          <text x="634" y="268" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">search</text>
+          <text x="554" y="308" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">03 SELECTED</text>
+
+          <!-- Cell 4: SVG ONLY on Dark Swatch -->
+          <rect x="676" y="96" width="188" height="188" fill="#141417" stroke="rgba(244,244,241,0.16)"/>
+          <text x="690" y="116" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#A0A0A8">SVG</text>
+          <text x="850" y="116" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#A0A0A8">SVG ONLY</text>
+          <rect x="752" y="168" width="36" height="36" rx="7" fill="#0038FF"/>
+          <path d="M 770 176 L 773 183 L 780 184 L 775 189 L 776 196 L 770 192 L 764 196 L 765 189 L 760 184 L 767 183 Z" fill="#F4F4F1"/>
+          <text x="690" y="268" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" font-weight="600" fill="#F4F4F1">品牌徽章</text>
+          <text x="850" y="268" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#A0A0A8">brand-badge</text>
+          <text x="770" y="308" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#525256">04 SVG ONLY / DARK BG</text>
+        
+</svg>

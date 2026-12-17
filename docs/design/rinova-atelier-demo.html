@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rinova Iconfont · 静谧工坊</title>
+<style>
+  /* ============================================================
+     Rinova Atelier · 静谧工坊视觉系统
+     默认：Obsidian Atelier (#09090B + #F4F4F6 + #E8A855 暖琥珀)
+     可一键切换：Quiet Porcelain (#F7F6F3 静谧柔白 + 暖铜金)
+     ============================================================ */
+  :root {
+    --bg: #09090B;
+    --bg-elev: #111114;
+    --card: #121216;
+    --card-hover: #17171C;
+    --subtle: rgba(255, 255, 255, 0.04);
+    --subtle-hover: rgba(255, 255, 255, 0.075);
+    --line: rgba(255, 255, 255, 0.07);
+    --line-hover: rgba(255, 255, 255, 0.15);
+    --ink: #F4F4F6;
+    --ink-2: #A1A1AA;
+    --ink-3: #63636E;
+    --amber: #E8A855;
+    --amber-soft: rgba(232, 168, 85, 0.12);
+    --amber-border: rgba(232, 168, 85, 0.34);
+    --amber-ink: #120E07;
+    --green: #4ADE80;
+    --green-soft: rgba(74, 222, 128, 0.10);
+    --purple: #C084FC;
+    --purple-soft: rgba(192, 132, 252, 0.11);
+    --red: #F87171;
+    --red-soft: rgba(248, 113, 113, 0.11);
+    --backdrop: rgba(5, 5, 7, 0.64);
+    --glow: radial-gradient(760px 320px at 50% -110px, rgba(232, 168, 85, 0.075), transparent 72%);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+
+  body.light {
+    --bg: #F7F6F3;
+    --bg-elev: #FFFFFF;
+    --card: #FFFFFF;
+    --card-hover: #FCFBF9;
+    --subtle: rgba(17, 17, 19, 0.04);
+    --subtle-hover: rgba(17, 17, 19, 0.075);
+    --line: rgba(17, 17, 19, 0.075);
+    --line-hover: rgba(17, 17, 19, 0.18);
+    --ink: #141416;
+    --ink-2: #5A5A64;
+    --ink-3: #9A9AA3;
+    --amber: #B87722;
+    --amber-soft: rgba(184, 119, 34, 0.10);
+    --amber-border: rgba(184, 119, 34, 0.32);
+    --amber-ink: #FFFFFF;
+    --green: #16803C;
+    --green-soft: rgba(22, 128, 60, 0.09);
+    --purple: #7C3AED;
+    --purple-soft: rgba(124, 58, 237, 0.09);
+    --red: #DC2626;
+    --red-soft: rgba(220, 38, 38, 0.09);
+    --backdrop: rgba(20, 20, 22, 0.28);
+    --glow: radial-gradient(760px 300px at 50% -110px, rgba(184, 119, 34, 0.06), transparent 72%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; transition: background 0.25s var(--ease), color 0.2s;
+  }
+  body { background-image: var(--glow); background-attachment: fixed; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  button:disabled { opacity: 0.38; cursor: not-allowed; }
+  input, select, textarea { outline: none; }
+
+  /* ============================================================
+     Top Minimalist Header (56px, Calm & Balanced)
+     ============================================================ */
+  .nav-bar {
+    position: sticky; top: 0; z-index: 30; height: 58px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1240px; height: 100%; margin: 0 auto; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .solaris-mark { width: 22px; height: 22px; display: grid; place-items: center; color: var(--amber); }
+  .brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
+  .crumb-sep { color: var(--ink-3); font-size: 13px; opacity: 0.6; }
+  .crumb-cur { font-size: 13.5px; color: var(--ink-2); font-weight: 500; }
+
+  .nav-pills {
+    display: flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: 99px; background: var(--subtle); border: 1px solid var(--line);
+  }
+  .nav-pill {
+    padding: 4px 13px; border-radius: 99px; font-size: 12px; font-weight: 500;
+    color: var(--ink-2); transition: all 0.18s var(--ease);
+  }
+  .nav-pill:hover { color: var(--ink); }
+  .nav-pill.active { background: var(--bg-elev); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+  .nav-right { display: flex; align-items: center; gap: 8px; position: relative; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center;
+    color: var(--ink-2); border: 1px solid transparent; transition: all 0.15s;
+  }
+  .icon-btn:hover { color: var(--ink); background: var(--subtle); border-color: var(--line); }
+  .avatar-btn {
+    height: 32px; padding: 0 10px 0 4px; border-radius: 99px;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--subtle); border: 1px solid var(--line); transition: all 0.15s;
+  }
+  .avatar-btn:hover { border-color: var(--line-hover); }
+  .avatar-dot {
+    width: 24px; height: 24px; border-radius: 99px; background: var(--amber-soft);
+    border: 1px solid var(--amber-border); color: var(--amber);
+    display: grid; place-items: center; font-size: 11px; font-weight: 600;
+  }
+
+  /* Quiet Popover Menu (Role / Offline / Profile) */
+  .popover {
+    position: absolute; top: 42px; right: 0; width: 240px;
+    background: var(--bg-elev); border: 1px solid var(--line-hover); border-radius: 14px;
+    padding: 10px; box-shadow: 0 18px 48px rgba(0,0,0,0.34); z-index: 60;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pop-label { font-size: 10.5px; color: var(--ink-3); padding: 4px 8px 2px; letter-spacing: 0.04em; text-transform: uppercase; font-family: var(--mono); }
+  .pop-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 9px; border-radius: 8px; font-size: 12px; color: var(--ink-2); text-align: left;
+  }
+  .pop-item:hover { background: var(--subtle-hover); color: var(--ink); }
+  .pop-item.active { color: var(--amber); background: var(--amber-soft); font-weight: 500; }
+
+  /* ============================================================
+     Main Serene Stage (Generous Whitespace, Single Column)
+     ============================================================ */
+  .stage { max-width: 1240px; margin: 0 auto; padding: 38px 28px 96px; }
+
+  .hero {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+    margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .hero-title {
+    font-size: 28px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.15;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .hero-meta {
+    margin-top: 8px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    font-size: 12.5px; color: var(--ink-2);
+  }
+  .meta-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-3); }
+
+  /* Buttons */
+  .btn {
+    height: 34px; padding: 0 15px; border-radius: 9px; font-size: 12.5px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: all 0.16s var(--ease); white-space: nowrap; border: 1px solid transparent;
+  }
+  .btn-sm { height: 29px; padding: 0 11px; font-size: 12px; border-radius: 7px; }
+  .btn-amber {
+    background: var(--amber); color: var(--amber-ink); font-weight: 600;
+    box-shadow: 0 4px 18px rgba(232, 168, 85, 0.22);
+  }
+  .btn-amber:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn-subtle { background: var(--subtle); border-color: var(--line); color: var(--ink); }
+  .btn-subtle:hover:not(:disabled) { background: var(--subtle-hover); border-color: var(--line-hover); }
+  .btn-ghost { color: var(--ink-2); }
+  .btn-ghost:hover:not(:disabled) { color: var(--ink); background: var(--subtle); }
+  .btn-danger { background: var(--red-soft); border-color: rgba(248,113,113,0.28); color: var(--red); }
+  .btn-danger:hover:not(:disabled) { background: rgba(248,113,113,0.18); }
+
+  /* Quiet Tags */
+  .mono { font-family: var(--mono); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px;
+    font-size: 11px; font-weight: 500; border: 1px solid var(--line); color: var(--ink-2); background: var(--subtle);
+  }
+  .pill-amber { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+  .pill-green { color: var(--green); border-color: rgba(74,222,128,0.25); background: var(--green-soft); }
+  .pill-purple { color: var(--purple); border-color: rgba(192,132,252,0.25); background: var(--purple-soft); }
+
+  /* Command & Filter Strip */
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 24px;
+  }
+  .seg-tabs { display: flex; align-items: center; gap: 18px; }
+  .seg-tab {
+    position: relative; padding: 6px 0; font-size: 13px; color: var(--ink-2); transition: color 0.14s;
+  }
+  .seg-tab:hover { color: var(--ink); }
+  .seg-tab.active { color: var(--ink); font-weight: 600; }
+  .seg-tab.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -19px; height: 1.5px; background: var(--amber);
+  }
+
+  .search-box {
+    display: flex; align-items: center; gap: 8px; height: 34px; width: 270px;
+    padding: 0 12px; border-radius: 9px; background: var(--subtle); border: 1px solid var(--line);
+    transition: all 0.16s var(--ease);
+  }
+  .search-box:focus-within { border-color: var(--amber-border); background: var(--bg-elev); }
+  .search-box input { background: transparent; border: none; flex: 1; font-size: 12.5px; }
+
+  .group-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .group-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .g-pill {
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; color: var(--ink-2);
+    border: 1px solid transparent; transition: all 0.14s;
+  }
+  .g-pill:hover { color: var(--ink); background: var(--subtle); }
+  .g-pill.active { color: var(--ink); background: var(--subtle-hover); border-color: var(--line-hover); font-weight: 500; }
+
+  /* ============================================================
+     Quiet Grid Cards (静谧网格卡片 — 图标是绝对主角)
+     ============================================================ */
+  .glyph-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px;
+  }
+  .glyph-card {
+    position: relative; height: 156px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: all 0.22s var(--ease); user-select: none;
+  }
+  .glyph-card:hover {
+    background: var(--card-hover); border-color: var(--line-hover);
+    transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+  }
+  body.light .glyph-card:hover { box-shadow: 0 10px 26px rgba(20, 20, 22, 0.06); }
+  .glyph-card.selected {
+    border-color: var(--amber-border); background: var(--amber-soft);
+  }
+  .glyph-card-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; height: 18px;
+  }
+  .glyph-code {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-3); opacity: 0.65;
+    transition: opacity 0.15s;
+  }
+  .glyph-card:hover .glyph-code { opacity: 1; color: var(--amber); }
+  .glyph-check {
+    width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--line-hover);
+    display: grid; place-items: center; font-size: 10px; opacity: 0; transition: all 0.14s;
+    color: var(--amber-ink);
+  }
+  .glyph-card:hover .glyph-check, .glyph-card.selected .glyph-check, .has-sel .glyph-check { opacity: 1; }
+  .glyph-card.selected .glyph-check { background: var(--amber); border-color: var(--amber); }
+
+  .glyph-center { flex: 1; display: grid; place-items: center; }
+  .glyph-foot { width: 100%; text-align: center; }
+  .glyph-title { font-size: 12.5px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .glyph-slug { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+
+  /* Floating Quiet Batch Dock */
+  .batch-dock {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-elev); border: 1px solid var(--line-hover); border-radius: 99px;
+    padding: 6px 8px 6px 16px; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.42); z-index: 40;
+  }
+
+  /* ============================================================
+     On-Demand Studio Drawer (Slide-Over, Zero Idle Clutter)
+     ============================================================ */
+  .drawer-mask {
+    position: fixed; inset: 0; background: var(--backdrop); backdrop-filter: blur(4px);
+    z-index: 70; display: flex; justify-content: flex-end; animation: fadeIn 0.18s ease-out;
+  }
+  .drawer {
+    width: 400px; max-width: 100vw; height: 100%; background: var(--bg-elev);
+    border-left: 1px solid var(--line-hover); display: flex; flex-direction: column;
+    box-shadow: -20px 0 60px rgba(0,0,0,0.38); animation: slideLeft 0.24s var(--ease);
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideLeft { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .drawer-head {
+    padding: 20px 24px 16px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+  .drawer-foot { padding: 14px 24px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+
+  /* Optical Stage inside Drawer */
+  .optical-stage {
+    height: 184px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
+    position: relative; display: grid; place-items: center; overflow: hidden;
+  }
+  .optical-stage::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 20px 20px; opacity: 0.65; pointer-events: none;
+  }
+  .optical-stage::after {
+    content: ""; position: absolute; left: 50%; top: 18%; bottom: 18%; width: 1px;
+    background: var(--amber-border); opacity: 0.45; pointer-events: none;
+  }
+  .optical-readout {
+    position: absolute; bottom: 10px; right: 12px; font-family: var(--mono);
+    font-size: 10.5px; color: var(--ink-3);
+  }
+  .optical-mode {
+    position: absolute; top: 10px; left: 10px; display: flex; gap: 3px;
+    background: var(--bg-elev); border: 1px solid var(--line); border-radius: 8px; padding: 2px;
+  }
+  .optical-mode button { padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--ink-2); }
+  .optical-mode button.active { background: var(--subtle-hover); color: var(--ink); font-weight: 500; }
+
+  .sec-cap { font-size: 11px; color: var(--ink-3); font-weight: 500; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .ctrl-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ctrl-key {
+    height: 30px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--line);
+    font-size: 11.5px; color: var(--ink-2); transition: all 0.12s;
+  }
+  .ctrl-key:hover { background: var(--subtle-hover); color: var(--ink); border-color: var(--line-hover); }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11.5px; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .input, .select, .textarea {
+    width: 100%; height: 34px; padding: 0 11px; border-radius: 9px;
+    background: var(--subtle); border: 1px solid var(--line); color: var(--ink); font-size: 12.5px;
+    transition: border-color 0.14s;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--amber-border); background: var(--bg); }
+  .textarea { height: auto; padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; resize: vertical; }
+
+  /* Project Cards */
+  .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .proj-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    cursor: pointer; transition: all 0.22s var(--ease);
+  }
+  .proj-card:hover { border-color: var(--line-hover); transform: translateY(-2px); background: var(--card-hover); }
+  .proj-strip {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+    border-radius: 11px; background: var(--bg); border: 1px solid var(--line); min-height: 54px;
+  }
+  .proj-strip svg { width: 20px; height: 20px; opacity: 0.85; }
+
+  /* Modal */
+  .modal-mask {
+    position: fixed; inset: 0; background: var(--backdrop); backdrop-filter: blur(6px);
+    z-index: 90; display: grid; place-items: center; padding: 24px; animation: fadeIn 0.16s ease-out;
+  }
+  .modal {
+    width: 100%; max-width: 640px; max-height: 86vh; background: var(--bg-elev);
+    border: 1px solid var(--line-hover); border-radius: 18px;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.45); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .modal-body { padding: 20px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .modal-foot { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+
+  .code {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2);
+    overflow-x: auto; white-space: pre; line-height: 1.65;
+  }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .offline-ribbon {
+    background: var(--amber-soft); border-bottom: 1px solid var(--amber-border);
+    color: var(--amber); font-size: 12px; text-align: center; padding: 6px 16px;
+  }
+  .toast {
+    position: fixed; bottom: 26px; right: 28px; z-index: 200;
+    background: var(--bg-elev); border: 1px solid var(--amber-border); color: var(--ink);
+    padding: 10px 16px; border-radius: 10px; font-size: 12.5px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.36); animation: fadeIn 0.16s ease-out;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const SVGS = {
+  solaris: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)"/><circle cx="19" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></svg>`,
+  badge: `<svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="rg1" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#E8A855"/><stop offset="1" stop-color="#D97706"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5.5" fill="url(#rg1)"/><path d="M12 7l1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4Z" fill="#09090B"/></svg>`,
+  badgeMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8.5 3A5.5 5.5 0 0 0 3 8.5v7A5.5 5.5 0 0 0 8.5 21h7a5.5 5.5 0 0 0 5.5-5.5v-7A5.5 5.5 0 0 0 15.5 3h-7ZM12 7l1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4L12 7Z"/></svg>`
+};
+
+const S = {
+  light: false,
+  nav: 'project', // 'projects' | 'project' | 'library' | 'admin'
+  tab: 'icons',   // 'icons' | 'versions' | 'config' | 'settings'
+  ver: 'draft',
+  role: 'admin',  // 'admin' | 'creator' | 'member'
+  offline: false,
+  menuOpen: false,
+  group: 'all',
+  q: '',
+  size: 32,
+  selected: [],
+  drawerId: null, // On-demand inspector! Null at rest = pure quiet gallery
+  drawerPreview: 'font', // 'font' | 'orig'
+  modal: null,
+  pubStep: 1,
+  pubVer: 'v3',
+  pubNotes: '',
+  projects: [
+    { id: 'p1', name: '管理后台', slug: 'admin-console', creator: '林溪', latest: 'v2', changes: 3, count: 12, archived: false, updated: '20:45' },
+    { id: 'p2', name: '移动端商城', slug: 'mobile-shop', creator: 'Rina', latest: 'v1', changes: 0, count: 6, archived: false, updated: '昨天' },
+    { id: 'p3', name: '旧版营销页', slug: 'legacy-landing', creator: 'Rina', latest: 'v1', changes: 0, count: 4, archived: true, updated: '11-28' }
+  ],
+  icons: [
+    { id: 'i1', slug: 'home', name: '首页', kws: '主页, 房子, house', group: '导航', mode: 'font', code: 'E001', svg: SVGS.home, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传 · home.svg', by: '林溪 · 20:45' },
+    { id: 'i2', slug: 'search', name: '搜索', kws: '查找, 放大镜', group: '导航', mode: 'font', code: 'E002', svg: SVGS.search, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: '林溪 · 16:20' },
+    { id: 'i3', slug: 'user', name: '用户', kws: '成员, 账号', group: '导航', mode: 'font', code: 'E003', svg: SVGS.user, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: '林溪 · 16:22' },
+    { id: 'i4', slug: 'settings', name: '系统设置', kws: '配置, 齿轮', group: '导航', mode: 'font', code: 'E004', svg: SVGS.settings, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Tabler (MIT)', by: '陈默 · 17:05' },
+    { id: 'i5', slug: 'arrow-right', name: '向右箭头', kws: '前进, arrow', group: '操作', mode: 'font', code: 'E005', svg: SVGS.arrow, t: { s:94, x:0, y:0, r:0, fh:true }, src: '本地上传 · arrow.svg', by: '林溪 · 20:10' },
+    { id: 'i6', slug: 'download', name: '下载', kws: '导出', group: '操作', mode: 'font', code: 'E006', svg: SVGS.download, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: '陈默 · 17:10' },
+    { id: 'i7', slug: 'edit', name: '编辑', kws: '修改, 铅笔', group: '操作', mode: 'font', code: 'E007', svg: SVGS.edit, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: '林溪 · 17:12' },
+    { id: 'i8', slug: 'check-circle', name: '成功状态', kws: '完成, 通过', group: '状态', mode: 'font', code: 'E008', svg: SVGS.check, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地 ZIP · 团队业务库', by: '陈默 · 19:30' },
+    { id: 'i9', slug: 'brand-badge', name: '品牌徽章', kws: '渐变, 多色', group: '状态', mode: 'svg-only', code: null, multi: true, svg: SVGS.badge, mono: SVGS.badgeMono, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传 · brand-badge.svg', by: '林溪 · 20:32' },
+    { id: 'i10', slug: 'shield', name: '权限安全', kws: '防护', group: '状态', mode: 'font', code: 'E009', svg: SVGS.shield, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: 'Rina · 18:15' },
+    { id: 'i11', slug: 'bell', name: '消息通知', kws: '提醒, 铃铛', group: '未分组', mode: 'font', code: 'E00A', svg: SVGS.bell, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Iconify · Lucide (ISC)', by: '陈默 · 18:40' },
+    { id: 'i12', slug: 'sparkles', name: '灵感亮点', kws: '星光, AI', group: '未分组', mode: 'font', code: 'E00B', svg: SVGS.sparkles, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传 · sparkles.svg', by: '林溪 · 19:05' }
+  ]
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (S.modal) { S.modal = null; render(); }
+    else if (S.drawerId) { S.drawerId = null; render(); }
+    else if (S.menuOpen) { S.menuOpen = false; render(); }
+  }
+});
+
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 220); }, 2300);
+}
+function svgEl(ic, sz, useMono = false) {
+  const t = ic.t; const sc = t.s / 100;
+  const raw = (useMono && ic.mono) ? ic.mono : ic.svg;
+  return `<div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;transform:translate(${t.x}px,${t.y}px) rotate(${t.r}deg) scale(${(t.fh?-1:1)*sc},${sc});transition:transform .16s var(--ease);">${raw.replace('<svg ', `<svg width="${sz}" height="${sz}" `)}</div>`;
+}
+function toggleSel(id) {
+  const i = S.selected.indexOf(id);
+  if (i >= 0) S.selected.splice(i, 1); else S.selected.push(id);
+  render();
+}
+
+function render() {
+  document.body.className = S.light ? 'light' : '';
+  const roleInfo = {
+    admin: { name: 'Rina', tag: '管理员', avatar: 'R' },
+    creator: { name: '林溪', tag: '创建者', avatar: '林' },
+    member: { name: '陈默', tag: '开发者', avatar: '陈' }
+  }[S.role];
+
+  document.getElementById('app').innerHTML = `
+    ${S.offline ? `<div class="offline-ribbon">离线模式 · 本地 SVG 导入、中文词典/拼音标识、已同步的 Lucide 及本地 ZIP 图库均正常可用</div>` : ''}
+
+    <header class="nav-bar">
+      <div class="nav-inner">
+        <div class="row" style="gap:10px;">
+          <div class="brand" onclick="S.nav='projects';S.drawerId=null;render()">
+            <span class="solaris-mark">${SVGS.solaris}</span>
+            <span class="brand-name">Rinova Iconfont</span>
+          </div>
+          ${S.nav === 'project' ? `<span class="crumb-sep">/</span><span class="crumb-cur">管理后台</span>` : ''}
+        </div>
+
+        <nav class="nav-pills">
+          <button class="nav-pill ${S.nav==='projects'||S.nav==='project'?'active':''}" onclick="S.nav='projects';S.drawerId=null;render()">项目</button>
+          <button class="nav-pill ${S.nav==='library'?'active':''}" onclick="S.nav='library';S.drawerId=null;render()">图标库</button>
+          ${S.role==='admin' ? `<button class="nav-pill ${S.nav==='admin'?'active':''}" onclick="S.nav='admin';S.drawerId=null;render()">平台管理</button>` : ''}
+        </nav>
+
+        <div class="nav-right">
+          <button class="icon-btn" onclick="S.light=!S.light;render()" title="切换暗夜琥珀 / 静谧柔白">${S.light ? '☾' : '☀'}</button>
+          <button class="avatar-btn" onclick="S.menuOpen=!S.menuOpen;render()">
+            <span class="avatar-dot">${roleInfo.avatar}</span>
+            <span style="font-size:12px;font-weight:500;">${roleInfo.name}</span>
+          </button>
+
+          ${S.menuOpen ? `
+            <div class="popover">
+              <div class="pop-label">切换演示视角</div>
+              <button class="pop-item ${S.role==='admin'?'active':''}" onclick="S.role='admin';S.menuOpen=false;render();toast('已切换为管理员 Rina')"><span>Rina · 管理员</span><span>全部权限</span></button>
+              <button class="pop-item ${S.role==='creator'?'active':''}" onclick="S.role='creator';S.menuOpen=false;if(S.nav==='admin')S.nav='project';render();toast('已切换为项目创建者 林溪')"><span>林溪 · 创建者</span><span>可归档/备份</span></button>
+              <button class="pop-item ${S.role==='member'?'active':''}" onclick="S.role='member';S.menuOpen=false;if(S.nav==='admin')S.nav='project';render();toast('已切换为开发者 陈默')"><span>陈默 · 开发者</span><span>编辑与发布</span></button>
+              <div style="height:1px;background:var(--line);margin:4px 0;"></div>
+              <div class="pop-label">环境模拟</div>
+              <button class="pop-item ${S.offline?'active':''}" onclick="S.offline=!S.offline;S.menuOpen=false;render();toast(S.offline?'已模拟断开外网':'已恢复联网')"><span>模拟断开外网</span><span class="mono">${S.offline?'ON':'OFF'}</span></button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </header>
+
+    <main class="stage" onclick="if(S.menuOpen){S.menuOpen=false;render();}">
+      ${S.nav === 'projects' ? renderProjects() : ''}
+      ${S.nav === 'project' ? renderProject() : ''}
+      ${S.nav === 'library' ? renderLibrary() : ''}
+      ${S.nav === 'admin' ? renderAdmin() : ''}
+    </main>
+
+    ${S.drawerId ? renderDrawer() : ''}
+    ${S.modal ? renderModal() : ''}
+  `;
+}
+
+function renderProjects() {
+  return `
+    <div class="hero">
+      <div>
+        <h1 class="hero-title">共享项目</h1>
+        <div class="hero-meta"><span>团队所有成员共享编辑草稿，按版本交付独立 ZIP</span></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-subtle" onclick="toast('打开单项目备份导入 (R23)')">导入备份</button>
+        <button class="btn btn-amber" onclick="toast('创建新项目')">+ 新建项目</button>
+      </div>
+    </div>
+
+    <div class="proj-grid">
+      ${S.projects.map(p => `
+        <div class="proj-card" onclick="S.nav='project';S.tab='icons';render()">
+          <div class="row-b">
+            <div>
+              <div style="font-size:16px;font-weight:600;letter-spacing:-0.02em;">${p.name}</div>
+              <div class="mono" style="font-size:11px;color:var(--ink-3);margin-top:2px;">${p.slug}</div>
+            </div>
+            ${p.archived ? `<span class="pill">已归档</span>` : p.changes ? `<span class="pill pill-amber">${p.changes} 项变更</span>` : `<span class="pill pill-green">已同步</span>`}
+          </div>
+          <div class="proj-strip">
+            ${SVGS.home}${SVGS.search}${SVGS.user}${SVGS.arrow}${SVGS.shield}${SVGS.sparkles}
+            <span class="mono" style="font-size:11px;color:var(--ink-3);margin-left:auto;">${p.count}</span>
+          </div>
+          <div class="row-b" style="font-size:12px;color:var(--ink-3);">
+            <span>最新 <strong class="mono" style="color:var(--ink-2);">${p.latest}</strong> · 创建者 ${p.creator}</span>
+            <span>${p.updated}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderProject() {
+  const list = S.icons.filter(ic => {
+    if (S.group !== 'all' && ic.group !== S.group) return false;
+    if (S.q) {
+      const q = S.q.toLowerCase();
+      return ic.slug.includes(q) || ic.name.includes(q) || ic.kws.toLowerCase().includes(q) || (ic.code||'').toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  return `
+    <div class="hero">
+      <div>
+        <h1 class="hero-title">
+          管理后台
+          <select class="select mono" style="width:auto;height:28px;font-size:12px;border-radius:99px;padding:0 12px;" onchange="S.ver=this.value;S.drawerId=null;render()">
+            <option value="draft" ${S.ver==='draft'?'selected':''}>共享草稿 · 3 变更</option>
+            <option value="v2" ${S.ver==='v2'?'selected':''}>v2 · 最新版本</option>
+            <option value="v1" ${S.ver==='v1'?'selected':''}>v1 · 历史版本</option>
+          </select>
+        </h1>
+        <div class="hero-meta">
+          <span>${S.icons.length} 枚图标</span><span class="meta-dot"></span>
+          <span>创建者 林溪</span><span class="meta-dot"></span>
+          <span>最新交付 <strong class="mono" style="color:var(--ink);">v2</strong></span><span class="meta-dot"></span>
+          <span>更新于 20:45</span>
+        </div>
+      </div>
+      <div class="row">
+        ${S.ver === 'draft' ? `
+          <button class="btn btn-subtle" onclick="S.modal='import';render()">+ 导入 SVG</button>
+          <button class="btn btn-amber" onclick="S.modal='publish';S.pubStep=1;render()">发布 ${S.pubVer}</button>
+        ` : `
+          <button class="btn btn-amber" onclick="toast('开始下载 admin-console-${S.ver}.zip')">下载 ${S.ver} 完整 ZIP</button>
+        `}
+      </div>
+    </div>
+
+    <div class="bar">
+      <div class="seg-tabs">
+        <button class="seg-tab ${S.tab==='icons'?'active':''}" onclick="S.tab='icons';render()">图标</button>
+        <button class="seg-tab ${S.tab==='versions'?'active':''}" onclick="S.tab='versions';render()">版本历史</button>
+        <button class="seg-tab ${S.tab==='config'?'active':''}" onclick="S.tab='config';render()">生成配置</button>
+        <button class="seg-tab ${S.tab==='settings'?'active':''}" onclick="S.tab='settings';render()">设置</button>
+      </div>
+      ${S.tab === 'icons' ? `
+        <div class="row">
+          <div class="search-box">
+            <span style="width:14px;height:14px;color:var(--ink-3);display:grid;place-items:center;">${SVGS.search}</span>
+            <input placeholder="搜索标识、名称、关键词或 E001..." value="${S.q}" oninput="S.q=this.value;render()" />
+          </div>
+          <input type="range" min="22" max="44" value="${S.size}" style="width:74px;accent-color:var(--amber);" oninput="S.size=Number(this.value);render()" title="预览尺寸（不改变项目资源）" />
+        </div>
+      ` : ''}
+    </div>
+
+    ${S.tab === 'icons' ? `
+      <div class="group-strip">
+        <div class="group-pills">
+          ${['all','导航','操作','状态','未分组'].map(g => `
+            <button class="g-pill ${S.group===g?'active':''}" onclick="S.group='${g}';render()">
+              ${g==='all'?'全部':g} <span class="mono" style="font-size:11px;opacity:.55;margin-left:3px;">${g==='all'?S.icons.length:S.icons.filter(x=>x.group===g).length}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="row" style="gap:4px;">
+          <button class="btn btn-ghost btn-sm" onclick="S.selected=S.icons.map(x=>x.id);render()">全选</button>
+          ${S.selected.length ? `<button class="btn btn-ghost btn-sm" onclick="S.selected=[];render()">取消选择</button>` : ''}
+        </div>
+      </div>
+
+      <div class="glyph-grid ${S.selected.length?'has-sel':''}">
+        ${list.map(ic => {
+          const isSel = S.selected.includes(ic.id);
+          return `
+            <div class="glyph-card ${isSel?'selected':''}" onclick="S.drawerId='${ic.id}';S.drawerPreview='font';render()">
+              <div class="glyph-card-top">
+                <span class="glyph-code">${ic.code || 'SVG'}</span>
+                <span class="glyph-check" onclick="event.stopPropagation();toggleSel('${ic.id}')">${isSel?'✓':''}</span>
+              </div>
+              <div class="glyph-center">${svgEl(ic, S.size, ic.mode==='font'&&ic.multi)}</div>
+              <div class="glyph-foot">
+                <div class="glyph-title">${ic.name}</div>
+                <div class="glyph-slug">${ic.slug}</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      ${S.selected.length ? `
+        <div class="batch-dock">
+          <span style="font-size:12px;color:var(--ink-2);padding-right:6px;">已选 <strong style="color:var(--ink);">${S.selected.length}</strong> 枚</span>
+          <button class="btn btn-subtle btn-sm" onclick="toast('已打包下载 ${S.selected.length} 枚 SVG（来源：${S.ver==='draft'?'草稿':S.ver} · 调整后）')">下载 SVG</button>
+          <button class="btn btn-subtle btn-sm" onclick="toast('批量移动分组')">移动分组</button>
+          <button class="btn btn-subtle btn-sm" onclick="toast('批量添加关键词')">加关键词</button>
+          <button class="btn btn-danger btn-sm" onclick="S.selected=[];render();toast('已批量删除，编码永久保留')">删除</button>
+        </div>
+      ` : ''}
+    ` : ''}
+
+    ${S.tab === 'versions' ? `
+      <div class="stack" style="max-width:860px;">
+        <div class="panel stack">
+          <div class="row-b">
+            <div class="row"><strong class="mono" style="font-size:18px;">v2</strong><span class="pill pill-green">最新</span><span class="pill mono">WOFF2 · WOFF · TTF · SVG</span></div>
+            <button class="btn btn-amber btn-sm" onclick="toast('已下载 admin-console-v2.zip')">下载完整 ZIP</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-2);">发布人：陈默 · 2026-12-16 14:20 — 更新说明：统一导航栏图标线宽，新增下载与编辑图标。</div>
+          <div class="code">&lt;!-- 业务页面引用示例 --&gt;
+&lt;i class="iconfont icon-home"&gt;&lt;/i&gt;   &lt;!-- U+E001 --&gt;</div>
+        </div>
+        <div class="panel stack">
+          <div class="row-b">
+            <div class="row"><strong class="mono" style="font-size:18px;">v1</strong><span class="pill mono">2 枚图标</span></div>
+            <button class="btn btn-subtle btn-sm" onclick="toast('已下载 admin-console-v1.zip')">下载原包 ZIP</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-2);">发布人：林溪 · 2026-12-14 18:00 · 首次发布</div>
+        </div>
+      </div>
+    ` : ''}
+
+    ${S.tab === 'config' ? `
+      <div class="panel stack" style="max-width:680px;">
+        <div style="font-weight:600;font-size:15px;">字体生成与路径配置</div>
+        <div class="row" style="gap:14px;">
+          <div class="field" style="flex:1;"><label>字体名</label><input class="input mono" value="iconfont" /></div>
+          <div class="field" style="flex:1;"><label>基础 Class</label><input class="input mono" value="iconfont" /></div>
+          <div class="field" style="flex:1;"><label>图标前缀</label><input class="input mono" value="icon-" /></div>
+        </div>
+        <div class="row" style="gap:14px;">
+          <div class="field" style="flex:1;"><label>字体相对目录</label><input class="input mono" value="fonts/" /></div>
+          <div class="field" style="flex:1;"><label>文件名主体</label><input class="input mono" value="iconfont" /></div>
+        </div>
+        <div class="code">@font-face {
+  font-family: "iconfont";
+  src: url("./fonts/iconfont.woff2") format("woff2"),
+       url("./fonts/iconfont.woff") format("woff"),
+       url("./fonts/iconfont.ttf") format("truetype");
+}</div>
+      </div>
+    ` : ''}
+
+    ${S.tab === 'settings' ? `
+      <div class="panel stack" style="max-width:680px;">
+        <div class="row-b">
+          <div><div style="font-weight:600;">单项目备份导出</div><div style="font-size:12px;color:var(--ink-2);">包含草稿、编码占用记录与全部历史版本（仅创建者与管理员可用）</div></div>
+          <button class="btn btn-subtle btn-sm" ${S.role==='member'?'disabled':''} onclick="toast('已导出 admin-console-backup.rinova.zip')">导出项目备份</button>
+        </div>
+        <div style="height:1px;background:var(--line);"></div>
+        <div class="row-b">
+          <div><div style="font-weight:600;">归档项目</div><div style="font-size:12px;color:var(--ink-2);">归档后全体成员只读，仍可下载历史版本 ZIP</div></div>
+          <button class="btn btn-danger btn-sm" ${S.role==='member'?'disabled':''} onclick="toast('已归档项目（发布中会禁止归档）')">归档</button>
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+function renderDrawer() {
+  const ic = S.icons.find(x => x.id === S.drawerId);
+  if (!ic) return '';
+  return `
+    <div class="drawer-mask" onclick="if(event.target===this){S.drawerId=null;render()}">
+      <aside class="drawer">
+        <div class="drawer-head">
+          <div>
+            <div style="font-size:17px;font-weight:600;letter-spacing:-0.02em;">${ic.name}</div>
+            <div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">.${'icon-'}${ic.slug} · ${ic.code ? 'U+'+ic.code : '仅 SVG'}</div>
+          </div>
+          <button class="icon-btn" onclick="S.drawerId=null;render()">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="optical-stage">
+            <div class="optical-mode">
+              <button class="${S.drawerPreview==='font'?'active':''}" onclick="S.drawerPreview='font';render()">${ic.mode==='font'?'字体效果':'调整后'}</button>
+              <button class="${S.drawerPreview==='orig'?'active':''}" onclick="S.drawerPreview='orig';render()">原始 SVG</button>
+            </div>
+            ${svgEl(ic, 66, S.drawerPreview==='font' && ic.mode==='font' && ic.multi)}
+            <span class="optical-readout">${ic.t.s}% · ${ic.t.x},${ic.t.y} · ${ic.t.r}°</span>
+          </div>
+
+          ${S.ver === 'draft' ? `
+            <div>
+              <div class="sec-cap">
+                <span>图形微调（保留原图）</span>
+                <button style="color:var(--amber);font-size:11.5px;" onclick="S.icons.find(x=>x.id==='${ic.id}').t={s:100,x:0,y:0,r:0,fh:false};render();toast('已恢复默认')">恢复默认</button>
+              </div>
+              <input type="range" min="60" max="140" value="${ic.t.s}" style="width:100%;accent-color:var(--amber);margin-bottom:10px;" oninput="S.icons.find(x=>x.id==='${ic.id}').t.s=Number(this.value);render()" />
+              <div class="ctrl-strip">
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.y-=2;render()">↑</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.y+=2;render()">↓</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.x-=2;render()">←</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.x+=2;render()">→</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.x=0;render()">水平中</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.y=0;render()">垂直中</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.r=(S.icons.find(x=>x.id==='${ic.id}').t.r+90)%360;render()">90°</button>
+                <button class="ctrl-key" onclick="S.icons.find(x=>x.id==='${ic.id}').t.fh=!S.icons.find(x=>x.id==='${ic.id}').t.fh;render()">翻转</button>
+              </div>
+            </div>
+
+            ${ic.multi && ic.mode==='svg-only' ? `
+              <div style="padding:12px 14px;border-radius:11px;background:var(--purple-soft);border:1px solid rgba(192,132,252,0.24);" class="row-b">
+                <div><div style="font-weight:600;color:var(--purple);font-size:12px;">多色源图 · 仅 SVG</div><div style="font-size:11px;color:var(--ink-2);">转单色后将分配编码并保留原色 SVG</div></div>
+                <button class="btn btn-amber btn-sm" onclick="const x=S.icons.find(i=>i.id==='${ic.id}');x.mode='font';x.code='E00C';render();toast('已转为单色字体，分配 U+E00C')">转单色</button>
+              </div>
+            ` : ''}
+
+            <div class="stack" style="gap:10px;">
+              <div class="field"><label>英文标识 <span style="color:var(--ink-3);">决定 Class</span></label><input class="input mono" value="${ic.slug}" /></div>
+              <div class="field"><label>显示名称</label><input class="input" value="${ic.name}" /></div>
+              <div class="field"><label>搜索关键词</label><input class="input" value="${ic.kws}" /></div>
+            </div>
+          ` : `
+            <div class="code">&lt;i class="iconfont icon-${ic.slug}"&gt;&lt;/i&gt;
+&lt;i class="iconfont"&gt;&amp;#x${ic.code};&lt;/i&gt;</div>
+            <button class="btn btn-amber" onclick="toast('已复制 ${S.ver} 引用代码')">复制 Class 引用</button>
+          `}
+
+          <div style="font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:12px;" class="stack">
+            <div class="row-b"><span>来源追溯</span><span style="color:var(--ink-2);">${ic.src}</span></div>
+            <div class="row-b"><span>最后修改</span><span style="color:var(--ink-2);">${ic.by}</span></div>
+          </div>
+        </div>
+
+        <div class="drawer-foot">
+          <button class="btn btn-subtle" style="flex:1;" onclick="toast('已下载 ${ic.slug}.svg（调整后）')">下载 SVG</button>
+          <button class="btn btn-subtle" onclick="toast('已下载 ${ic.slug}.svg（原始 SVG）')">原图</button>
+          ${S.ver==='draft' ? `<button class="btn btn-danger" onclick="S.icons=S.icons.filter(x=>x.id!=='${ic.id}');S.drawerId=null;render();toast('已删除 ${ic.slug}，编码永久保留')">删除</button>` : ''}
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
+function renderLibrary() {
+  return `
+    <div class="hero">
+      <div>
+        <h1 class="hero-title">多来源图标库</h1>
+        <div class="hero-meta">
+          <span>导入目标：管理后台</span><span class="meta-dot"></span>
+          <span>${S.offline ? '离线模式：Lucide (已同步) 与本地 ZIP 可用，Tabler (在线) 已暂停' : '跨 Lucide、Tabler Icons 与团队业务库统一检索'}</span>
+        </div>
+      </div>
+      <button class="btn btn-subtle" onclick="S.nav='project';render()">返回项目</button>
+    </div>
+    <div class="glyph-grid">
+      ${[
+        { slug:'search', name:'Lucide · 本地已同步', svg:SVGS.search, ok:true },
+        { slug:'search', name:'Tabler · 在线', svg:SVGS.search, ok:!S.offline },
+        { slug:'shield', name:'Lucide · 本地已同步', svg:SVGS.shield, ok:true },
+        { slug:'layers', name:'团队业务库 · 本地 ZIP', svg:SVGS.layers, ok:true },
+        { slug:'brand-badge', name:'品牌扩展集 · JSON', svg:SVGS.badge, ok:true }
+      ].filter(x=>x.ok).map(x => `
+        <div class="glyph-card" onclick="toast('已将 ${x.slug} 加入「管理后台」共享草稿')">
+          <div class="glyph-card-top"><span class="glyph-code">${x.name.split('·')[0]}</span><span style="color:var(--amber);font-size:13px;">+</span></div>
+          <div class="glyph-center">${x.svg.replace('<svg ','<svg width="30" height="30" ')}</div>
+          <div class="glyph-foot"><div class="glyph-title mono">${x.slug}</div><div class="glyph-slug">${x.name}</div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAdmin() {
+  return `
+    <div class="hero">
+      <div><h1 class="hero-title">平台管理</h1><div class="hero-meta"><span>成员账号 · Iconify 离线同步与定时计划 · 整站备份与自动回退</span></div></div>
+      <button class="btn btn-amber" onclick="toast('已创建整站备份包')">创建整站备份</button>
+    </div>
+    <div class="stack" style="max-width:860px;">
+      <div class="panel row-b">
+        <div><div style="font-weight:600;">Lucide (Iconify)</div><div style="font-size:12px;color:var(--ink-2);">ISC License · 已同步本地 · 定时同步：每天 03:00</div></div>
+        <button class="btn btn-subtle btn-sm" onclick="toast('已触发手动更新')">手动更新</button>
+      </div>
+      <div class="panel row-b">
+        <div><div style="font-weight:600;">Tabler Icons (Iconify)</div><div style="font-size:12px;color:var(--ink-2);">MIT License · 当前仅在线获取</div></div>
+        <button class="btn btn-amber btn-sm" onclick="toast('已开始同步到本地服务器')">同步到本地</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderModal() {
+  if (S.modal === 'publish') {
+    return `
+      <div class="modal-mask" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="modal">
+          <div class="modal-head"><strong>发布新版本 · 管理后台</strong><button class="icon-btn" onclick="S.modal=null;render()">✕</button></div>
+          <div class="modal-body">
+            <div class="pill pill-amber" style="width:fit-content;">本次包含全体成员已保存的 3 项共享草稿变更</div>
+            <div class="code">+ check-circle   新增 · 陈默 19:30
+~ home           替换 · 林溪 20:45 (保留 U+E001)
+~ arrow-right    图形调整 · 林溪 20:10</div>
+            <div class="row">
+              <div class="field" style="flex:1;"><label>版本号（自动递增，可修改）</label><input class="input mono" value="${S.pubVer}" oninput="S.pubVer=this.value" /></div>
+              <div class="field" style="flex:1;"><label>发布人</label><input class="input" value="${S.role==='admin'?'Rina':S.role==='creator'?'林溪':'陈默'}" disabled /></div>
+            </div>
+            <div class="field"><label>更新说明（选填）</label><textarea class="textarea" rows="2" placeholder="补充修改原因或升级注意事项..."></textarea></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn btn-subtle" onclick="S.modal=null;render()">取消</button>
+            <button class="btn btn-amber" onclick="S.modal=null;S.tab='versions';render();toast('版本 '+S.pubVer+' 发布成功')">确认发布 ${S.pubVer}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="modal-mask" onclick="if(event.target===this){S.modal=null;render()}">
+      <div class="modal">
+        <div class="modal-head"><strong>导入本地 SVG 或粘贴源码</strong><button class="icon-btn" onclick="S.modal=null;render()">✕</button></div>
+        <div class="modal-body">
+          <div style="border:1px dashed var(--line-hover);border-radius:14px;padding:32px;text-align:center;background:var(--bg);">
+            <div style="font-size:14px;font-weight:500;">拖入 SVG 文件，或直接粘贴单枚源码</div>
+            <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">断网支持中文文件名本地词典/拼音转标识 · 自动检测相同图形与同名冲突</div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-subtle" onclick="S.modal=null;render()">取消</button>
+          <button class="btn btn-amber" onclick="S.modal=null;render();toast('已导入校验通过的图标到共享草稿')">确认导入</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>

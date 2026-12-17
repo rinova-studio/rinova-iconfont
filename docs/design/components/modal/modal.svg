@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="420" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="419" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-08</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">居中直角弹窗（modal）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">WIDTH 520PX / 680PX · MAX-HEIGHT 90VH</text>
+  
+          <rect x="28" y="84" width="864" height="308" fill="rgba(11,11,12,0.35)"/>
+          <rect x="170" y="108" width="580" height="260" fill="#F4F4F1" stroke="#0B0B0C" stroke-width="1"/>
+          <!-- Head -->
+          <line x1="170" y1="162" x2="750" y2="162" stroke="rgba(11,11,12,0.14)"/>
+          <text x="194" y="130" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#8A8A90">MANUAL RELEASE · STEP 2/3</text>
+          <text x="194" y="150" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="16" font-weight="700" fill="#0B0B0C">发布新版本（失效引用二次确认）</text>
+          <rect x="686" y="122" width="42" height="24" stroke="rgba(11,11,12,0.2)"/>
+          <text x="707" y="138" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10" fill="#0B0B0C">ESC</text>
+          <!-- Body warning box -->
+          <rect x="194" y="180" width="532" height="114" fill="#FFFFFF" stroke="rgba(11,11,12,0.14)"/>
+          <rect x="194" y="180" width="4" height="114" fill="#D92626"/>
+          <text x="212" y="204" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#D92626">BREAKING REFERENCE CHECK</text>
+          <text x="212" y="228" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" fill="#525256">• .icon-brand-badge (U+E00C) 已改为仅 SVG，原字体引用将失效</text>
+          <rect x="212" y="252" width="14" height="14" fill="#0038FF"/>
+          <path d="M 215 259 L 218 262 L 223 256" stroke="#FFFFFF" stroke-width="1.6" fill="none"/>
+          <text x="234" y="263" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12" font-weight="600" fill="#0B0B0C">我已核对失效引用清单，确认继续发布 v3</text>
+          <!-- Foot -->
+          <line x1="170" y1="312" x2="750" y2="312" stroke="rgba(11,11,12,0.14)"/>
+          <text x="194" y="344" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">发布后历史包不可篡改</text>
+          <rect x="526" y="326" width="76" height="28" stroke="rgba(11,11,12,0.2)"/><text x="564" y="344" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#0B0B0C">上一步</text>
+          <rect x="610" y="326" width="116" height="28" fill="#D92626"/><text x="668" y="344" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#FFFFFF">确认发布 V3</text>
+        
+</svg>

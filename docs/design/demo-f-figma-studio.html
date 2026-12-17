@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 F · Figma UI3 专业画布工具风 — Rinova Iconfont</title>
+<style>
+  :root {
+    --canvas: #F0F0F0;
+    --panel: #FFFFFF;
+    --field: #F5F5F5;
+    --field-hover: #EBEBEB;
+    --border: rgba(0, 0, 0, 0.09);
+    --border-strong: rgba(0, 0, 0, 0.16);
+    --ink: #1E1E1E;
+    --ink-2: #666666;
+    --ink-3: #999999;
+    --blue: #0D99FF;
+    --blue-soft: rgba(13, 153, 255, 0.10);
+    --dev: #14AE5C;
+    --dev-soft: rgba(20, 174, 92, 0.11);
+    --purple: #9747FF;
+    --purple-soft: rgba(151, 71, 255, 0.10);
+    --amber: #F2994A;
+    --shadow-panel: 0 2px 10px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    --shadow-dock: 0 8px 28px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+
+  body.dark {
+    --canvas: #1E1E1E;
+    --panel: #2C2C2C;
+    --field: #383838;
+    --field-hover: #444444;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --ink: #FFFFFF;
+    --ink-2: #B3B3B3;
+    --ink-3: #7A7A7A;
+    --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-dock: 0 10px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: var(--canvas); color: var(--ink);
+    font-family: var(--sans); font-size: 12px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  input, select { outline: none; }
+
+  /* Full-bleed Figma UI3 Canvas Shell */
+  .figma-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+  /* Infinite Canvas Layer */
+  .canvas-viewport {
+    position: absolute; inset: 0; overflow-y: auto;
+    padding: 28px 300px 104px 276px;
+    background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  /* Artboard Section on Canvas */
+  .section-wrap { max-width: 940px; margin: 0 auto 28px; }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; padding: 0 2px;
+  }
+  .section-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+    background: var(--panel); padding: 3px 9px; border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 0 0 1px var(--border);
+  }
+  .artboard {
+    background: var(--panel); border-radius: 10px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05), 0 0 0 1px var(--border);
+  }
+  .glyph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 14px; }
+
+  /* Icon Node with Figma Selection Bounding Box + 4 Corner Handles */
+  .node {
+    position: relative; border-radius: 8px; padding: 14px 10px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    cursor: pointer; border: 1.5px solid transparent; background: var(--field);
+    transition: background 0.1s;
+  }
+  .node:hover { background: var(--field-hover); }
+  .node.selected {
+    background: var(--blue-soft); border-color: var(--blue); border-radius: 2px;
+  }
+  body.dev-mode .node.selected {
+    background: var(--dev-soft); border-color: var(--dev);
+  }
+  .handle {
+    display: none; position: absolute; width: 7px; height: 7px;
+    background: #FFFFFF; border: 1.5px solid var(--blue); z-index: 3;
+  }
+  body.dev-mode .handle { border-color: var(--dev); }
+  .node.selected .handle { display: block; }
+  .h-tl { top: -4.5px; left: -4.5px; }
+  .h-tr { top: -4.5px; right: -4.5px; }
+  .h-bl { bottom: -4.5px; left: -4.5px; }
+  .h-br { bottom: -4.5px; right: -4.5px; }
+
+  .node-stage { width: 52px; height: 52px; display: grid; place-items: center; }
+  .node-name { font-size: 11.5px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node-sub { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+  .node-comp-dot {
+    position: absolute; top: 7px; right: 7px; width: 6px; height: 6px;
+    transform: rotate(45deg); background: var(--purple);
+  }
+
+  /* Floating Left Panel (UI3) */
+  .panel-left {
+    position: fixed; top: 12px; left: 12px; bottom: 12px; width: 244px;
+    background: var(--panel); border-radius: 12px; box-shadow: var(--shadow-panel);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 20;
+  }
+  .panel-head {
+    padding: 12px 12px 10px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .file-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12.5px; }
+  .figma-mark {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--ink); color: var(--panel);
+    display: grid; place-items: center; font-weight: 700; font-size: 11px;
+  }
+  .panel-scroll { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 12px; }
+  .sec-title {
+    font-size: 10.5px; font-weight: 600; color: var(--ink-3); padding: 4px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .layer-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 6px; color: var(--ink-2); font-size: 12px;
+    transition: background 0.08s; text-align: left;
+  }
+  .layer-row:hover { background: var(--field); color: var(--ink); }
+  .layer-row.active { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+  body.dev-mode .layer-row.active { background: var(--dev-soft); color: var(--dev); }
+
+  .search-field {
+    height: 28px; border-radius: 6px; background: var(--field); padding: 0 8px;
+    display: flex; align-items: center; gap: 6px; border: 1px solid transparent;
+  }
+  .search-field:focus-within { border-color: var(--blue); background: var(--panel); }
+  .search-field input { background: transparent; border: none; flex: 1; font-size: 11.5px; }
+
+  .panel-foot {
+    padding: 10px; border-top: 1px solid var(--border); background: var(--field);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  /* Floating Right Inspector Panel (UI3) */
+  .panel-right {
+    position: fixed; top: 12px; right: 12px; bottom: 12px; width: 268px;
+    background: var(--panel); border-radius: 12px; box-shadow: var(--shadow-panel);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 20;
+  }
+  .insp-tabs {
+    display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  .insp-tab { padding: 4px 9px; border-radius: 6px; font-weight: 600; font-size: 11.5px; color: var(--ink-2); }
+  .insp-tab.active { background: var(--field); color: var(--ink); }
+  .insp-sec { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; }
+  .insp-sec:last-child { border-bottom: none; }
+  .insp-label { font-size: 11px; font-weight: 600; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+
+  /* Figma Compact Property Inputs (X / Y / S / R) */
+  .prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .prop-box {
+    height: 28px; border-radius: 6px; background: var(--field); padding: 0 8px;
+    display: flex; align-items: center; gap: 6px; border: 1px solid transparent;
+  }
+  .prop-box:focus-within { border-color: var(--blue); background: var(--panel); }
+  .prop-key { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); width: 12px; flex-shrink: 0; }
+  .prop-val { background: transparent; border: none; width: 100%; font-family: var(--mono); font-size: 11.5px; }
+
+  .icon-preview-well {
+    height: 118px; border-radius: 8px; background: var(--field);
+    display: grid; place-items: center; position: relative; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .icon-preview-well::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 16px 16px; opacity: 0.55; pointer-events: none;
+  }
+
+  .seg-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .seg-btn {
+    height: 26px; border-radius: 6px; background: var(--field); color: var(--ink-2);
+    font-size: 11px; display: grid; place-items: center;
+  }
+  .seg-btn:hover { background: var(--field-hover); color: var(--ink); }
+
+  /* Floating Bottom UI3 Action Dock */
+  .dock {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--panel); border-radius: 14px; box-shadow: var(--shadow-dock);
+    padding: 6px; display: flex; align-items: center; gap: 4px; z-index: 30;
+  }
+  .dock-btn {
+    height: 34px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 500;
+    color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; transition: all 0.12s;
+  }
+  .dock-btn:hover { background: var(--field); color: var(--ink); }
+  .dock-btn.active { background: var(--blue); color: #fff; font-weight: 600; }
+  .dock-btn.dev-on { background: var(--dev); color: #fff; font-weight: 600; }
+  .dock-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+  .btn-primary {
+    height: 28px; padding: 0 12px; border-radius: 6px; background: var(--blue); color: #fff;
+    font-weight: 600; font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  body.dev-mode .btn-primary { background: var(--dev); }
+  .btn-soft {
+    height: 28px; padding: 0 10px; border-radius: 6px; background: var(--field); color: var(--ink);
+    font-weight: 500; font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-soft:hover { background: var(--field-hover); }
+
+  .code {
+    background: #1A1A1A; color: #E5E7EB; border-radius: 7px; padding: 10px;
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.6; overflow-x: auto; white-space: pre;
+  }
+  .badge {
+    display: inline-flex; padding: 1px 6px; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 600;
+    background: var(--blue-soft); color: var(--blue);
+  }
+  .badge-purple { background: var(--purple-soft); color: var(--purple); }
+  .badge-dev { background: var(--dev-soft); color: var(--dev); }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row-b { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sel { width: 100%; height: 26px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); padding: 0 6px; font-size: 11.5px; }
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: #1E1E1E; color: #fff; padding: 7px 14px; border-radius: 8px;
+    font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.22); z-index: 200;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SVGS = {
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  badge: `<svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="fg6" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#0D99FF"/><stop offset="1" stop-color="#9747FF"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5" fill="url(#fg6)"/><path d="M12 7l1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4Z" fill="#fff"/></svg>`,
+  badgeMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8 3a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H8Zm4 4 1.5 3.4 3.7.4-2.8 2.5.8 3.7L12 15.1 8.8 17l.8-3.7-2.8-2.5 3.7-.4L12 7Z"/></svg>`
+};
+
+const S = {
+  page: 'draft', // 'draft' | 'v2' | 'v1' | 'library'
+  dark: false,
+  devMode: false,
+  role: 'admin',
+  offline: false,
+  group: 'all',
+  q: '',
+  size: 28,
+  selectedId: 'i1',
+  icons: [
+    { id: 'i1', slug: 'home', name: '首页', group: '导航', mode: 'font', code: 'E001', svg: SVGS.home, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传', by: '林溪 · 20:45' },
+    { id: 'i2', slug: 'search', name: '搜索', group: '导航', mode: 'font', code: 'E002', svg: SVGS.search, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide (已同步)', by: '林溪 · 16:20' },
+    { id: 'i3', slug: 'user', name: '用户', group: '导航', mode: 'font', code: 'E003', svg: SVGS.user, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide (已同步)', by: '林溪 · 16:22' },
+    { id: 'i4', slug: 'settings', name: '系统设置', group: '导航', mode: 'font', code: 'E004', svg: SVGS.settings, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Tabler (在线)', by: '陈默 · 17:05' },
+    { id: 'i5', slug: 'arrow-right', name: '向右箭头', group: '操作', mode: 'font', code: 'E005', svg: SVGS.arrow, t: { s:92, x:0, y:0, r:0, fh:true }, src: '本地上传', by: '林溪 · 20:10' },
+    { id: 'i6', slug: 'download', name: '下载', group: '操作', mode: 'font', code: 'E006', svg: SVGS.download, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide (已同步)', by: '陈默 · 17:10' },
+    { id: 'i7', slug: 'layers', name: '图层', group: '操作', mode: 'font', code: 'E007', svg: SVGS.layers, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地 ZIP', by: '陈默 · 19:30' },
+    { id: 'i8', slug: 'shield', name: '权限安全', group: '状态', mode: 'font', code: 'E008', svg: SVGS.shield, t: { s:100, x:0, y:0, r:0, fh:false }, src: 'Lucide (已同步)', by: 'Rina · 18:15' },
+    { id: 'i9', slug: 'brand-badge', name: '品牌徽章', group: '状态', mode: 'svg-only', code: null, multi: true, svg: SVGS.badge, mono: SVGS.badgeMono, t: { s:100, x:0, y:0, r:0, fh:false }, src: '本地上传', by: '林溪 · 20:32' }
+  ]
+};
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+function svgEl(ic, sz, mono = false) {
+  const t = ic.t; const sc = t.s / 100;
+  const raw = (mono && ic.mono) ? ic.mono : ic.svg;
+  return `<div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;transform:translate(${t.x}px,${t.y}px) rotate(${t.r}deg) scale(${(t.fh?-1:1)*sc},${sc});transition:transform .12s;">${raw.replace('<svg ', `<svg width="${sz}" height="${sz}" `)}</div>`;
+}
+
+function render() {
+  document.body.className = `${S.dark ? 'dark' : ''} ${S.devMode ? 'dev-mode' : ''}`.trim();
+  const sel = S.icons.find(x => x.id === S.selectedId) || S.icons[0];
+  const groups = S.group === 'all' ? ['导航', '操作', '状态'] : [S.group];
+
+  document.getElementById('app').innerHTML = `
+    <div class="figma-shell">
+      <!-- Center Infinite Canvas -->
+      <main class="canvas-viewport">
+        ${S.page === 'library' ? `
+          <div class="section-wrap">
+            <div class="section-head"><span class="section-pill">多来源图标库 · Iconify & 本地 ZIP</span></div>
+            <div class="artboard">
+              <div class="glyph-grid">
+                ${[{slug:'search',src:'Lucide 本地',svg:SVGS.search},{slug:'shield',src:'Lucide 本地',svg:SVGS.shield},{slug:'layers',src:'业务库 ZIP',svg:SVGS.layers},{slug:'brand-badge',src:'品牌集 JSON',svg:SVGS.badge}].map(x=>`
+                  <div class="node" onclick="toast('已导入 ${x.slug} 到「管理后台」共享草稿')">
+                    <div class="node-stage">${x.svg.replace('<svg ','<svg width="28" height="28" ')}</div>
+                    <div class="node-name mono">${x.slug}</div>
+                    <div class="node-sub">${x.src}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        ` : groups.map(g => {
+          const items = S.icons.filter(ic => ic.group === g && (!S.q || ic.slug.includes(S.q) || ic.name.includes(S.q) || (ic.code||'').toLowerCase().includes(S.q.toLowerCase())));
+          if (!items.length) return '';
+          return `
+            <div class="section-wrap">
+              <div class="section-head">
+                <span class="section-pill"><span>#</span> ${g} <span style="opacity:.5;font-family:var(--mono);">${items.length}</span></span>
+                ${S.page !== 'draft' ? `<span class="badge badge-dev">${S.page} 只读快照</span>` : ''}
+              </div>
+              <div class="artboard">
+                <div class="glyph-grid">
+                  ${items.map(ic => `
+                    <div class="node ${S.selectedId===ic.id?'selected':''}" onclick="S.selectedId='${ic.id}';render()">
+                      <span class="handle h-tl"></span><span class="handle h-tr"></span>
+                      <span class="handle h-bl"></span><span class="handle h-br"></span>
+                      ${ic.mode==='svg-only' ? `<span class="node-comp-dot" title="仅 SVG 多色源图"></span>` : ''}
+                      <div class="node-stage">${svgEl(ic, S.size, ic.mode==='font'&&ic.multi)}</div>
+                      <div class="node-name">${ic.name}</div>
+                      <div class="node-sub">${ic.slug}${ic.code ? ' · '+ic.code : ''}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </main>
+
+      <!-- Floating Left Panel: Pages & Groups -->
+      <aside class="panel-left">
+        <div class="panel-head">
+          <div class="file-title"><div class="figma-mark">Ri</div><span>管理后台</span></div>
+          <button class="btn-soft" style="height:24px;padding:0 7px;" onclick="S.dark=!S.dark;render()" title="切换浅色/深色画布">${S.dark?'☀':'☾'}</button>
+        </div>
+        <div class="panel-scroll">
+          <div class="search-field">
+            <span style="width:12px;height:12px;color:var(--ink-3);display:grid;place-items:center;">${SVGS.search}</span>
+            <input placeholder="搜索图层、标识或 E001..." value="${S.q}" oninput="S.q=this.value;render()" />
+          </div>
+
+          <div>
+            <div class="sec-title"><span>Pages / 版本</span><span class="badge">v2</span></div>
+            <button class="layer-row ${S.page==='draft'?'active':''}" onclick="S.page='draft';render()"><span>共享草稿</span><span style="font-size:10px;color:var(--amber);">● 3</span></button>
+            <button class="layer-row ${S.page==='v2'?'active':''}" onclick="S.page='v2';render()"><span>v2（最新交付）</span><span style="font-family:var(--mono);font-size:10px;opacity:.6;">ZIP</span></button>
+            <button class="layer-row ${S.page==='v1'?'active':''}" onclick="S.page='v1';render()"><span>v1</span><span style="font-family:var(--mono);font-size:10px;opacity:.6;">ZIP</span></button>
+          </div>
+
+          <div>
+            <div class="sec-title"><span>Sections / 图标分组</span></div>
+            ${['all','导航','操作','状态'].map(g => `
+              <button class="layer-row ${S.page!=='library'&&S.group===g?'active':''}" onclick="if(S.page==='library')S.page='draft';S.group='${g}';render()">
+                <span># ${g==='all'?'全部分组':g}</span>
+                <span style="font-family:var(--mono);font-size:10.5px;opacity:.6;">${g==='all'?S.icons.length:S.icons.filter(x=>x.group===g).length}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="panel-foot">
+          <div class="row-b" style="font-size:10.5px;color:var(--ink-3);font-weight:600;">
+            <span>方案 F · Figma UI3</span>
+            <button style="font-family:var(--mono);color:${S.offline?'var(--amber)':'var(--dev)'};" onclick="S.offline=!S.offline;render();toast(S.offline?'离线模拟已开启':'已恢复联网')">${S.offline?'OFFLINE':'ONLINE'}</button>
+          </div>
+          <select class="sel" onchange="S.role=this.value;render();toast('已切换演示角色')">
+            <option value="admin" ${S.role==='admin'?'selected':''}>管理员 · Rina</option>
+            <option value="creator" ${S.role==='creator'?'selected':''}>创建者 · 林溪</option>
+            <option value="member" ${S.role==='member'?'selected':''}>开发者 · 陈默</option>
+          </select>
+        </div>
+      </aside>
+
+      <!-- Floating Right Inspector: Design Mode / Dev Mode -->
+      <aside class="panel-right">
+        <div class="insp-tabs">
+          <button class="insp-tab ${!S.devMode?'active':''}" onclick="S.devMode=false;render()">Design</button>
+          <button class="insp-tab ${S.devMode?'active':''}" onclick="S.devMode=true;render()" style="${S.devMode?'color:var(--dev);':''}">Dev Mode &lt;/&gt;</button>
+          <span style="margin-left:auto;" class="badge ${sel.mode==='svg-only'?'badge-purple':S.devMode?'badge-dev':''}">${sel.code ? 'U+'+sel.code : 'SVG'}</span>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;">
+          <div class="insp-sec">
+            <div class="row-b">
+              <strong style="font-size:12.5px;">${sel.name}</strong>
+              <span style="font-family:var(--mono);font-size:10.5px;color:var(--ink-3);">icon-${sel.slug}</span>
+            </div>
+            <div class="icon-preview-well">${svgEl(sel, 54, sel.mode==='font'&&sel.multi)}</div>
+          </div>
+
+          ${!S.devMode ? `
+            <div class="insp-sec">
+              <div class="insp-label"><span>Layout & Transform</span><button style="font-size:10.5px;color:var(--blue);" onclick="S.icons.find(x=>x.id==='${sel.id}').t={s:100,x:0,y:0,r:0,fh:false};render();toast('已恢复默认')">Reset</button></div>
+              <div class="prop-grid">
+                <div class="prop-box"><span class="prop-key">X</span><input class="prop-val" type="number" value="${sel.t.x}" onchange="S.icons.find(x=>x.id==='${sel.id}').t.x=Number(this.value);render()" /></div>
+                <div class="prop-box"><span class="prop-key">Y</span><input class="prop-val" type="number" value="${sel.t.y}" onchange="S.icons.find(x=>x.id==='${sel.id}').t.y=Number(this.value);render()" /></div>
+                <div class="prop-box"><span class="prop-key">S</span><input class="prop-val" type="number" value="${sel.t.s}" onchange="S.icons.find(x=>x.id==='${sel.id}').t.s=Number(this.value);render()" /></div>
+                <div class="prop-box"><span class="prop-key">R</span><input class="prop-val" type="number" value="${sel.t.r}" onchange="S.icons.find(x=>x.id==='${sel.id}').t.r=Number(this.value);render()" /></div>
+              </div>
+              <div class="seg-btns">
+                <button class="seg-btn" onclick="S.icons.find(x=>x.id==='${sel.id}').t.x=0;render()" title="水平居中">居中 X</button>
+                <button class="seg-btn" onclick="S.icons.find(x=>x.id==='${sel.id}').t.y=0;render()" title="垂直居中">居中 Y</button>
+                <button class="seg-btn" onclick="S.icons.find(x=>x.id==='${sel.id}').t.r=(S.icons.find(x=>x.id==='${sel.id}').t.r+90)%360;render()">90°</button>
+                <button class="seg-btn" onclick="S.icons.find(x=>x.id==='${sel.id}').t.fh=!S.icons.find(x=>x.id==='${sel.id}').t.fh;render()">翻转</button>
+              </div>
+            </div>
+
+            <div class="insp-sec">
+              <div class="insp-label"><span>Delivery / 交付用途</span></div>
+              <div class="row-b" style="font-size:11.5px;color:var(--ink-2);">
+                <span>${sel.mode==='font'?'字体 + 独立 SVG':'仅 SVG（保留多色）'}</span>
+                ${sel.multi && sel.mode==='svg-only' ? `<button class="btn-primary" style="height:24px;padding:0 8px;font-size:11px;" onclick="const x=S.icons.find(i=>i.id==='${sel.id}');x.mode='font';x.code='E009';render();toast('已转为单色字体，分配 U+E009')">转单色</button>` : ''}
+              </div>
+            </div>
+
+            <div class="insp-sec">
+              <div class="insp-label"><span>Export</span></div>
+              <div class="row">
+                <button class="btn-soft" style="flex:1;" onclick="toast('已下载调整后 SVG')">SVG (调整后)</button>
+                <button class="btn-soft" onclick="toast('已下载原始 SVG')">原图</button>
+              </div>
+            </div>
+          ` : `
+            <div class="insp-sec">
+              <div class="insp-label"><span>HTML / Class 引用</span><button style="font-size:10.5px;color:var(--dev);" onclick="toast('已复制 HTML 引用代码')">Copy</button></div>
+              <div class="code">&lt;i class="iconfont icon-${sel.slug}"&gt;&lt;/i&gt;</div>
+            </div>
+            <div class="insp-sec">
+              <div class="insp-label"><span>CSS / Unicode 映射</span></div>
+              <div class="code">.icon-${sel.slug}::before {
+  content: "\\${sel.code || 'SVG_ONLY'}";
+}</div>
+            </div>
+            <div class="insp-sec">
+              <div class="insp-label"><span>Asset Provenance</span></div>
+              <div style="font-size:11px;color:var(--ink-2);line-height:1.7;">
+                来源：${sel.src}<br/>
+                修改：${sel.by}<br/>
+                交付包：admin-console-v2.zip
+              </div>
+              <button class="btn-primary" style="width:100%;" onclick="toast('已下载 admin-console-v2.zip')">下载当前版本 ZIP</button>
+            </div>
+          `}
+        </div>
+      </aside>
+
+      <!-- Floating Bottom UI3 Action Dock -->
+      <nav class="dock">
+        <button class="dock-btn ${S.page!=='library'?'active':''}" onclick="S.page='draft';render()">画布</button>
+        <button class="dock-btn ${S.page==='library'?'active':''}" onclick="S.page='library';render()">图标库</button>
+        <button class="dock-btn" onclick="toast('打开 SVG 上传 / 源码粘贴校验弹窗')">+ 导入 SVG</button>
+        <span class="dock-sep"></span>
+        <button class="dock-btn ${S.devMode?'dev-on':''}" onclick="S.devMode=!S.devMode;render();toast(S.devMode?'已开启 Dev Mode（开发者引用模式）':'已切回 Design 模式')">&lt;/&gt; Dev Mode</button>
+        <span class="dock-sep"></span>
+        <button class="dock-btn active" style="background:${S.devMode?'var(--dev)':'var(--blue)'};" onclick="toast('进入三步发布向导 → 确认发布 v3')">发布 v3</button>
+      </nav>
+    </div>
+  `;
+}
+render();
+</script>
+</body>
+</html>

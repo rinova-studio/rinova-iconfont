@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340" fill="none">
+  <defs>
+    <pattern id="grid28" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(11,11,12,0.10)" stroke-width="1"/>
+    </pattern>
+    <pattern id="grid28inv" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(244,244,241,0.12)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="340" fill="#F4F4F1"/>
+  <rect x="0.5" y="0.5" width="919" height="339" stroke="rgba(11,11,12,0.16)"/>
+  <!-- Spec Header -->
+  <rect x="0" y="0" width="920" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="56" x2="920" y2="56" stroke="rgba(11,11,12,0.14)"/>
+  <rect x="28" y="23" width="10" height="10" fill="#0038FF"/>
+  <text x="48" y="32" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#0B0B0C" letter-spacing="0.8">RINOVA ICONFONT / CMP-04</text>
+  <text x="290" y="32" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">导航与排印标签页（tabs）</text>
+  <text x="892" y="32" text-anchor="end" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">2PX INDICATOR · ZERO PILL BACKGROUND</text>
+  
+          <text x="28" y="92" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">01 / MASTHEAD PRIMARY NAV (HEIGHT 54PX · KLEIN INDICATOR)</text>
+          <rect x="28" y="106" width="864" height="54" fill="#FFFFFF" stroke="rgba(11,11,12,0.14)"/>
+          <text x="56" y="138" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" font-weight="600" fill="#0B0B0C">字形标本</text>
+          <rect x="56" y="158" width="52" height="2" fill="#0038FF"/>
+          <text x="138" y="138" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" fill="#525256">项目索引</text>
+          <text x="220" y="138" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" fill="#525256">图标库</text>
+          <text x="290" y="138" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" fill="#525256">版本交付</text>
+          <text x="372" y="138" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="13" fill="#525256">平台管理</text>
+
+          <text x="28" y="196" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">02 / TYPOGRAPHER RULER GROUP TABS (HEIGHT 48PX · INK INDICATOR)</text>
+          <rect x="28" y="210" width="864" height="48" fill="#F4F4F1" stroke="rgba(11,11,12,0.14)"/>
+          <text x="56" y="239" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" font-weight="700" fill="#0B0B0C">全部 (12)</text>
+          <rect x="56" y="256" width="56" height="2" fill="#0B0B0C"/>
+          <text x="136" y="239" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">导航 (4)</text>
+          <text x="206" y="239" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">操作 (3)</text>
+          <text x="276" y="239" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">状态 (3)</text>
+          <text x="346" y="239" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">未分组 (2)</text>
+          <rect x="430" y="222" width="56" height="24" stroke="rgba(11,11,12,0.18)"/>
+          <text x="458" y="238" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#0B0B0C">+ 分组</text>
+
+          <text x="28" y="294" font-family="SF Mono, Menlo, Consolas, monospace" font-size="10.5" fill="#8A8A90">03 / ADMIN SUBTABS (BOTTOM HAIRLINE + 2PX KLEIN BAR)</text>
+          <line x1="28" y1="326" x2="892" y2="326" stroke="rgba(11,11,12,0.14)"/>
+          <text x="28" y="316" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" font-weight="700" fill="#0B0B0C">图标源与离线同步</text>
+          <rect x="28" y="324" width="102" height="2" fill="#0038FF"/>
+          <text x="156" y="316" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">成员账号管理</text>
+          <text x="256" y="316" font-family="Helvetica Neue, Arial, PingFang SC, Hiragino Sans GB, sans-serif" font-size="12.5" fill="#525256">整站备份与恢复</text>
+        
+</svg>
