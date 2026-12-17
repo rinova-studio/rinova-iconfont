@@ -54,7 +54,7 @@ import {
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { strToU8, zipSync } from 'fflate';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
-import { projectGroups, projectIcons, projects } from '../../db/schema.js';
+import { projectGroups, projectIcons, projects, releaseIcons } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import {
@@ -63,6 +63,7 @@ import {
   requireProjectRow,
   type ProjectRow,
 } from '../projects/service.js';
+import { recordDraftDeletions } from '../releases/deletion-tracking.js';
 import { findLatestSlugHistory, recordSlugHistory } from './slug-history.js';
 import {
   allocateUnicodes,
@@ -427,6 +428,58 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
       .set({ draftRevision: sql`${projects.draftRevision} + ${amount}`, updatedAt: now })
       .where(eq(projects.id, projectId))
       .run();
+  }
+
+  function recordReleaseDeletionHooks(
+    project: ProjectRow,
+    rows: IconRow[],
+    actor: AuthUser,
+    now: number,
+  ): void {
+    if (!project.latestReleaseId || rows.length === 0) {
+      return;
+    }
+    const items: Array<{
+      releaseIconId: string;
+      slug: string;
+      displayName: string;
+      unicode: number | null;
+      mode: IconMode;
+      lastSvg: string;
+    }> = [];
+    for (const row of rows) {
+      const releaseIcon = orm
+        .select()
+        .from(releaseIcons)
+        .where(
+          and(
+            eq(releaseIcons.releaseId, project.latestReleaseId),
+            eq(releaseIcons.projectId, project.id),
+            eq(releaseIcons.draftIconId, row.id),
+          ),
+        )
+        .get();
+      if (releaseIcon) {
+        items.push({
+          releaseIconId: releaseIcon.id,
+          slug: releaseIcon.slug,
+          displayName: releaseIcon.displayName,
+          unicode: releaseIcon.unicode ?? null,
+          mode: releaseIcon.mode,
+          lastSvg: releaseIcon.originalSvg,
+        });
+      }
+    }
+    if (items.length === 0) {
+      return;
+    }
+    recordDraftDeletions(orm, {
+      projectId: project.id,
+      icons: items,
+      deletedBy: actor.id,
+      deletedByName: actor.displayName,
+      deletedAt: now,
+    });
   }
 
   function loadSelectionRows(projectId: string, selection: IconSelection): IconRow[] {
@@ -1571,6 +1624,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
         const row = requireIconRow(projectId, iconId);
         assertIconVersion(row, expectedVersion);
         const now = Date.now();
+        recordReleaseDeletionHooks(project, [row], actor, now);
         recordSlugHistory(orm, {
           projectId,
           slug: row.slug,
@@ -1746,6 +1800,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
         assertProjectActive(project);
         const rows = requireSelectionRows(projectId, input.selection);
         const now = Date.now();
+        recordReleaseDeletionHooks(project, rows, actor, now);
         for (const row of rows) {
           recordSlugHistory(orm, {
             projectId,

@@ -13,6 +13,7 @@
     "@fastify/cookie": "11.1.6",
     "@fastify/multipart": "10.1.10",
     "@fastify/static": "11.0.0",
+    "@rinova/font-compiler": "workspace:*",
     "@rinova/shared": "workspace:*",
     "@rinova/svg-engine": "workspace:*",
     "better-sqlite3": "13.2.0",

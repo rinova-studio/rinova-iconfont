@@ -29,6 +29,9 @@ importers:
       '@fastify/static':
         specifier: 11.0.0
         version: 11.0.0
+      '@rinova/font-compiler':
+        specifier: workspace:*
+        version: link:../../packages/font-compiler
       '@rinova/shared':
         specifier: workspace:*
         version: link:../../packages/shared

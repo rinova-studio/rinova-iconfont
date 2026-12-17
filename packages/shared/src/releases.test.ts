@@ -985,7 +985,7 @@ describe('release version validation and recommendation', () => {
   it('flags invalid generated candidates such as versions exceeding the length limit', () => {
     const result = recommendNextVersion({
       releaseCount: 1,
-      lastVersion: `v${'9'.repeat(60)}`,
+      lastVersion: `v${'9'.repeat(64)}`,
       existingVersions: [],
     });
     expect(result.source).toBe('incremented');

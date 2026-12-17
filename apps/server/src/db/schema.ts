@@ -155,6 +155,69 @@ export const projectUnicodes = sqliteTable(
   ],
 );
 
+export const releases = sqliteTable(
+  'releases',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    version: text('version').notNull(),
+    seqNo: integer('seq_no').notNull(),
+    notes: text('notes').notNull().default(''),
+    publisherId: text('publisher_id').references(() => users.id, { onDelete: 'set null' }),
+    publisherName: text('publisher_name').notNull(),
+    publishedAt: integer('published_at').notNull(),
+    fontConfigJson: text('font_config_json').notNull(),
+    fontFormatsJson: text('font_formats_json').notNull(),
+    iconCount: integer('icon_count').notNull(),
+    fontIconCount: integer('font_icon_count').notNull(),
+    svgOnlyCount: integer('svg_only_count').notNull(),
+    changesJson: text('changes_json').notNull(),
+    breakingChangesJson: text('breaking_changes_json').notNull(),
+    zipRelPath: text('zip_rel_path').notNull(),
+    zipSha256: text('zip_sha256').notNull(),
+    zipSize: integer('zip_size').notNull(),
+  },
+  (table) => [
+    uniqueIndex('releases_project_id_version_unique').on(table.projectId, table.version),
+    uniqueIndex('releases_project_id_seq_no_unique').on(table.projectId, table.seqNo),
+    index('idx_releases_project_published_at').on(table.projectId, table.publishedAt),
+  ],
+);
+
+export const releaseIcons = sqliteTable(
+  'release_icons',
+  {
+    id: text('id').primaryKey(),
+    releaseId: text('release_id')
+      .notNull()
+      .references(() => releases.id, { onDelete: 'cascade' }),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    draftIconId: text('draft_icon_id').notNull(),
+    slug: text('slug').notNull(),
+    displayName: text('display_name').notNull().default(''),
+    keywordsJson: text('keywords_json').notNull().default('[]'),
+    groupName: text('group_name'),
+    mode: text('mode', { enum: ['font', 'svg-only'] }).notNull(),
+    unicode: integer('unicode'),
+    isMulticolor: integer('is_multicolor', { mode: 'boolean' }).notNull().default(false),
+    originalSvg: text('original_svg').notNull(),
+    monochromeSvg: text('monochrome_svg'),
+    transformJson: text('transform_json').notNull(),
+    sourceMetaJson: text('source_meta_json').notNull(),
+    lastModifiedByName: text('last_modified_by_name'),
+    lastModifiedAt: integer('last_modified_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('release_icons_release_id_slug_unique').on(table.releaseId, table.slug),
+    index('idx_release_icons_release_id').on(table.releaseId),
+    index('idx_release_icons_release_unicode').on(table.releaseId, table.unicode),
+  ],
+);
+
 export const projectDraftDeletions = sqliteTable(
   'project_draft_deletions',
   {

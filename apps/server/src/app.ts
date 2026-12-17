@@ -20,6 +20,8 @@ import { createGroupsService } from './modules/groups/service.js';
 import { iconsRoutes } from './modules/icons/routes.js';
 import { createIconsService } from './modules/icons/service.js';
 import { projectsRoutes } from './modules/projects/routes.js';
+import { releasesRoutes } from './modules/releases/routes.js';
+import { createReleasesService } from './modules/releases/service.js';
 import { createProjectsService } from './modules/projects/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
@@ -53,6 +55,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   const groupsService = createGroupsService({ sqlite, orm });
   const iconsService = createIconsService({ sqlite, orm });
+  const releasesService = createReleasesService({ sqlite, orm, paths: dataPaths });
+  const hasProjectsTable = sqlite
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
+    .get();
+  if (hasProjectsTable) {
+    sqlite.prepare('UPDATE projects SET is_publishing = 0 WHERE is_publishing = 1').run();
+  }
 
   app.register(cookie);
   app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
@@ -110,6 +119,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(projectsRoutes, { projectsService });
   app.register(groupsRoutes, { groupsService });
   app.register(iconsRoutes, { iconsService });
+  app.register(releasesRoutes, { releasesService });
 
   return app;
 }
