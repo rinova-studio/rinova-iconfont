@@ -215,6 +215,7 @@ describe('single icon maintenance', () => {
     });
     expect(groupResponse.statusCode).toBe(201);
     const groupId = (groupResponse.json() as { group: { id: string } }).group.id;
+    expect(await getProjectRevision()).toBe(1);
 
     const home = await importIcon({
       svg: SVG_A,
@@ -248,7 +249,7 @@ describe('single icon maintenance', () => {
       version: 2,
       updatedByName: '管理员',
     });
-    expect(await getProjectRevision()).toBe(2);
+    expect(await getProjectRevision()).toBe(3);
 
     const cleared = await patchIcon(home.id, {
       displayName: '',
@@ -263,7 +264,7 @@ describe('single icon maintenance', () => {
       groupId: null,
       version: 3,
     });
-    expect(await getProjectRevision()).toBe(3);
+    expect(await getProjectRevision()).toBe(4);
 
     const renamed = await patchIcon(home.id, { slug: 'home-new', expectedVersion: 3 });
     expect(renamed.statusCode).toBe(200);
@@ -287,7 +288,7 @@ describe('single icon maintenance', () => {
     expect(unicodeRows()).toEqual([
       { codepoint: 0xe001, icon_id: home.id, first_slug: 'home' },
     ]);
-    expect(await getProjectRevision()).toBe(4);
+    expect(await getProjectRevision()).toBe(5);
 
     const box = await importIcon({ svg: SVG_B, slug: 'box' });
     const conflict = await patchIcon(box.id, { slug: 'home-new', expectedVersion: 1 });
@@ -351,7 +352,7 @@ describe('single icon maintenance', () => {
     const noOp = await patchIcon(home.id, { displayName: '', expectedVersion: 4 });
     expect(noOp.statusCode).toBe(200);
     expect((noOp.json() as IconBody).icon.version).toBe(4);
-    expect(await getProjectRevision()).toBe(6);
+    expect(await getProjectRevision()).toBe(7);
   });
 
   it('deletes an icon while keeping its unicode occupied and recording history', async () => {

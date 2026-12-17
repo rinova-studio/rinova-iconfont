@@ -33,6 +33,17 @@ beforeEach(() => {
     .run(projectId);
 });
 
+function insertIcons(...ids: string[]): void {
+  const insert = sqlite.prepare(
+    `INSERT INTO project_icons
+      (id, project_id, slug, original_svg, graphic_hash, transform_json, source_meta_json, updated_at, created_at)
+     VALUES (?, ?, ?, '<svg/>', ?, '{}', '{}', 1, 1)`,
+  );
+  for (const id of ids) {
+    insert.run(id, projectId, id, `hash-${id}`);
+  }
+}
+
 afterEach(() => {
   if (sqlite.open) {
     sqlite.close();
@@ -49,6 +60,7 @@ describe('unicode allocator', () => {
   });
 
   it('allocates the smallest free codepoint in order and never reuses detached codes', () => {
+    insertIcons('icon-1', 'icon-2', 'icon-3');
     expect(allocateUnicode(orm, projectId, 'icon-1', 'home', 100)).toBe(0xe001);
     expect(allocateUnicode(orm, projectId, 'icon-2', 'search', 101)).toBe(0xe002);
 
@@ -68,6 +80,7 @@ describe('unicode allocator', () => {
   });
 
   it('allocates batches sequentially and reports exhaustion gaps', () => {
+    insertIcons('a', 'b', 'c', 'd', 'e', 'f', 'g');
     expect(allocateUnicodes(orm, projectId, [], 100)).toEqual([]);
     const codes = allocateUnicodes(
       orm,
