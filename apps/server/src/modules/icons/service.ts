@@ -2,6 +2,7 @@ import {
   DEFAULT_TRANSFORM,
   ERROR_CODES,
   createUlid,
+  parseUnicodeQuery,
   suggestDisplayNameFromFileName,
   suggestSlugFromFileName,
   type AuthUser,
@@ -17,28 +18,34 @@ import {
   type ImportBatchItemInput,
   type ImportCommitInput,
   type ImportDuplicateRef,
+  type DownloadSvgVariant,
   type ListIconsQuery,
   type MonochromeConfirmInput,
   type MonochromePreview,
+  type ReplaceIconInput,
   type SetIconModeInput,
+  type TransformIconInput,
+  type UpdateIconInput,
   type SlugHistoryInfo,
 } from '@rinova/shared';
 import {
   analyzeSvgColors,
+  applyTransformToSvg,
   computeGraphicHash,
   convertToMonochrome,
   sanitizeSvg,
   SvgEngineError,
 } from '@rinova/svg-engine';
-import { and, desc, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectGroups, projectIcons, projects } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { assertProjectActive, requireProjectRow } from '../projects/service.js';
-import { findLatestSlugHistory } from './slug-history.js';
+import { findLatestSlugHistory, recordSlugHistory } from './slug-history.js';
 import {
   allocateUnicode,
+  detachUnicodeFromIcon,
   UNICODE_RANGE_LABEL,
   UnicodeExhaustedError,
 } from './unicode-allocator.js';
@@ -75,6 +82,41 @@ export interface IconsService {
     iconId: string,
     input: SetIconModeInput,
   ): IconItem;
+  updateIcon(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: UpdateIconInput,
+  ): IconItem;
+  replaceIcon(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: ReplaceIconInput,
+  ): IconItem;
+  updateTransform(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: TransformIconInput,
+  ): IconItem;
+  resetTransform(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: MonochromeConfirmInput,
+  ): IconItem;
+  deleteIcon(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    expectedVersion: number,
+  ): void;
+  getIconSvg(
+    projectId: string,
+    iconId: string,
+    variant: DownloadSvgVariant,
+  ): { svg: string; filename: string };
 }
 
 export interface IconsServiceDeps {
@@ -891,11 +933,16 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
 
       if (query.q) {
         const pattern = `%${escapeLike(query.q.toLowerCase())}%`;
-        const searchCondition = or(
+        const textCondition = or(
           sql`lower(${projectIcons.slug}) like ${pattern} escape '\\'`,
           sql`lower(${projectIcons.displayName}) like ${pattern} escape '\\'`,
           sql`lower(${projectIcons.keywordsJson}) like ${pattern} escape '\\'`,
         );
+        const unicodeCodes = parseUnicodeQuery(query.q);
+        const searchCondition =
+          unicodeCodes.length > 0
+            ? or(textCondition, inArray(projectIcons.unicode, unicodeCodes))
+            : textCondition;
         if (searchCondition) {
           conditions.push(searchCondition);
         }
@@ -1079,6 +1126,309 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           updatedAt: now,
         });
       });
+    },
+
+    updateIcon(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: UpdateIconInput,
+    ): IconItem {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, input.expectedVersion);
+        const now = Date.now();
+
+        let nextSlug = row.slug;
+        let renamed = false;
+        if (input.slug !== undefined && input.slug !== row.slug) {
+          const conflict = orm
+            .select({ id: projectIcons.id })
+            .from(projectIcons)
+            .where(
+              and(eq(projectIcons.projectId, projectId), eq(projectIcons.slug, input.slug)),
+            )
+            .get();
+          if (conflict) {
+            throw new AppError(409, ERROR_CODES.ICON_SLUG_CONFLICT, '英文标识已存在');
+          }
+          const history = findLatestSlugHistory(orm, projectId, input.slug);
+          if (history && input.confirmHistoryReuse !== true) {
+            throw new AppError(
+              409,
+              ERROR_CODES.SLUG_HISTORY_CONFIRMATION_REQUIRED,
+              '该英文标识曾被历史图标使用，请确认复用',
+              { history },
+            );
+          }
+          nextSlug = input.slug;
+          renamed = true;
+        }
+
+        let nextGroupId = row.groupId;
+        if (input.groupId !== undefined) {
+          if (input.groupId !== null) {
+            requireGroupInProject(projectId, input.groupId);
+          }
+          nextGroupId = input.groupId;
+        }
+
+        const nextDisplayName =
+          input.displayName !== undefined ? input.displayName : row.displayName;
+        const nextKeywordsJson =
+          input.keywords !== undefined ? JSON.stringify(input.keywords) : row.keywordsJson;
+        const changed =
+          renamed ||
+          nextDisplayName !== row.displayName ||
+          nextKeywordsJson !== row.keywordsJson ||
+          nextGroupId !== row.groupId;
+        if (!changed) {
+          return toIconItem(row);
+        }
+
+        orm
+          .update(projectIcons)
+          .set({
+            slug: nextSlug,
+            displayName: nextDisplayName,
+            keywordsJson: nextKeywordsJson,
+            groupId: nextGroupId,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+
+        if (renamed) {
+          recordSlugHistory(orm, {
+            projectId,
+            slug: row.slug,
+            lastUnicode: row.unicode,
+            lastMode: row.mode,
+            lastSvg: row.originalSvg,
+            fate: 'renamed',
+            renamedToSlug: nextSlug,
+            recordedByName: actor.displayName,
+            recordedAt: now,
+          });
+        }
+
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+
+        return toIconItem({
+          ...row,
+          slug: nextSlug,
+          displayName: nextDisplayName,
+          keywordsJson: nextKeywordsJson,
+          groupId: nextGroupId,
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
+    },
+
+    replaceIcon(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: ReplaceIconInput,
+    ): IconItem {
+      const sanitized = sanitizeOrThrow(input.svg);
+      const isMulticolor = analyzeSvgColors(sanitized.sanitizedSvg).isMulticolor;
+      const graphicHash = computeGraphicHash(sanitized.sanitizedSvg);
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, input.expectedVersion);
+        const now = Date.now();
+        const nextMode: IconMode = isMulticolor ? 'svg-only' : row.mode;
+        const nextMonochromeSvg = isMulticolor ? row.monochromeSvg : null;
+        const nextMonochromeStale = isMulticolor ? row.monochromeSvg !== null : false;
+        const nextUnicode =
+          nextMode === 'font' && row.unicode === null
+            ? allocateCodeOrThrow(projectId, row.id, row.slug, now)
+            : row.unicode;
+        const transformJson = JSON.stringify(DEFAULT_TRANSFORM);
+        const sourceMetaJson = JSON.stringify(buildSourceMeta(input.fileName));
+
+        orm
+          .update(projectIcons)
+          .set({
+            mode: nextMode,
+            unicode: nextUnicode,
+            isMulticolor,
+            monochromeSvg: nextMonochromeSvg,
+            monochromeStale: nextMonochromeStale,
+            originalSvg: sanitized.sanitizedSvg,
+            graphicHash,
+            transformJson,
+            sourceMetaJson,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toIconItem({
+          ...row,
+          mode: nextMode,
+          unicode: nextUnicode,
+          isMulticolor,
+          monochromeSvg: nextMonochromeSvg,
+          monochromeStale: nextMonochromeStale,
+          originalSvg: sanitized.sanitizedSvg,
+          graphicHash,
+          transformJson,
+          sourceMetaJson,
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
+    },
+
+    updateTransform(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: TransformIconInput,
+    ): IconItem {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, input.expectedVersion);
+        const now = Date.now();
+        const transformJson = JSON.stringify(input.transform);
+        orm
+          .update(projectIcons)
+          .set({
+            transformJson,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toIconItem({
+          ...row,
+          transformJson,
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
+    },
+
+    resetTransform(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: MonochromeConfirmInput,
+    ): IconItem {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, input.expectedVersion);
+        const now = Date.now();
+        const transformJson = JSON.stringify(DEFAULT_TRANSFORM);
+        orm
+          .update(projectIcons)
+          .set({
+            transformJson,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toIconItem({
+          ...row,
+          transformJson,
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
+    },
+
+    deleteIcon(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      expectedVersion: number,
+    ): void {
+      withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, expectedVersion);
+        const now = Date.now();
+        recordSlugHistory(orm, {
+          projectId,
+          slug: row.slug,
+          lastUnicode: row.unicode,
+          lastMode: row.mode,
+          lastSvg: row.originalSvg,
+          fate: 'deleted',
+          renamedToSlug: null,
+          recordedByName: actor.displayName,
+          recordedAt: now,
+        });
+        detachUnicodeFromIcon(orm, projectId, row.id);
+        orm.delete(projectIcons).where(eq(projectIcons.id, iconId)).run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+      });
+    },
+
+    getIconSvg(
+      projectId: string,
+      iconId: string,
+      variant: DownloadSvgVariant,
+    ): { svg: string; filename: string } {
+      const row = requireIconRow(projectId, iconId);
+      if (variant === 'original') {
+        return { svg: row.originalSvg, filename: `${row.slug}-draft-original.svg` };
+      }
+      const svg = applyTransformToSvg(row.originalSvg, parseTransform(row.transformJson));
+      return { svg, filename: `${row.slug}-draft.svg` };
     },
   };
 }

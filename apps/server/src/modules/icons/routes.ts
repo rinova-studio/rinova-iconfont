@@ -1,11 +1,17 @@
 import {
   batchImportAnalyzeSchema,
+  deleteIconQuerySchema,
+  downloadSvgQuerySchema,
   importAnalyzeSchema,
   importBatchCommitSchema,
   importCommitSchema,
   listIconsQuerySchema,
   monochromeConfirmSchema,
+  replaceIconSchema,
   setIconModeSchema,
+  transformIconSchema,
+  transformResetSchema,
+  updateIconSchema,
 } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { requireAuthUser } from '../../plugins/auth-guard.js';
@@ -100,9 +106,94 @@ export async function iconsRoutes(
   });
 
   app.get<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/svg',
+    async (request, reply) => {
+      const query = parseInput(downloadSvgQuerySchema, request.query);
+      const result = iconsService.getIconSvg(
+        request.params.id,
+        request.params.iconId,
+        query.variant,
+      );
+      return reply
+        .type('image/svg+xml; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="${result.filename}"`)
+        .send(result.svg);
+    },
+  );
+
+  app.get<{ Params: { id: string; iconId: string } }>(
     '/api/projects/:id/icons/:iconId',
     async (request) => {
       return { icon: iconsService.getIcon(request.params.id, request.params.iconId) };
+    },
+  );
+
+  app.patch<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(updateIconSchema, request.body);
+      return {
+        icon: iconsService.updateIcon(request.params.id, actor, request.params.iconId, input),
+      };
+    },
+  );
+
+  app.delete<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId',
+    async (request, reply) => {
+      const actor = requireAuthUser(request);
+      const query = parseInput(deleteIconQuerySchema, request.query);
+      iconsService.deleteIcon(
+        request.params.id,
+        actor,
+        request.params.iconId,
+        query.expectedVersion,
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/replace',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(replaceIconSchema, request.body);
+      return {
+        icon: iconsService.replaceIcon(request.params.id, actor, request.params.iconId, input),
+      };
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/transform',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(transformIconSchema, request.body);
+      return {
+        icon: iconsService.updateTransform(
+          request.params.id,
+          actor,
+          request.params.iconId,
+          input,
+        ),
+      };
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/transform/reset',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(transformResetSchema, request.body);
+      return {
+        icon: iconsService.resetTransform(
+          request.params.id,
+          actor,
+          request.params.iconId,
+          input,
+        ),
+      };
     },
   );
 }

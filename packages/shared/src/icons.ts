@@ -1,6 +1,7 @@
 import { pinyin } from 'pinyin-pro';
 import { z } from 'zod';
 import zhIconDict from './dict/zh-icon-dict.json' with { type: 'json' };
+import { iconTransformSchema } from './transform.js';
 
 export const iconSlugSchema = z
   .string()
@@ -72,8 +73,52 @@ export const importBatchCommitSchema = z.object({
     .max(500, '单次最多导入 500 项'),
 });
 
-export const monochromeConfirmSchema = z.object({
+export const expectedVersionSchema = z.object({
   expectedVersion: z.number().int().min(1, 'expectedVersion 必须为正整数'),
+});
+
+export const monochromeConfirmSchema = expectedVersionSchema;
+
+export const deleteIconQuerySchema = z.object({
+  expectedVersion: z.coerce.number().int().min(1, 'expectedVersion 必须为正整数'),
+});
+
+export const updateIconSchema = z
+  .object({
+    slug: iconSlugSchema.optional(),
+    displayName: z.string().trim().max(40, '显示名称不能超过 40 个字符').optional(),
+    keywords: iconKeywordsSchema,
+    groupId: z.preprocess(
+      (value) => (value === undefined ? undefined : value === null || value === '' ? null : value),
+      z.string().min(1).nullable().optional(),
+    ),
+    confirmHistoryReuse: z.boolean().optional(),
+    expectedVersion: expectedVersionSchema.shape.expectedVersion,
+  })
+  .refine(
+    (data) =>
+      data.slug !== undefined ||
+      data.displayName !== undefined ||
+      data.keywords !== undefined ||
+      data.groupId !== undefined,
+    { message: '至少提供一个要修改的字段' },
+  );
+
+export const replaceIconSchema = z.object({
+  svg: z.string().min(1, '请提供 SVG 源码').max(2_000_000, 'SVG 内容过大'),
+  fileName: z.string().trim().max(255, '文件名不能超过 255 个字符').optional(),
+  expectedVersion: expectedVersionSchema.shape.expectedVersion,
+});
+
+export const transformIconSchema = z.object({
+  transform: iconTransformSchema,
+  expectedVersion: expectedVersionSchema.shape.expectedVersion,
+});
+
+export const transformResetSchema = expectedVersionSchema;
+
+export const downloadSvgQuerySchema = z.object({
+  variant: z.enum(['adjusted', 'original']).default('adjusted'),
 });
 
 export const setIconModeSchema = z.object({
@@ -102,6 +147,10 @@ export type ImportCommitInput = z.infer<typeof importCommitSchema>;
 export type ImportBatchItemInput = z.infer<typeof importBatchItemSchema>;
 export type ListIconsQuery = z.infer<typeof listIconsQuerySchema>;
 export type MonochromeConfirmInput = z.infer<typeof monochromeConfirmSchema>;
+export type UpdateIconInput = z.infer<typeof updateIconSchema>;
+export type ReplaceIconInput = z.infer<typeof replaceIconSchema>;
+export type TransformIconInput = z.infer<typeof transformIconSchema>;
+export type DownloadSvgVariant = z.infer<typeof downloadSvgQuerySchema>['variant'];
 export type SetIconModeInput = z.infer<typeof setIconModeSchema>;
 
 export interface MonochromePreview {
@@ -341,4 +390,39 @@ export function suggestSlugFromFileName(fileName: string): string | null {
     return null;
   }
   return normalizeSlugParts(translateFileNameBase(base));
+}
+
+const UNICODE_PREFIXED_PATTERN = /^(?:u\+|0x|\\u|\\x|\\|&#x)([0-9a-f]{4,6});?$/i;
+const UNICODE_BARE_HEX_PATTERN = /^[0-9a-f]{4,6}$/i;
+const UNICODE_BARE_DECIMAL_PATTERN = /^\d{4,7}$/;
+const UNICODE_DECIMAL_ENTITY_PATTERN = /^&#(\d+);$/;
+
+export function parseUnicodeQuery(value: string): number[] {
+  const query = value.trim();
+  if (!query) {
+    return [];
+  }
+  const results = new Set<number>();
+  const add = (code: number): void => {
+    if (Number.isInteger(code) && code >= 0 && code <= 0x10ffff) {
+      results.add(code);
+    }
+  };
+  const prefixed = UNICODE_PREFIXED_PATTERN.exec(query);
+  if (prefixed) {
+    add(Number.parseInt(prefixed[1]!, 16));
+    return Array.from(results);
+  }
+  const entity = UNICODE_DECIMAL_ENTITY_PATTERN.exec(query);
+  if (entity) {
+    add(Number(entity[1]));
+    return Array.from(results);
+  }
+  if (UNICODE_BARE_HEX_PATTERN.test(query)) {
+    add(Number.parseInt(query, 16));
+  }
+  if (UNICODE_BARE_DECIMAL_PATTERN.test(query)) {
+    add(Number(query));
+  }
+  return Array.from(results);
 }

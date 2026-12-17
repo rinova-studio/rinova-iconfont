@@ -5,6 +5,7 @@ import {
   type AuthUser,
   type CreateProjectInput,
   type FontConfig,
+  type FontConfigInput,
   type ProjectStatus,
   type ProjectSummary,
   type UpdateProjectInput,
@@ -27,6 +28,7 @@ export interface ProjectsService {
   createProject(actor: AuthUser, input: CreateProjectInput): ProjectSummary;
   getProject(projectId: string): ProjectSummary;
   renameProject(projectId: string, input: UpdateProjectInput): ProjectSummary;
+  updateFontConfig(projectId: string, actor: AuthUser, input: FontConfigInput): ProjectSummary;
 }
 
 export interface ProjectsServiceDeps {
@@ -189,6 +191,57 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           .where(eq(projects.id, projectId))
           .run();
         return toProjectSummary({ ...row, name: input.name, updatedAt: now }, countIcons(orm, projectId));
+      });
+    },
+
+    updateFontConfig(
+      projectId: string,
+      actor: AuthUser,
+      input: FontConfigInput,
+    ): ProjectSummary {
+      return withImmediateTransaction(sqlite, () => {
+        const row = requireProjectRow(orm, projectId);
+        assertProjectActive(row);
+        const fontIconRow = orm
+          .select({ count: sql<number>`count(*)` })
+          .from(projectIcons)
+          .where(and(eq(projectIcons.projectId, projectId), eq(projectIcons.mode, 'font')))
+          .get();
+        const fontIconCount = fontIconRow?.count ?? 0;
+        if (fontIconCount > 0 && input.formats.length === 0) {
+          throw new AppError(
+            400,
+            ERROR_CODES.VALIDATION_ERROR,
+            '项目含字体图标时，至少选择一种输出字体格式',
+            [{ path: 'formats', message: '至少选择 WOFF2、WOFF、TTF 中的一种' }],
+          );
+        }
+        const now = Date.now();
+        const fontConfigJson = JSON.stringify(input);
+        orm
+          .update(projects)
+          .set({
+            fontConfigJson,
+            fontConfigUpdatedBy: actor.id,
+            fontConfigUpdatedByName: actor.displayName,
+            fontConfigUpdatedAt: now,
+            draftRevision: sql`${projects.draftRevision} + 1`,
+            updatedAt: now,
+          })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toProjectSummary(
+          {
+            ...row,
+            fontConfigJson,
+            fontConfigUpdatedBy: actor.id,
+            fontConfigUpdatedByName: actor.displayName,
+            fontConfigUpdatedAt: now,
+            draftRevision: row.draftRevision + 1,
+            updatedAt: now,
+          },
+          countIcons(orm, projectId),
+        );
       });
     },
   };

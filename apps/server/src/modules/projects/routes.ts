@@ -1,5 +1,6 @@
 import {
   createProjectSchema,
+  fontConfigSchema,
   listProjectsQuerySchema,
   updateProjectSchema,
 } from '@rinova/shared';
@@ -37,5 +38,11 @@ export async function projectsRoutes(
   app.patch<{ Params: { id: string } }>('/api/projects/:id', async (request) => {
     const input = parseInput(updateProjectSchema, request.body);
     return { project: projectsService.renameProject(request.params.id, input) };
+  });
+
+  app.put<{ Params: { id: string } }>('/api/projects/:id/font-config', async (request) => {
+    const actor = requireAuthUser(request);
+    const input = parseInput(fontConfigSchema, request.body);
+    return { project: projectsService.updateFontConfig(request.params.id, actor, input) };
   });
 }

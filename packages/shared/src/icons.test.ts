@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TRANSFORM,
+  deleteIconQuerySchema,
+  downloadSvgQuerySchema,
   iconKeywordsSchema,
   iconSlugSchema,
   importAnalyzeSchema,
   importCommitSchema,
+  parseUnicodeQuery,
+  replaceIconSchema,
   suggestDisplayNameFromFileName,
   suggestSlugFromFileName,
+  transformIconSchema,
+  updateIconSchema,
 } from './icons.js';
 
 describe('iconSlugSchema', () => {
@@ -85,5 +91,77 @@ describe('import schemas', () => {
       flipH: false,
       flipV: false,
     });
+  });
+});
+
+describe('single icon maintenance schemas', () => {
+  it('parses update payloads with nullable group and invalidates empty patches', () => {
+    expect(
+      updateIconSchema.parse({
+        displayName: ' 首页 ',
+        keywords: ['首页', '首页', '导航'],
+        groupId: '',
+        expectedVersion: 2,
+      }),
+    ).toEqual({
+      displayName: '首页',
+      keywords: ['首页', '导航'],
+      groupId: null,
+      expectedVersion: 2,
+    });
+    expect(updateIconSchema.safeParse({ expectedVersion: 1 }).success).toBe(false);
+    expect(updateIconSchema.safeParse({ slug: 'Bad Slug', expectedVersion: 1 }).success).toBe(false);
+    expect(updateIconSchema.safeParse({ displayName: 'a'.repeat(41), expectedVersion: 1 }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates replace, transform, reset, delete and download payloads', () => {
+    expect(
+      replaceIconSchema.safeParse({ svg: '<svg/>', fileName: 'a.svg', expectedVersion: 1 }).success,
+    ).toBe(true);
+    expect(replaceIconSchema.safeParse({ svg: '', expectedVersion: 1 }).success).toBe(false);
+    expect(
+      transformIconSchema.safeParse({
+        transform: { ...DEFAULT_TRANSFORM, scale: 120, rotate: 90 },
+        expectedVersion: 1,
+      }).success,
+    ).toBe(true);
+    expect(
+      transformIconSchema.safeParse({
+        transform: { ...DEFAULT_TRANSFORM, scale: 150 },
+        expectedVersion: 1,
+      }).success,
+    ).toBe(false);
+    expect(deleteIconQuerySchema.parse({ expectedVersion: '3' })).toEqual({ expectedVersion: 3 });
+    expect(deleteIconQuerySchema.safeParse({}).success).toBe(false);
+    expect(downloadSvgQuerySchema.parse({})).toEqual({ variant: 'adjusted' });
+    expect(downloadSvgQuerySchema.parse({ variant: 'original' })).toEqual({ variant: 'original' });
+    expect(downloadSvgQuerySchema.safeParse({ variant: 'raw' }).success).toBe(false);
+  });
+});
+
+describe('parseUnicodeQuery', () => {
+  it('parses common Unicode search formats', () => {
+    for (const value of [
+      'E001',
+      'e001',
+      'U+E001',
+      'u+e001',
+      '0xE001',
+      '0XE001',
+      '\\e001',
+      '\\uE001',
+      '\\xE001',
+      '&#xE001;',
+      '&#57345;',
+      '57345',
+    ]) {
+      expect(parseUnicodeQuery(value)).toContain(0xe001);
+    }
+    expect(parseUnicodeQuery('U+F8FF')).toEqual([0xf8ff]);
+    expect(parseUnicodeQuery('home')).toEqual([]);
+    expect(parseUnicodeQuery('  ')).toEqual([]);
+    expect(parseUnicodeQuery('U+110000')).toEqual([]);
   });
 });

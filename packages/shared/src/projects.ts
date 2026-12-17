@@ -52,6 +52,102 @@ export const updateGroupSchema = z.object({
   name: groupNameSchema,
 });
 
+export const fontNameSchema = z
+  .string()
+  .trim()
+  .min(1, '请填写字体名称')
+  .max(80, '字体名称不能超过 80 个字符')
+  .regex(
+    /^[^\u0000-\u001f"'\\;{}<>]+$/,
+    '字体名称不能包含引号、反斜杠、分号、花括号或尖括号',
+  );
+
+export const baseClassSchema = z
+  .string()
+  .trim()
+  .min(1, '请填写基础 Class')
+  .max(64, '基础 Class 不能超过 64 个字符')
+  .regex(/^[A-Za-z_][A-Za-z0-9_-]*$/, '基础 Class 仅支持字母、数字、下划线和连字符，且需以字母或下划线开头');
+
+export const classPrefixSchema = z
+  .string()
+  .trim()
+  .min(1, '请填写图标 Class 前缀')
+  .max(64, '图标 Class 前缀不能超过 64 个字符')
+  .regex(
+    /^[A-Za-z_][A-Za-z0-9_-]*$/,
+    '图标 Class 前缀仅支持字母、数字、下划线和连字符，且需以字母或下划线开头',
+  );
+
+export function normalizeFontDir(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return '';
+  }
+  if (trimmed.startsWith('/') || trimmed.startsWith('\\') || trimmed.includes('\\')) {
+    return null;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return null;
+  }
+  const segments = trimmed.split('/');
+  if (segments[segments.length - 1] === '') {
+    segments.pop();
+  }
+  if (segments.length === 0) {
+    return null;
+  }
+  for (const segment of segments) {
+    if (segment === '' || segment === '.' || segment === '..') {
+      return null;
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment)) {
+      return null;
+    }
+  }
+  return `${segments.join('/')}/`;
+}
+
+export const fontDirSchema = z.string().transform((value, ctx) => {
+  const normalized = normalizeFontDir(value);
+  if (normalized === null) {
+    ctx.addIssue({
+      code: 'custom',
+      message: '字体目录仅支持包内相对路径（如 fonts/、assets/fonts/），不能包含绝对路径、外部地址、反斜杠或 ..',
+    });
+    return z.NEVER;
+  }
+  return normalized;
+});
+
+export const fontFileNameSchema = z
+  .string()
+  .trim()
+  .min(1, '请填写字体文件名主体')
+  .max(80, '字体文件名主体不能超过 80 个字符')
+  .regex(
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/,
+    '字体文件名主体只能包含字母、数字、点、下划线和连字符，且需以字母或数字开头',
+  );
+
+export const fontFormatSchema = z.enum(['woff2', 'woff', 'ttf']);
+
+const FONT_FORMAT_ORDER = ['woff2', 'woff', 'ttf'] as const;
+
+export const fontConfigSchema = z.object({
+  fontName: fontNameSchema,
+  baseClass: baseClassSchema,
+  prefix: classPrefixSchema,
+  fontDir: fontDirSchema,
+  fileName: fontFileNameSchema,
+  formats: z
+    .array(fontFormatSchema)
+    .max(3, '输出字体格式数量不合法')
+    .transform((formats) => FONT_FORMAT_ORDER.filter((format) => formats.includes(format))),
+});
+
+export type FontConfigInput = z.infer<typeof fontConfigSchema>;
+
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
