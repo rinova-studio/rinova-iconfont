@@ -47,3 +47,23 @@
 - `docs/milestones/01-init/测试报告.md`
 - `docs/milestones/01-init/logs/test/2026-12-18-jiuzhang-song-rina-m2-backend-tests.md`
 - 同批提交第 4 轮产物：`docs/milestones/01-init/测试用例.md`
+
+## 2026-12-18 01:09 执行 T2-06 批量操作与草稿 SVG 导出增量测试：全部通过
+
+- 分支：master
+- 状态：已完成（T2-06 后端增量测试通过）｜基线 `e4529f2`；执行 16 个 T2 相关单测文件：16/16 文件、141/141 用例通过（1.24s）；`pnpm test:e2e` M1 关键路径 4/4 通过（12.5s）；无新增缺陷；本轮必要测试通过，提交测试产物｜待办：T2-07 前端抽屉/导入/字体配置弹窗与 T2-08 前端批量操作条/M2 新增 E2E；`AGENTS.md` 测试命令配置同步｜下一负责人：开发/用户（继续 T2-07 或后续任务）
+
+### 过程
+
+- 范围与基线：`git rev-parse --short HEAD` 为 `e4529f2`；起始时已跟踪文件干净，仅存在既有未跟踪配置；核对开发日志 T2-06 与接口契约，确认本轮测试范围为 T2-06 新增的共享批量 Schema、服务端批量操作与 SVG 导出，并回归 T2-01–T2-05 既有测试文件及 M1 E2E 关键路径。
+- 用例补充：按产品「图标批量操作」、编码分配规则与接口契约独立推导，在 `docs/milestones/01-init/测试用例.md` 追加 T2-06 用例 L–S 共 34 条。
+- 单元测试（增量）：执行 `pnpm exec vitest run` 指定 16 个测试文件（shared `icons/projects/transform`；svg-engine `color/fingerprint/sanitize/stroke-outline/transform-svg`；server `icons/icons/imports-batch/maintenance/unicode-allocator/unicodes/batches` 与 `projects/font-config/projects`）：`Test Files 16 passed (16)`、`Tests 141 passed (141)`，耗时 1.24s；T2-06 新增 `batches.test.ts` 全部通过，既有 T2-01–T2-05 与项目/Font 配置用例无回归。
+- E2E 回归：执行 `pnpm test:e2e`（Playwright + 本机 Chrome，生产构建静态托管 + 同源 API + 干净 `/tmp/rinova-e2e-data`），M1 4 个关键场景全部通过（12.5s），确认新增批量路由与列表搜索重构未影响既有前端路径。
+- 未覆盖项与原因：T2-07/T2-08 前端能力与 M2 新增 E2E 尚未开发；其余 14 个无直接改动的既有测试文件按增量规则未重跑；`AGENTS.md` 测试命令仍为空，沿用 `package.json` 脚本；批量写操作无逐项 `expectedVersion` 为契约约定，本轮未做并发压测。
+- 结论：本轮 T2-06 增量测试通过，无新增缺陷；在 `docs/milestones/01-init/测试报告.md` 追加第 6 轮与截至第 6 轮结论（通过），提交本轮及新增用例测试产物。
+
+### 改动文件
+
+- `docs/milestones/01-init/测试用例.md`
+- `docs/milestones/01-init/测试报告.md`
+- `docs/milestones/01-init/logs/test/2026-12-18-jiuzhang-song-rina-m2-backend-tests.md`
