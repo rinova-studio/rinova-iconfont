@@ -101,6 +101,13 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiRequest<T>(path, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+}
+
 export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return apiRequest<T>(path, {
     method: 'PATCH',
@@ -110,4 +117,52 @@ export function apiPatch<T>(path: string, body: unknown): Promise<T> {
 
 export function apiDelete<T>(path: string): Promise<T> {
   return apiRequest<T>(path, { method: 'DELETE' });
+}
+
+export interface ApiDownloadResult {
+  blob: Blob;
+  filename: string | null;
+}
+
+export async function apiDownload(path: string): Promise<ApiDownloadResult> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      credentials: 'same-origin',
+      method: 'GET',
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
+  }
+
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') ?? '';
+    let data: unknown = null;
+    try {
+      data = contentType.includes('application/json') ? await response.json() : await response.text();
+    } catch {
+      data = null;
+    }
+    const payload = (data as ApiErrorPayload | null)?.error;
+    const error = new ApiError(
+      response.status,
+      payload?.code ?? 'REQUEST_FAILED',
+      payload?.message ?? '下载失败，请稍后重试',
+      payload?.details,
+    );
+    if (
+      response.status === 401 &&
+      error.code === 'UNAUTHENTICATED' &&
+      !isAuthEndpoint(path) &&
+      unauthorizedHandler
+    ) {
+      unauthorizedHandler();
+    }
+    throw error;
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = /filename="([^"]+)"/i.exec(disposition);
+  return { blob, filename: match?.[1] ?? null };
 }

@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { prepareSvgForPreview } from '../utils/svg';
+import { prepareOriginalSvgForPreview, prepareSvgForPreview } from '../utils/svg';
 
 const props = withDefaults(
   defineProps<{
     svg: string;
     color?: string | null;
+    preserveColor?: boolean;
   }>(),
-  { color: null },
+  { color: null, preserveColor: false },
 );
 
-const html = computed(() => prepareSvgForPreview(props.svg, props.color));
+const html = computed(() =>
+  props.preserveColor
+    ? prepareOriginalSvgForPreview(props.svg, props.color)
+    : prepareSvgForPreview(props.svg, props.color),
+);
 </script>
 
 <template>

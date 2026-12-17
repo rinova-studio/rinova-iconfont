@@ -43,3 +43,14 @@ export function parseKeywordsInput(value: string): string[] {
   }
   return result;
 }
+
+export function prepareOriginalSvgForPreview(svg: string, color?: string | null): string {
+  const styleParts = ['width:100%', 'height:100%', 'display:block'];
+  if (color) {
+    styleParts.push(`color:${color}`);
+  }
+  return svg.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
+    const attrs = rawAttrs.replace(/\sstyle="[^"]*"/i, '');
+    return `<svg${attrs} style="${styleParts.join(';')}">`;
+  });
+}

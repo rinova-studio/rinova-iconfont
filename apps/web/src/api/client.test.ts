@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiGet, apiPost, apiRequest, setUnauthorizedHandler } from './client';
+import {
+  ApiError,
+  apiDownload,
+  apiGet,
+  apiPost,
+  apiRequest,
+  setUnauthorizedHandler,
+} from './client';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -117,6 +124,44 @@ describe('apiRequest', () => {
       ),
     );
     await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('apiDownload', () => {
+  it('returns blob and filename from content-disposition', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(new Blob(['<svg viewBox="0 0 24 24"/>'], { type: 'image/svg+xml' }), {
+            status: 200,
+            headers: {
+              'content-type': 'image/svg+xml',
+              'content-disposition': 'attachment; filename="home-draft.svg"',
+            },
+          }),
+      ),
+    );
+    const result = await apiDownload('/api/projects/p1/icons/i1/svg');
+    expect(result.filename).toBe('home-draft.svg');
+    expect(result.blob.size).toBeGreaterThan(0);
+  });
+
+  it('throws unified ApiError for failed downloads and notifies unauthorized handler', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ error: { code: 'UNAUTHENTICATED', message: '未登录或会话已过期' } }, 401),
+      ),
+    );
+    const error = await apiDownload('/api/projects/p1/icons/i1/svg').catch(
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });

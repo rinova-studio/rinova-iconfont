@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import {
   iconSlugSchema,
-  importCommitSchema,
+  importBatchItemSchema,
   type GroupItem,
   type IconItem,
   type ImportAnalysis,
+  type ImportBatchAnalysisItem,
+  type ImportBatchCommitResultItem,
+  type ImportBatchItemInput,
+  type SlugHistoryInfo,
 } from '@rinova/shared';
-import { ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
+import { useToastStore } from '../../stores/toast';
+import { formatUnicode } from '../../utils/format';
 import { parseKeywordsInput } from '../../utils/svg';
 import RButton from '../base/RButton.vue';
 import RInput from '../base/RInput.vue';
@@ -27,55 +33,112 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   close: [];
-  imported: [icon: IconItem];
+  imported: [icons: IconItem[]];
 }>();
+
+const toast = useToastStore();
+
+interface ImportItemDraft {
+  key: string;
+  source: 'file' | 'paste';
+  fileName: string | null;
+  rawSvg: string;
+  slug: string;
+  displayName: string;
+  keywordsInput: string;
+  groupId: string;
+  analysis: ImportAnalysis | null;
+  itemError: { code: string; message: string } | null;
+  analyzing: boolean;
+  selected: boolean;
+  slugTouched: boolean;
+  displayNameTouched: boolean;
+  replaceExisting: boolean;
+  confirmHistoryReuse: boolean;
+  allowDuplicateGraphic: boolean;
+  fieldErrors: Partial<Record<'slug' | 'displayName' | 'keywords' | 'general', string>>;
+  commitMessage: string;
+}
+
+interface DuplicateSummary {
+  existingIcons: IconItem[];
+  batchIndices: number[];
+}
+
+let keyCounter = 0;
+let analyzeSeq = 0;
+let reanalyzeTimer: ReturnType<typeof setTimeout> | undefined;
 
 const activeTab = ref<'file' | 'paste'>('file');
 const fileInput = ref<HTMLInputElement | null>(null);
-const fileName = ref<string | null>(null);
-const rawSvg = ref('');
-const fileError = ref('');
+const pasteRaw = ref('');
+const pasteError = ref('');
 const analyzeError = ref('');
-const analyzing = ref(false);
-const committing = ref(false);
-const analysis = ref<ImportAnalysis | null>(null);
-
-const slug = ref('');
-const slugError = ref('');
-const displayName = ref('');
-const displayNameError = ref('');
-const keywordsInput = ref('');
-const keywordsError = ref('');
-const groupId = ref('');
 const submitError = ref('');
+const dragging = ref(false);
+const committing = ref(false);
+const items = ref<ImportItemDraft[]>([]);
 
-function clearErrors(): void {
-  fileError.value = '';
-  analyzeError.value = '';
-  slugError.value = '';
-  displayNameError.value = '';
-  keywordsError.value = '';
-  submitError.value = '';
+const selectedCount = computed(
+  () => items.value.filter((item) => item.selected && item.analysis && !item.analyzing).length,
+);
+
+const anyAnalyzing = computed(() => items.value.some((item) => item.analyzing));
+
+const canCommit = computed(
+  () =>
+    !committing.value &&
+    !anyAnalyzing.value &&
+    items.value.some((item) => item.analysis && !item.analyzing),
+);
+
+function nextKey(): string {
+  keyCounter += 1;
+  return `import-item-${keyCounter}`;
 }
 
-function resetDraft(): void {
-  fileError.value = '';
-  analyzeError.value = '';
-  analysis.value = null;
-  slug.value = '';
-  displayName.value = '';
-  keywordsInput.value = '';
-  clearErrors();
+function createItem(input: {
+  source: 'file' | 'paste';
+  fileName: string | null;
+  rawSvg: string;
+}): ImportItemDraft {
+  return {
+    key: nextKey(),
+    source: input.source,
+    fileName: input.fileName,
+    rawSvg: input.rawSvg,
+    slug: '',
+    displayName: '',
+    keywordsInput: '',
+    groupId: props.defaultGroupId,
+    analysis: null,
+    itemError: null,
+    analyzing: input.rawSvg.trim().length > 0,
+    selected: true,
+    slugTouched: false,
+    displayNameTouched: false,
+    replaceExisting: false,
+    confirmHistoryReuse: false,
+    allowDuplicateGraphic: false,
+    fieldErrors: {},
+    commitMessage: '',
+  };
 }
 
 function resetAll(): void {
+  analyzeSeq += 1;
+  if (reanalyzeTimer) {
+    clearTimeout(reanalyzeTimer);
+    reanalyzeTimer = undefined;
+  }
   activeTab.value = 'file';
-  fileName.value = null;
-  rawSvg.value = '';
-  groupId.value = props.defaultGroupId;
-  analyzing.value = false;
+  pasteRaw.value = '';
+  pasteError.value = '';
+  analyzeError.value = '';
+  submitError.value = '';
+  dragging.value = false;
   committing.value = false;
-  resetDraft();
+  items.value = [];
 }
 
 watch(
@@ -83,141 +146,417 @@ watch(
   (open) => {
     if (open) {
       resetAll();
+    } else {
+      analyzeSeq += 1;
+      if (reanalyzeTimer) {
+        clearTimeout(reanalyzeTimer);
+        reanalyzeTimer = undefined;
+      }
     }
   },
 );
 
-function switchTab(tab: 'file' | 'paste'): void {
-  if (activeTab.value === tab) {
-    return;
+onBeforeUnmount(() => {
+  if (reanalyzeTimer) {
+    clearTimeout(reanalyzeTimer);
   }
+});
+
+function switchTab(tab: 'file' | 'paste'): void {
   activeTab.value = tab;
-  fileName.value = null;
-  rawSvg.value = '';
-  resetDraft();
+  pasteError.value = '';
+  analyzeError.value = '';
+  submitError.value = '';
 }
 
 function pickFile(): void {
   fileInput.value?.click();
 }
 
-async function runAnalyze(): Promise<void> {
-  analyzeError.value = '';
-  submitError.value = '';
-  slugError.value = '';
-  displayNameError.value = '';
-  keywordsError.value = '';
-  if (!rawSvg.value.trim()) {
-    analyzeError.value = activeTab.value === 'file' ? '请选择要导入的 SVG 文件' : '请粘贴 SVG 源码';
+function parseSlugInput(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = iconSlugSchema.safeParse(trimmed);
+  return parsed.success ? parsed.data : null;
+}
+
+async function analyzeActiveItems(): Promise<void> {
+  const targets = items.value.filter((item) => item.rawSvg.trim().length > 0);
+  if (targets.length === 0) {
     return;
   }
-  analyzing.value = true;
-  analysis.value = null;
+  const seq = analyzeSeq + 1;
+  analyzeSeq = seq;
+  for (const item of targets) {
+    item.analyzing = true;
+    item.itemError = null;
+  }
+  analyzeError.value = '';
+  const payload = targets.map((item) => ({
+    svg: item.rawSvg,
+    fileName: item.fileName ?? undefined,
+    slug: parseSlugInput(item.slug) ?? undefined,
+  }));
   try {
-    const response = await projectsApi.analyzeImport(props.projectId, {
-      svg: rawSvg.value,
-      fileName: fileName.value ?? undefined,
+    const response = await projectsApi.analyzeImportBatch(props.projectId, payload);
+    if (seq !== analyzeSeq) {
+      return;
+    }
+    response.items.forEach((result: ImportBatchAnalysisItem, index: number) => {
+      const target = targets[index];
+      if (!target) {
+        return;
+      }
+      const current = items.value.find((item) => item.key === target.key);
+      if (!current) {
+        return;
+      }
+      current.analyzing = false;
+      if (result.ok && result.analysis) {
+        current.analysis = result.analysis;
+        current.itemError = null;
+        current.commitMessage = '';
+        if (!current.slugTouched) {
+          current.slug = result.analysis.suggestedSlug ?? '';
+        }
+        if (!current.displayNameTouched) {
+          current.displayName = result.analysis.suggestedDisplayName ?? '';
+        }
+      } else {
+        current.analysis = null;
+        current.selected = false;
+        current.itemError = result.error ?? { code: 'VALIDATION_ERROR', message: 'SVG 检查失败' };
+      }
     });
-    analysis.value = response.analysis;
-    slug.value = response.analysis.suggestedSlug ?? '';
-    displayName.value = response.analysis.suggestedDisplayName ?? '';
-    keywordsInput.value = '';
   } catch (caught) {
+    if (seq !== analyzeSeq) {
+      return;
+    }
     analyzeError.value = caught instanceof ApiError ? caught.message : 'SVG 检查失败，请稍后重试';
   } finally {
-    analyzing.value = false;
+    if (seq === analyzeSeq) {
+      for (const item of targets) {
+        item.analyzing = false;
+      }
+    }
   }
+}
+
+function scheduleReanalyze(): void {
+  if (reanalyzeTimer) {
+    clearTimeout(reanalyzeTimer);
+  }
+  reanalyzeTimer = setTimeout(() => {
+    reanalyzeTimer = undefined;
+    void analyzeActiveItems();
+  }, 280);
+}
+
+async function addFiles(files: File[]): Promise<void> {
+  if (files.length === 0) {
+    return;
+  }
+  analyzeError.value = '';
+  submitError.value = '';
+  const added: ImportItemDraft[] = [];
+  for (const file of files) {
+    const item = createItem({ source: 'file', fileName: file.name, rawSvg: '' });
+    if (!file.name.toLowerCase().endsWith('.svg')) {
+      item.itemError = { code: 'INVALID_SVG_FILE', message: '仅支持 .svg 文件' };
+      item.analyzing = false;
+      item.selected = false;
+      added.push(item);
+      continue;
+    }
+    if (file.size > 2_000_000) {
+      item.itemError = { code: 'SVG_TOO_LARGE', message: 'SVG 文件过大，请精简后重试（上限 2 MB）' };
+      item.analyzing = false;
+      item.selected = false;
+      added.push(item);
+      continue;
+    }
+    try {
+      item.rawSvg = await file.text();
+    } catch {
+      item.itemError = { code: 'READ_FAILED', message: '读取文件失败，请重试' };
+      item.analyzing = false;
+      item.selected = false;
+      added.push(item);
+      continue;
+    }
+    added.push(item);
+  }
+  items.value = [...items.value, ...added];
+  await analyzeActiveItems();
 }
 
 async function onFileChange(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
+  const files = Array.from(input.files ?? []);
   input.value = '';
-  if (!file) {
-    return;
-  }
-  fileName.value = file.name;
-  resetDraft();
-  if (file.size > 2_000_000) {
-    fileError.value = 'SVG 文件过大，请精简后重试';
-    rawSvg.value = '';
-    return;
-  }
-  rawSvg.value = await file.text();
-  await runAnalyze();
+  await addFiles(files);
 }
 
-function mapValidationDetails(details: unknown): boolean {
-  if (!Array.isArray(details)) {
-    return false;
+async function onDrop(event: DragEvent): Promise<void> {
+  dragging.value = false;
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (activeTab.value === 'file') {
+    await addFiles(files);
   }
-  let mapped = false;
-  for (const item of details) {
-    const path = String((item as { path?: unknown }).path ?? '');
-    const message = String((item as { message?: unknown }).message ?? '参数不合法');
-    if (path === 'slug') {
-      slugError.value = message;
-      mapped = true;
-    } else if (path === 'displayName') {
-      displayNameError.value = message;
-      mapped = true;
-    } else if (path === 'keywords') {
-      keywordsError.value = message;
-      mapped = true;
+}
+
+async function checkPaste(): Promise<void> {
+  pasteError.value = '';
+  analyzeError.value = '';
+  submitError.value = '';
+  if (!pasteRaw.value.trim()) {
+    pasteError.value = '请粘贴 SVG 源码';
+    return;
+  }
+  items.value = items.value.filter((item) => item.source !== 'paste');
+  const item = createItem({ source: 'paste', fileName: null, rawSvg: pasteRaw.value });
+  items.value = [item, ...items.value];
+  await analyzeActiveItems();
+}
+
+function removeItem(key: string): void {
+  items.value = items.value.filter((item) => item.key !== key);
+  submitError.value = '';
+  if (items.value.length === 0) {
+    analyzeError.value = '';
+  }
+}
+
+function onSlugInput(item: ImportItemDraft, value: string): void {
+  item.slug = value;
+  item.slugTouched = true;
+  item.replaceExisting = false;
+  item.confirmHistoryReuse = false;
+  item.allowDuplicateGraphic = false;
+  item.commitMessage = '';
+  delete item.fieldErrors.slug;
+  const trimmed = value.trim();
+  if (trimmed) {
+    const parsed = iconSlugSchema.safeParse(trimmed);
+    if (!parsed.success) {
+      item.fieldErrors.slug = parsed.error.issues[0]?.message ?? '英文标识格式不合法';
     }
   }
-  return mapped;
+  scheduleReanalyze();
+}
+
+function onDisplayNameInput(item: ImportItemDraft, value: string): void {
+  item.displayName = value;
+  item.displayNameTouched = true;
+}
+
+function onKeywordsInput(item: ImportItemDraft, event: Event): void {
+  item.keywordsInput = (event.target as HTMLInputElement).value;
+}
+
+function onReplaceToggle(item: ImportItemDraft, event: Event): void {
+  item.replaceExisting = (event.target as HTMLInputElement).checked;
+  if (item.replaceExisting) {
+    item.selected = true;
+  }
+}
+
+function onHistoryToggle(item: ImportItemDraft, event: Event): void {
+  item.confirmHistoryReuse = (event.target as HTMLInputElement).checked;
+  if (item.confirmHistoryReuse) {
+    item.selected = true;
+  }
+}
+
+function onDuplicateToggle(item: ImportItemDraft, event: Event): void {
+  item.allowDuplicateGraphic = (event.target as HTMLInputElement).checked;
+  if (item.allowDuplicateGraphic) {
+    item.selected = true;
+  }
+}
+
+function duplicateInfo(item: ImportItemDraft): DuplicateSummary | null {
+  const duplicate = item.analysis?.duplicateGraphic;
+  if (!duplicate) {
+    return null;
+  }
+  if (item.replaceExisting && item.analysis?.slugConflict) {
+    const ignoredId = item.analysis.slugConflict.existingIcon.id;
+    const existingIcons = duplicate.existingIcons.filter((icon) => icon.id !== ignoredId);
+    if (existingIcons.length === 0 && duplicate.batchIndices.length === 0) {
+      return null;
+    }
+    return { existingIcons, batchIndices: duplicate.batchIndices };
+  }
+  return duplicate;
+}
+
+function slugError(item: ImportItemDraft): string {
+  if (item.fieldErrors.slug) {
+    return item.fieldErrors.slug;
+  }
+  if (item.analysis?.batchSlugConflict) {
+    return '同批次英文标识重复';
+  }
+  if (item.analysis?.slugConflict && !item.replaceExisting) {
+    return '英文标识已存在';
+  }
+  return '';
+}
+
+function historyLabel(history: SlugHistoryInfo): string {
+  const code = history.lastUnicode === null ? '无编码' : formatUnicode(history.lastUnicode);
+  const fate = history.fate === 'deleted' ? '曾被删除' : `曾被改名（→ ${history.renamedToSlug ?? '—'}）`;
+  const oldClass = `${history.slug}`;
+  return `旧标识 ${oldClass} ${fate}，旧编码 ${code} 不会转移；确认复用后旧 Class 可能指向新图形。`;
+}
+
+function clearItemErrors(item: ImportItemDraft): void {
+  item.fieldErrors = {};
+  item.commitMessage = '';
+}
+
+function applySkippedResult(item: ImportItemDraft, result: ImportBatchCommitResultItem): void {
+  if (result.reason === 'SLUG_CONFLICT') {
+    item.fieldErrors.slug = result.message ?? '英文标识已存在';
+    return;
+  }
+  item.commitMessage = result.message ?? '未导入';
+  if (result.reason === 'HISTORY_REUSE_UNCONFIRMED') {
+    item.confirmHistoryReuse = false;
+  } else if (result.reason === 'DUPLICATE_GRAPHIC') {
+    item.allowDuplicateGraphic = false;
+  } else if (result.reason === 'USER_SKIPPED') {
+    item.commitMessage = result.message ?? '已跳过';
+  }
 }
 
 async function commit(): Promise<void> {
-  clearErrors();
-  const parsedSlug = iconSlugSchema.safeParse(slug.value);
-  if (!parsedSlug.success) {
-    slugError.value = parsedSlug.error.issues[0]?.message ?? '英文标识格式不合法';
+  submitError.value = '';
+  if (reanalyzeTimer) {
+    clearTimeout(reanalyzeTimer);
+    reanalyzeTimer = undefined;
+  }
+  const selected = items.value.filter(
+    (item) => item.selected && item.analysis && !item.analyzing,
+  );
+  if (selected.length === 0) {
+    submitError.value = '请至少勾选一项已通过检查的 SVG';
     return;
   }
-  const keywords = parseKeywordsInput(keywordsInput.value);
-  const parsed = importCommitSchema.safeParse({
-    svg: rawSvg.value,
-    slug: parsedSlug.data,
-    displayName: displayName.value.trim() || undefined,
-    keywords: keywords.length > 0 ? keywords : undefined,
-    groupId: groupId.value || undefined,
-    fileName: fileName.value ?? undefined,
-  });
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? '');
-      if (key === 'slug') {
-        slugError.value = issue.message;
-      } else if (key === 'displayName') {
-        displayNameError.value = issue.message;
-      } else if (key === 'keywords') {
-        keywordsError.value = issue.message;
-      } else {
-        submitError.value = issue.message;
-      }
+
+  const prepared: Array<{ item: ImportItemDraft; payload: ImportBatchItemInput }> = [];
+  let firstError = '';
+  for (const item of selected) {
+    clearItemErrors(item);
+    if (item.analysis?.batchSlugConflict) {
+      item.fieldErrors.slug = '同批次英文标识重复';
+      firstError ||= '同一批次存在重复的英文标识，请修改标识或移除其中一项';
+      continue;
     }
+    const keywords = parseKeywordsInput(item.keywordsInput);
+    const parsed = importBatchItemSchema.safeParse({
+      svg: item.rawSvg,
+      slug: item.slug.trim(),
+      displayName: item.displayName.trim() || undefined,
+      keywords: keywords.length > 0 ? keywords : undefined,
+      groupId: item.groupId || undefined,
+      fileName: item.fileName ?? undefined,
+      replaceExisting: item.replaceExisting || undefined,
+      confirmHistoryReuse: item.confirmHistoryReuse || undefined,
+      allowDuplicateGraphic: item.allowDuplicateGraphic || undefined,
+    });
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? '');
+        if (key === 'slug' || key === 'displayName' || key === 'keywords') {
+          if (!item.fieldErrors[key]) {
+            item.fieldErrors[key] = issue.message;
+          }
+        } else if (!item.fieldErrors.general) {
+          item.fieldErrors.general = issue.message;
+        }
+      }
+      firstError ||= '请修正标红的图标字段后再导入';
+      continue;
+    }
+    prepared.push({ item, payload: parsed.data });
+  }
+  if (firstError || prepared.length !== selected.length) {
+    submitError.value = firstError || '请修正输入后再导入';
     return;
   }
 
   committing.value = true;
   try {
-    const response = await projectsApi.commitImport(props.projectId, parsed.data);
-    emit('imported', response.icon);
-    emit('close');
+    const response = await projectsApi.commitImportBatch(
+      props.projectId,
+      prepared.map((entry) => entry.payload),
+    );
+    const imported: IconItem[] = [];
+    const importedKeys = new Set<string>();
+    let skippedCount = 0;
+    response.results.forEach((result, index) => {
+      const entry = prepared[index];
+      if (!entry) {
+        return;
+      }
+      if (result.status === 'created' || result.status === 'replaced') {
+        importedKeys.add(entry.item.key);
+        if (result.icon) {
+          imported.push(result.icon);
+        }
+      } else {
+        skippedCount += 1;
+        applySkippedResult(entry.item, result);
+      }
+    });
+
+    if (imported.length > 0) {
+      if (skippedCount === 0) {
+        toast.show(
+          imported.length === 1 ? `已导入图标 ${imported[0]!.slug}` : `已导入 ${imported.length} 枚图标`,
+        );
+        emit('imported', imported);
+        emit('close');
+        return;
+      }
+      items.value = items.value.filter((item) => !importedKeys.has(item.key));
+      emit('imported', imported);
+      toast.show(`已导入 ${imported.length} 枚图标，${skippedCount} 项未导入`, 'danger');
+      submitError.value = '部分图标未导入，请根据提示修改或确认后重试';
+      if (items.value.length === 0) {
+        emit('close');
+      } else {
+        await analyzeActiveItems();
+      }
+      return;
+    }
+
+    submitError.value = '没有图标被导入，请根据冲突提示修改标识或勾选确认项后重试';
+    toast.show('导入未完成，请检查冲突或确认项', 'danger');
   } catch (caught) {
     if (caught instanceof ApiError) {
-      if (caught.code === 'ICON_SLUG_CONFLICT') {
-        slugError.value = caught.message;
-      } else if (
-        caught.code === 'VALIDATION_ERROR' &&
-        mapValidationDetails(caught.details)
-      ) {
-        void 0;
-      } else {
-        submitError.value = caught.message;
+      if (caught.code === 'VALIDATION_ERROR') {
+        const details = caught.details;
+        if (Array.isArray(details)) {
+          for (const issue of details) {
+            const path = String((issue as { path?: unknown }).path ?? '');
+            const match = /^items\.(\d+)\.(\w+)$/.exec(path);
+            if (match) {
+              const entry = prepared[Number(match[1])];
+              const field = match[2] as 'slug' | 'displayName' | 'keywords';
+              const message = String((issue as { message?: unknown }).message ?? '参数不合法');
+              if (entry && ['slug', 'displayName', 'keywords'].includes(field)) {
+                entry.item.fieldErrors[field] = message;
+              }
+            }
+          }
+        }
       }
+      submitError.value = caught.message;
     } else {
       submitError.value = '导入失败，请稍后重试';
     }
@@ -235,7 +574,7 @@ async function commit(): Promise<void> {
         :variant="activeTab === 'file' ? 'primary' : 'default'"
         @click="switchTab('file')"
       >
-        上传 SVG 文件
+        上传单个/多个 SVG
       </RButton>
       <RButton
         size="sm"
@@ -252,15 +591,24 @@ async function commit(): Promise<void> {
         class="visually-hidden"
         type="file"
         accept=".svg,image/svg+xml"
+        multiple
         @change="onFileChange"
       />
-      <div class="file-row">
-        <RButton :disabled="analyzing" @click="pickFile">
-          {{ analyzing ? 'CHECKING...' : '选择 SVG 文件' }}
+      <div
+        class="dropzone"
+        :class="{ dragging }"
+        @dragover.prevent="dragging = true"
+        @dragleave.prevent="dragging = false"
+        @drop.prevent="onDrop"
+      >
+        <div class="mono dropzone-kicker">DROP SVG FILES HERE</div>
+        <p class="field-hint">
+          拖拽一个或多个 .svg 文件到此处，或在断网环境下使用本地词典与拼音生成英文标识。
+        </p>
+        <RButton size="sm" :disabled="anyAnalyzing" @click="pickFile">
+          {{ anyAnalyzing ? 'CHECKING...' : '选择 SVG 文件' }}
         </RButton>
-        <span class="mono file-name">{{ fileName ?? '仅支持单个 .svg 文件' }}</span>
       </div>
-      <div v-if="fileError" class="form-error" role="alert">{{ fileError }}</div>
     </template>
 
     <template v-else>
@@ -268,86 +616,230 @@ async function commit(): Promise<void> {
         <label class="field-label" for="import-svg-source">SVG 源码</label>
         <textarea
           id="import-svg-source"
-          v-model="rawSvg"
+          v-model="pasteRaw"
           class="textarea"
           placeholder="<svg viewBox=&quot;0 0 24 24&quot;>...</svg>"
         ></textarea>
       </div>
       <div class="paste-actions">
-        <RButton :disabled="analyzing || !rawSvg.trim()" @click="runAnalyze">
-          {{ analyzing ? 'CHECKING...' : '校验并预览' }}
+        <RButton :disabled="anyAnalyzing || !pasteRaw.trim()" @click="checkPaste">
+          {{ anyAnalyzing ? 'CHECKING...' : '校验并预览' }}
         </RButton>
         <span class="field-hint">每次仅接受一枚完整的 SVG，粘贴多枚时请分次导入。</span>
       </div>
     </template>
 
+    <div v-if="pasteError" class="form-error" role="alert">{{ pasteError }}</div>
     <div v-if="analyzeError" class="form-error" role="alert">
       {{ analyzeError }}
       <span class="analyze-hint">请修改内容后重新检查。</span>
     </div>
 
-    <div v-if="analysis" class="card-box import-preview-card">
-      <div class="import-preview">
-        <SvgGlyph :svg="analysis.sanitizedSvg" />
-      </div>
-      <div class="import-fields">
-        <div class="mono analyze-note">
-          校验通过 · VIEWBOX {{ analysis.viewBox }}
-          <template v-if="analysis.suggestedSlug">
-            · 已根据文件名建议标识 {{ analysis.suggestedSlug }}
-          </template>
-        </div>
-        <div class="grid-2">
-          <RInput
-            v-model="slug"
-            label="英文标识（必填，唯一）"
-            placeholder="例如：home"
-            mono
-            autocomplete="off"
-            :error="slugError"
-          />
-          <RInput
-            v-model="displayName"
-            label="显示名称（选填）"
-            placeholder="例如：首页"
-            :error="displayNameError"
-          />
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label class="field-label" for="import-keywords">搜索关键词（选填，逗号分隔）</label>
+    <div v-if="items.length > 0" class="import-list">
+      <article
+        v-for="item in items"
+        :key="item.key"
+        class="card-box import-item import-preview-card"
+      >
+        <div class="import-item-head">
+          <label class="import-select">
             <input
-              id="import-keywords"
-              v-model="keywordsInput"
-              class="input"
-              :class="{ 'has-error': Boolean(keywordsError) }"
-              placeholder="例如：主页, 房子, house"
+              v-model="item.selected"
+              type="checkbox"
+              :disabled="!item.analysis || item.analyzing"
+              :aria-label="`选择导入 ${item.fileName ?? '粘贴源码'}`"
             />
-            <span v-if="keywordsError" class="field-error" role="alert">{{ keywordsError }}</span>
-          </div>
-          <div class="field">
-            <label class="field-label" for="import-group">所属分组</label>
-            <select id="import-group" v-model="groupId" class="select">
-              <option value="">未分组</option>
-              <option v-for="group in groups" :key="group.id" :value="group.id">
-                {{ group.name }}
-              </option>
-            </select>
+            <span class="mono item-file">{{ item.fileName ?? '粘贴源码' }}</span>
+          </label>
+          <div class="item-tags">
+            <span v-if="item.analysis?.isMulticolor" class="tag tag-warn">多色 · 仅 SVG</span>
+            <span v-else-if="item.analysis" class="tag tag-blue">字体图标</span>
+            <span v-if="item.analysis?.slugConflict && !item.replaceExisting" class="tag tag-warn">
+              标识冲突
+            </span>
+            <span v-if="item.analysis?.historyReuse" class="tag tag-warn">历史标识</span>
+            <span v-if="duplicateInfo(item)" class="tag tag-warn">相同图形</span>
+            <button class="btn btn-sm" type="button" @click="removeItem(item.key)">移除</button>
           </div>
         </div>
-      </div>
+
+        <div v-if="item.itemError" class="form-error" role="alert">
+          {{ item.itemError.message }}
+        </div>
+
+        <div v-if="item.analyzing && !item.analysis" class="field-hint mono">CHECKING SVG...</div>
+
+        <template v-if="item.analysis">
+          <div class="import-item-body">
+            <div class="import-previews">
+              <div class="preview-stack">
+                <div class="import-preview">
+                  <SvgGlyph
+                    :svg="item.analysis.sanitizedSvg"
+                    :preserve-color="item.analysis.isMulticolor"
+                  />
+                </div>
+                <span class="mono preview-caption">当前图形</span>
+              </div>
+              <div v-if="item.analysis.slugConflict" class="preview-stack">
+                <div class="import-preview preview-old">
+                  <SvgGlyph
+                    :svg="item.analysis.slugConflict.existingIcon.originalSvg"
+                    :preserve-color="item.analysis.slugConflict.existingIcon.isMulticolor"
+                  />
+                </div>
+                <span class="mono preview-caption">
+                  已有 {{ item.analysis.slugConflict.existingIcon.slug }}
+                </span>
+              </div>
+              <div v-if="item.analysis.historyReuse" class="preview-stack">
+                <div class="import-preview preview-old">
+                  <SvgGlyph :svg="item.analysis.historyReuse.lastSvg" preserve-color />
+                </div>
+                <span class="mono preview-caption">历史旧图</span>
+              </div>
+            </div>
+
+            <div class="import-fields">
+              <div class="mono analyze-note">
+                校验通过 · VIEWBOX {{ item.analysis.viewBox }}
+                <template v-if="item.analysis.suggestedSlug">
+                  · 已根据文件名建议标识 {{ item.analysis.suggestedSlug }}
+                </template>
+                <template v-if="item.analysis.isMulticolor"> · 多色默认仅 SVG 导入</template>
+                <template v-if="item.analyzing"> · 重新检查中…</template>
+              </div>
+
+              <div class="grid-2">
+                <RInput
+                  :model-value="item.slug"
+                  label="英文标识（必填，唯一）"
+                  placeholder="例如：home"
+                  mono
+                  autocomplete="off"
+                  :error="slugError(item)"
+                  @update:model-value="onSlugInput(item, $event)"
+                />
+                <RInput
+                  :model-value="item.displayName"
+                  label="显示名称（选填）"
+                  placeholder="例如：首页"
+                  :error="item.fieldErrors.displayName"
+                  @update:model-value="onDisplayNameInput(item, $event)"
+                />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" :for="`import-keywords-${item.key}`">
+                    搜索关键词（选填，逗号分隔）
+                  </label>
+                  <input
+                    :id="`import-keywords-${item.key}`"
+                    :value="item.keywordsInput"
+                    class="input"
+                    :class="{ 'has-error': Boolean(item.fieldErrors.keywords) }"
+                    placeholder="例如：主页, 房子, house"
+                    @input="onKeywordsInput(item, $event)"
+                  />
+                  <span v-if="item.fieldErrors.keywords" class="field-error" role="alert">
+                    {{ item.fieldErrors.keywords }}
+                  </span>
+                </div>
+                <div class="field">
+                  <label class="field-label" :for="`import-group-${item.key}`">所属分组</label>
+                  <select
+                    :id="`import-group-${item.key}`"
+                    v-model="item.groupId"
+                    class="select"
+                  >
+                    <option value="">未分组</option>
+                    <option v-for="group in groups" :key="group.id" :value="group.id">
+                      {{ group.name }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div v-if="item.analysis.batchSlugConflict" class="item-note danger">
+                <span class="mono">BATCH CONFLICT</span>
+                同一批次内存在重复的英文标识（另涉第
+                {{ item.analysis.batchSlugConflict.indices.map((i) => i + 1).join('、') }}
+                项），请修改标识或移除其中一项。
+              </div>
+
+              <div v-if="item.analysis.slugConflict" class="item-conflict">
+                <p class="field-hint">
+                  英文标识与项目已有图标
+                  <strong>{{ item.analysis.slugConflict.existingIcon.slug }}</strong>
+                  重复：可修改标识，或明确替换已有图标（保留其 id、已有编码与历史）。
+                </p>
+                <label class="check-line">
+                  <input
+                    type="checkbox"
+                    :checked="item.replaceExisting"
+                    @change="onReplaceToggle(item, $event)"
+                  />
+                  明确替换已有图标（保留 id、Unicode 与创建时间，重置微调）
+                </label>
+              </div>
+
+              <div v-if="item.analysis.historyReuse" class="item-conflict">
+                <p class="field-hint">{{ historyLabel(item.analysis.historyReuse) }}</p>
+                <label class="check-line">
+                  <input
+                    type="checkbox"
+                    :checked="item.confirmHistoryReuse"
+                    @change="onHistoryToggle(item, $event)"
+                  />
+                  确认复用旧标识（不继承旧编码，保留历史记录）
+                </label>
+              </div>
+
+              <div v-if="duplicateInfo(item)" class="item-conflict">
+                <p class="field-hint">
+                  检测到相同图形：
+                  <template v-if="duplicateInfo(item)!.existingIcons.length > 0">
+                    项目内 {{ duplicateInfo(item)!.existingIcons.map((icon) => icon.slug).join('、') }}
+                  </template>
+                  <template v-if="duplicateInfo(item)!.batchIndices.length > 0">
+                    · 同批次第
+                    {{ duplicateInfo(item)!.batchIndices.map((index) => index + 1).join('、') }}
+                    项
+                  </template>
+                  。可跳过，或继续导入为独立图标。
+                </p>
+                <label class="check-line">
+                  <input
+                    type="checkbox"
+                    :checked="item.allowDuplicateGraphic"
+                    @change="onDuplicateToggle(item, $event)"
+                  />
+                  仍继续导入为独立图标（原图标引用不变）
+                </label>
+              </div>
+
+              <div v-if="item.commitMessage" class="field-error" role="alert">
+                {{ item.commitMessage }}
+              </div>
+              <div v-if="item.fieldErrors.general" class="field-error" role="alert">
+                {{ item.fieldErrors.general }}
+              </div>
+              <div v-if="!item.slugTouched && item.analysis.suggestedSlug" class="field-hint">
+                已根据文件名预填建议标识，可在确认导入前修改。
+              </div>
+            </div>
+          </div>
+        </template>
+      </article>
     </div>
 
     <div v-if="submitError" class="form-error" role="alert">{{ submitError }}</div>
 
     <template #footer>
       <span class="mono footer-rule">规则：^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$</span>
+      <span class="mono import-count">已选 {{ selectedCount }} / {{ items.length }} 项</span>
       <RButton :disabled="committing" @click="emit('close')">取消</RButton>
-      <RButton
-        variant="primary"
-        :disabled="!analysis || analyzing || committing"
-        @click="commit"
-      >
+      <RButton variant="primary" :disabled="!canCommit" @click="commit">
         {{ committing ? 'IMPORTING...' : '确认导入草稿' }}
       </RButton>
     </template>
@@ -361,16 +853,27 @@ async function commit(): Promise<void> {
   flex-wrap: wrap;
 }
 
-.file-row {
+.dropzone {
+  border: 1px dashed var(--line-strong);
+  background: var(--bg-2);
+  padding: 20px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  text-align: center;
+  transition: background 0.12s var(--ease), border-color 0.12s var(--ease);
 }
 
-.file-name {
-  font-size: 11.5px;
-  color: var(--ink-2);
+.dropzone.dragging {
+  border-color: var(--klein);
+  background: var(--klein-soft);
+}
+
+.dropzone-kicker {
+  font-size: 10.5px;
+  color: var(--klein);
+  letter-spacing: 0.06em;
 }
 
 .paste-actions {
@@ -388,11 +891,71 @@ async function commit(): Promise<void> {
   opacity: 0.85;
 }
 
-.import-preview-card {
+.import-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.import-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.import-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.import-select input,
+.check-line input {
+  accent-color: var(--klein);
+}
+
+.item-file {
+  font-size: 11.5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.item-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.import-item-body {
   display: flex;
   gap: 16px;
   align-items: flex-start;
   flex-wrap: wrap;
+}
+
+.import-previews {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.preview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
 }
 
 .import-preview {
@@ -407,9 +970,22 @@ async function commit(): Promise<void> {
   flex-shrink: 0;
 }
 
+.preview-old {
+  border-style: dashed;
+}
+
+.preview-caption {
+  font-size: 9.5px;
+  color: var(--ink-3);
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .import-fields {
   flex: 1;
-  min-width: 240px;
+  min-width: 260px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -420,9 +996,54 @@ async function commit(): Promise<void> {
   color: var(--klein);
 }
 
+.item-conflict {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warn);
+  background: var(--bg);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-note {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warn);
+  background: var(--bg);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.item-note.danger {
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+
+.item-note .mono {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.check-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .footer-rule {
   margin-right: auto;
   font-size: 11px;
   color: var(--ink-3);
+}
+
+.import-count {
+  font-size: 11px;
+  color: var(--ink-2);
 }
 </style>

@@ -136,6 +136,25 @@ export const useSpecimenStore = defineStore('specimen', () => {
     hoveredIconId.value = iconId;
   }
 
+  function setProject(nextProject: ProjectSummary): void {
+    project.value = nextProject;
+  }
+
+  function applyIconUpdate(nextIcon: IconItem): void {
+    const index = icons.value.findIndex((icon) => icon.id === nextIcon.id);
+    if (index >= 0) {
+      icons.value[index] = nextIcon;
+    }
+  }
+
+  function removeIcon(iconId: string): void {
+    icons.value = icons.value.filter((icon) => icon.id !== iconId);
+    total.value = Math.max(0, total.value - 1);
+    if (hoveredIconId.value === iconId) {
+      hoveredIconId.value = icons.value[0]?.id ?? null;
+    }
+  }
+
   function clearFilters(): void {
     query.value = '';
     activeGroup.value = 'all';
@@ -167,6 +186,9 @@ export const useSpecimenStore = defineStore('specimen', () => {
     refreshAll,
     refreshAfterImport,
     setHoveredIcon,
+    setProject,
+    applyIconUpdate,
+    removeIcon,
     clearFilters,
   };
 });

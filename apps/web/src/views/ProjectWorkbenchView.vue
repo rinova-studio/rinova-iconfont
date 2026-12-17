@@ -2,6 +2,7 @@
 import {
   createGroupSchema,
   type IconItem,
+  type ProjectSummary,
 } from '@rinova/shared';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -11,10 +12,13 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
+import FontConfigModal from '../components/workbench/FontConfigModal.vue';
+import IconDrawer from '../components/workbench/IconDrawer.vue';
 import ImportSvgModal from '../components/workbench/ImportSvgModal.vue';
 import { useSpecimenStore, type CellBackground } from '../stores/specimen';
 import { useToastStore } from '../stores/toast';
 import { formatDateTime, formatUnicode } from '../utils/format';
+import { getIconPreview } from '../utils/preview';
 
 const route = useRoute();
 const router = useRouter();
@@ -150,11 +154,50 @@ function openImport(): void {
   }
 }
 
-async function onImported(icon: IconItem): Promise<void> {
-  importOpen.value = false;
+async function onImported(icons: IconItem[]): Promise<void> {
   await store.refreshAfterImport(projectId.value);
-  store.setHoveredIcon(icon.id);
-  toast.show(`已导入图标 ${icon.slug}`);
+  const last = icons[icons.length - 1];
+  if (last) {
+    store.setHoveredIcon(last.id);
+  }
+}
+
+const drawerIconId = ref<string | null>(null);
+
+function openDrawer(icon: IconItem): void {
+  drawerIconId.value = icon.id;
+}
+
+async function onDrawerUpdated(icon: IconItem): Promise<void> {
+  store.applyIconUpdate(icon);
+  await store.refreshAll(projectId.value);
+}
+
+function onDrawerDeleted(iconId: string): void {
+  store.removeIcon(iconId);
+  drawerIconId.value = null;
+  void store.refreshAll(projectId.value);
+}
+
+const fontConfigOpen = ref(false);
+
+function openFontConfig(): void {
+  if (project.value) {
+    fontConfigOpen.value = true;
+  }
+}
+
+function onFontConfigSaved(updatedProject: ProjectSummary): void {
+  store.setProject(updatedProject);
+  fontConfigOpen.value = false;
+}
+
+const projectionGlyph = computed(() =>
+  store.projectionIcon ? getIconPreview(store.projectionIcon) : null,
+);
+
+function glyphFor(icon: IconItem) {
+  return getIconPreview(icon);
 }
 
 const groupModalOpen = ref(false);
@@ -251,14 +294,14 @@ async function confirmDeleteGroup(): Promise<void> {
           </div>
           <div class="ed-bottom">
             <p class="ed-desc">
-              悬停下方任意图元即可在右侧实时 96px 投影检视；导入单枚 SVG 文件或粘贴源码，经安全净化后加入共享草稿。
+              悬停下方任意图元即可在右侧实时 96px 投影检视；拖入一个或多个 SVG 文件或粘贴源码，经安全净化后加入共享草稿；点击任意图标可滑出右侧制图抽屉。
             </p>
             <div class="ed-actions">
               <RButton variant="primary" :disabled="!isEditable" @click="openImport">
                 + IMPORT SVG
               </RButton>
               <RButton @click="router.push('/library')">ICONIFY LIBRARY</RButton>
-              <RButton @click="toast.show('字体生成配置将在 M2 阶段开放')">FONT CONFIG</RButton>
+              <RButton @click="openFontConfig">FONT CONFIG</RButton>
             </div>
           </div>
         </div>
@@ -275,10 +318,11 @@ async function confirmDeleteGroup(): Promise<void> {
           <div class="proj-stage">
             <div class="proj-cross-h"></div>
             <div class="proj-cross-v"></div>
-            <div v-if="store.projectionIcon" class="proj-glyph-wrap">
+            <div v-if="store.projectionIcon && projectionGlyph" class="proj-glyph-wrap">
               <SvgGlyph
-                :svg="store.projectionIcon.originalSvg"
-                :color="store.preview.fgColor || null"
+                :svg="projectionGlyph.svg"
+                :preserve-color="projectionGlyph.preserveColor"
+                :color="projectionGlyph.preserveColor ? null : store.preview.fgColor || null"
               />
             </div>
             <span v-else class="mono proj-empty">NO GLYPHS</span>
@@ -342,7 +386,7 @@ async function confirmDeleteGroup(): Promise<void> {
           <input
             v-model="store.query"
             class="r-search"
-            placeholder="标识 / 名称 / 关键词"
+            placeholder="标识 / 名称 / 关键词 / Unicode"
             aria-label="搜索图标"
           />
           <button v-if="store.query" class="btn btn-sm" type="button" @click="clearSearch">
@@ -396,7 +440,13 @@ async function confirmDeleteGroup(): Promise<void> {
             :key="icon.id"
             class="cell"
             :class="cellBackgroundClass()"
+            role="button"
+            tabindex="0"
+            :aria-label="`编辑图标 ${icon.displayName || icon.slug}`"
             @mouseenter="store.setHoveredIcon(icon.id)"
+            @click="openDrawer(icon)"
+            @keydown.enter="openDrawer(icon)"
+            @keydown.space.prevent="openDrawer(icon)"
           >
             <div class="cell-top">
               <span>{{ formatUnicode(icon.unicode) }}</span>
@@ -407,7 +457,11 @@ async function confirmDeleteGroup(): Promise<void> {
                 class="cell-glyph"
                 :style="{ width: `${store.preview.size}px`, height: `${store.preview.size}px` }"
               >
-                <SvgGlyph :svg="icon.originalSvg" :color="store.preview.fgColor || null" />
+                <SvgGlyph
+                  :svg="glyphFor(icon).svg"
+                  :preserve-color="glyphFor(icon).preserveColor"
+                  :color="glyphFor(icon).preserveColor ? null : store.preview.fgColor || null"
+                />
               </div>
             </div>
             <div class="cell-foot">
@@ -445,6 +499,25 @@ async function confirmDeleteGroup(): Promise<void> {
         :default-group-id="defaultImportGroupId"
         @close="importOpen = false"
         @imported="onImported"
+      />
+
+      <FontConfigModal
+        :open="fontConfigOpen"
+        :project-id="projectId"
+        :project="project"
+        @close="fontConfigOpen = false"
+        @saved="onFontConfigSaved"
+      />
+
+      <IconDrawer
+        :open="drawerIconId !== null"
+        :project-id="projectId"
+        :icon-id="drawerIconId"
+        :project="project"
+        :groups="store.groups"
+        @close="drawerIconId = null"
+        @updated="onDrawerUpdated"
+        @deleted="onDrawerDeleted"
       />
 
       <RModal :open="groupModalOpen" title="新建图标分组" size="sm" @close="groupModalOpen = false">
@@ -751,6 +824,7 @@ async function confirmDeleteGroup(): Promise<void> {
 }
 
 .cell {
+  cursor: pointer;
   aspect-ratio: 1 / 1;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);

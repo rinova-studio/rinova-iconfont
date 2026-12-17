@@ -1,17 +1,26 @@
 import type {
   CreateGroupInput,
   CreateProjectInput,
+  FontConfigInput,
   GroupItem,
   GroupsResponse,
   IconItem,
   IconListResponse,
   ImportAnalysis,
   ImportAnalyzeInput,
+  ImportBatchAnalysisItem,
+  ImportBatchCommitResponse,
+  ImportBatchItemInput,
   ImportCommitInput,
+  MonochromePreview,
   ProjectSummary,
+  ReplaceIconInput,
+  SetIconModeInput,
+  TransformIconInput,
+  UpdateIconInput,
   UpdateProjectInput,
 } from '@rinova/shared';
-import { apiDelete, apiGet, apiPatch, apiPost } from './client';
+import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiPut, type ApiDownloadResult } from './client';
 
 export interface IconListParams {
   q?: string;
@@ -84,5 +93,123 @@ export const projectsApi = {
 
   commitImport(projectId: string, input: ImportCommitInput): Promise<{ icon: IconItem }> {
     return apiPost<{ icon: IconItem }>(`/api/projects/${projectId}/imports/commit`, input);
+  },
+
+  analyzeImportBatch(
+    projectId: string,
+    items: ImportAnalyzeInput[],
+  ): Promise<{ items: ImportBatchAnalysisItem[] }> {
+    return apiPost<{ items: ImportBatchAnalysisItem[] }>(
+      `/api/projects/${projectId}/imports/analyze`,
+      { items },
+    );
+  },
+
+  commitImportBatch(
+    projectId: string,
+    items: ImportBatchItemInput[],
+  ): Promise<ImportBatchCommitResponse> {
+    return apiPost<ImportBatchCommitResponse>(`/api/projects/${projectId}/imports/commit`, {
+      items,
+    });
+  },
+
+  getIcon(projectId: string, iconId: string): Promise<{ icon: IconItem }> {
+    return apiGet<{ icon: IconItem }>(`/api/projects/${projectId}/icons/${iconId}`);
+  },
+
+  updateIcon(
+    projectId: string,
+    iconId: string,
+    input: UpdateIconInput,
+  ): Promise<{ icon: IconItem }> {
+    return apiPatch<{ icon: IconItem }>(`/api/projects/${projectId}/icons/${iconId}`, input);
+  },
+
+  replaceIcon(
+    projectId: string,
+    iconId: string,
+    input: ReplaceIconInput,
+  ): Promise<{ icon: IconItem }> {
+    return apiPost<{ icon: IconItem }>(
+      `/api/projects/${projectId}/icons/${iconId}/replace`,
+      input,
+    );
+  },
+
+  updateTransform(
+    projectId: string,
+    iconId: string,
+    input: TransformIconInput,
+  ): Promise<{ icon: IconItem }> {
+    return apiPost<{ icon: IconItem }>(
+      `/api/projects/${projectId}/icons/${iconId}/transform`,
+      input,
+    );
+  },
+
+  resetTransform(
+    projectId: string,
+    iconId: string,
+    input: { expectedVersion: number },
+  ): Promise<{ icon: IconItem }> {
+    return apiPost<{ icon: IconItem }>(
+      `/api/projects/${projectId}/icons/${iconId}/transform/reset`,
+      input,
+    );
+  },
+
+  deleteIcon(projectId: string, iconId: string, expectedVersion: number): Promise<void> {
+    return apiDelete<void>(
+      `/api/projects/${projectId}/icons/${iconId}?expectedVersion=${expectedVersion}`,
+    );
+  },
+
+  previewMonochrome(projectId: string, iconId: string): Promise<MonochromePreview> {
+    return apiPost<MonochromePreview>(
+      `/api/projects/${projectId}/icons/${iconId}/monochrome-preview`,
+    );
+  },
+
+  confirmMonochrome(
+    projectId: string,
+    iconId: string,
+    input: { expectedVersion: number },
+  ): Promise<{ icon: IconItem }> {
+    return apiPost<{ icon: IconItem }>(
+      `/api/projects/${projectId}/icons/${iconId}/monochrome-confirm`,
+      input,
+    );
+  },
+
+  setIconMode(
+    projectId: string,
+    iconId: string,
+    input: SetIconModeInput,
+  ): Promise<{ icon: IconItem }> {
+    return apiPost<{ icon: IconItem }>(
+      `/api/projects/${projectId}/icons/${iconId}/mode`,
+      input,
+    );
+  },
+
+  updateFontConfig(
+    projectId: string,
+    input: FontConfigInput,
+  ): Promise<{ project: ProjectSummary }> {
+    return apiPut<{ project: ProjectSummary }>(
+      `/api/projects/${projectId}/font-config`,
+      input,
+    );
+  },
+
+  downloadIconSvg(
+    projectId: string,
+    iconId: string,
+    variant: 'adjusted' | 'original',
+  ): Promise<ApiDownloadResult> {
+    return apiDownload(
+      `/api/projects/${projectId}/icons/${iconId}/svg?variant=${variant}`,
+    );
   },
 };
