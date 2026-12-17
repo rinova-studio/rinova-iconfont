@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, apiGet, apiPost, apiRequest, setUnauthorizedHandler } from './client';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setUnauthorizedHandler(null);
+});
+
+describe('apiRequest', () => {
+  it('parses JSON success responses', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse({ ok: true }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const data = await apiGet<{ ok: boolean }>('/api/health');
+
+    expect(data).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(String(path)).toBe('/api/health');
+    expect(init?.credentials).toBe('same-origin');
+    expect(init?.method).toBe('GET');
+  });
+
+  it('sets JSON content type for object bodies but not for FormData', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse({ ok: true }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await apiPost('/api/profile', { displayName: '新昵称' });
+    const postInit = fetchMock.mock.calls[0]![1];
+    const postHeaders = new Headers(postInit?.headers);
+    expect(postHeaders.get('Content-Type')).toBe('application/json');
+    expect(postInit?.body).toBe(JSON.stringify({ displayName: '新昵称' }));
+
+    const form = new FormData();
+    form.append('avatar', 'x');
+    await apiRequest('/api/profile/avatar', { method: 'POST', body: form });
+    const formInit = fetchMock.mock.calls[1]![1];
+    expect(new Headers(formInit?.headers).get('Content-Type')).toBeNull();
+  });
+
+  it('returns undefined for 204 responses', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
+    await expect(apiRequest<void>('/api/auth/logout', { method: 'POST' })).resolves.toBeUndefined();
+  });
+
+  it('throws ApiError with the unified error envelope', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(
+          { error: { code: 'ICON_SLUG_CONFLICT', message: '英文标识已存在', details: { slug: 'home' } } },
+          409,
+        ),
+      ),
+    );
+
+    const error = await apiGet('/api/projects/p1/imports/commit').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'ICON_SLUG_CONFLICT',
+      message: '英文标识已存在',
+      details: { slug: 'home' },
+    });
+  });
+
+  it('falls back to a generic message when the error body is not a JSON envelope', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('bad gateway', { status: 502 })));
+    const error = await apiGet('/api/projects').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 502, code: 'REQUEST_FAILED', message: '请求失败，请稍后重试' });
+  });
+
+  it('maps network failures to NETWORK_ERROR', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    const error = await apiGet('/api/projects').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
+  });
+
+  it('notifies the unauthorized handler on expired sessions but not on auth endpoints', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ error: { code: 'UNAUTHENTICATED', message: '未登录或会话已过期' } }, 401),
+      ),
+    );
+
+    await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    await expect(apiGet('/api/auth/me')).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({ error: { code: 'INVALID_CREDENTIALS', message: '账号或密码错误' } }, 401),
+      ),
+    );
+    await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});

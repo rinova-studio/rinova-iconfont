@@ -1,0 +1,37 @@
+:root {
+  --bg: #f4f4f1;
+  --bg-2: #ffffff;
+  --bg-3: #eaeae5;
+  --ink: #0b0b0c;
+  --ink-2: #525256;
+  --ink-3: #8a8a90;
+  --line: rgba(11, 11, 12, 0.14);
+  --line-strong: rgba(11, 11, 12, 0.85);
+  --klein: #0038ff;
+  --klein-soft: rgba(0, 56, 255, 0.08);
+  --mint: #008a52;
+  --warn: #c25e00;
+  --danger: #d92626;
+  --mask: rgba(11, 11, 12, 0.48);
+  --sans: 'Helvetica Neue', 'Neue Haas Grotesk', -apple-system, BlinkMacSystemFont, 'PingFang SC',
+    'Hiragino Sans GB', sans-serif;
+  --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.invert {
+  --bg: #0b0b0c;
+  --bg-2: #141417;
+  --bg-3: #1c1c20;
+  --ink: #f4f4f1;
+  --ink-2: #a0a0a8;
+  --ink-3: #686870;
+  --line: rgba(244, 244, 241, 0.15);
+  --line-strong: rgba(244, 244, 241, 0.85);
+  --klein: #2e5bff;
+  --klein-soft: rgba(46, 91, 255, 0.14);
+  --mint: #10b981;
+  --warn: #f59e0b;
+  --danger: #f87171;
+  --mask: rgba(0, 0, 0, 0.62);
+}
