@@ -754,6 +754,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           continue;
         }
         const prepared = preparedByIndex.get(index)!;
+        const sourceMeta = input.sourceMeta ?? buildSourceMeta(input.fileName);
 
         const existing = orm
           .select()
@@ -840,7 +841,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
               originalSvg: prepared.sanitizedSvg,
               graphicHash: prepared.graphicHash,
               transformJson: JSON.stringify(DEFAULT_TRANSFORM),
-              sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
+              sourceMetaJson: JSON.stringify(sourceMeta),
               version: existing.version + 1,
               updatedBy: actor.id,
               updatedByName: actor.displayName,
@@ -862,7 +863,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
             originalSvg: prepared.sanitizedSvg,
             graphicHash: prepared.graphicHash,
             transformJson: JSON.stringify(DEFAULT_TRANSFORM),
-            sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
+            sourceMetaJson: JSON.stringify(sourceMeta),
             version: existing.version + 1,
             updatedBy: actor.id,
             updatedByName: actor.displayName,
@@ -964,7 +965,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           monochromeSvg: null,
           graphicHash: prepared.graphicHash,
           transformJson: JSON.stringify(DEFAULT_TRANSFORM),
-          sourceMetaJson: JSON.stringify(buildSourceMeta(input.fileName)),
+          sourceMetaJson: JSON.stringify(sourceMeta),
           version: 1,
           updatedBy: actor.id,
           updatedByName: actor.displayName,

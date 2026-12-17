@@ -28,6 +28,8 @@ import { createProjectsService } from './modules/projects/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
+import { sourcesRoutes } from './modules/sources/routes.js';
+import { createSourcesService } from './modules/sources/search-service.js';
 import { getDataPaths } from './storage/paths.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -58,6 +60,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const iconsService = createIconsService({ sqlite, orm });
   const releasesService = createReleasesService({ sqlite, orm, paths: dataPaths });
   const backupsService = createBackupsService({ sqlite, orm, paths: dataPaths });
+  const sourcesService = createSourcesService({ sqlite, orm, config });
   const hasProjectsTable = sqlite
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
     .get();
@@ -131,6 +134,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(iconsRoutes, { iconsService });
   app.register(releasesRoutes, { releasesService });
   app.register(backupsRoutes, { config, backupsService });
+  app.register(sourcesRoutes, { sourcesService });
 
   return app;
 }

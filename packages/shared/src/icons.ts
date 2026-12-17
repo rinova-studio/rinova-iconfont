@@ -40,6 +40,19 @@ export const importAnalyzeSchema = z.object({
   slug: iconSlugSchema.optional(),
 });
 
+export const importSourceMetaSchema = z.object({
+  kind: z.enum(['iconify', 'custom_url', 'local_json', 'local_zip']),
+  sourceName: z.string().trim().min(1, '来源名称不能为空').max(120, '来源名称不能超过 120 个字符'),
+  collectionName: z.string().trim().max(120, '图标集名称不能超过 120 个字符').optional(),
+  originalId: z.string().trim().min(1, '原始标识不能为空').max(200, '原始标识不能超过 200 个字符'),
+  author: z.string().trim().max(120, '作者不能超过 120 个字符').optional(),
+  license: z.string().trim().min(1, '许可信息不能为空').max(120, '许可信息不能超过 120 个字符'),
+  licenseUrl: z.string().trim().max(500, '许可地址过长').optional(),
+  sourceUrl: z.string().trim().max(500, '来源地址过长').optional(),
+});
+
+export type ImportSourceMetaInput = z.infer<typeof importSourceMetaSchema>;
+
 export const importCommitSchema = z.object({
   svg: z.string().min(1, '请提供 SVG 源码').max(2_000_000, 'SVG 内容过大'),
   slug: iconSlugSchema,
@@ -50,6 +63,7 @@ export const importCommitSchema = z.object({
   keywords: iconKeywordsSchema,
   groupId: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   fileName: z.string().trim().max(255, '文件名不能超过 255 个字符').optional(),
+  sourceMeta: importSourceMetaSchema.optional(),
   replaceExisting: z.boolean().optional(),
   confirmHistoryReuse: z.boolean().optional(),
   allowDuplicateGraphic: z.boolean().optional(),
