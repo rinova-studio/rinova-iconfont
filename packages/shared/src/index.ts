@@ -3,6 +3,7 @@ export * from './error-codes.js';
 export * from './icons.js';
 export * from './id.js';
 export * from './projects.js';
+export * from './releases.js';
 export * from './transform.js';
 
 export const APP_NAME = 'Rinova Iconfont';

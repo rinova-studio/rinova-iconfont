@@ -154,3 +154,25 @@ export const projectUnicodes = sqliteTable(
     index('idx_project_unicodes_project_icon').on(table.projectId, table.iconId),
   ],
 );
+
+export const projectDraftDeletions = sqliteTable(
+  'project_draft_deletions',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    releaseIconId: text('release_icon_id').notNull(),
+    slug: text('slug').notNull(),
+    displayName: text('display_name').notNull(),
+    unicode: integer('unicode'),
+    mode: text('mode', { enum: ['font', 'svg-only'] }).notNull(),
+    lastSvg: text('last_svg').notNull(),
+    deletedBy: text('deleted_by').references(() => users.id, { onDelete: 'set null' }),
+    deletedByName: text('deleted_by_name').notNull(),
+    deletedAt: integer('deleted_at').notNull(),
+  },
+  (table) => [
+    index('idx_project_draft_deletions_project_id').on(table.projectId),
+  ],
+);
