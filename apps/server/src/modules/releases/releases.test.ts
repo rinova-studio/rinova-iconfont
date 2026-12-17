@@ -169,6 +169,7 @@ async function getProject(targetProjectId = projectId) {
     latestReleaseId: string | null;
     isPublishing: boolean;
     status: string;
+    draftStatus: string;
   };
 }
 
@@ -231,6 +232,7 @@ describe('release publishing and history', () => {
       latestReleaseId: empty.json().release.id,
       isPublishing: false,
       draftRevision: 3,
+      draftStatus: 'synced',
     });
 
     const release = empty.json().release as ReleaseDetailBody;
@@ -372,6 +374,7 @@ describe('release publishing and history', () => {
     const other = await importIcon({ svg: SVG_OTHER, slug: 'other', displayName: '其他' });
     const first = await publish({ expectedDraftRevision: (await preview()).draftRevision, version: 'v1' });
     expect(first.statusCode).toBe(201);
+    expect((await getProject()).draftStatus).toBe('synced');
 
     const modeChange = await app.inject({
       method: 'PATCH',
@@ -409,6 +412,7 @@ describe('release publishing and history', () => {
     });
     expect(config.statusCode).toBe(200);
 
+    expect((await getProject()).draftStatus).toBe('changed');
     const nextPreview = await preview();
     expect(nextPreview.recommendedVersion.version).toBe('v2');
     expect(nextPreview.diff.hasBreakingChanges).toBe(true);

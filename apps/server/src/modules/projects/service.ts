@@ -18,6 +18,7 @@ import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectIcons, projects } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
+import { isProjectDraftChanged } from '../releases/draft-status.js';
 
 export type ProjectRow = typeof projects.$inferSelect;
 
@@ -70,9 +71,19 @@ export function parseFontConfig(json: string): FontConfig {
   }
 }
 
-function toProjectSummary(row: ProjectRow, iconCount: number): ProjectSummary {
+function toProjectSummary(
+  row: ProjectRow,
+  iconCount: number,
+  draftChanged = false,
+): ProjectSummary {
   const draftStatus =
-    row.latestReleaseId === null ? (iconCount > 0 ? 'unreleased' : 'empty') : 'synced';
+    row.latestReleaseId === null
+      ? iconCount > 0
+        ? 'unreleased'
+        : 'empty'
+      : draftChanged
+        ? 'changed'
+        : 'synced';
   return {
     id: row.id,
     name: row.name,
@@ -160,7 +171,9 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
         .all();
       const counts = new Map(countRows.map((row) => [row.projectId, row.count]));
 
-      return rows.map((row) => toProjectSummary(row, counts.get(row.id) ?? 0));
+      return rows.map((row) =>
+        toProjectSummary(row, counts.get(row.id) ?? 0, isProjectDraftChanged(orm, row)),
+      );
     },
 
     createProject(actor: AuthUser, input: CreateProjectInput): ProjectSummary {
@@ -190,7 +203,11 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
 
     getProject(projectId: string): ProjectSummary {
       const row = requireProjectRow(orm, projectId);
-      return toProjectSummary(row, countIcons(orm, projectId));
+      return toProjectSummary(
+        row,
+        countIcons(orm, projectId),
+        isProjectDraftChanged(orm, row),
+      );
     },
 
     renameProject(projectId: string, input: UpdateProjectInput): ProjectSummary {
@@ -243,17 +260,19 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           })
           .where(eq(projects.id, projectId))
           .run();
+        const updatedRow = {
+          ...row,
+          fontConfigJson,
+          fontConfigUpdatedBy: actor.id,
+          fontConfigUpdatedByName: actor.displayName,
+          fontConfigUpdatedAt: now,
+          draftRevision: row.draftRevision + 1,
+          updatedAt: now,
+        };
         return toProjectSummary(
-          {
-            ...row,
-            fontConfigJson,
-            fontConfigUpdatedBy: actor.id,
-            fontConfigUpdatedByName: actor.displayName,
-            fontConfigUpdatedAt: now,
-            draftRevision: row.draftRevision + 1,
-            updatedAt: now,
-          },
+          updatedRow,
           countIcons(orm, projectId),
+          isProjectDraftChanged(orm, updatedRow),
         );
       });
     },
@@ -266,7 +285,11 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           throw new AppError(409, ERROR_CODES.PROJECT_PUBLISHING, '项目正在发布中，暂不能归档');
         }
         if (row.status === 'archived') {
-          return toProjectSummary(row, countIcons(orm, projectId));
+          return toProjectSummary(
+            row,
+            countIcons(orm, projectId),
+            isProjectDraftChanged(orm, row),
+          );
         }
         const now = Date.now();
         orm
@@ -274,9 +297,11 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           .set({ status: 'archived', updatedAt: now })
           .where(eq(projects.id, projectId))
           .run();
+        const updatedRow = { ...row, status: 'archived' as const, updatedAt: now };
         return toProjectSummary(
-          { ...row, status: 'archived', updatedAt: now },
+          updatedRow,
           countIcons(orm, projectId),
+          isProjectDraftChanged(orm, updatedRow),
         );
       });
     },
@@ -289,7 +314,11 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           throw new AppError(409, ERROR_CODES.PROJECT_PUBLISHING, '项目正在发布中，暂不能解除归档');
         }
         if (row.status === 'active') {
-          return toProjectSummary(row, countIcons(orm, projectId));
+          return toProjectSummary(
+            row,
+            countIcons(orm, projectId),
+            isProjectDraftChanged(orm, row),
+          );
         }
         const now = Date.now();
         orm
@@ -297,9 +326,11 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
           .set({ status: 'active', updatedAt: now })
           .where(eq(projects.id, projectId))
           .run();
+        const updatedRow = { ...row, status: 'active' as const, updatedAt: now };
         return toProjectSummary(
-          { ...row, status: 'active', updatedAt: now },
+          updatedRow,
           countIcons(orm, projectId),
+          isProjectDraftChanged(orm, updatedRow),
         );
       });
     },
