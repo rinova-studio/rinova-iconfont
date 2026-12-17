@@ -239,3 +239,75 @@ export const projectDraftDeletions = sqliteTable(
     index('idx_project_draft_deletions_project_id').on(table.projectId),
   ],
 );
+
+export const iconSources = sqliteTable(
+  'icon_sources',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind', { enum: ['iconify', 'custom_url', 'local_json', 'local_zip'] }).notNull(),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    author: text('author').notNull(),
+    license: text('license').notNull(),
+    licenseUrl: text('license_url'),
+    homepageUrl: text('homepage_url'),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+    isDefaultScope: integer('is_default_scope', { mode: 'boolean' }).notNull().default(false),
+    configJson: text('config_json').notNull().default('{}'),
+    localSynced: integer('local_synced', { mode: 'boolean' }).notNull().default(false),
+    activeSnapshotVer: integer('active_snapshot_ver').notNull().default(0),
+    iconCount: integer('icon_count').notNull().default(0),
+    syncScheduleEnabled: integer('sync_schedule_enabled', { mode: 'boolean' }).notNull().default(false),
+    syncCronExpr: text('sync_cron_expr'),
+    nextSyncAt: integer('next_sync_at'),
+    lastSyncStatus: text('last_sync_status', { enum: ['idle', 'syncing', 'success', 'failed'] })
+      .notNull()
+      .default('idle'),
+    lastSyncAt: integer('last_sync_at'),
+    lastSyncError: text('last_sync_error'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('icon_sources_code_unique').on(table.code),
+    index('idx_icon_sources_enabled_default').on(table.enabled, table.isDefaultScope),
+    index('idx_icon_sources_schedule').on(table.syncScheduleEnabled, table.nextSyncAt),
+  ],
+);
+
+export const sourceIcons = sqliteTable(
+  'source_icons',
+  {
+    id: text('id').primaryKey(),
+    sourceId: text('source_id')
+      .notNull()
+      .references(() => iconSources.id, { onDelete: 'cascade' }),
+    snapshotVer: integer('snapshot_ver').notNull(),
+    iconKey: text('icon_key').notNull(),
+    displayName: text('display_name').notNull(),
+    tagsText: text('tags_text').notNull().default(''),
+    category: text('category'),
+    svgBody: text('svg_body').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    viewBox: text('view_box').notNull(),
+    licenseOverride: text('license_override'),
+  },
+  (table) => [
+    uniqueIndex('source_icons_source_id_snapshot_ver_icon_key_unique').on(
+      table.sourceId,
+      table.snapshotVer,
+      table.iconKey,
+    ),
+    index('idx_source_icons_source_snapshot').on(table.sourceId, table.snapshotVer),
+  ],
+);
+
+export const userSearchScopes = sqliteTable('user_search_scopes', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  useTeamDefault: integer('use_team_default', { mode: 'boolean' }).notNull().default(true),
+  sourceIdsJson: text('source_ids_json').notNull().default('[]'),
+  updatedAt: integer('updated_at').notNull(),
+});
