@@ -6,11 +6,11 @@ import {
   changePasswordSchema,
   setUserStatusSchema,
   updateProfileSchema,
-  type AuthUser,
 } from '@rinova/shared';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../../config.js';
 import { AppError } from '../../errors.js';
+import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { getDataPaths } from '../../storage/paths.js';
 import { parseInput } from '../../validation.js';
 import { setSessionCookie } from '../auth/cookies.js';
@@ -22,13 +22,6 @@ export interface UsersRoutesOptions {
   usersService: UsersService;
 }
 
-function requireUser(request: FastifyRequest): AuthUser {
-  if (!request.authUser) {
-    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');
-  }
-  return request.authUser;
-}
-
 export async function usersRoutes(
   app: FastifyInstance,
   options: UsersRoutesOptions,
@@ -37,13 +30,13 @@ export async function usersRoutes(
   const paths = getDataPaths(config.dataDir);
 
   app.patch('/api/profile', async (request) => {
-    const user = requireUser(request);
+    const user = requireAuthUser(request);
     const input = parseInput(updateProfileSchema, request.body);
     return { user: usersService.updateProfile(user.id, input) };
   });
 
   app.post('/api/profile/avatar', async (request) => {
-    const user = requireUser(request);
+    const user = requireAuthUser(request);
     if (!request.isMultipart()) {
       throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, '请使用 multipart/form-data 上传头像');
     }
@@ -76,7 +69,7 @@ export async function usersRoutes(
   });
 
   app.post('/api/profile/password', async (request, reply) => {
-    const user = requireUser(request);
+    const user = requireAuthUser(request);
     const input = parseInput(changePasswordSchema, request.body);
     const result = await usersService.changePassword(user.id, input);
     setSessionCookie(config, request, reply, result.token);
@@ -110,7 +103,7 @@ export async function usersRoutes(
   });
 
   app.patch<{ Params: { id: string } }>('/api/admin/users/:id/status', async (request) => {
-    const user = requireUser(request);
+    const user = requireAuthUser(request);
     const input = parseInput(setUserStatusSchema, request.body);
     return {
       user: usersService.setUserActive(user.id, request.params.id, input.isActive),

@@ -12,6 +12,10 @@ import { createOrm, type SqliteDatabase } from './db/client.js';
 import { AppError, errorBody } from './errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
+import { groupsRoutes } from './modules/groups/routes.js';
+import { createGroupsService } from './modules/groups/service.js';
+import { projectsRoutes } from './modules/projects/routes.js';
+import { createProjectsService } from './modules/projects/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
 import { AVATAR_MAX_BYTES } from './modules/users/avatar.js';
@@ -35,6 +39,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const orm = createOrm(sqlite);
   const authService = createAuthService({ sqlite, orm, config });
   const usersService = createUsersService({ sqlite, orm, config });
+  const projectsService = createProjectsService({ sqlite, orm });
+  const groupsService = createGroupsService({ sqlite, orm });
 
   app.register(cookie);
   app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
@@ -70,6 +76,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(healthRoutes, { sqlite });
   app.register(authRoutes, { config, authService });
   app.register(usersRoutes, { config, usersService });
+  app.register(projectsRoutes, { projectsService });
+  app.register(groupsRoutes, { groupsService });
 
   return app;
 }

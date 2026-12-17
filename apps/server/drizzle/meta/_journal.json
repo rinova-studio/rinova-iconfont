@@ -8,6 +8,13 @@
       "when": 1797510079370,
       "tag": "0000_init_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797510385873,
+      "tag": "0001_projects_groups",
+      "breakpoints": true
     }
   ]
 }

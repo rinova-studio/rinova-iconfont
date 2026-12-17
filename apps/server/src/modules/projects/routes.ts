@@ -1,0 +1,41 @@
+import {
+  createProjectSchema,
+  listProjectsQuerySchema,
+  updateProjectSchema,
+} from '@rinova/shared';
+import type { FastifyInstance } from 'fastify';
+import { requireAuthUser } from '../../plugins/auth-guard.js';
+import { parseInput } from '../../validation.js';
+import type { ProjectsService } from './service.js';
+
+export interface ProjectsRoutesOptions {
+  projectsService: ProjectsService;
+}
+
+export async function projectsRoutes(
+  app: FastifyInstance,
+  options: ProjectsRoutesOptions,
+): Promise<void> {
+  const { projectsService } = options;
+
+  app.get('/api/projects', async (request) => {
+    const query = parseInput(listProjectsQuerySchema, request.query);
+    return { projects: projectsService.listProjects(query) };
+  });
+
+  app.post('/api/projects', async (request, reply) => {
+    const actor = requireAuthUser(request);
+    const input = parseInput(createProjectSchema, request.body);
+    const project = projectsService.createProject(actor, input);
+    return reply.code(201).send({ project });
+  });
+
+  app.get<{ Params: { id: string } }>('/api/projects/:id', async (request) => {
+    return { project: projectsService.getProject(request.params.id) };
+  });
+
+  app.patch<{ Params: { id: string } }>('/api/projects/:id', async (request) => {
+    const input = parseInput(updateProjectSchema, request.body);
+    return { project: projectsService.renameProject(request.params.id, input) };
+  });
+}

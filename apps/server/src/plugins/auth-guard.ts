@@ -19,6 +19,13 @@ export interface AuthGuardOptions {
   authService: AuthService;
 }
 
+export function requireAuthUser(request: FastifyRequest): AuthUser {
+  if (!request.authUser) {
+    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');
+  }
+  return request.authUser;
+}
+
 function readCookie(cookieHeader: string | undefined, name: string): string | undefined {
   if (!cookieHeader) {
     return undefined;
