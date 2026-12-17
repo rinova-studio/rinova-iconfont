@@ -448,10 +448,13 @@ describe('batch commit explicit confirmations and replacement', () => {
     expect(response.statusCode).toBe(200);
     const body = response.json() as BatchCommitBody;
     const byIndex = new Map(body.results.map((result) => [result.index, result]));
-    expect(byIndex.get(0)).toMatchObject({ status: 'created', icon: { slug: 'house' } });
+    expect(byIndex.get(0)).toMatchObject({
+      status: 'created',
+      icon: { slug: 'house', unicode: 0xe002 },
+    });
     expect(byIndex.get(1)).toMatchObject({
       status: 'created',
-      icon: { slug: 'legacy', displayName: '复用', unicode: null },
+      icon: { slug: 'legacy', displayName: '复用', unicode: 0xe003 },
     });
     const replaced = byIndex.get(2)!;
     expect(replaced.status).toBe('replaced');

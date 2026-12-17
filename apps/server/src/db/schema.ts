@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const users = sqliteTable('users', {
   id: text('id').primaryKey(),
@@ -135,5 +135,22 @@ export const projectSlugHistory = sqliteTable(
       table.slug,
       table.recordedAt,
     ),
+  ],
+);
+
+export const projectUnicodes = sqliteTable(
+  'project_unicodes',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    codepoint: integer('codepoint').notNull(),
+    iconId: text('icon_id').references(() => projectIcons.id, { onDelete: 'set null' }),
+    firstSlug: text('first_slug').notNull(),
+    allocatedAt: integer('allocated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.codepoint] }),
+    index('idx_project_unicodes_project_icon').on(table.projectId, table.iconId),
   ],
 );

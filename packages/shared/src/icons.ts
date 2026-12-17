@@ -72,6 +72,15 @@ export const importBatchCommitSchema = z.object({
     .max(500, '单次最多导入 500 项'),
 });
 
+export const monochromeConfirmSchema = z.object({
+  expectedVersion: z.number().int().min(1, 'expectedVersion 必须为正整数'),
+});
+
+export const setIconModeSchema = z.object({
+  mode: iconModeSchema,
+  expectedVersion: z.number().int().min(1, 'expectedVersion 必须为正整数'),
+});
+
 export const listIconsQuerySchema = z.object({
   q: z.preprocess(
     emptyToUndefined,
@@ -92,6 +101,14 @@ export type ImportAnalyzeInput = z.infer<typeof importAnalyzeSchema>;
 export type ImportCommitInput = z.infer<typeof importCommitSchema>;
 export type ImportBatchItemInput = z.infer<typeof importBatchItemSchema>;
 export type ListIconsQuery = z.infer<typeof listIconsQuerySchema>;
+export type MonochromeConfirmInput = z.infer<typeof monochromeConfirmSchema>;
+export type SetIconModeInput = z.infer<typeof setIconModeSchema>;
+
+export interface MonochromePreview {
+  previewSvg: string;
+  isMulticolor: boolean;
+  monochromeStale: boolean;
+}
 
 export type IconMode = 'font' | 'svg-only';
 export type IconSourceKind =
@@ -142,6 +159,8 @@ export interface IconItem {
   unicode: number | null;
   isMulticolor: boolean;
   originalSvg: string;
+  monochromeSvg: string | null;
+  monochromeStale: boolean;
   transform: IconTransform;
   sourceMeta: IconSourceMeta;
   version: number;

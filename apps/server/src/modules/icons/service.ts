@@ -18,9 +18,18 @@ import {
   type ImportCommitInput,
   type ImportDuplicateRef,
   type ListIconsQuery,
+  type MonochromeConfirmInput,
+  type MonochromePreview,
+  type SetIconModeInput,
   type SlugHistoryInfo,
 } from '@rinova/shared';
-import { analyzeSvgColors, computeGraphicHash, sanitizeSvg, SvgEngineError } from '@rinova/svg-engine';
+import {
+  analyzeSvgColors,
+  computeGraphicHash,
+  convertToMonochrome,
+  sanitizeSvg,
+  SvgEngineError,
+} from '@rinova/svg-engine';
 import { and, desc, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectGroups, projectIcons, projects } from '../../db/schema.js';
@@ -28,6 +37,11 @@ import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { assertProjectActive, requireProjectRow } from '../projects/service.js';
 import { findLatestSlugHistory } from './slug-history.js';
+import {
+  allocateUnicode,
+  UNICODE_RANGE_LABEL,
+  UnicodeExhaustedError,
+} from './unicode-allocator.js';
 
 export type IconRow = typeof projectIcons.$inferSelect;
 
@@ -48,6 +62,19 @@ export interface IconsService {
     totalPages: number;
   };
   getIcon(projectId: string, iconId: string): IconItem;
+  previewMonochrome(projectId: string, iconId: string): MonochromePreview;
+  confirmMonochrome(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: MonochromeConfirmInput,
+  ): IconItem;
+  setIconMode(
+    projectId: string,
+    actor: AuthUser,
+    iconId: string,
+    input: SetIconModeInput,
+  ): IconItem;
 }
 
 export interface IconsServiceDeps {
@@ -130,6 +157,8 @@ export function toIconItem(row: IconRow): IconItem {
     unicode: row.unicode ?? null,
     isMulticolor: row.isMulticolor,
     originalSvg: row.originalSvg,
+    monochromeSvg: row.monochromeSvg ?? null,
+    monochromeStale: row.monochromeStale,
     transform: parseTransform(row.transformJson),
     sourceMeta: parseSourceMeta(row.sourceMetaJson),
     version: row.version,
@@ -184,6 +213,66 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
       .get();
     if (!group) {
       throw new AppError(404, ERROR_CODES.GROUP_NOT_FOUND, '分组不存在');
+    }
+  }
+
+  function requireIconRow(projectId: string, iconId: string): IconRow {
+    requireProjectRow(orm, projectId);
+    const row = orm
+      .select()
+      .from(projectIcons)
+      .where(and(eq(projectIcons.id, iconId), eq(projectIcons.projectId, projectId)))
+      .get();
+    if (!row) {
+      throw new AppError(404, ERROR_CODES.ICON_NOT_FOUND, '图标不存在');
+    }
+    return row;
+  }
+
+  function assertIconVersion(row: IconRow, expectedVersion: number): void {
+    if (row.version !== expectedVersion) {
+      throw new AppError(409, ERROR_CODES.ICON_CONFLICT, '图标已被其他成员修改，请刷新后重试', {
+        current: toIconItem(row),
+      });
+    }
+  }
+
+  function allocateCodeOrThrow(
+    projectId: string,
+    iconId: string,
+    slug: string,
+    now: number,
+  ): number {
+    try {
+      return allocateUnicode(orm, projectId, iconId, slug, now);
+    } catch (error) {
+      if (error instanceof UnicodeExhaustedError) {
+        throw new AppError(
+          409,
+          ERROR_CODES.UNICODE_EXHAUSTED,
+          `可用 Unicode 编码不足：需要 ${error.requested} 个，仅剩 ${error.available} 个`,
+          {
+            requested: error.requested,
+            available: error.available,
+            missing: error.missing,
+            range: UNICODE_RANGE_LABEL,
+          },
+        );
+      }
+      throw error;
+    }
+  }
+
+  function convertMonochromeOrThrow(originalSvg: string): string {
+    try {
+      return convertToMonochrome(originalSvg);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '单色转换失败';
+      throw new AppError(
+        422,
+        ERROR_CODES.MONOCHROME_CONVERSION_FAILED,
+        `单色转换失败：${reason}`,
+      );
     }
   }
 
@@ -453,6 +542,10 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           const nextMonochromeStale = prepared.isMulticolor
             ? existing.monochromeSvg !== null
             : false;
+          const nextUnicode =
+            nextMode === 'font' && existing.unicode === null
+              ? allocateCodeOrThrow(projectId, existing.id, existing.slug, now)
+              : existing.unicode;
 
           orm
             .update(projectIcons)
@@ -461,6 +554,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
               displayName: nextDisplayName,
               keywordsJson: nextKeywordsJson,
               mode: nextMode,
+              unicode: nextUnicode,
               isMulticolor: prepared.isMulticolor,
               monochromeSvg: nextMonochromeSvg,
               monochromeStale: nextMonochromeStale,
@@ -482,6 +576,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
             displayName: nextDisplayName,
             keywordsJson: nextKeywordsJson,
             mode: nextMode,
+            unicode: nextUnicode,
             isMulticolor: prepared.isMulticolor,
             monochromeSvg: nextMonochromeSvg,
             monochromeStale: nextMonochromeStale,
@@ -607,7 +702,17 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           throw error;
         }
         batchIds.add(row.id);
-        const icon = toIconItem(row);
+        let finalRow = row;
+        if (prepared.mode === 'font') {
+          const unicode = allocateCodeOrThrow(projectId, row.id, row.slug, now);
+          orm
+            .update(projectIcons)
+            .set({ unicode })
+            .where(eq(projectIcons.id, row.id))
+            .run();
+          finalRow = { ...row, unicode };
+        }
+        const icon = toIconItem(finalRow);
         icons.push(icon);
         results.push({ index, status: 'created', icon });
         writeCount += 1;
@@ -823,16 +928,157 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
     },
 
     getIcon(projectId: string, iconId: string): IconItem {
-      requireProjectRow(orm, projectId);
-      const row = orm
-        .select()
-        .from(projectIcons)
-        .where(and(eq(projectIcons.id, iconId), eq(projectIcons.projectId, projectId)))
-        .get();
-      if (!row) {
-        throw new AppError(404, ERROR_CODES.ICON_NOT_FOUND, '图标不存在');
+      return toIconItem(requireIconRow(projectId, iconId));
+    },
+
+    previewMonochrome(projectId: string, iconId: string): MonochromePreview {
+      const row = requireIconRow(projectId, iconId);
+      if (!row.isMulticolor) {
+        throw new AppError(400, ERROR_CODES.ICON_NOT_MULTICOLOR, '仅多色图标支持单色转换');
       }
-      return toIconItem(row);
+      const previewSvg = convertMonochromeOrThrow(row.originalSvg);
+      return {
+        previewSvg,
+        isMulticolor: row.isMulticolor,
+        monochromeStale: row.monochromeStale,
+      };
+    },
+
+    confirmMonochrome(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: MonochromeConfirmInput,
+    ): IconItem {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        if (!row.isMulticolor) {
+          throw new AppError(400, ERROR_CODES.ICON_NOT_MULTICOLOR, '仅多色图标支持单色转换');
+        }
+        assertIconVersion(row, input.expectedVersion);
+        const previewSvg = convertMonochromeOrThrow(row.originalSvg);
+        const now = Date.now();
+        const unicode =
+          row.unicode === null
+            ? allocateCodeOrThrow(projectId, row.id, row.slug, now)
+            : row.unicode;
+        orm
+          .update(projectIcons)
+          .set({
+            monochromeSvg: previewSvg,
+            monochromeStale: false,
+            mode: 'font',
+            unicode,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toIconItem({
+          ...row,
+          monochromeSvg: previewSvg,
+          monochromeStale: false,
+          mode: 'font',
+          unicode,
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
+    },
+
+    setIconMode(
+      projectId: string,
+      actor: AuthUser,
+      iconId: string,
+      input: SetIconModeInput,
+    ): IconItem {
+      return withImmediateTransaction(sqlite, () => {
+        const project = requireProjectRow(orm, projectId);
+        assertProjectActive(project);
+        const row = requireIconRow(projectId, iconId);
+        assertIconVersion(row, input.expectedVersion);
+        const now = Date.now();
+        if (input.mode === 'font') {
+          if (row.mode === 'font' && row.unicode !== null) {
+            return toIconItem(row);
+          }
+          if (row.isMulticolor && (!row.monochromeSvg || row.monochromeStale)) {
+            throw new AppError(
+              400,
+              ERROR_CODES.MONOCHROME_CONFIRMATION_REQUIRED,
+              '多色图标需先确认单色转换后才能用于字体',
+            );
+          }
+          const unicode =
+            row.unicode === null
+              ? allocateCodeOrThrow(projectId, row.id, row.slug, now)
+              : row.unicode;
+          orm
+            .update(projectIcons)
+            .set({
+              mode: 'font',
+              unicode,
+              version: row.version + 1,
+              updatedBy: actor.id,
+              updatedByName: actor.displayName,
+              updatedAt: now,
+            })
+            .where(eq(projectIcons.id, iconId))
+            .run();
+          orm
+            .update(projects)
+            .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+            .where(eq(projects.id, projectId))
+            .run();
+          return toIconItem({
+            ...row,
+            mode: 'font',
+            unicode,
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          });
+        }
+        if (row.mode === 'svg-only') {
+          return toIconItem(row);
+        }
+        orm
+          .update(projectIcons)
+          .set({
+            mode: 'svg-only',
+            version: row.version + 1,
+            updatedBy: actor.id,
+            updatedByName: actor.displayName,
+            updatedAt: now,
+          })
+          .where(eq(projectIcons.id, iconId))
+          .run();
+        orm
+          .update(projects)
+          .set({ draftRevision: sql`${projects.draftRevision} + 1`, updatedAt: now })
+          .where(eq(projects.id, projectId))
+          .run();
+        return toIconItem({
+          ...row,
+          mode: 'svg-only',
+          version: row.version + 1,
+          updatedBy: actor.id,
+          updatedByName: actor.displayName,
+          updatedAt: now,
+        });
+      });
     },
   };
 }

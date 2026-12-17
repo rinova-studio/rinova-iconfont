@@ -232,7 +232,7 @@ describe('POST /api/projects/:id/imports/commit', () => {
       displayName: '首页',
       keywords: ['主页', '房子', 'house'],
       mode: 'font',
-      unicode: null,
+      unicode: 0xe001,
       isMulticolor: false,
       version: 1,
       updatedByName: '管理员',

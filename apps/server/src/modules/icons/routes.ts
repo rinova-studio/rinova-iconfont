@@ -4,6 +4,8 @@ import {
   importBatchCommitSchema,
   importCommitSchema,
   listIconsQuerySchema,
+  monochromeConfirmSchema,
+  setIconModeSchema,
 } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { requireAuthUser } from '../../plugins/auth-guard.js';
@@ -50,6 +52,45 @@ export async function iconsRoutes(
       const input = parseInput(importCommitSchema, body);
       const icon = iconsService.commitImport(request.params.id, actor, input);
       return reply.code(201).send({ icon });
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/monochrome-preview',
+    async (request) => {
+      return iconsService.previewMonochrome(request.params.id, request.params.iconId);
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/monochrome-confirm',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(monochromeConfirmSchema, request.body);
+      return {
+        icon: iconsService.confirmMonochrome(
+          request.params.id,
+          actor,
+          request.params.iconId,
+          input,
+        ),
+      };
+    },
+  );
+
+  app.post<{ Params: { id: string; iconId: string } }>(
+    '/api/projects/:id/icons/:iconId/mode',
+    async (request) => {
+      const actor = requireAuthUser(request);
+      const input = parseInput(setIconModeSchema, request.body);
+      return {
+        icon: iconsService.setIconMode(
+          request.params.id,
+          actor,
+          request.params.iconId,
+          input,
+        ),
+      };
     },
   );
 
