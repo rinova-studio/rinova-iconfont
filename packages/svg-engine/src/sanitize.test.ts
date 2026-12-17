@@ -80,7 +80,10 @@ describe('sanitizeSvg safety rejection', () => {
     expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" onclick="alert(1)"/></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" ONLOAD="x()"/></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" fill="javascript:alert(1)"/></svg>', 'UNSAFE_SVG_CONTENT');
-    expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" style="fill:url(java\\nscript:alert(1))"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" style="fill:url(java\nscript:alert(1))"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" style="fill:url(java\tscript:alert(1))"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" fill="java&#10;script:alert(1)"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><path d="M0 0h1" fill="vbscript:msgbox(1)"/></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<svg viewBox="0 0 24 24"><use href="javascript:alert(1)"/></svg>', 'UNSAFE_SVG_CONTENT');
   });
 
