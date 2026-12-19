@@ -1123,41 +1123,9 @@
       }
     }
     .trash:hover:not(:disabled),
-    .trash:focus-visible,
-    .confirmTile .danger:hover:not(:disabled) {
+    .trash:focus-visible {
       color: var(--red);
       background: color-mix(in srgb, var(--red) 10%, var(--bg));
-    }
-    .confirmTile {
-      position: absolute;
-      inset: 0;
-      background: var(--bg);
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 5px;
-      align-items: center;
-      text-align: center;
-      overflow: auto;
-      border-top: 2px solid var(--red);
-    }
-    .confirmTile strong {
-      max-height: 42px;
-      overflow: auto;
-      font-size: 12px;
-    }
-    .confirmTile small {
-      font-size: 11px;
-      line-height: 1.4;
-    }
-    .confirmTile button {
-      height: 30px;
-      padding: 0 4px;
-      font-size: 12px;
-    }
-    .confirmTile .tools {
-      gap: 4px;
     }
     #exportBar {
       flex: none;
@@ -2058,15 +2026,6 @@
       top: 6px;
       right: 6px;
     }
-    #tiles .specimen:has(#deletePrompt) .actions {
-      visibility: hidden;
-    }
-    #tiles .specimen:has(#deletePrompt):after {
-      box-shadow: inset 0 0 0 2px var(--red);
-    }
-    #deletePrompt {
-      z-index: 4;
-    }
     #tiles .specimen .paper i,
     .wall .card .strip i,
     article .tile > i,
@@ -2728,6 +2687,9 @@
       justify-content: start;
       border: 0;
     }
+    .near b {
+      overflow-wrap: anywhere;
+    }
     .near small:empty {
       display: none;
     }
@@ -3278,7 +3240,6 @@
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || $(".near:popover-open") || $("dialog[open]")) return;
       if (!menu.hidden) hideMenu(true);
-      else if ($("#deletePrompt")) cancelDelete();
       else if ($("#panel:not([hidden])")) collapse();
     });
     function lines() {
@@ -3351,7 +3312,6 @@
     function askDelete(j = null) {
       if (guard(() => askDelete(j))) return;
       if (!editableDraft() || (j === null && !selected.size)) return;
-      cancelDelete(false);
       if (j === null) {
         const targets = [...selected];
         return confirmNear(
@@ -3365,35 +3325,26 @@
           },
         );
       }
-      const host = $('[data-j="' + j + '"]');
-      const prompt = document.createElement("div");
-      prompt.id = "deletePrompt";
-      prompt.className = "confirmTile";
-      prompt.innerHTML = `<strong>${slug(draft(), j)}</strong><small>仅删草稿，保留历史版本</small><div class="tools">${btn("取消", "cancelDelete()")}${btn("删除", `deleteDraft(${j})`, "danger")}</div>`;
-      for (const child of host.children) child.inert = true;
-
-      host.append(prompt);
-      prompt.querySelector("button").focus({ preventScroll: true });
-    }
-    function cancelDelete(focus = true) {
-      const prompt = $("#deletePrompt");
-      if (!prompt) return;
-      const host = prompt.parentElement;
-      prompt.remove();
-      for (const child of host.children) child.inert = false;
-      if (focus) host.querySelector(".trash,.deleteMany")?.focus({ preventScroll: true });
+      const anchor = $('#tiles [data-j="' + j + '"] .trash');
+      if (!anchor) return;
+      const name = slug(draft(), j);
+      confirmNear(
+        anchor,
+        "从草稿删除「" + esc(name) + "」？",
+        "保留已发布版本，删除后无法撤销",
+        "确认删除",
+        (box) => {
+          if (anchor.isConnected && slug(draft(), j) === name) return deleteDraft(j, box);
+        },
+      );
     }
     function deleteDraft(j, box) {
-      if (!editableDraft() || !(box || $("#deletePrompt"))) return;
+      if (!editableDraft() || !box.matches(":popover-open")) return;
       const ids = j === null ? new Set(selected) : new Set([j]);
       if (!ids.size || [...ids].some((i) => p.draft[i] === undefined)) return;
       if (fails("删除草稿")) {
-        if (box) {
-          box.querySelector("[role=alert]").textContent = "删除失败，选择已保留，请重试";
-          return false;
-        }
-        say("删除失败，模拟连接中断。选择已保留，请重试。");
-        return;
+        box.querySelector("[role=alert]").textContent = "删除失败，选择已保留，请重试";
+        return false;
       }
       const source = draft(),
         keep = range(source.items.length).filter((i) => !ids.has(i));
