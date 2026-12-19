@@ -1,0 +1,3082 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rinova Iconfont · 工作区第三版</title>
+  <style>
+    @font-face {
+      font-family: Tools;
+      src: url(data:font/ttf;base64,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);
+    }
+    * {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        14px/1.55 "Helvetica Neue",
+        "PingFang SC",
+        sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      --soft: color-mix(in srgb, var(--a) 10%, var(--bg));
+      --red: #c53030;
+      --green: #1f7a4d;
+    }
+    header,
+    .bar,
+    .row,
+    .tabs,
+    .tools,
+    .between,
+    nav,
+    button,
+    .strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      min-height: 58px;
+      border-top: 3px solid var(--a);
+      padding: 0 3vw;
+      gap: 24px;
+    }
+    header,
+    .bar,
+    .tabs,
+    .row,
+    h4,
+    .hero,
+    .line {
+      border-bottom: 1px solid var(--l);
+    }
+    nav {
+      gap: 0;
+    }
+    nav button,
+    .tabs button:not(.primary) {
+      border: none;
+      height: 48px;
+      padding: 0 16px;
+    }
+    .active {
+      color: var(--a);
+      box-shadow: inset 0 -3px var(--a);
+      font-weight: bold;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      background: var(--bg);
+      color: inherit;
+      border: 1px solid var(--l);
+      height: 36px;
+      padding: 0 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      justify-content: center;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1.2;
+      flex-wrap: nowrap;
+      overflow-wrap: anywhere;
+    }
+    button:hover:not(:disabled),
+    .selected {
+      background: var(--soft);
+      color: var(--a);
+      border-color: var(--a);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    :focus-visible {
+      outline: 2px solid var(--a);
+      outline-offset: -2px;
+    }
+    .primary,
+    .primary:hover:not(:disabled) {
+      background: var(--a);
+      border-color: var(--a);
+      color: var(--bg);
+    }
+    .primary:hover:not(:disabled) {
+      filter: brightness(0.9);
+    }
+    .flat,
+    .brand {
+      border-color: transparent;
+      background: transparent;
+    }
+    .brand {
+      padding: 0;
+      letter-spacing: 0.6px;
+      font-size: 15px;
+      font-weight: 800;
+      gap: 11px;
+    }
+    .brand:hover:not(:disabled) {
+      background: transparent;
+      border-color: transparent;
+      color: inherit;
+    }
+    i {
+      font: 18px/1 Tools;
+      font-style: normal;
+      display: inline-block;
+      flex: none;
+    }
+    main,
+    .fill,
+    .pane {
+      min-height: 0;
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      margin: 0 3vw;
+    }
+    .scroll,
+    aside,
+    article {
+      overflow: auto;
+      overscroll-behavior: contain;
+      min-height: 0;
+      flex: 1;
+    }
+    .bar nav button {
+      height: 36px;
+    }
+    select {
+      appearance: none;
+      padding-right: 30px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--m) 50%),
+        linear-gradient(135deg, var(--m) 50%, transparent 50%);
+      background-position:
+        calc(100% - 14px) center,
+        calc(100% - 9px) center;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+    }
+    .tile:is(:focus-visible, :hover) span {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      overflow: auto;
+    }
+    .bar,
+    .row {
+      padding: 12px 0;
+      gap: 12px;
+    }
+    .end {
+      margin-left: auto;
+    }
+    .between {
+      justify-content: space-between;
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    p {
+      margin: 0;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    h4 {
+      padding: 16px 0 8px;
+    }
+    p,
+    small,
+    .muted {
+      color: var(--m);
+    }
+    small,
+    code,
+    .mono,
+    pre {
+      font:
+        12px/1.6 Menlo,
+        monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      line-height: 1.8;
+    }
+    strong,
+    b,
+    h2,
+    h3,
+    code,
+    pre,
+    small {
+      overflow-wrap: anywhere;
+    }
+    em {
+      font: 12px sans-serif;
+      padding: 4px 7px;
+      background: var(--soft);
+      color: var(--a);
+      white-space: nowrap;
+    }
+    .ok {
+      color: var(--green);
+    }
+    .danger {
+      color: var(--red);
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      margin-top: 24px;
+      border: 1px solid var(--l);
+    }
+    .intro {
+      padding: 32px;
+      background: radial-gradient(var(--l) 0.7px, transparent 0.9px) 0 0/12px 12px;
+    }
+    h1 {
+      font-size: clamp(30px, 4vw, 64px);
+      line-height: 1.2;
+      letter-spacing: -2px;
+      margin: 14px 0;
+    }
+    .accent,
+    .intro small {
+      color: var(--a);
+    }
+    .stats {
+      display: flex;
+      gap: 32px;
+      margin-top: 24px;
+    }
+    .stats b {
+      display: block;
+      font:
+        600 23px Menlo,
+        monospace;
+    }
+    .stage {
+      background:
+        linear-gradient(var(--l) 1px, transparent 1px), linear-gradient(90deg, var(--l) 1px, transparent 1px),
+        var(--soft);
+      background-size: 24px 24px;
+      background-position: center;
+      display: grid;
+      place-items: center;
+      position: relative;
+      min-height: 238px;
+      color: var(--a);
+    }
+    .stage:before,
+    .stage:after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border: 1px solid currentColor;
+      opacity: 0.4;
+    }
+    .stage:after {
+      border-radius: 50%;
+    }
+    .stage i {
+      font-size: 164px;
+    }
+    .stage code,
+    .stage small {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: var(--bg);
+      padding: 2px 6px;
+    }
+    .stage small {
+      right: 12px;
+      left: auto;
+    }
+    .wall {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 16px 0;
+    }
+    .card,
+    fieldset,
+    pre,
+    .box {
+      border: 1px solid var(--l);
+      padding: 16px;
+      min-width: 0;
+    }
+    .card:hover {
+      border-color: var(--a);
+    }
+    .strip {
+      gap: 4px;
+      margin: 16px 0;
+    }
+    .strip button {
+      width: 44px;
+      height: 48px;
+      padding: 0;
+      background: var(--s);
+      border-color: transparent;
+    }
+    .strip i {
+      font-size: 25px;
+    }
+    .card p {
+      margin-top: 6px;
+    }
+    .sticky {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 2;
+    }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 10px;
+      border: 1px solid var(--l);
+      max-width: 100%;
+      width: 340px;
+      color: var(--m);
+    }
+    .search input {
+      height: 34px;
+      flex: 1;
+      padding: 0;
+      border: none;
+      color: var(--ink);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: clamp(220px, 22vw, 320px) minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+    aside {
+      border-right: 1px solid var(--l);
+    }
+    aside button {
+      display: block;
+      text-align: left;
+      width: 100%;
+      height: auto;
+      border: 0;
+      padding: 14px 16px;
+    }
+    aside .selected {
+      box-shadow: inset 3px 0 var(--a);
+    }
+    article {
+      padding: 20px 0 20px 24px;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .stack > * {
+      flex-shrink: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
+      gap: 8px;
+      padding: 12px 0;
+    }
+    .tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 126px;
+      gap: 7px;
+      padding: 8px;
+    }
+    .tile i {
+      font-size: 32px;
+      margin-bottom: 6px;
+    }
+    .tile span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tile:hover small,
+    .tile:focus small {
+      display: none;
+    }
+    .tile u {
+      display: none;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .tile:hover u,
+    .tile:focus u {
+      display: block;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(180px, 2fr) 1fr 1fr 1.2fr 200px;
+    }
+    .projects {
+      grid-template-columns: 42px minmax(180px, 2fr) 1.5fr 1fr auto;
+    }
+    .row > .tools:last-child {
+      justify-content: flex-end;
+    }
+    .avatar {
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--a);
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+    }
+    .row .tools {
+      min-width: 0;
+    }
+    .row small {
+      display: block;
+    }
+    pre {
+      white-space: pre-wrap;
+      margin: 0;
+      background: var(--s);
+    }
+    label.field {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    textarea {
+      height: 96px;
+      padding: 8px;
+    }
+    dialog {
+      padding: 24px;
+      background: var(--bg);
+      color: inherit;
+      max-width: 96vw;
+      max-height: 96dvh;
+      width: 480px;
+      border: 1px solid var(--l);
+      overscroll-behavior: contain;
+    }
+    dialog.drawer {
+      margin: 0 0 0 auto;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 500px;
+    }
+    dialog::backdrop {
+      background: #0d182a55;
+    }
+    body:has(dialog[open]) .scroll,
+    body:has(dialog[open]) article,
+    body:has(dialog[open]) aside {
+      overflow: hidden;
+    }
+    #toast {
+      top: auto;
+      pointer-events: none;
+      position: fixed;
+      bottom: 20px;
+      inset-inline: 0;
+      margin: auto;
+      width: fit-content;
+      max-width: 95%;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 16px;
+      border: 0;
+    }
+    .switch {
+      width: 44px;
+      height: 24px;
+      padding: 2px;
+      justify-content: start;
+      background: var(--l);
+    }
+    .switch:before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      background: var(--bg);
+    }
+    .switch[aria-checked="true"] {
+      justify-content: end;
+      background: var(--a);
+    }
+    .batch {
+      border: 2px solid var(--a);
+      padding: 8px;
+    }
+    @media (max-width: 1050px) {
+      .wall {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .projects {
+        grid-template-columns: 32px 2fr 1fr auto;
+      }
+      .projects .sample {
+        display: none;
+      }
+      header {
+        gap: 8px;
+      }
+    }
+    @media (max-width: 800px) {
+      header {
+        padding-block: 6px;
+        flex: none;
+      }
+      main {
+        overflow: auto;
+      }
+      .hero,
+      .wall,
+      .split {
+        grid-template-columns: 100%;
+      }
+      .intro {
+        padding: 16px;
+      }
+      .stats {
+        gap: 16px;
+      }
+      .row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .row.head {
+        display: none;
+      }
+      .row > :first-child,
+      .row > :last-child {
+        grid-column: 1/-1;
+      }
+      .row > .tools:last-child {
+        justify-content: start;
+      }
+      aside {
+        display: flex;
+        overflow: auto;
+        border-bottom: 1px solid var(--l);
+        max-height: 120px;
+      }
+      aside button {
+        width: auto;
+        white-space: nowrap;
+        flex: none;
+      }
+      article {
+        padding: 16px 0;
+      }
+      .tabs button:not(.primary),
+      nav button {
+        padding: 0 8px;
+        height: 40px;
+      }
+      .end {
+        margin-left: 0;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+    }
+
+    header,
+    main > .bar,
+    main > .tabs,
+    .fill > .bar,
+    .batch {
+      flex-shrink: 0;
+    }
+    @media (max-height: 380px), (max-width: 800px) and (max-height: 720px) {
+      main > .split,
+      main > .scroll,
+      main > .fill {
+        flex: none;
+        min-height: 0;
+        height: auto;
+        overflow: visible;
+      }
+      main > .split {
+        display: flex;
+        flex-direction: column;
+      }
+      main > .split aside {
+        flex: none;
+      }
+      article {
+        flex: none;
+        overflow: visible;
+      }
+      main > .fill > .scroll {
+        overflow: visible;
+      }
+      header {
+        max-height: 35dvh;
+        overflow: auto;
+      }
+    }
+    @media (max-width: 800px) {
+      aside h4 {
+        display: none;
+      }
+      .tabs,
+      .bar {
+        padding-block: 6px;
+        gap: 4px;
+      }
+      .brand {
+        font-size: 13px;
+      }
+      header {
+        gap: 4px;
+      }
+      .tools {
+        gap: 4px;
+      }
+      .row {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 480px) {
+      header .end {
+        order: 0;
+      }
+      header nav {
+        order: 2;
+        width: 100%;
+      }
+      header .end button {
+        font-size: 12px;
+        padding: 0 4px;
+      }
+      .brand {
+        gap: 4px;
+      }
+      .tools button {
+        padding: 0 6px;
+      }
+      .tabs button:not(.primary) {
+        padding: 0 5px;
+      }
+    }
+
+    button,
+    .card,
+    .specimen {
+      transition:
+        color 0.14s,
+        background-color 0.14s,
+        border-color 0.14s,
+        box-shadow 0.14s;
+    }
+    nav,
+    .tabs {
+      position: relative;
+    }
+    #appearance {
+      position: fixed;
+      z-index: 70;
+      padding: 8px;
+      background: var(--bg);
+      border: 1px solid var(--l);
+      box-shadow: 0 8px 24px #12233b18;
+      width: min(220px, 95vw);
+      overflow: auto;
+    }
+    #appearance button {
+      width: 100%;
+      justify-content: start;
+      border-color: transparent;
+    }
+    #appearance button[aria-pressed="true"] {
+      background: var(--soft);
+      color: var(--a);
+    }
+    #appearance button:last-child {
+      margin-top: 8px;
+      border-top: 1px solid var(--l);
+    }
+    .hero {
+      grid-template-columns: 1fr 1fr;
+    }
+    .intro {
+      padding: 28px;
+    }
+    #stage {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      background: var(--s);
+    }
+    #stage .stage {
+      border-inline: 1px solid var(--l);
+    }
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-content: center;
+      padding: 12px;
+      gap: 4px;
+    }
+    .matrix button {
+      height: 52px;
+      padding: 0;
+      border-color: transparent;
+      background: transparent;
+      color: var(--m);
+    }
+    .matrix button:is(:hover, :focus-visible, .lit),
+    .strip button.lit {
+      background: var(--soft);
+      color: var(--a);
+      border-color: var(--a);
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:focus-within {
+      border-color: var(--a);
+    }
+    .card > .enter {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+    }
+    .card > .enter:hover {
+      background: color-mix(in srgb, var(--a) 3%, transparent);
+    }
+    .card .strip button,
+    .card .pack {
+      position: relative;
+    }
+    .card > .between:last-child {
+      margin-top: auto;
+      border-top: 1px solid var(--l);
+      padding-top: 8px;
+    }
+    .card > .between small {
+      flex: 1;
+    }
+    .card .strip button {
+      width: 40px;
+      height: 42px;
+    }
+    #inspect {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+    #inspect #tiles {
+      padding-right: 0;
+      overflow-anchor: none;
+    }
+    #inspect:has(#panel:not([hidden])) #tiles {
+      padding-right: 16px;
+    }
+    #panel {
+      width: clamp(340px, 32vw, 448px);
+      padding: 0 0 20px 16px;
+      border-left: 1px solid var(--l);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    #panel .sticky {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--l);
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+    #panel .sticky h3 {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      min-width: 0;
+    }
+    #panel pre {
+      padding: 10px;
+    }
+    #panel .stack {
+      gap: 12px;
+    }
+    #panel .stage {
+      min-height: 176px;
+    }
+    #panel .stage:before,
+    #panel .stage:after {
+      width: 132px;
+      height: 132px;
+    }
+    #panel .stage > i {
+      font-size: 116px !important;
+    }
+    #panel .stage small,
+    #panel .stage code {
+      background: transparent;
+      color: inherit;
+    }
+    #panel .stage code {
+      max-width: 70%;
+      font-size: 11px;
+    }
+    #inspect {
+      --paper: #fff;
+      --print: #171c26;
+    }
+    #inspect.dark {
+      --paper: #19212f;
+      --print: #f4f7fc;
+    }
+    #inspect .paper {
+      background-color: var(--paper);
+      color: var(--print);
+    }
+    #inspect .stage {
+      background-image:
+        linear-gradient(#8493a332 1px, transparent 1px), linear-gradient(90deg, #8493a332 1px, transparent 1px);
+    }
+    #inspect .original i {
+      color: #33599a;
+    }
+    .specimen {
+      position: relative;
+      border: 1px solid var(--l);
+      min-width: 0;
+    }
+    .specimen:hover,
+    .specimen:focus-within {
+      border-color: var(--a);
+    }
+    .specimen.on .face {
+      background: var(--soft);
+      color: var(--a);
+    }
+    .specimen.on {
+      border-color: var(--a);
+      box-shadow: inset 0 -3px var(--a);
+      background: var(--soft);
+    }
+    .specimen.on .paper {
+      box-shadow: inset 0 0 0 1px var(--a);
+    }
+    .face {
+      display: grid;
+      grid-template-rows: 76px 28px;
+      width: 100%;
+      height: 134px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      align-content: start;
+      gap: 0;
+      grid-template-columns: 100%;
+    }
+    .face .paper {
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+    .face span:last-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 6px;
+    }
+    .quick {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 28px;
+      border: none;
+      color: var(--m);
+      background: transparent;
+    }
+    .quick:is(:hover, :focus-visible):after {
+      content: attr(aria-label);
+      position: absolute;
+      bottom: 100%;
+      padding: 4px 8px;
+      background: var(--ink);
+      color: var(--bg);
+      white-space: nowrap;
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .quick.done {
+      color: var(--green);
+    }
+    .kind {
+      pointer-events: none;
+      position: absolute;
+      bottom: 9px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+    }
+    #inspect .grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr));
+    }
+    #inspect .checkmark {
+      pointer-events: none;
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: var(--a);
+      color: var(--bg);
+      display: grid;
+    }
+    #backgrounds button {
+      padding: 0 10px;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border: 1px solid #99a4b3;
+    }
+    .release {
+      font:
+        600 40px/1.25 Menlo,
+        monospace;
+      letter-spacing: -2px;
+    }
+    .changes {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px 0;
+      border-block: 1px solid var(--l);
+    }
+    .changes b {
+      font:
+        600 16px Menlo,
+        monospace;
+    }
+    .changes span {
+      font-weight: 500;
+    }
+    .stage > i,
+    .done i {
+      animation: showGlyph 0.15s ease-out;
+    }
+    @keyframes showGlyph {
+      from {
+        opacity: 0.45;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @media (max-width: 1050px) {
+      .hero {
+        grid-template-columns: 1fr 1.2fr;
+      }
+      .matrix {
+        padding: 4px;
+      }
+      .matrix button {
+        height: 42px;
+      }
+    }
+    @media (max-width: 800px) {
+      .hero {
+        grid-template-columns: 100%;
+      }
+      #inspect {
+        flex-direction: column;
+      }
+      #inspect:has(#panel:not([hidden])) #tiles {
+        padding-right: 0;
+      }
+      #panel {
+        width: 100%;
+        height: 46%;
+        padding: 0 0 12px;
+        border-left: 0;
+        border-top: 2px solid var(--a);
+      }
+      #inspect .grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(94px, 100%), 1fr));
+        gap: 4px;
+      }
+      #panel .sticky {
+        padding: 4px 0;
+      }
+      #panel .stage {
+        min-height: 130px;
+      }
+      #panel .stage:before,
+      #panel .stage:after {
+        width: 92px;
+        height: 92px;
+      }
+      #panel .stage > i {
+        font-size: 80px !important;
+      }
+      #inspect #tiles {
+        min-height: 120px;
+      }
+    }
+    @media (max-height: 380px), (max-width: 800px) and (max-height: 720px) {
+      #inspect {
+        flex: none;
+        height: 80dvh;
+        min-height: 300px;
+      }
+    }
+    @media (max-width: 460px) {
+      #stage {
+        grid-template-columns: 1.25fr 1fr;
+      }
+      #stage .stage {
+        min-height: 194px;
+      }
+      #stage .stage:before,
+      #stage .stage:after {
+        width: 116px;
+        height: 116px;
+      }
+      #stage .stage i {
+        font-size: 100px !important;
+      }
+      #stage .stage small {
+        display: none;
+      }
+      #stage .stage code {
+        max-width: 90%;
+      }
+      .matrix button {
+        height: 38px;
+      }
+      .matrix {
+        gap: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    .trash {
+      position: absolute;
+      bottom: 4px;
+      right: 2px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      opacity: 0;
+      pointer-events: none;
+      color: var(--m);
+    }
+    .specimen:is(:hover, :focus-within) .trash {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    @media (hover: none), (any-pointer: coarse) {
+      .trash {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+    .trash:hover:not(:disabled),
+    .trash:focus-visible,
+    .confirmTile .danger:hover:not(:disabled) {
+      color: var(--red);
+      background: color-mix(in srgb, var(--red) 10%, var(--bg));
+    }
+    .confirmTile {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      align-items: center;
+      text-align: center;
+      overflow: auto;
+      border-top: 2px solid var(--red);
+    }
+    .confirmTile strong {
+      max-height: 42px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    .confirmTile small {
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .confirmTile button {
+      height: 30px;
+      padding: 0 4px;
+      font-size: 12px;
+    }
+    .confirmTile .tools {
+      gap: 4px;
+    }
+    #exportBar {
+      flex: none;
+    }
+
+    /* 结构共线，留白只放在内容内部 */
+    body {
+      --pad: clamp(16px, 1.8vw, 32px);
+      --l: color-mix(in srgb, var(--ink) 16%, var(--bg));
+    }
+    main {
+      margin: 0;
+    }
+    header {
+      padding-inline: var(--pad);
+    }
+    main > .bar,
+    main > .tabs,
+    .fill > .bar,
+    .scroll > .bar,
+    .row,
+    main > .scroll > .stack:not(.hero) {
+      padding-inline: var(--pad);
+    }
+    main > .tabs {
+      gap: 0;
+    }
+    .tabs button:not(.primary):first-child {
+      margin-left: -12px;
+    }
+    main > .bar > .flat:first-child {
+      margin-left: -12px;
+    }
+    main > .scroll > .stack {
+      padding-inline: var(--pad) !important;
+    }
+    .hero {
+      margin: 0;
+      border: 0;
+      border-bottom: 1px solid var(--l);
+      grid-template-columns: 1fr 1fr;
+    }
+    .intro {
+      padding: 0;
+      background: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .intro > small {
+      padding: var(--pad) var(--pad) 0;
+      letter-spacing: 1.6px;
+      font-weight: 600;
+    }
+    .intro h1 {
+      padding: 0 var(--pad);
+      margin: 12px 0;
+      font-size: clamp(32px, 4.5vw, 76px);
+      font-weight: 750;
+    }
+    .intro > p {
+      padding: 0 var(--pad) 24px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--l);
+      margin-top: auto;
+    }
+    .stats > div {
+      padding: 12px var(--pad);
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .stats > div + div {
+      border-left: 1px solid var(--l);
+    }
+    .stats b {
+      font-size: 26px;
+      font-weight: 500;
+    }
+    .stats small {
+      color: var(--m);
+    }
+    #stage {
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+    }
+    #stage .stage {
+      border: 0;
+      border-left: 1px solid var(--l);
+      background-color: var(--soft);
+      overflow: hidden;
+    }
+    #stage .stage code,
+    #stage .stage small {
+      background: transparent;
+      color: var(--a);
+    }
+    #stage .stage code {
+      max-width: 67%;
+    }
+    .matrix {
+      gap: 0;
+      padding: 0;
+      align-content: stretch;
+      grid-template-rows: repeat(4, 1fr);
+      border-left: 1px solid var(--l);
+    }
+    .matrix button {
+      height: 100%;
+      min-height: 46px;
+      border: 0;
+      box-shadow: 1px 1px var(--l);
+      color: var(--ink);
+    }
+    .matrix button.lit {
+      background: var(--a);
+      color: var(--bg);
+    }
+    .matrix button:focus-visible {
+      outline: 2px solid var(--a);
+      outline-offset: -3px;
+    }
+    .wall,
+    .card .strip,
+    #inspect .grid,
+    article .grid {
+      gap: 0;
+      padding: 0;
+    }
+    .wall,
+    .matrix,
+    .grid {
+      isolation: isolate;
+    }
+    .wall {
+      counter-reset: library;
+    }
+    .wall > .card {
+      counter-increment: library;
+      padding: 0;
+      gap: 0;
+      border: 0;
+      box-shadow:
+        1px 1px var(--l),
+        1px 0 var(--l),
+        0 1px var(--l);
+    }
+    .wall > .card:is(:hover, :focus-within) {
+      background: var(--s);
+    }
+    .card > .between {
+      padding: 16px var(--pad);
+      align-items: flex-start;
+      flex-wrap: nowrap;
+    }
+    .card > .between:first-of-type > div {
+      min-width: 0;
+      flex: 1;
+    }
+    .card h3 {
+      font-size: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+    }
+    .card h3:before {
+      content: counter(library, decimal-leading-zero);
+      color: var(--a);
+      font:
+        12px Menlo,
+        monospace;
+    }
+    .card > .between > i {
+      color: var(--a);
+      margin-top: 4px;
+    }
+    .card > .between:last-child {
+      padding: 4px var(--pad);
+      align-items: center;
+      border: 0;
+    }
+    .card p {
+      font-size: 13px;
+    }
+    .card .strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin: 0 var(--pad);
+      margin-top: auto;
+      background: transparent;
+    }
+    .card .strip button {
+      width: auto;
+      height: 48px;
+      background: var(--s);
+      border: none;
+      box-shadow: inset -1px 0 var(--bg);
+    }
+    .card .strip button:is(:hover, :focus-visible, .lit) {
+      color: var(--a);
+      background: var(--soft);
+      box-shadow: inset 0 -2px var(--a);
+    }
+    .strip button:is(:hover, :focus-visible) i {
+      transform: scale(1.1);
+    }
+    .strip i {
+      transition: transform 0.14s ease;
+    }
+    #inspect:has(#panel:not([hidden])) #tiles,
+    #inspect #tiles {
+      padding: 0;
+    }
+    #inspect .grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr));
+    }
+    #tiles .specimen,
+    article .tile {
+      border: 1px solid var(--l);
+      margin: -1px 0 0 -1px;
+    }
+    #tiles .specimen {
+      padding: 0;
+    }
+    #tiles .specimen:is(:hover, :focus-within),
+    article .tile:is(:hover, :focus-visible) {
+      border-color: var(--a);
+      z-index: 1;
+    }
+    #tiles .specimen.on {
+      z-index: 1;
+      border-color: var(--a);
+      box-shadow: inset 0 -3px var(--a);
+    }
+    #tiles .specimen.on .paper {
+      box-shadow: none;
+    }
+    #tiles .specimen.on:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 0 1px var(--a);
+    }
+    #tiles .specimen:has(.quick:hover),
+    #tiles .specimen:has(.quick:focus-visible) {
+      z-index: 2;
+    }
+    #tiles .specimen .face {
+      height: 130px;
+    }
+    .face .paper {
+      transition: background-color 0.14s;
+    }
+    #tiles .grid > p {
+      padding: var(--pad);
+      grid-column: 1/-1;
+    }
+    #panel {
+      padding: 0;
+      width: clamp(356px, 32vw, 480px);
+      border-left: 0;
+      box-shadow: -1px 0 var(--l);
+    }
+    #panel > .stack {
+      gap: 0;
+    }
+    #panel .sticky {
+      padding: 8px 16px;
+      z-index: 3;
+    }
+    #panel .stage {
+      overflow: hidden;
+    }
+    #panel .box {
+      border: 0;
+      border-top: 1px solid var(--l);
+      padding: 12px 16px;
+    }
+    #panel .box .box {
+      border: 1px solid currentColor;
+    }
+    #panel > .stack > .stack {
+      border-top: 1px solid var(--l);
+      padding: 12px 16px;
+      gap: 8px;
+    }
+    #panel pre {
+      padding: 0;
+      background: none;
+      border: 0;
+    }
+    #panel > .stack > .end {
+      margin: 8px 16px 16px auto;
+    }
+    #exportBar .batch {
+      border: 0;
+      border-top: 2px solid var(--a);
+      padding: 8px var(--pad);
+    }
+    aside h4 {
+      margin: 0;
+      padding: 16px var(--pad);
+    }
+    aside button {
+      border-bottom: 1px solid var(--l);
+      padding: 14px var(--pad);
+    }
+    aside button.selected {
+      border-color: var(--l);
+    }
+    article {
+      padding: 0;
+    }
+    article > .stack:not(.history) {
+      padding: var(--pad);
+    }
+    .history {
+      gap: 0;
+    }
+    .history > .between {
+      padding: 16px var(--pad);
+    }
+    .history > .between:first-child {
+      background: linear-gradient(95deg, var(--soft), var(--bg) 72%);
+      border-bottom: 1px solid var(--l);
+    }
+    .history .release {
+      font-size: 46px;
+      color: var(--a);
+    }
+    .history > h3 {
+      padding: 16px var(--pad) 8px;
+    }
+    .history .changes {
+      border: 0;
+      padding: 0 var(--pad) 12px;
+    }
+    .history details {
+      border-bottom: 1px solid var(--l);
+      padding: 0 var(--pad) 12px;
+      font-size: 13px;
+      color: var(--m);
+    }
+    .history summary {
+      cursor: pointer;
+    }
+    .history details pre {
+      margin-top: 12px;
+    }
+    .history .grid {
+      padding: 1px 0 0 1px;
+      margin-left: -1px;
+    }
+    .history .tile {
+      height: 122px;
+    }
+    .row.head {
+      background: var(--s);
+      font-size: 12px;
+    }
+    .row:not(.head):hover {
+      background: var(--s);
+    }
+    .row {
+      padding-block: 12px;
+    }
+    .row .tools > .fill {
+      min-width: 0;
+    }
+    .row .tools > .fill > b {
+      overflow-wrap: anywhere;
+    }
+    #draftStatus {
+      white-space: normal;
+    }
+    #editState,
+    .saveMark {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    #editState {
+      grid-column: 1/-1;
+    }
+    #editState:empty {
+      display: none;
+    }
+    #panel .adjust {
+      display: grid;
+      gap: 12px;
+      border-block: 1px solid var(--l);
+      padding: 14px 16px;
+      background: var(--s);
+    }
+    .adjust .field {
+      gap: 4px;
+      font-size: 13px;
+    }
+    .adjust .field input {
+      width: 100%;
+    }
+    .tuning {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 54px;
+      align-items: center;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .tuning input {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      height: 24px;
+      cursor: pointer;
+      width: 100%;
+      margin: 0;
+    }
+    .tuning input::-webkit-slider-runnable-track {
+      height: 4px;
+      background: var(--l);
+    }
+    .tuning input::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--a);
+      margin-top: -5px;
+    }
+    .tuning input::-moz-range-track {
+      height: 4px;
+      background: var(--l);
+    }
+    .tuning input::-moz-range-thumb {
+      border: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 0;
+      background: var(--a);
+    }
+    .tuning output {
+      text-align: right;
+      font:
+        12px Menlo,
+        monospace;
+    }
+    .adjust .tools button {
+      padding: 0 10px;
+    }
+    #panel .saveActions {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      background: var(--bg);
+      border-top: 1px solid var(--l);
+      padding: 10px 16px;
+    }
+    #panel .saveActions small {
+      flex: 1;
+      min-width: 64px;
+    }
+    #panel .stage > i {
+      animation: none;
+    }
+    #panel .stage {
+      min-height: 158px;
+    }
+    #panel .stage:before,
+    #panel .stage:after {
+      width: 120px;
+      height: 120px;
+    }
+    #panel .stage > i {
+      font-size: 96px !important;
+    }
+    #panel .stage.pop > i {
+      animation: reveal 0.16s ease-out;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0.3;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    .adjusted {
+      transform-origin: center;
+    }
+    .metaLine {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .metaLine h3 {
+      flex: 1;
+    }
+    #panel .sticky .metaLine #editState {
+      white-space: nowrap;
+    }
+    @media (max-width: 1050px) {
+      .stats > div {
+        padding: 10px 12px;
+      }
+      #stage .stage:before,
+      #stage .stage:after {
+        width: 145px;
+        height: 145px;
+      }
+      #stage .stage i {
+        font-size: 130px !important;
+      }
+    }
+    @media (max-width: 800px) {
+      .hero {
+        grid-template-columns: 100%;
+      }
+      #stage .stage {
+        border-left: 0;
+        min-height: 210px;
+      }
+      #stage {
+        border-top: 1px solid var(--l);
+      }
+      aside {
+        border: 0;
+        border-bottom: 1px solid var(--l);
+      }
+      aside button {
+        border: 0;
+        border-right: 1px solid var(--l);
+      }
+      aside button.selected {
+        box-shadow: inset 0 -3px var(--a);
+      }
+      .tabs button:not(.primary):first-child {
+        margin-left: 0;
+      }
+      main > .tabs {
+        padding-inline: 8px;
+      }
+    }
+    @media (max-width: 800px) {
+      #panel {
+        width: 100%;
+        box-shadow: none;
+        border-top: 2px solid var(--a);
+        height: 52%;
+      }
+      #panel .sticky {
+        padding: 4px 12px;
+      }
+      #panel .stage {
+        min-height: 110px;
+      }
+      #panel .stage > i {
+        font-size: 72px !important;
+      }
+      #panel .stage:before,
+      #panel .stage:after {
+        width: 88px;
+        height: 88px;
+      }
+      #panel .saveActions {
+        padding: 6px 12px;
+      }
+      #inspect .grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(102px, 100%), 1fr));
+      }
+      #inspect #tiles {
+        min-height: 112px;
+      }
+      #panel .adjust {
+        padding: 12px;
+      }
+      main > .bar,
+      main > .scroll > .bar,
+      main > .fill > .bar {
+        padding-inline: 12px;
+      }
+    }
+    @media (max-width: 500px) {
+      .stats > div {
+        gap: 2px 8px;
+      }
+      #stage .stage {
+        min-height: 180px;
+      }
+      #stage .stage:before,
+      #stage .stage:after {
+        width: 108px;
+        height: 108px;
+      }
+      #stage .stage i {
+        font-size: 96px !important;
+      }
+      #stage .stage small {
+        display: none;
+      }
+      .intro > p {
+        padding-bottom: 16px;
+      }
+      .card .strip button {
+        height: 42px;
+      }
+      #panel .saveActions small {
+        display: none;
+      }
+      #panel .saveActions {
+        justify-content: space-between;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .strip button:is(:hover, :focus-visible) i {
+        transform: none;
+      }
+    }
+    @media (min-width: 801px) and (max-height: 540px) {
+      main > .bar,
+      .fill > .bar {
+        padding-block: 6px;
+      }
+      main > .tabs button:not(.primary) {
+        height: 38px;
+      }
+      .history > .between {
+        padding-block: 10px;
+      }
+      #panel .stage {
+        min-height: 116px;
+      }
+      #panel .stage:before,
+      #panel .stage:after {
+        width: 90px;
+        height: 90px;
+      }
+      #panel .stage > i {
+        font-size: 72px !important;
+      }
+    }
+    .history .grid {
+      margin-left: 0;
+      padding-left: 0;
+    }
+    .history .grid > .tile {
+      overflow: hidden;
+    }
+    .history {
+      overflow: clip;
+    }
+    .adjust .field input::placeholder {
+      color: var(--m);
+    }
+    #panel {
+      scroll-padding-block: 64px;
+    }
+    .face .paper {
+      overflow: hidden;
+    }
+  </style>
+  <header></header>
+  <main></main>
+  <div id="toast" popover="manual" role="status"></div>
+  <script>
+    const paths = {
+        plus: "M10 3H14V10H21V14H14V21H10V14H3V10H10Z",
+        layers:
+          "M1 7L12 1L23 7L12 13ZM1 12L4 10.5L12 15L20 10.5L23 12L12 18ZM1 17L4 15.5L12 20L20 15.5L23 17L12 23Z",
+        home: "M2 10L12 1L22 10V22H15V14H9V22H2Z",
+        grid: "M3 3H11V11H3ZM13 3H21V11H13ZM3 13H11V21H3ZM13 13H21V21H13Z",
+        star: "M12 1L15 8L23 9L17 15L19 23L12 19L5 23L7 15L1 9L9 8Z",
+        heart: "M12 22L3 13C-4 5 6 -2 12 6C18 -2 28 5 21 13Z",
+        play: "M5 2L22 12L5 22Z",
+        pause: "M5 3H10V21H5ZM14 3H19V21H14Z",
+        folder: "M2 4H10L13 7H22V20H2Z",
+        bookmark: "M5 2H19V22L12 17L5 22Z",
+        bolt: "M13 1H20L14 10H21L6 24L10 14H3Z",
+        cloud: "M6 20C-1 20 -1 10 5 9C6 0 19 1 19 10C25 10 26 20 18 20Z",
+        user: "M7 7A5 5 0 1 1 17 7A5 5 0 1 1 7 7M2 22C2 10 22 10 22 22Z",
+        flag: "M4 2H21L17 8L21 14H7V22H4Z",
+        moon: "M21 15C17 25 2 23 2 12C2 7 5 3 10 2C6 11 13 18 21 15Z",
+        diamond: "M1 9L6 3H18L23 9L12 22Z",
+        arrow: "M2 11H17L11 5L13 3L22 12L13 21L11 19L17 13H2Z",
+        refresh: "M21 3V11H13L16 8A6 6 0 1 0 18 14H21A9 9 0 1 1 18 6Z",
+        search:
+          "M2 10A8 8 0 1 1 16.5 14.5L22 20L20 22L14.5 16.5A8 8 0 0 1 2 10M5 10A5 5 0 1 0 15 10A5 5 0 1 0 5 10",
+        close: "M4 6L6 4L12 10L18 4L20 6L14 12L20 18L18 20L12 14L6 20L4 18L10 12Z",
+        download: "M11 2H13V12L17 8L19 10L12 17L5 10L7 8L11 12ZM3 18H21V21H3Z",
+        copy: "M3 2H16V5H6V16H3ZM8 8H22V22H8ZM11 11V19H19V11Z",
+        theme: "M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12M12 4V20A8 8 0 0 0 12 4",
+        check: "M2 12L4 10L9 15L20 4L22 6L9 19Z",
+        mail: "M2 5H22L12 13ZM2 8L12 16L22 8V20H2Z",
+        chart: "M2 12H7V21H2ZM10 3H15V21H10ZM18 8H23V21H18Z",
+        send: "M1 10L23 1L15 23L11 15L19 6L9 13Z",
+        archive: "M2 3H22V8H2ZM4 10H20V21H4ZM9 12V14H15V12Z",
+      },
+      keys = Object.keys(paths),
+      $ = (s) => document.querySelector(s),
+      main = $("main");
+    const esc = (s) =>
+      String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    const icon = (n, size = 18) =>
+      `<i aria-hidden="true" style="font-size:${size}px">${String.fromCharCode(57344 + (n === "trash" ? 28 : keys.indexOf(n)))}</i>`;
+    const btn = (t, a, c = "", n = "", disabled = false) =>
+      `<button class="${c}" onclick="${esc(a)}" ${disabled ? "disabled" : ""}>${n ? icon(n) : ""}${t}</button>`;
+    const pick = (arr, v, a, label) =>
+      `<select aria-label="${label}" onchange="${a}">${arr.map(([id, t]) => `<option value="${id}" ${id == v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+    const tabs = (arr, v, a) => arr.map((t, j) => btn(t, a(j), v === j ? "active" : "")).join("");
+    const field = (title, id, value = "", change = "") =>
+      `<label class="field">${title}<input id="${id}" value="${esc(value)}" oninput="${change}" maxlength="64"></label>`;
+    const range = (n) => Array.from({ length: n }, (_, i) => i);
+    let searchError = false,
+      timer;
+    function say(t) {
+      toast.textContent = t;
+      toast.showPopover();
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.hidePopover(), 2400);
+    }
+    function modal(title, body, drawer = false) {
+      const d = document.createElement("dialog");
+      document.body.append(d);
+      d.className = drawer ? "drawer" : "";
+      d.setAttribute("aria-label", title);
+      d.innerHTML = `<div class="stack"><div class="between"><h2>${esc(title)}</h2><button aria-label="关闭" class="flat" onclick="closeTop()">${icon("close")}</button></div>${body}</div>`;
+      d.onclose = () => d.remove();
+      d.onclick = (e) => {
+        if (e.target === d && e.clientX < d.getBoundingClientRect().left) d.close();
+      };
+      d.showModal();
+    }
+    function closeTop() {
+      document
+        .querySelectorAll("dialog[open]")
+        .item(document.querySelectorAll("dialog[open]").length - 1)
+        ?.close();
+    }
+    function confirmBox(title, msg, a) {
+      modal(
+        title,
+        `<p>${msg}</p><div class="tools end">${btn("取消", "closeTop()")}${btn("确认" + title, "closeTop();" + a, "primary")}</div>`,
+      );
+    }
+    const read = (k) => {
+      try {
+        return Number(localStorage.getItem("demo03c-" + k)) || 0;
+      } catch {
+        return 0;
+      }
+    };
+    function save(k, v) {
+      try {
+        localStorage.setItem("demo03c-" + k, +v);
+      } catch {
+        say("浏览器限制本地保存");
+      }
+    }
+    let theme = read("theme"),
+      night = read("night"),
+      sync = !read("paused"),
+      admin = true,
+      fault = "",
+      page = 0,
+      tab = 0,
+      q = "",
+      filter = 0,
+      p,
+      v,
+      category = 0,
+      batch = false,
+      selected = new Set(),
+      backup = 0;
+    const palette = [
+      "33599a ffffff 171c26 535e70 e1e6ee f6f8fa",
+      "b5533c ffffff 1f1d1b 625b54 e7e3dc f9f8f6",
+      "2e6b5b ffffff 18211e 52635c e0e7e3 f6f8f7",
+      "6d93d4 13171f eef2f8 a5b0c2 2a3343 1a202b",
+      "d6765e 191715 f5f2ee b9b0a6 332e29 221f1c",
+      "5ba893 131917 eef4f1 a6b8b0 2b3631 1b2320",
+    ];
+    function color() {
+      palette[theme + night * 3]
+        .split(" ")
+        .forEach((s, j) => document.body.style.setProperty("--" + ["a", "bg", "ink", "m", "l", "s"][j], "#" + s));
+      document.body.style.setProperty("--red", night ? "#f87171" : "#c53030");
+      document.body.style.setProperty("--green", night ? "#34d399" : "#1f7a4d");
+      save("theme", theme);
+      save("night", night);
+    }
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let focused = -1,
+      dark = false;
+    const menu = document.createElement("div");
+    menu.id = "appearance";
+    menu.hidden = true;
+    document.body.append(menu);
+    const anchor = () => $("header .look");
+    function place() {
+      if (menu.hidden) return;
+      const r = anchor().getBoundingClientRect();
+      menu.style.left =
+        Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, r.right - menu.offsetWidth)) + "px";
+      menu.style.top = r.bottom + 4 + "px";
+      menu.style.maxHeight = Math.max(36, innerHeight - r.bottom - 8) + "px";
+    }
+    function hideMenu(focus = false) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      anchor().setAttribute("aria-expanded", "false");
+      if (focus) anchor().focus({ preventScroll: true });
+    }
+    function appearance() {
+      if (!menu.hidden) return hideMenu();
+      menu.hidden = false;
+      anchor().setAttribute("aria-expanded", "true");
+      menu.innerHTML = ["雾蓝石青", "陶土柔砂", "鼠尾草玉", "夜间模式"]
+        .map(
+          (t, i) =>
+            `<button onclick="setLook(${i})"><span class="swatch" style="background:${i === 3 ? "#171c26" : "#" + palette[i].slice(0, 6)}"></span>${t}<span class="end"></span></button>`,
+        )
+        .join("");
+      setLook(-1);
+      place();
+      menu.children[theme].focus({ preventScroll: true });
+    }
+    function setLook(i) {
+      if (i === 3) night = 1 - night;
+      else if (i >= 0) theme = i;
+      color();
+      Array.from(menu.children).forEach((b, j) => {
+        const on = j === 3 ? !!night : j === theme;
+        b.setAttribute("aria-pressed", on);
+        b.lastChild.innerHTML = on ? icon("check") : "";
+      });
+    }
+    window.addEventListener("resize", place);
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.contains(e.target) && !anchor()?.contains(e.target)) hideMenu();
+    });
+    document.addEventListener("focusin", (e) => {
+      if (!menu.contains(e.target) && !anchor()?.contains(e.target)) hideMenu();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || $("dialog[open]")) return;
+      if (!menu.hidden) hideMenu(true);
+      else if ($("#deletePrompt")) cancelDelete();
+      else if ($("#panel:not([hidden])")) collapse();
+    });
+    function lines() {
+      return [...document.querySelectorAll("nav .active,.tabs .active")].map((el) => el.getBoundingClientRect());
+    }
+    function slide(prev) {
+      if (reduced.matches) return;
+      document.querySelectorAll("nav .active,.tabs .active").forEach((el, j) => {
+        const r = el.getBoundingClientRect(),
+          before = prev[j];
+        if (!before || before.y !== r.y || before.x === r.x) return;
+        const line = document.createElement("span");
+        line.style.cssText = `position:absolute;left:${el.offsetLeft}px;bottom:0;background:var(--a);height:3px;width:${r.width}px;pointer-events:none`;
+        el.parentElement.append(line);
+        el.style.boxShadow = "none";
+        const a = line.animate([{ transform: `translateX(${before.x - r.x}px)` }, { transform: "none" }], {
+          duration: 160,
+          easing: "ease-out",
+        });
+        a.onfinish = () => {
+          line.remove();
+          el.style.boxShadow = "";
+        };
+      });
+    }
+    function mosaic(pub) {
+      if (!pub.length) return '<div class="stage">暂无已发布图标</div>';
+      const list = [],
+        seen = new Set();
+      for (const x of pub)
+        latest(x).items.forEach((k, j) => {
+          if (list.length >= 12 || seen.has(k)) return;
+          seen.add(k);
+          list.push([projects.indexOf(x), j, k]);
+        });
+      const [i, j] = list[1] || list[0];
+      return `<div class="stage" id="proof">${proof(i, j)}</div><div class="matrix">${list.map(([a, b]) => thumb(a, b, a === i && b === j)).join("")}</div>`;
+    }
+    function proof(i, j) {
+      const x = projects[i],
+        z = latest(x);
+      return glyph(z, j, 164) + `<code>${slug(z, j)}</code><small>${esc(x.id)}</small>`;
+    }
+    function preview(i, j) {
+      const id = i + "-" + j;
+      if ($("#proof").dataset.id === id) return;
+      $("#proof").dataset.id = id;
+      $("#proof").innerHTML = proof(i, j);
+      document
+        .querySelectorAll("[data-sample]")
+        .forEach((el) => el.classList.toggle("lit", el.dataset.sample === id));
+    }
+    function thumb(i, j, lit = false) {
+      const x = projects[i],
+        z = latest(x);
+      return `<button data-sample="${i}-${j}" class="${lit ? "lit" : ""}" title="${slug(z, j)}" aria-label="${esc(x.name)} · ${slug(z, j)}" onfocus="preview(${i},${j})" onmouseenter="preview(${i},${j})" onclick="go(4,${i});inspect(${j},true)">${glyph(z, j, 24)}</button>`;
+    }
+    function libraryCard(i, x, z, details, hits) {
+      return `<section class="card"><button class="enter" aria-label="进入${esc(x.name)}" onclick="go(4,${i})"></button><div class="between">${details}${icon("arrow")}</div><div class="strip">${(hits.length ? hits : range(Math.min(7, z.items.length))).map((j) => thumb(i, j)).join("")}</div><div class="between"><small>v${z.num}　${hits.length ? "命中 " + hits.map((j) => slug(z, j)).join("、") : z.items.length + " 枚图标"}</small><button class="flat pack" aria-label="下载${esc(x.name)} ZIP" onclick="cardDownload(${i})">${icon("download")} ZIP</button></div></section>`;
+    }
+    function cardDownload(i) {
+      const prev = [p, v];
+      try {
+        p = projects[i];
+        v = latest(p);
+        pack();
+      } finally {
+        [p, v] = prev;
+      }
+    }
+
+    const editableDraft = () => page === 3 && tab === 0 && !p.arch;
+    function askDelete(j = null) {
+      if (guard(() => askDelete(j))) return;
+      if (!editableDraft() || (j === null && !selected.size)) return;
+      cancelDelete(false);
+      const bulk = j === null,
+        host = bulk ? $("#exportBar") : $(`[data-j="${j}"]`);
+      const prompt = document.createElement("div");
+      prompt.id = "deletePrompt";
+      prompt.className = bulk ? "batch between" : "confirmTile";
+      prompt.innerHTML = `<strong>${bulk ? "从草稿删除所选 " + selected.size + " 枚？" : slug(draft(), j)}</strong><small>仅删草稿，保留历史版本</small><div class="tools">${btn("取消", "cancelDelete()")}${btn("删除", `deleteDraft(${j})`, "danger")}</div>`;
+      for (const child of host.children) child.inert = true;
+      if (bulk) host.firstElementChild.style.display = "none";
+      host.append(prompt);
+      prompt.querySelector("button").focus({ preventScroll: true });
+    }
+    function cancelDelete(focus = true) {
+      const prompt = $("#deletePrompt");
+      if (!prompt) return;
+      const host = prompt.parentElement;
+      prompt.remove();
+      for (const child of host.children) child.inert = false;
+      if (host.id === "exportBar") host.firstElementChild.style.display = "";
+      if (focus) host.querySelector(".trash,.deleteMany")?.focus({ preventScroll: true });
+    }
+    function deleteDraft(j) {
+      if (!editableDraft() || !$("#deletePrompt")) return;
+      const ids = j === null ? new Set(selected) : new Set([j]);
+      if (!ids.size || [...ids].some((i) => p.draft[i] === undefined)) return;
+      if (fails("删除草稿")) {
+        say("删除失败，模拟连接中断。选择已保留，请重试。");
+        return;
+      }
+      const source = draft(),
+        keep = range(source.items.length).filter((i) => !ids.has(i));
+      const tiles = $("#tiles"),
+        top = tiles.scrollTop;
+      for (const i of ids) if (p.art) delete p.art[slug(source, i)];
+      p.aliases = keep.map((i) => slug(source, i));
+      p.draft = keep.map((i) => source.items[i]);
+
+      focused = keep.indexOf(focused);
+      if (focused < 0) {
+        work = null;
+        $("#panel").hidden = true;
+        $("#panel").innerHTML = "";
+      }
+      selected.clear();
+      $("#total").textContent = "共 " + p.draft.length + " 枚";
+      $("#draftStatus").textContent = draftLabel();
+      refreshBatch();
+      tiles.scrollTop = top;
+      const next = $("#tiles .face");
+      const target =
+        j === null
+          ? $("#backgrounds").nextElementSibling
+          : $(`[data-j="${Math.min(j, p.draft.length - 1)}"] .face`) || next || $(".search input");
+      target.focus({ preventScroll: true });
+      say("已从模拟草稿删除 " + ids.size + " 枚，历史版本未变");
+    }
+    function appendDraft(k) {
+      if (!editableDraft()) return;
+      const names = range(p.draft.length).map((i) => slug(draft(), i));
+      let name = keys[k],
+        i = 1;
+      while (names.includes(name)) name = keys[k] + "-" + i++;
+      p.aliases = [...names, name];
+      p.draft.push(k);
+    }
+
+    /* 共享草稿、面板编辑副本和发布快照各自独立 */
+    let work = null;
+    const defaultShape = { title: "", scale: 100, x: 0, y: 0, angle: 0 };
+    function shape(source, j) {
+      return source.art?.[slug(source, j)] || defaultShape;
+    }
+    const pose = (a) =>
+      `translate(${(a.x / 24) * 100}%,${(a.y / 24) * 100}%) rotate(${a.angle}deg) scale(${a.scale / 100})`;
+    function glyph(source, j, size) {
+      const a = shape(source, j);
+      return icon(keys[source.items[j]], size).replace('style="', `class="adjusted" style="transform:${pose(a)};`);
+    }
+    function vector(source, j) {
+      const a = shape(source, j);
+      return svg(source.items[j]).replace(
+        "<path ",
+        `<path transform="translate(${12 + a.x} ${12 + a.y}) rotate(${a.angle}) scale(${a.scale / 100}) translate(-12 -12)" `,
+      );
+    }
+    function startWork(source, j) {
+      const base = shape(source, j);
+      work = { key: slug(source, j), base, data: { ...base }, state: "已保存" };
+    }
+    function dirty() {
+      return !!work && JSON.stringify(work.base) !== JSON.stringify(work.data);
+    }
+    function pendingDraft() {
+      const z = latest(p);
+      if (!z) return p.draft.length > 0;
+      const d = draft();
+      return (
+        z.prefix !== p.prefix ||
+        z.items.length !== d.items.length ||
+        d.items.some(
+          (k, j) =>
+            k !== z.items[j] ||
+            slug(d, j) !== slug(z, j) ||
+            JSON.stringify(shape(z, j)) !== JSON.stringify(shape(d, j)),
+        )
+      );
+    }
+    function draftLabel() {
+      if (!latest(p)) return p.draft.length ? "尚未发布 · 有未发布变更" : "尚未发布";
+      return pendingDraft() ? "有未发布变更" : "与已发布版本一致";
+    }
+    function paintState() {
+      if (!work || !$("#editState")) return;
+      const state = work.state,
+        busy = state === "保存中";
+      const stamp = $("#editState");
+      stamp.textContent = state;
+      stamp.className = state === "保存失败" ? "danger" : state === "已保存" ? "ok" : "accent";
+      $("#saveIcon").disabled = busy || !dirty();
+      $("#saveIcon").textContent = state === "保存失败" ? "重试保存" : "保存更改";
+      $("#discardIcon").disabled = busy || !dirty();
+      document.querySelectorAll(".adjust input,.adjust button").forEach((el) => (el.disabled = busy));
+      $("#saveNote").textContent =
+        state === "保存失败"
+          ? "模拟连接中断，输入已保留。请重试。"
+          : "仅保存到模拟共享草稿，发布后才对使用页生效。";
+      $("#saveNote").className = state === "保存失败" ? "danger" : "";
+    }
+    function controls() {
+      const a = work.data;
+      const sliders = [
+        ["scale", "缩放", 60, 130, "%"],
+        ["x", "水平", -4, 4, " px"],
+        ["y", "垂直", -4, 4, " px"],
+        ["angle", "旋转", -180, 180, "°"],
+      ];
+      return `<div class="adjust">
+ ${field("显示名称", "artTitle", a.title, "revise('title',this.value)")}
+ <div class="between"><b>光学微调</b>${btn("重置图形", "resetPose()", "flat", "refresh")}</div>
+ ${sliders.map(([key, label, min, max, unit]) => `<label class="tuning">${label}<input type="range" id="art-${key}" min="${min}" max="${max}" step="1" value="${a[key]}" oninput="revise('${key}',+this.value)"><output data-unit="${unit}">${a[key]}${unit}</output></label>`).join("")}
+ <small id="saveNote" role="status"></small></div>`;
+    }
+    function revise(key, value) {
+      if (!work || work.state === "保存中") return;
+      work.data[key] = value;
+      work.state = dirty() ? "有未保存修改" : "已保存";
+      if (key !== "title") {
+        const el = $("#art-" + key);
+        el.value = value;
+        el.nextElementSibling.value = value + el.nextElementSibling.dataset.unit;
+        document.querySelectorAll("#panel .paper i").forEach((i) => (i.style.transform = pose(work.data)));
+      }
+      paintState();
+    }
+    function resetPose() {
+      for (const k of ["scale", "x", "y", "angle"]) revise(k, defaultShape[k]);
+    }
+    function restoreIcon() {
+      if (!work || work.state === "保存中") return;
+      $("#artTitle").value = work.base.title;
+      for (const [k, value] of Object.entries(work.base)) revise(k, value);
+    }
+    function guard(next) {
+      if (!dirty()) return false;
+      if (work.state === "保存中") {
+        say("正在模拟保存，请稍候");
+        return true;
+      }
+      modal(
+        "有未保存修改",
+        `<p>${work.key} 的修改尚未保存。保存只更新模拟共享草稿。</p><p id="guardError" class="danger" role="status"></p><div class="tools end"><button onclick="closeTop()">取消</button><button id="dropNext">放弃修改</button><button class="primary" id="saveNext">保存后继续</button></div>`,
+      );
+      const d = $("#guardError").closest("dialog");
+      $("#dropNext").onclick = () => {
+        restoreIcon();
+        d.close();
+        next();
+      };
+      $("#saveNext").onclick = () => saveIcon(next, d);
+      return true;
+    }
+    async function saveIcon(next = null, d = null) {
+      if (!editableDraft() || !dirty() || work.state === "保存中") return;
+      const session = work;
+      session.state = "保存中";
+      paintState();
+      if (d) {
+        d.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        d.oncancel = (e) => e.preventDefault();
+        d.onclick = null;
+        $("#guardError").textContent = "";
+        $("#saveNext").textContent = "保存中";
+      }
+      await new Promise((resolve) => setTimeout(resolve, 550));
+      if (session !== work) return;
+      if (fails("保存草稿")) {
+        session.state = "保存失败";
+        paintState();
+        if (d) {
+          d.querySelectorAll("button").forEach((b) => (b.disabled = false));
+          d.oncancel = null;
+          $("#guardError").textContent = "保存失败，模拟连接中断。修改仍在，请重试。";
+          $("#saveNext").textContent = "重试并继续";
+          $("#saveNext").focus();
+        }
+        return;
+      }
+      p.art ??= {};
+      p.art[session.key] = { ...session.data };
+      session.base = p.art[session.key];
+      session.state = "已保存";
+      $("#draftStatus").textContent = draftLabel();
+      paintState();
+      const face = $(`[data-j="${focused}"] .face`);
+      if (face) {
+        face.querySelector("i").style.transform = pose(session.data);
+        face.lastElementChild.textContent = session.data.title || session.key;
+      }
+      if (d) d.close();
+      say("已保存至模拟草稿 · " + session.key);
+      if (next) next();
+    }
+    function useGrid() {
+      const source = snapshot();
+      const all = range(source.items.length).filter((j) =>
+        (slug(source, j) + " " + shape(source, j).title.toLowerCase() + " " + words[source.items[j]]).includes(
+          q.trim().toLowerCase(),
+        ),
+      );
+      return `<div class="grid">${
+        all
+          .map((j) => {
+            const s = standalone(source, j),
+              name = slug(source, j),
+              on = batch ? selected.has(j) : j === focused;
+            return `<div class="specimen ${on ? "on" : ""}" data-j="${j}"><button class="face" aria-pressed="${on}" title="${name}" onclick="inspect(${j})"><span class="paper ${s ? "original" : ""}">${glyph(source, j, 34)}</span><span>${esc(shape(source, j).title || name)}</span></button>${batch ? `<small class="kind">${on ? "已选" : "选择"}</small>` : s ? '<small class="kind">SVG</small>' : `<button class="quick" aria-label="复制类名" onclick="quickCopy(this,${j})">${icon("copy", 16)}</button>`}${editableDraft() && !batch ? `<button class="trash" aria-label="从草稿删除" title="从草稿删除" onclick="askDelete(${j})">${icon("trash", 16)}</button>` : ""}${batch && on ? `<span class="checkmark">${icon("check")}</span>` : ""}</div>`;
+          })
+          .join("") || "<p>暂无匹配图标</p>"
+      }</div>`;
+    }
+    async function quickCopy(b, j) {
+      const source = snapshot();
+      const value = source.prefix + slug(source, j),
+        seq = (b.seq = (b.seq || 0) + 1);
+      clearTimeout(b.timer);
+      try {
+        if (fails("复制")) throw Error();
+        await navigator.clipboard.writeText(value);
+        if (!b.isConnected || seq !== b.seq) return;
+        b.classList.add("done");
+        b.innerHTML = icon("check");
+        b.setAttribute("aria-label", "已复制类名");
+        b.timer = setTimeout(() => {
+          b.classList.remove("done");
+          b.innerHTML = icon("copy", 16);
+          b.setAttribute("aria-label", "复制类名");
+        }, 1250);
+      } catch {
+        if (!b.isConnected || seq !== b.seq) return;
+        b.classList.remove("done");
+        b.innerHTML = icon("copy", 16);
+        b.setAttribute("aria-label", "复制类名");
+        modal(
+          "复制失败",
+          `<p>可手动选中复制，或重试。</p><textarea readonly onclick="this.select()">${esc(value)}</textarea>` +
+            btn("重试", `closeTop();document.querySelector('[data-j="${j}"] .quick').click()`, "primary"),
+        );
+      }
+    }
+    function backdrop(d) {
+      dark = d;
+      $("#inspect").classList.toggle("dark", d);
+      Array.from($("#backgrounds").children).forEach((b, j) => {
+        b.classList.toggle("selected", !!j === d);
+        b.setAttribute("aria-pressed", !!j === d);
+      });
+    }
+    function inspection() {
+      const source = snapshot();
+      return `<div class="bar">${search("搜索图标", "q=this.value;$('#tiles').innerHTML=useGrid()")}<small id="total">共 ${source.items.length} 枚</small><div class="tools end"><nav id="backgrounds" aria-label="图标预览背景">${["浅底", "深底"].map((t, j) => `<button aria-pressed="${!!j === dark}" class="${!!j === dark ? "selected" : ""}" onclick="backdrop(${!!j})"><span class="swatch" style="background:${j ? "#19212f" : "white"}"></span>${t}</button>`).join("")}</nav>${btn(batch ? "取消多选" : "批量导出", "startBatch()")}</div></div>
+ <div id="inspect" class="${dark ? "dark" : ""}"><div id="tiles" class="scroll">${useGrid()}</div><section id="panel" aria-label="图标详情" hidden></section></div><div id="exportBar"></div>`;
+    }
+    function startBatch() {
+      if (guard(() => startBatch())) return;
+      batch = !batch;
+      selected.clear();
+      refreshBatch();
+    }
+    function refreshBatch() {
+      const top = $("#tiles").scrollTop;
+      $("#tiles").innerHTML = useGrid();
+      $("#backgrounds").nextElementSibling.textContent = batch ? "取消多选" : "批量导出";
+      $("#exportBar").innerHTML = batch
+        ? `<div class="between batch">已选 ${selected.size} 枚 <div class="tools">${editableDraft() ? btn("批量删除", "askDelete()", "danger deleteMany", "trash", !selected.size) : ""}${btn("导出 SVG", "exportSet()", "primary", "download", !selected.size)}</div></div>`
+        : "";
+      $("#tiles").scrollTop = top;
+    }
+    function inspect(j, fromHome = false) {
+      if (!batch && work && focused === j) return;
+      if (!batch && guard(() => inspect(j, fromHome))) return;
+      const source = snapshot();
+      const el = $(`[data-j="${j}"]`);
+      if (batch) {
+        selected.has(j) ? selected.delete(j) : selected.add(j);
+        refreshBatch();
+        $(`[data-j="${j}"] .face`).focus({ preventScroll: true });
+        return;
+      }
+      const pane = $("#panel"),
+        tiles = $("#tiles"),
+        offset = el.offsetTop - tiles.scrollTop;
+      $("#tiles .on")?.classList.remove("on");
+      $("#tiles [aria-pressed=true]")?.setAttribute("aria-pressed", "false");
+      focused = j;
+      el.classList.add("on");
+      el.firstChild.setAttribute("aria-pressed", "true");
+      const k = source.items[j],
+        n = keys[k],
+        s = standalone(source, j),
+        name = slug(source, j),
+        paper = "paper " + (s ? "original" : "");
+      pane.hidden = false;
+      if (editableDraft()) startWork(source, j);
+      pane.innerHTML = `<div class="stack"><div class="between sticky"><div class="metaLine"><h3 aria-live="polite" title="${name}">${name}</h3>${work ? '<span id="editState" role="status"></span>' : ""}</div><button class="flat" aria-label="收起详情" onclick="collapse()">${icon("close")}</button></div>
+ <div class="stage pop ${paper}">${glyph(source, j, 116)}<small>${s ? "SVG" : "U+" + (57344 + k).toString(16).toUpperCase()}</small></div>
+ ${work ? controls() : ""}<div class="box ${paper} between">${[16, 20, 24, 32].map((size) => `<div>${glyph(source, j, size)} ${size}</div>`).join("")}</div>
+ <div class="box tools ${paper}"><span class="tools box" style="padding:6px 12px">${glyph(source, j, 18)} 示例操作</span>${glyph(source, j, 18)} 列表项目</div>
+ ${snippet(" HTML", html(source, j))}${s ? snippet(" SVG 路径", path(source, j)) : snippet("类名", source.prefix + name)}
+ ${btn("下载 SVG", "downloadPanel()", "end", "download")}
+ ${work ? '<div class="tools saveActions"><small>模拟保存</small><button id="discardIcon" onclick="restoreIcon()">放弃修改</button><button id="saveIcon" class="primary" onclick="saveIcon()">保存更改</button></div>' : ""}</div>`;
+      if (work) $("#artTitle").placeholder = name;
+      paintState();
+      pane.scrollTop = 0;
+      if (fromHome) {
+        el.firstChild.focus({ preventScroll: true });
+        el.scrollIntoView({ block: "nearest" });
+      } else {
+        tiles.scrollTop = el.offsetTop - offset;
+        if (el.getBoundingClientRect().top >= tiles.getBoundingClientRect().bottom)
+          el.scrollIntoView({ block: "nearest" });
+      }
+    }
+    function downloadPanel() {
+      if (guard(downloadPanel)) return;
+      const z = snapshot();
+      download(slug(z, focused) + ".svg", vector(z, focused));
+    }
+    function collapse() {
+      if (guard(collapse)) return;
+      work = null;
+      const el = $(`[data-j="${focused}"] .face`);
+      const tiles = $("#tiles");
+      const offset = el && el.getBoundingClientRect().top;
+
+      $("#panel").hidden = true;
+      $("#panel").innerHTML = "";
+      if (el) {
+        tiles.scrollTop += el.getBoundingClientRect().top - offset;
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ block: "nearest" });
+      } else $(".search input").focus();
+    }
+
+    function releaseSummary() {
+      const prev = p.versions[v.num - 2];
+      const names = (z) => (z ? z.items.map((_, j) => slug(z, j)) : []);
+      const now = names(v),
+        then = names(prev);
+      const changes = [
+        now.filter((n) => !then.includes(n)),
+        now.filter(
+          (n) =>
+            then.includes(n) &&
+            (JSON.stringify(shape(prev, then.indexOf(n))) !== JSON.stringify(shape(v, now.indexOf(n))) ||
+              prev.prefix !== v.prefix ||
+              prev.items[then.indexOf(n)] !== v.items[now.indexOf(n)]),
+        ),
+        then.filter((n) => !now.includes(n)),
+      ];
+      const labels = ["新增", "修改", "删除"],
+        classes = ["ok", "accent", "danger"];
+      const summary = changes
+        .map((list, j) => `<span class="${classes[j]}">${labels[j]}　<b>${list.length}</b></span>`)
+        .join("");
+      const rows = changes.flatMap((list, j) => list.map((name) => labels[j] + " " + name + " · Jove")).join("\n");
+      const font = v.items.some((_, j) => !standalone(v, j));
+      return `<div class="between"><div><div class="release">v${v.num}</div><small>Jove 发布　/　${dateOf(v)}　/　${now.length} 枚</small></div><div class="tools">${btn("查看接入方式", "guide()")}${zipButton()}</div></div>
+ <h3>${!prev ? "首版交付" : p.id === "test" && v.num === 18 ? "更新导航图形，移除旧版入口" : "更新组件图标"}</h3><div class="changes">${summary}</div>
+ <details><summary>变更明细与交付目录</summary><pre>${rows}\n${font ? "iconfont.css　fonts/iconfont.ttf　" : ""}svg/　demo.html</pre></details>`;
+    }
+    function demo() {
+      modal(
+        "演示设置",
+        `<p>仅使用模拟数据。刷新重置工作区，保留外观和同步偏好。</p>${btn("切换为" + (admin ? "普通成员" : "管理员"), "closeTop();go(0,0,0,true)")}${btn("体验空项目列表", "if(p?.edit||dirty()){say('请先保存或放弃设置修改')}else{projects.length=0;backup=0;closeTop();go(1)}")}<p>空列表会清空当前演示项目，刷新即可恢复。</p><label>下一次失败　${pick(
+          ["正常", "保存草稿", "搜索", "复制", "加载备份", "自动备份", "保存同步", "删除草稿"].map((t) => [t, t]),
+          fault,
+          "fault=this.value",
+          "模拟失败",
+        )}</label>${btn("完成", "closeTop();if(page===2&&tab===1)render()", "primary")}`,
+      );
+    }
+    function fails(t) {
+      if (fault !== t) return false;
+      fault = "";
+      return true;
+    }
+    const projects = [];
+    function project(name, id, desc, count, len, offset = 0, arch = false, svg = false) {
+      const versions = range(count).map((j) => ({
+        num: j + 1,
+        prefix: id + (j === 0 && count > 1 ? "-old" : "") + "-",
+        items: range(
+          j === 0 && count > 1
+            ? 1
+            : j === 1 && count > 2
+              ? Math.min(7, Math.ceil((len * 2) / count))
+              : Math.ceil((len * (j + 1)) / count),
+        ).map((k) => (offset + k) % keys.length),
+      }));
+      const x = {
+        name,
+        id,
+        desc,
+        arch,
+        svg,
+        versions,
+        prefix: id + "-",
+        draft: [...(versions.at(-1)?.items || [])],
+        owner: false,
+      };
+      projects.push(x);
+      return x;
+    }
+    project("基础界面", "test", "导航、表单与常用操作", 18, 56);
+    project("媒体控制", "media", "播放与音视频工具", 4, 16, 6);
+    project("品牌图形", "brand", "独立 SVG · 品牌与活动插画", 1, 6, 12, false, true);
+    project("快捷操作", "quick", "轻量操作入口", 1, 1).draft.push(1);
+    project("数据可视化", "charts", "仪表盘与分析组件", 3, 9, 19);
+    project("旧版组件", "legacy", "历史页面维护", 2, 12, 0, true);
+    project("实验图形", "studio", "尚未发布的探索稿", 0, 0).draft = [5];
+    projects[0].versions[16].aliases = { 52: "legacy-entry", 51: "check-alternative-navigation-51" };
+    projects[0].versions[16].items[52] = 3;
+    projects[0].versions[16].items[51] = 5;
+    const latest = (x) => x?.versions.at(-1),
+      status = (x) => (x.arch ? "<em>已归档 · 只读</em>" : latest(x) ? "<em>已发布</em>" : "<em>未发布</em>");
+    const slug = (x, j) =>
+      x.aliases?.[j] ??
+      keys[x.items[j]] +
+        (j >= keys.length || x.items.indexOf(x.items[j]) !== j ? "-alternative-navigation-" + j : "");
+    const standalone = (x, j) => p.svg || x.items[j] === 15;
+    const draft = () => ({ items: p.draft, art: p.art, aliases: p.aliases, prefix: p.prefix });
+    const snapshot = () => (page === 3 && tab === 0 ? draft() : v);
+    const path = (x, j) => "svg/" + slug(x, j) + ".svg";
+    const cls = (x, j) => "iconfont " + x.prefix + slug(x, j);
+    const html = (x, j) =>
+      standalone(x, j)
+        ? `<img src="${path(x, j)}" width="24" alt="${slug(x, j)}">`
+        : `<i class="${cls(x, j)}"></i>`;
+    const badge = (x) => `<code>${esc(x.id)}</code>　${status(x)}`;
+    function go(n, index = 0, t = 0, changeRole = false) {
+      if (dirty()) {
+        const picker = $('select[aria-label="切换项目"]');
+        if (picker) picker.value = projects.indexOf(p);
+        if (guard(() => go(n, index, t, changeRole))) return;
+      }
+      if (p?.edit && !confirm("还有未保存的设置，放弃修改并离开？")) {
+        const picker = $('select[aria-label="切换项目"]');
+        if (picker) picker.value = projects.indexOf(p);
+        return;
+      }
+      if (changeRole) admin = !admin;
+      if (p) delete p.edit;
+      searchError = false;
+      focused = -1;
+      main.scrollTop = 0;
+      page = n;
+      tab = t;
+      p = projects[index];
+      v = latest(p);
+      category = filter = 0;
+      q = "";
+      batch = false;
+      selected.clear();
+      render();
+    }
+    function render() {
+      work = null;
+      hideMenu();
+      const prev = lines();
+      const nav = admin ? ["首页", "项目管理", "平台管理"] : ["首页", "项目管理"];
+      $("header").innerHTML =
+        `<button class="brand" onclick="go(0)"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z"/><path fill="var(--a)" d="M20 1H25V18H20Z"/></svg>RINOVA ICONFONT</button><nav>${tabs(nav, page === 3 ? 1 : page === 4 ? 0 : page, (j) => "go(" + j + ")")}</nav><div class="end tools">${btn("外观", "appearance()", "flat look", "theme")}${btn("演示 · " + (admin ? "管理员" : "成员"), "demo()", "flat", "user")}</div>`;
+      main.setAttribute("aria-label", nav[page] || p.name);
+      main.innerHTML = page < 2 ? catalog() : page === 2 ? platform() : workspace();
+      if (page < 2) results();
+      slide(prev);
+      anchor().setAttribute("aria-controls", "appearance");
+      anchor().setAttribute("aria-expanded", "false");
+    }
+    function search(placeholder, action) {
+      return `<label class="search">${icon("search")}<input type="search" placeholder="${placeholder}" aria-label="${placeholder}" oninput="${action}" value="${esc(q)}"></label>`;
+    }
+    function catalog() {
+      const pub = projects.filter(latest);
+      return `<div class="${page ? "fill" : "scroll"}">${
+        page
+          ? ""
+          : `<div class="hero"><div class="intro"><small>RINOVA　/　图标广场</small><h1>团队图标交付库<span class="accent">.</span></h1><p>查找已发布的图标，复制用法或下载离线资源包。</p><div class="stats">${[
+              [pub.length, "已发布项目"],
+              [pub.reduce((s, x) => s + latest(x).items.length, 0), "交付图标"],
+              [4, "文件格式"],
+            ]
+              .map(([n, t]) => `<div><b>${n}</b><small>${t}</small></div>`)
+              .join("")}</div></div><div id="stage">${mosaic(pub)}</div></div>`
+      }
+ <div class="bar sticky">${search(page ? "搜索项目名称、标识或简介" : "搜索项目或图标，如 plus", "q=this.value;results()")}<nav>${tabs(["全部", "使用中", "已归档"], filter, (j) => "filter=" + j + ";render()")}</nav>${page ? `<div class="end tools">${btn("导入项目备份", "create(true)", "", "archive")}${btn("新建项目", "create(false)", "primary", "plus")}</div>` : ""}</div><div id="results" class="${page ? "scroll" : ""}"></div></div>`;
+    }
+    const words = [
+      "添加 新增 加号 add",
+      "图层 叠层",
+      "首页 主页",
+      "网格",
+      "收藏",
+      "喜欢",
+      "播放",
+      "暂停",
+      "目录",
+      "书签",
+      "闪电",
+      "云",
+      "成员",
+      "旗帜",
+      "夜间",
+      "钻石",
+      "跳转",
+      "刷新",
+      "搜索",
+      "关闭",
+      "下载",
+      "复制",
+      "外观",
+      "确认",
+      "邮件",
+      "图表",
+      "发送",
+      "归档",
+    ];
+    function results() {
+      const out = $("#results"),
+        term = q.trim().toLowerCase();
+      if (!page && term && (searchError || fails("搜索"))) {
+        searchError = true;
+        out.innerHTML =
+          '<div class="bar">搜索失败，请检查连接。' + btn("重试", "searchError=false;results()") + "</div>";
+        return;
+      }
+      searchError = false;
+      let rows = "";
+      projects.forEach((x, i) => {
+        const z = latest(x);
+        if ((!page && !z) || (filter && x.arch !== (filter === 2))) return;
+        const hits =
+          !page && term
+            ? range(z.items.length).filter((j) =>
+                (slug(z, j) + " " + shape(z, j).title.toLowerCase() + " " + words[z.items[j]]).includes(term),
+              )
+            : [];
+        if (!hits.length && ![x.name, x.id, x.desc].some((t) => t.toLowerCase().includes(term))) return;
+        const link = "go(" + (page ? 3 : 4) + "," + i + ")";
+        const details = `<div><h3>${esc(x.name)}</h3>${badge(x)}<p>${esc(x.desc)}</p></div>`;
+        rows += page
+          ? `<div class="row projects"><small>${String(i + 1).padStart(2, "0")}</small>${details}<div class="sample tools">${x.draft
+              .slice(0, 5)
+              .map((k) => icon(keys[k], 22))
+              .join(
+                "",
+              )}</div><code>${x.draft.length} 枚 · ${z ? "v" + z.num : "未发布"}</code><div class="tools">${btn("进入工作台", link, "", "arrow")}${btn("设置", "go(3," + i + ",2)", "flat")}</div></div>`
+          : libraryCard(i, x, z, details, hits);
+      });
+      out.innerHTML = rows
+        ? !page
+          ? '<div class="wall">' + rows + "</div>"
+          : rows
+        : '<div class="bar">没有符合条件的项目或图标。' + btn("清空条件", "q=``;filter=0;render()") + "</div>";
+    }
+    function svg(k) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#33599a" d="${paths[keys[k]]}"/></svg>`;
+    }
+    function download(name, data) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data]));
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    // 无压缩 ZIP，全部内容来自演示字形
+    function zip(files) {
+      const le = (n, l = 4) => range(l).map((j) => (n >>> (8 * j)) & 255),
+        enc = new TextEncoder(),
+        parts = [],
+        central = [];
+      let offset = 0;
+      for (const [file, data] of Object.entries(files)) {
+        const name = enc.encode(file),
+          bytes = typeof data === "string" ? enc.encode(data) : data;
+        let crc = -1;
+        for (const b of bytes) {
+          crc ^= b;
+          for (let j = 0; j < 8; j++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+        }
+        const meta = [
+          20,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          33,
+          0,
+          ...le(~crc),
+          ...le(bytes.length),
+          ...le(bytes.length),
+          ...le(name.length, 2),
+          0,
+          0,
+        ];
+        const head = new Uint8Array([80, 75, 3, 4, ...meta, ...name]);
+        parts.push(head, bytes);
+        central.push(80, 75, 1, 2, 20, 0, ...meta, ...le(0), ...le(0), 0, 0, ...le(offset), ...name);
+        offset += head.length + bytes.length;
+      }
+      const count = le(parts.length / 2, 2);
+      return new Blob([
+        ...parts,
+        new Uint8Array([
+          ...central,
+          80,
+          75,
+          5,
+          6,
+          0,
+          0,
+          0,
+          0,
+          ...count,
+          ...count,
+          ...le(central.length),
+          ...le(offset),
+          0,
+          0,
+        ]),
+      ]);
+    }
+    function pack() {
+      const files = {},
+        items = range(v.items.length),
+        font = items.filter((j) => !standalone(v, j));
+      if (font.length) {
+        files["fonts/iconfont.ttf"] = Uint8Array.from(
+          atob(
+            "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",
+          ),
+          (c) => c.charCodeAt(0),
+        );
+        files["iconfont.css"] =
+          "@font-face{font-family:Sample;src:url('fonts/iconfont.ttf')}.iconfont{font:24px Sample}" +
+          font
+            .map(
+              (j) =>
+                "." +
+                v.prefix +
+                slug(v, j) +
+                '::before{content:"' +
+                String.fromCharCode(57344 + v.items[j]) +
+                '";display:inline-block;transform:' +
+                pose(shape(v, j)) +
+                "}",
+            )
+            .join("");
+      }
+      items.forEach((j) => (files[path(v, j)] = vector(v, j)));
+      files["demo.html"] =
+        '<!doctype html><meta charset="utf-8">' +
+        (font.length ? '<link rel="stylesheet" href="./iconfont.css">' : "") +
+        items.map((j) => "<p>" + html(v, j) + " " + slug(v, j) + "</p>").join("");
+      download(p.id + "-v" + v.num + ".zip", zip(files));
+    }
+    async function copy(value, label) {
+      try {
+        if (fails("复制")) throw Error();
+        await navigator.clipboard.writeText(value);
+        say("已复制" + label);
+      } catch {
+        modal(
+          "复制失败",
+          `<p>请手动选中复制。</p><textarea readonly onclick="this.select()">${esc(value)}</textarea>`,
+        );
+      }
+    }
+    function snippet(label, value) {
+      return `<div class="stack"><pre>${esc(value)}</pre>${btn("复制" + label, `copy(${JSON.stringify(value)},'${label}')`, "end", "copy")}</div>`;
+    }
+    const zipButton = () => btn("下载版本 ZIP", "pack()", "primary", "download");
+    function guide(j = 0) {
+      const all = range(v.items.length),
+        font = all.find((i) => !standalone(v, i)),
+        vector = all.find((i) => standalone(v, i));
+      modal(
+        p.name + " · v" + v.num + " 接入方式",
+        `<h3>01　下载并解压 ${p.id}-v${v.num}.zip</h3>${zipButton()}
+ <p>将解压内容放入业务页面所在目录。${font != null ? "保持 iconfont.css 与 fonts/ 的相对位置。" : ""}以下均为本地相对路径，请按实际部署位置调整。</p>
+ ${font != null ? `<h3>02　在 head 中引入样式</h3>${snippet("样式引用", '<link rel="stylesheet" href="./iconfont.css">')}<h3>03　在页面中插入图标</h3>${snippet(" HTML", html(v, standalone(v, j) ? font : j))}` : ""}
+ ${vector != null ? `<h3>独立 SVG · 直接插入图片</h3>${snippet(" HTML", html(v, standalone(v, j) ? j : vector))}` : ""}
+ <h3>核对显示效果</h3><div class="tools">${glyph(v, j, 32)}${slug(v, j)}</div><p>离线打开包内 demo.html 对照字形。若显示异常，请检查相对路径及文件是否完整。</p>`,
+        true,
+      );
+    }
+    function versionGrid(x) {
+      return `<div class="grid">${
+        range(x.items.length)
+          .filter((j) => (slug(x, j) + " " + words[x.items[j]]).includes(q.toLowerCase()))
+          .map((j) => {
+            const s = standalone(x, j),
+              label = s ? " SVG 路径" : " HTML",
+              action = `copy(${JSON.stringify(s ? path(x, j) : html(x, j))},'${label}')`;
+            return `<button aria-label="${slug(x, j)} · 复制${label}" class="tile" title="${slug(x, j)}" onclick="${esc(action)}">${glyph(x, j, 32)}<span>${slug(x, j)}</span><small>${s ? "SVG" : "U+" + (57344 + x.items[j]).toString(16).toUpperCase()}</small><u>复制${label}</u></button>`;
+          })
+          .join("") || "<p>暂无图标</p>"
+      }</div>`;
+    }
+    function exportSet() {
+      const x = snapshot();
+      download(p.id + "-svg.zip", zip(Object.fromEntries([...selected].map((j) => [path(x, j), vector(x, j)]))));
+    }
+    function switchTab(j) {
+      if (guard(() => switchTab(j))) return;
+      focused = -1;
+      main.scrollTop = 0;
+      tab = j;
+      batch = false;
+      selected.clear();
+      q = "";
+      render();
+    }
+    function workspace() {
+      const use = page === 4,
+        i = projects.indexOf(p);
+      return `<div class="bar">${btn(use ? "首页" : "项目管理", use ? "go(0)" : "go(1)", "flat")} / ${
+        use
+          ? `<h2>${esc(p.name)}</h2>${pick(
+              p.versions
+                .slice()
+                .reverse()
+                .map((x) => [x.num, "v" + x.num]),
+              v.num,
+              "v=p.versions[this.value-1];switchTab(0)",
+              "选择版本",
+            )}`
+          : pick(
+              projects.map((x, k) => [k, x.name]),
+              i,
+              "go(3,+this.value,tab)",
+              "切换项目",
+            )
+      }${p.arch ? status(p) : use ? "" : `<em id="draftStatus">${draftLabel()}</em>`}
+ <div class="tools end">${use ? btn("管理此项目", "go(3," + i + ")", "flat") + btn("使用与安装指南", "guide()") + zipButton() : (v ? btn("查看已发布版本", "go(4," + i + ")", "", "arrow") : "") + btn("添加图标", "addIcon(0)", "", "plus", p.arch) + btn("发布版本", "publish()", "primary", "send", p.arch || !p.draft.length)}</div></div>
+ ${use ? "" : `<div class="tabs">${tabs(["图标草稿", "版本管理", "项目设置"], tab, (j) => "switchTab(" + j + ")")}${p.edit ? "<em>设置未保存</em>" : ""}</div>`}
+ ${!tab ? inspection() : tab === 1 ? historyView() : settings()}`;
+    }
+    function historyView() {
+      return `<div class="split"><aside><h4>历史版本　${p.versions.length}</h4>${p.versions
+        .slice()
+        .reverse()
+        .map((x) =>
+          btn(
+            `<b>v${x.num}</b>　${x === latest(p) ? "<em>最新</em>" : ""}<br><small>${dateOf(x)} · ${x.items.length} 枚</small>`,
+            "choose(" + x.num + ")",
+            x === v ? "selected" : "",
+          ),
+        )
+        .join("")}</aside><article>${versionBody()}</article></div>`;
+    }
+    const dateOf = (x) => "2026-12-" + String(Math.min(20, x.num)).padStart(2, "0");
+    function choose(n) {
+      const left = $("aside"),
+        top = left.scrollTop,
+        pos = left.scrollLeft;
+      v = p.versions[n - 1];
+      render();
+      $("aside").scrollTop = top;
+      $("aside").scrollLeft = pos;
+      $("aside .selected").focus({ preventScroll: true });
+      $("aside .selected").scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    function versionBody() {
+      if (!v) return "<p>暂无版本。请先向草稿添加图标，再选择「发布版本」。</p>";
+      return `<div class="stack history">${releaseSummary()} <div class="between"><h3>版本快照</h3><small>点击复制 HTML，独立图形复制 SVG 路径</small></div>${versionGrid(v)}</div>`;
+    }
+    function create(importing) {
+      backup = 0;
+      modal(
+        importing ? "导入项目备份" : "新建项目",
+        `${importing ? "<p>示例备份 · 基础界面，含草稿和版本历史</p>" : ""}${field("项目名称", "newName", importing ? "基础界面副本" : "")}${field("标识", "newId", importing ? "sample" : "")}${btn(importing ? "导入为新项目" : "创建", "newProject(" + importing + ")", "primary")}${
+          admin && importing && projects.length
+            ? pick(
+                projects.map((x, i) => [i, x.name]),
+                0,
+                "backup=+this.value",
+                "覆盖目标",
+              ) + btn("覆盖选中项目", "restore(false,'示例备份 · 2026-12-12','覆盖')", "danger")
+            : ""
+        }`,
+      );
+    }
+    function newProject(importing) {
+      const n = $("#newName").value.trim(),
+        id = $("#newId").value.trim();
+      if (!n || !/^[a-z][a-z0-9-]*$/.test(id) || projects.some((x) => x.id === id))
+        return say("填写名称和唯一小写英文标识");
+      const x = project(n, id, "", importing ? 18 : 0, importing ? 56 : 0);
+      x.owner = !admin;
+      closeTop();
+      go(3, projects.length - 1);
+    }
+    function addIcon(j) {
+      if (guard(() => addIcon(j))) return;
+      closeTop();
+      modal(
+        "添加图标",
+        `<nav>${tabs(["本地 SVG", "粘贴源码", "外部图标库"], j, (k) => "addIcon(" + k + ")")}</nav><p>${["模拟选择本地 SVG 文件", "示例 SVG 源码", "离线缓存 · 基础图形"][j]}，点击示例加入草稿。</p>${j === 1 ? "<pre>" + esc(svg(18)) + "</pre>" : ""}<div class="grid">${(j === 1 ? [18] : range(8).map((i) => (j * 8 + i + 3) % keys.length)).map((k) => btn(keys[k], `appendDraft(${k});closeTop();switchTab(0);say('已加入模拟共享草稿')`, "tile", keys[k])).join("")}</div>`,
+        true,
+      );
+    }
+    function publish() {
+      if (guard(() => publish())) return;
+      if (p.edit) return say("请先保存或放弃设置修改");
+      confirmBox(
+        "发布版本",
+        `将 ${p.draft.length} 枚草稿图标发布为 v${p.versions.length + 1}，历史版本不可修改。`,
+        "p.versions.push({num:p.versions.length+1,prefix:p.prefix,items:[...p.draft],aliases:p.aliases?.slice(),art:structuredClone(p.art||{})});v=latest(p);switchTab(1)",
+      );
+    }
+    function edit(key, value) {
+      p.edit ??= { name: p.name, desc: p.desc, prefix: p.prefix };
+      p.edit[key] = value;
+      $("#dirty").textContent = "有未保存的修改";
+      if (key === "prefix") $("#css").textContent = "." + value + keys[p.draft[0] ?? 0] + "::before";
+    }
+    function saveSettings() {
+      if (!p.edit) return say("没有修改");
+      if (!p.edit.name.trim() || !/^[a-z][a-z0-9-]*-$/.test(p.edit.prefix))
+        return say("请填写名称及以短横线结尾的小写英文前缀");
+      Object.assign(p, p.edit);
+      delete p.edit;
+      render();
+      say("项目设置已保存");
+    }
+    function settings() {
+      const x = p.edit || p,
+        can = admin || p.owner;
+      const forms = [
+        field("项目名称", "name", x.name, "edit('name',this.value)") +
+          field("简介", "desc", x.desc, "edit('desc',this.value)"),
+        field("类名前缀", "prefix", x.prefix, "edit('prefix',this.value)") +
+          `<p>下次发布生效，历史版本保持原样。</p><pre id="css">.${esc(x.prefix)}${keys[p.draft[0] ?? 0]}::before</pre>`,
+        can
+          ? `<div class="tools">${btn("导出项目备份", "say('演示 · 已模拟导出项目备份')", "", "archive")}${btn(p.arch ? "解除归档" : "归档项目", `confirmBox('${p.arch ? "解除归档" : "归档项目"}','${p.arch ? "恢复编辑权限。" : "归档后仅可查看和下载。"}','p.arch=!p.arch;render()')`, "", "", !!p.edit)}</div>`
+          : "仅项目创建者和管理员可操作。",
+        `<p class="danger">永久删除将清除项目、草稿和全部历史版本，无法撤销。仅管理员可删除已归档项目。</p>${btn("永久删除", "removeProject()", "danger", "", !p.arch || !admin)}`,
+      ];
+      const names = ["基础信息", "字体编译与样式配置", "备份与归档管理", "危险操作"];
+      return `<div class="split"><aside>${names.map((t, j) => btn(t, "category=" + j + ";render()", category === j ? "selected" : "")).join("")}</aside><article><div class="stack" style="max-width:680px"><h2>${names[category]}</h2><p id="dirty">${p.edit ? "有未保存的修改" : ""}</p>${category < 2 ? `<fieldset class="stack" style="border:0;padding:0;margin:0" ${p.arch ? "disabled" : ""}>${forms[category]}<div class="tools">${btn("保存设置", "saveSettings()", "primary")}${btn("放弃修改", "delete p.edit;render()")}</div></fieldset>` : forms[category]}</div></article></div>`;
+    }
+    function removeProject() {
+      modal(
+        "永久删除",
+        `<p class="danger">不可撤销。请输入完整名称「${esc(p.name)}」确认。</p>${field("项目名称", "delName")}${btn("确认永久删除", "if($('#delName').value===p.name){projects.splice(projects.indexOf(p),1);backup=0;closeTop();go(1)}else say('名称不匹配')", "danger")}`,
+      );
+    }
+    const members = [
+      ["Jove", "jove", true],
+      ["林溪", "linxi", true],
+      ["mira", "mira", false],
+      ["品牌设计与视觉体验协作组", "visual-design-team-long-account", true],
+      ...range(14).map((i) => ["设计成员 " + (i + 1), "designer" + (i + 1), true]),
+    ];
+    function platform() {
+      return `<div class="tabs">${tabs(["成员账号管理", "备份与恢复", "离线同步设置"], tab, (j) => "switchTab(" + j + ")")}${!tab ? btn("添加成员", "addMember()", "primary end", "plus") : ""}</div><div class="scroll">${!tab ? memberRows() : tab === 1 ? backups() : syncPane()}</div>`;
+    }
+    function memberRows() {
+      return (
+        `<div class="row head sticky muted">成员<span>角色</span><span>状态</span><span>创建时间</span><span style="text-align:right">操作</span></div>` +
+        members
+          .map(
+            ([name, id, enabled], i) =>
+              `<div class="row"><div class="tools"><div class="avatar">${esc(name[0])}</div><div class="fill"><b>${esc(name)} ${i ? "" : "<em>我</em>"}</b>${name === id ? "" : "<small>" + esc(id) + "</small>"}</div></div><span>${i ? "普通成员" : "管理员"}</span><span class="${enabled ? "ok" : "muted"}">${enabled ? "已启用" : "已停用"}</span><code>2026-12-${String(Math.min(20, i + 1)).padStart(2, "0")}</code><div class="tools">${btn("重置密码", "memberAction(" + i + ",true)")}${btn(enabled ? "停用" : "启用", "memberAction(" + i + ",false)", enabled ? "danger" : "", "", !i)}</div></div>`,
+          )
+          .join("")
+      );
+    }
+    function addMember() {
+      modal(
+        "添加成员",
+        field("登录名 · 创建后不可修改", "login") +
+          field("显示名", "nick") +
+          "<p>新成员可访问团队共享项目。</p>" +
+          btn("确认创建", "insertMember()", "primary", "plus"),
+      );
+    }
+    function insertMember() {
+      const id = $("#login").value.trim();
+      if (!id || members.some((x) => x[1] === id)) return say("请填写未占用的登录名");
+      members.splice(1, 0, [$("#nick").value.trim() || id, id, true]);
+      closeTop();
+      render();
+      password();
+    }
+    function password() {
+      modal("临时密码", snippet("临时密码", "Demo-Only-03") + "<p>仅用于演示，无法登录真实账号。</p>");
+    }
+    function memberAction(i, reset) {
+      const x = members[i];
+      confirmBox(
+        reset ? "重置密码" : x[2] ? "停用" : "启用",
+        esc(x[1]) + (reset || x[2] ? " 的旧登录状态将立即失效。" : " 将恢复访问。"),
+        reset ? "password()" : `members[${i}][2]=!members[${i}][2];render()`,
+      );
+    }
+    function backups() {
+      const x = projects[backup],
+        times = ["2026-12-18 15:20", "2026-12-11 09:40"];
+      return `<div class="stack" style="padding:24px 0"><h3>项目备份与还原</h3><p>导入备份覆盖项目或还原项目之前，系统会先保存该项目的完整副本，方便恢复。</p>
+ <div class="tools">${pick(
+   projects.map((x, i) => [i, x.name]),
+   backup,
+   "backup=+this.value;render()",
+   "选择项目",
+ )}${btn("刷新", "reloadCopies(this)", "", "refresh")}</div>
+ <div>${fails("加载备份") ? "加载失败，请检查网络。" + btn("重试", "render()") : x && x.id === "test" ? times.map((t) => `<div class="bar"><code>${t}</code>　覆盖前自动备份 ${btn("还原项目", `restore(false,'${t}')`, "end")}</div>`).join("") : "当前项目暂无记录，覆盖或还原前将自动生成副本。"}</div>
+ <h4>整站备份与恢复</h4><p>包含全部账号、项目、图库和平台配置。恢复期间站点进入维护状态。</p>
+ <div class="tools">${btn("导出整站备份", "say('演示 · 已模拟导出整站备份')", "", "download")}${btn("导入整站备份", "modal('分析整站备份','<p>示例站点 · 2026-12-16 10:00<br>含账号、项目、图库与平台设置。</p>'+btn('查看恢复范围',`restore(true,'2026-12-16 10:00')`))")}</div>
+ <h4>整站自动备份</h4><div class="bar"><code>2026-12-12 08:30</code>　恢复前自动备份 ${btn("还原整站", "restore(true,'2026-12-12 08:30')", "end danger")}</div></div>`;
+    }
+    function reloadCopies(b) {
+      b.disabled = true;
+      b.innerHTML = icon("refresh") + "加载";
+      setTimeout(() => {
+        if (b.isConnected) render();
+      }, 500);
+    }
+    function restore(site, time, verb = "还原") {
+      const title = verb + (site ? "整站" : "项目");
+      confirmBox(
+        title,
+        `<strong class="danger">${site ? "整个演示站点" : esc(projects[backup].name)} · ${time}</strong><br>${site ? "进入维护并覆盖全部账号、项目、图库与平台设置。恢复后需使用备份内有效管理员账号重新登录。" : "覆盖该项目的资料、草稿、配置和历史包，其他项目不受影响。"}<br>操作前先自动备份。备份失败将中止并保留原数据，恢复失败将回滚。`,
+        "finishRestore()",
+      );
+    }
+    function finishRestore() {
+      closeTop();
+      if (fails("自动备份"))
+        modal("自动备份失败", "<p>存储空间不足，操作已中止，原数据保留。请清理空间后重试。</p>");
+      else say("演示 · 还原流程完成，未写入数据");
+    }
+    let failedSync = false;
+    function syncPane() {
+      return `<div class="bar"><div><h3>离线同步</h3><p>${sync ? "允许缓存外部图标集并按计划更新。" : "暂停自动同步，在线获取图标需要联网。"}</p></div><div class="tools end">${sync ? "已开启" : "已关闭"}<button class="switch" role="switch" aria-label="离线同步" aria-checked="${sync}" onclick="toggleSync()"></button></div></div>${failedSync ? '<div class="bar danger">保存失败，仍为' + (sync ? "开启" : "关闭") + "状态。" + btn("重试", "toggleSync()") + "</div>" : ""}`;
+    }
+    function toggleSync() {
+      failedSync = fails("保存同步");
+      if (!failedSync) {
+        sync = !sync;
+        save("paused", !sync);
+      }
+      render();
+      $("[role=switch]").focus();
+    }
+    window.addEventListener("beforeunload", (e) => {
+      if (p?.edit || dirty()) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    });
+    color();
+    go(0);
+  </script>
+</html>
