@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660">
+  <title>01 · 色彩与主题令牌矩阵（三套低饱和护眼色系 × 日/夜模式）</title>
+  <rect width="1200" height="660" fill="#FFFFFF"/>
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="68" x2="1200" y2="68" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="36" y="24" width="8" height="8" fill="#33599A"/>
+  <text x="52" y="32" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#33599A" letter-spacing="1">RINOVA DESIGN SYSTEM · V1.1 FOUNDATIONS</text>
+  <text x="36" y="54" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="18" font-weight="700" fill="#171C26">01 · 色彩与主题令牌矩阵（三套低饱和护眼色系 × 日/夜模式）</text>
+  <text x="1164" y="44" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#828D9E">SWISS ARCHITECTURAL TYPE FOUNDRY · 0PX GEOMETRY</text>
+  <rect x="36" y="92" width="360" height="390" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="36" y="92" width="360" height="4" fill="#33599A"/>
+  <text x="54" y="124" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#171C26">01 · 雾蓝石青（默认）</text>
+  <text x="378" y="124" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#828D9E">.theme-slate</text>
+  <text x="54" y="150" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#535E70">DAYLIGHT CANVAS (#FFFFFF)</text>
+  <rect x="54" y="160" width="324" height="30" fill="#33599A" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="64" y="179" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent</text>
+  <text x="368" y="179" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#33599A</text>
+  <rect x="54" y="196" width="324" height="30" fill="#26457C" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="64" y="215" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent-hover</text>
+  <text x="368" y="215" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#26457C</text>
+  <rect x="54" y="232" width="324" height="30" fill="#EEF3FA" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="64" y="251" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#33599A">--accent-soft</text>
+  <text x="368" y="251" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#33599A">#EEF3FA</text>
+  <rect x="54" y="268" width="324" height="30" fill="#171C26" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="64" y="287" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--ink</text>
+  <text x="368" y="287" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#171C26</text>
+  <rect x="54" y="304" width="324" height="30" fill="#E1E6EE" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="64" y="323" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#171C26">--line</text>
+  <text x="368" y="323" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">#E1E6EE</text>
+  <rect x="54" y="354" width="324" height="110" fill="#13171F" stroke="#2A3343" stroke-width="1"/>
+  <rect x="54" y="354" width="324" height="3" fill="#6D93D4"/>
+  <text x="66" y="380" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#6D93D4">NIGHT MODE · .theme-slate.invert</text>
+  <text x="66" y="402" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#EEF2F8">--bg: #13171F</text>
+  <text x="66" y="420" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#A5B0C2">--accent: #6D93D4</text>
+  <rect x="66" y="432" width="92" height="22" fill="#6D93D4"/>
+  <text x="112" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#13171F">主操作按钮</text>
+  <rect x="168" y="432" width="84" height="22" fill="none" stroke="#6D93D4" stroke-width="1"/>
+  <text x="210" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#6D93D4">次级按钮</text>
+  <rect x="420" y="92" width="360" height="390" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="420" y="92" width="360" height="4" fill="#B5533C"/>
+  <text x="438" y="124" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#171C26">02 · 陶土柔砂（备选）</text>
+  <text x="762" y="124" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#828D9E">.theme-terracotta</text>
+  <text x="438" y="150" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#535E70">DAYLIGHT CANVAS (#FFFFFF)</text>
+  <rect x="438" y="160" width="324" height="30" fill="#B5533C" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="448" y="179" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent</text>
+  <text x="752" y="179" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#B5533C</text>
+  <rect x="438" y="196" width="324" height="30" fill="#9B432E" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="448" y="215" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent-hover</text>
+  <text x="752" y="215" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#9B432E</text>
+  <rect x="438" y="232" width="324" height="30" fill="#F9F0ED" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="448" y="251" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#B5533C">--accent-soft</text>
+  <text x="752" y="251" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#B5533C">#F9F0ED</text>
+  <rect x="438" y="268" width="324" height="30" fill="#1F1D1B" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="448" y="287" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--ink</text>
+  <text x="752" y="287" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#1F1D1B</text>
+  <rect x="438" y="304" width="324" height="30" fill="#E7E3DC" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="448" y="323" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#171C26">--line</text>
+  <text x="752" y="323" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">#E7E3DC</text>
+  <rect x="438" y="354" width="324" height="110" fill="#191715" stroke="#2A3343" stroke-width="1"/>
+  <rect x="438" y="354" width="324" height="3" fill="#D6765E"/>
+  <text x="450" y="380" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#D6765E">NIGHT MODE · .theme-terracotta.invert</text>
+  <text x="450" y="402" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#EEF2F8">--bg: #191715</text>
+  <text x="450" y="420" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#A5B0C2">--accent: #D6765E</text>
+  <rect x="450" y="432" width="92" height="22" fill="#D6765E"/>
+  <text x="496" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#13171F">主操作按钮</text>
+  <rect x="552" y="432" width="84" height="22" fill="none" stroke="#D6765E" stroke-width="1"/>
+  <text x="594" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#D6765E">次级按钮</text>
+  <rect x="804" y="92" width="360" height="390" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="804" y="92" width="360" height="4" fill="#2E6B5B"/>
+  <text x="822" y="124" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#171C26">03 · 鼠尾草玉（备选）</text>
+  <text x="1146" y="124" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#828D9E">.theme-sage</text>
+  <text x="822" y="150" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#535E70">DAYLIGHT CANVAS (#FFFFFF)</text>
+  <rect x="822" y="160" width="324" height="30" fill="#2E6B5B" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="832" y="179" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent</text>
+  <text x="1136" y="179" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#2E6B5B</text>
+  <rect x="822" y="196" width="324" height="30" fill="#225447" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="832" y="215" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--accent-hover</text>
+  <text x="1136" y="215" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#225447</text>
+  <rect x="822" y="232" width="324" height="30" fill="#EDF5F2" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="832" y="251" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#2E6B5B">--accent-soft</text>
+  <text x="1136" y="251" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#2E6B5B">#EDF5F2</text>
+  <rect x="822" y="268" width="324" height="30" fill="#18211E" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="832" y="287" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#FFFFFF">--ink</text>
+  <text x="1136" y="287" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#FFFFFF">#18211E</text>
+  <rect x="822" y="304" width="324" height="30" fill="#E0E7E3" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="832" y="323" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="600" fill="#171C26">--line</text>
+  <text x="1136" y="323" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">#E0E7E3</text>
+  <rect x="822" y="354" width="324" height="110" fill="#131917" stroke="#2A3343" stroke-width="1"/>
+  <rect x="822" y="354" width="324" height="3" fill="#5BA893"/>
+  <text x="834" y="380" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" font-weight="700" fill="#5BA893">NIGHT MODE · .theme-sage.invert</text>
+  <text x="834" y="402" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#EEF2F8">--bg: #131917</text>
+  <text x="834" y="420" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#A5B0C2">--accent: #5BA893</text>
+  <rect x="834" y="432" width="92" height="22" fill="#5BA893"/>
+  <text x="880" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#13171F">主操作按钮</text>
+  <rect x="936" y="432" width="84" height="22" fill="none" stroke="#5BA893" stroke-width="1"/>
+  <text x="978" y="447" text-anchor="middle" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#5BA893">次级按钮</text>
+  <text x="36" y="508" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#171C26">全局语义状态色（低饱和克制校准 · Semantic Tokens）</text>
+  <rect x="36" y="522" width="268" height="106" fill="#ECF7F1" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="36" y="522" width="4" height="106" fill="#1F7A4D"/>
+  <text x="52" y="548" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#1F7A4D">成功 / 在线</text>
+  <text x="52" y="570" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">--mint: #1F7A4D</text>
+  <text x="52" y="588" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#535E70">Soft: #ECF7F1</text>
+  <text x="52" y="608" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#828D9E">Dark: #34D399</text>
+  <rect x="324" y="522" width="268" height="106" fill="#FBF5EC" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="324" y="522" width="4" height="106" fill="#A86C1D"/>
+  <text x="340" y="548" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#A86C1D">提醒 / 归档</text>
+  <text x="340" y="570" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">--amber: #A86C1D</text>
+  <text x="340" y="588" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#535E70">Soft: #FBF5EC</text>
+  <text x="340" y="608" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#828D9E">Dark: #EAB308</text>
+  <rect x="612" y="522" width="268" height="106" fill="#FDF5E8" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="612" y="522" width="4" height="106" fill="#B45309"/>
+  <text x="628" y="548" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#B45309">离线 / 警告</text>
+  <text x="628" y="570" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">--warn: #B45309</text>
+  <text x="628" y="588" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#535E70">Soft: #FDF5E8</text>
+  <text x="628" y="608" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#828D9E">Dark: #F59E0B</text>
+  <rect x="900" y="522" width="268" height="106" fill="#FDF2F2" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="900" y="522" width="4" height="106" fill="#C53030"/>
+  <text x="916" y="548" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#C53030">危险 / 破坏</text>
+  <text x="916" y="570" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#171C26">--danger: #C53030</text>
+  <text x="916" y="588" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#535E70">Soft: #FDF2F2</text>
+  <text x="916" y="608" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" fill="#828D9E">Dark: #F87171</text>
+</svg>

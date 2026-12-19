@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" fill="none">
+  <title>CMP-26 文件拖拽上传区 UploadDropzone</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="340" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-26 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">文件拖拽上传区 UploadDropzone</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">用于工作台「+ 添加图标」抽屉与整站/项目备份包导入</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">默认态（虚线建筑框）</text>
+  <rect x="28" y="130" width="436" height="156" fill="#F6F8FA" stroke="#BFC9D9" stroke-dasharray="6 4"/>
+  <text x="246" y="190" text-anchor="middle" class="s" font-size="14" font-weight="700" fill="#171C26">拖拽单个或多个 .svg 文件至此</text>
+  <text x="246" y="214" text-anchor="middle" class="s" font-size="11.5" fill="#828D9E">内置安全脚本净化、相同图形比对与中文文件名离线转英文标识</text>
+  <g opacity="1.0">
+    <rect x="188" y="234" width="116" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="246.0" y="252.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">选择本地 SVG 文件</text>
+  </g>
+  <text x="496" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">拖拽悬停激活态（DRAG-OVER）</text>
+  <rect x="496" y="130" width="436" height="156" fill="#EEF3FA" stroke="#33599A" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="714" y="202" text-anchor="middle" class="s" font-size="15" font-weight="700" fill="#33599A">松开鼠标立即校验并预览入库</text>
+  <text x="714" y="226" text-anchor="middle" class="m" font-size="11" fill="#33599A">支持批量 .svg · 单文件上限 2 MB</text>
+  <text x="28" y="312" class="m" font-size="10" font-weight="600" fill="#828D9E">实时校验结果条：通过（主色） / 多色仅 SVG 提示 / 危险脚本拦截（红色阻断入库）</text>
+</svg>

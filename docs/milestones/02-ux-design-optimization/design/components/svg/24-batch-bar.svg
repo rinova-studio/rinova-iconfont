@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="315" viewBox="0 0 960 315" fill="none">
+  <title>CMP-24 批量操作悬浮条 BatchBar</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="315" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-24 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">批量操作悬浮条 BatchBar</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">纯白底 + 2px 主色边框，固定悬浮于底部居中（z-index: 55）</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="120" class="m" font-size="10" font-weight="600" fill="#828D9E">0 选中立即露出态（进入多选即显示全选/反选/退出，消除延迟感）</text>
+  <rect x="28" y="134" width="904" height="50" fill="#FFFFFF" stroke="#33599A" stroke-width="2" filter="url(#sh)"/>
+  <text x="48" y="164" class="m" font-size="12" fill="#171C26">已选 <tspan font-weight="700" fill="#33599A">0</tspan> 项</text>
+  <g opacity="1.0">
+    <rect x="116" y="145" width="134" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="183.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">全选当前筛选 (36)</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="258" y="145" width="52" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="284.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">反选</text>
+  </g>
+  <g opacity="0.38">
+    <rect x="318" y="145" width="128" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="382.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">打包导出 SVG ZIP</text>
+  </g>
+  <g opacity="0.38">
+    <rect x="454" y="145" width="76" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="492.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">移动分组</text>
+  </g>
+  <g opacity="0.38">
+    <rect x="538" y="145" width="58" height="28" fill="#FDF2F2" stroke="#E5B4B4"/>
+    <text x="567.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#C53030">删除</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="840" y="145" width="76" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="878.0" y="163.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">退出多选</text>
+  </g>
+  <text x="28" y="214" class="m" font-size="10" font-weight="600" fill="#828D9E">≥ 1 选中激活态（解锁全部批量操作）</text>
+  <rect x="28" y="228" width="904" height="50" fill="#FFFFFF" stroke="#33599A" stroke-width="2" filter="url(#sh)"/>
+  <text x="48" y="258" class="m" font-size="12" fill="#171C26">已选 <tspan font-weight="700" fill="#33599A">3</tspan> 项</text>
+  <g opacity="1.0">
+    <rect x="116" y="239" width="134" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="183.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">全选当前筛选 (36)</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="258" y="239" width="52" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="284.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">反选</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="318" y="239" width="128" height="28" fill="#33599A" stroke="#33599A"/>
+    <text x="382.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFF">打包导出 SVG ZIP</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="454" y="239" width="76" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="492.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">移动分组</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="538" y="239" width="86" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="581.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">转单色字体</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="632" y="239" width="76" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="670.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">+ 关键词</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="716" y="239" width="58" height="28" fill="#FDF2F2" stroke="#E5B4B4"/>
+    <text x="745.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#C53030">删除</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="840" y="239" width="76" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="878.0" y="257.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">退出多选</text>
+  </g>
+</svg>

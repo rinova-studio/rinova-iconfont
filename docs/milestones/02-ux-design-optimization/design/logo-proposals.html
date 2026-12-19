@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rinova Iconfont · 品牌 SVG Logo 五套方案评审台</title>
+<style>
+  /* ==========================================================================
+     Rinova Iconfont — Brand SVG Logo Exploration Showcase (5 Proposals)
+     Default Palette: 01 雾蓝石青 (Slate) · Optional: 02 陶土柔砂 / 03 鼠尾草玉
+     ========================================================================== */
+  :root,
+  body.theme-slate {
+    --bg: #FFFFFF;
+    --bg-subtle: #F6F8FA;
+    --bg-well: #ECEFF5;
+    --bg-vellum: linear-gradient(145deg, #F4F7FB 0%, #E9EFF7 100%);
+    --ink: #171C26;
+    --ink-2: #535E70;
+    --ink-3: #828D9E;
+    --line: #E1E6EE;
+    --line-strong: #BFC9D9;
+    --accent: #33599A;
+    --accent-hover: #26457C;
+    --accent-soft: #EEF3FA;
+    --accent-rgb: 51, 89, 154;
+    --grad-end: #6284BC;
+    --dot-color: #D8DFEA;
+    --shadow-rgb: 26, 40, 68;
+    --sans: "Helvetica Neue", "Neue Haas Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.theme-terracotta {
+    --bg: #FFFFFF;
+    --bg-subtle: #F9F8F6;
+    --bg-well: #F2EFEA;
+    --bg-vellum: linear-gradient(145deg, #F8F6F2 0%, #EFECE6 100%);
+    --ink: #1F1D1B;
+    --ink-2: #625B54;
+    --ink-3: #918980;
+    --line: #E7E3DC;
+    --line-strong: #CBC3B8;
+    --accent: #B5533C;
+    --accent-hover: #9B432E;
+    --accent-soft: #F9F0ED;
+    --accent-rgb: 181, 83, 60;
+    --grad-end: #C98A5B;
+    --dot-color: #E2DDD5;
+    --shadow-rgb: 65, 42, 32;
+  }
+
+  body.theme-sage {
+    --bg: #FFFFFF;
+    --bg-subtle: #F6F8F7;
+    --bg-well: #ECF1EE;
+    --bg-vellum: linear-gradient(145deg, #F4F7F5 0%, #E9F0EC 100%);
+    --ink: #18211E;
+    --ink-2: #52635C;
+    --ink-3: #80918A;
+    --line: #E0E7E3;
+    --line-strong: #BCCAC3;
+    --accent: #2E6B5B;
+    --accent-hover: #225447;
+    --accent-soft: #EDF5F2;
+    --accent-rgb: 46, 107, 91;
+    --grad-end: #5C9182;
+    --dot-color: #D7E1DC;
+    --shadow-rgb: 24, 52, 44;
+  }
+
+  body.theme-slate.invert {
+    --bg: #13171F; --bg-subtle: #1A202B; --bg-well: #232B39;
+    --bg-vellum: linear-gradient(145deg, #181E29 0%, #212A39 100%);
+    --ink: #EEF2F8; --ink-2: #A5B0C2; --ink-3: #737F94;
+    --line: #2A3343; --line-strong: #4E5E78;
+    --accent: #6D93D4; --accent-hover: #84A6E0; --accent-soft: rgba(109, 147, 212, 0.16);
+    --accent-rgb: 109, 147, 212; --grad-end: #91B1E6; --dot-color: #2A3343; --shadow-rgb: 0, 0, 0;
+  }
+  body.theme-terracotta.invert {
+    --bg: #191715; --bg-subtle: #221F1C; --bg-well: #2B2723;
+    --bg-vellum: linear-gradient(145deg, #211E1B 0%, #2A2521 100%);
+    --ink: #F5F2EE; --ink-2: #B9B0A6; --ink-3: #847B72;
+    --line: #332E29; --line-strong: #5E554D;
+    --accent: #D6765E; --accent-hover: #E38972; --accent-soft: rgba(214, 118, 94, 0.16);
+    --accent-rgb: 214, 118, 94; --grad-end: #D8A273; --dot-color: #342F2A; --shadow-rgb: 0, 0, 0;
+  }
+  body.theme-sage.invert {
+    --bg: #131917; --bg-subtle: #1B2320; --bg-well: #242E2A;
+    --bg-vellum: linear-gradient(145deg, #19221E 0%, #222D28 100%);
+    --ink: #EEF4F1; --ink-2: #A6B8B0; --ink-3: #74877F;
+    --line: #2B3631; --line-strong: #4F635A;
+    --accent: #5BA893; --accent-hover: #70BBA6; --accent-soft: rgba(91, 168, 147, 0.16);
+    --accent-rgb: 91, 168, 147; --grad-end: #82C2B0; --dot-color: #2B3631; --shadow-rgb: 0, 0, 0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; transition: background 0.18s, color 0.18s;
+  }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 6px 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    transition: all 0.13s var(--ease); white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .btn-accent { background: var(--accent); color: #FFF; border-color: var(--accent); }
+  .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #FFF; }
+  .btn-xs { padding: 4px 9px; font-size: 11px; }
+
+  /* Sticky Masthead */
+  .mast {
+    position: sticky; top: 0; z-index: 40; height: 58px; padding: 0 32px;
+    background: var(--bg); border-top: 3px solid var(--accent); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .mast-left { display: flex; align-items: center; gap: 14px; }
+  .mast-title { font-weight: 700; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .mast-tag {
+    font-family: var(--mono); font-size: 10.5px; padding: 2px 7px;
+    border: 1px solid rgba(var(--accent-rgb), 0.3); background: var(--accent-soft); color: var(--accent); font-weight: 600;
+  }
+  .mast-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .palette-switcher { display: inline-flex; border: 1px solid var(--line); background: var(--bg-subtle); }
+  .pal-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    font-size: 11.5px; font-weight: 500; color: var(--ink-2); border-right: 1px solid var(--line);
+    transition: all 0.13s var(--ease); white-space: nowrap;
+  }
+  .pal-btn:last-child { border-right: none; }
+  .pal-btn:hover { background: var(--bg); color: var(--ink); }
+  .pal-btn.active { background: var(--bg); color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
+  .pal-swatch { width: 8px; height: 8px; display: inline-block; }
+
+  /* Hero */
+  .hero {
+    padding: 36px 32px 30px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    color: var(--accent); text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+  }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); display: inline-block; }
+  h1 { font-size: clamp(28px, 3.2vw, 40px); font-weight: 700; letter-spacing: -0.035em; margin-top: 8px; }
+  h1 span { color: var(--accent); }
+  .lead { font-size: 13px; color: var(--ink-2); max-width: 660px; margin-top: 8px; line-height: 1.65; }
+
+  /* Live Topbar Preview Strip */
+  .live-preview-bar {
+    padding: 16px 32px; background: var(--bg-subtle); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .mock-mast {
+    flex: 1; min-width: 320px; height: 52px; padding: 0 20px;
+    background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mock-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .mock-nav { display: flex; gap: 22px; font-size: 12.5px; color: var(--ink-2); }
+  .mock-nav .on { color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--accent); padding: 14px 0; }
+
+  /* 5 Proposals Architectural Grid */
+  .proposals {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+  @media (max-width: 1060px) { .proposals { grid-template-columns: 1fr; } }
+
+  .card {
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 28px 32px; display: flex; flex-direction: column; gap: 20px;
+    background: var(--bg); position: relative; transition: background 0.15s;
+  }
+  .card.featured { grid-column: 1 / -1; }
+  .card.selected-card { box-shadow: inset 0 3px 0 var(--accent); background: var(--bg-subtle); }
+
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card-idx { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; }
+  .card-title { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; margin-top: 2px; }
+  .card-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.55; }
+
+  /* Specimen Stage Row */
+  .stage-grid {
+    display: grid; grid-template-columns: 196px 1fr; gap: 18px; align-items: stretch;
+  }
+  @media (max-width: 640px) { .stage-grid { grid-template-columns: 1fr; } }
+
+  .stage-box {
+    height: 196px; border: 1px solid var(--line-strong); background: var(--bg-vellum);
+    position: relative; display: grid; place-items: center; cursor: pointer;
+    overflow: hidden;
+  }
+  .stage-box.show-grid {
+    background-image: linear-gradient(to right, rgba(var(--accent-rgb), 0.08) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(var(--accent-rgb), 0.08) 1px, transparent 1px),
+                      var(--bg-vellum);
+    background-size: 16px 16px, 16px 16px, 100% 100%;
+  }
+  .kl-h { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(var(--accent-rgb), 0.22); pointer-events: none; }
+  .kl-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(var(--accent-rgb), 0.22); pointer-events: none; }
+  .kl-box { position: absolute; inset: 34px; border: 1px dashed rgba(var(--accent-rgb), 0.32); pointer-events: none; }
+  .stage-hint {
+    position: absolute; bottom: 6px; right: 8px; font-family: var(--mono); font-size: 9.5px;
+    color: var(--ink-3); pointer-events: none;
+  }
+
+  .tests-col { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+
+  /* Lockup & Surface Strips */
+  .surface-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .surf {
+    padding: 12px 10px; border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  }
+  .surf-light { background: var(--bg); color: var(--ink); }
+  .surf-accent { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .surf-dark { background: #141923; border-color: #141923; color: #F1F5FA; }
+  .surf-label { font-family: var(--mono); font-size: 9.5px; opacity: 0.72; }
+
+  /* Size Legibility Ladder */
+  .size-ladder {
+    padding: 10px 14px; border: 1px solid var(--line); background: var(--bg);
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  }
+  .sz-item { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .sz-label { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); }
+
+  .card-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .motion-note { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+
+  /* ==========================================================================
+     Authentic Internal SVG Skeleton Motion (Zero Whole-Element Tilt/Scale!)
+     ========================================================================== */
+  .logo-svg * { transition: transform 0.36s var(--ease), opacity 0.28s var(--ease), stroke-dashoffset 0.42s var(--ease); }
+
+  /* 01 Bezier Anchor R: handle arms extend along tangent, anchor glows, leg slides along 45deg vector */
+  .logo-trigger:hover .l1-handle-l { transform: translateX(-2.2px); }
+  .logo-trigger:hover .l1-handle-r { transform: translateX(2.2px); }
+  .logo-trigger:hover .l1-anchor { transform: translate(0.6px, -0.6px); }
+  .logo-trigger:hover .l1-leg { transform: translate(1.4px, 1.4px); }
+
+  /* 02 Type Foundry Matrix: internal lead-type blocks slide along X/Y grid rails */
+  .logo-trigger:hover .l2-b1 { transform: translateY(-1.2px); }
+  .logo-trigger:hover .l2-b2 { transform: translateX(1.6px); }
+  .logo-trigger:hover .l2-b3 { transform: translate(1.4px, 1.4px); }
+  .logo-trigger:hover .l2-accent { transform: translate(1.8px, -1.8px); }
+
+  /* 03 Optical Keyline Monogram: 4 crop marks focus inward 1.4px, inner R bowl & pixel settle */
+  .logo-trigger:hover .l3-tl { transform: translate(1.4px, 1.4px); }
+  .logo-trigger:hover .l3-tr { transform: translate(-1.4px, 1.4px); }
+  .logo-trigger:hover .l3-bl { transform: translate(1.4px, -1.4px); }
+  .logo-trigger:hover .l3-br { transform: translate(-1.4px, -1.4px); }
+  .logo-trigger:hover .l3-bowl { transform: translateX(1.2px); }
+  .logo-trigger:hover .l3-dot { transform: translateY(-1.2px); }
+
+  /* 04 Architectural Cut R: 3 geometric planes breathe along structural normals */
+  .logo-trigger:hover .l4-pillar { transform: translateX(-1px); }
+  .logo-trigger:hover .l4-arch { transform: translate(1.4px, -1px); }
+  .logo-trigger:hover .l4-slash { transform: translate(1.6px, 1.2px); }
+
+  /* 05 Baseline Glyph Mark (ri): baseline extends, i-dot floats up to cap-height, r-arm extends */
+  .logo-trigger:hover .l5-base { transform: scaleX(1.08); transform-origin: 16px 26px; }
+  .logo-trigger:hover .l5-dot { transform: translateY(-2.2px); }
+  .logo-trigger:hover .l5-arm { transform: translateX(1.4px); }
+
+  /* On solid accent surface, invert accent parts to crisp white */
+  .surf-accent .on-accent-white { fill: #FFFFFF; }
+  .surf-accent .on-accent-stroke { stroke: #FFFFFF; }
+  .surf-accent .on-accent-muted { fill: rgba(255,255,255,0.68); }
+  .surf-accent .on-accent-stroke-muted { stroke: rgba(255,255,255,0.68); }
+
+  /* On dark surface, keep crisp light ink */
+  .surf-dark .ink-fill { fill: #F1F5FA; }
+  .surf-dark .ink-stroke { stroke: #F1F5FA; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 28px; background: var(--bg); color: var(--ink);
+    padding: 10px 16px; font-size: 12px; font-weight: 600; z-index: 200;
+    border: 1px solid var(--line-strong); border-left: 4px solid var(--accent);
+    box-shadow: 0 12px 30px rgba(var(--shadow-rgb), 0.16);
+  }
+</style>
+</head>
+<body class="theme-slate">
+<div id="app"></div>
+
+<script>
+const THEMES = {
+  slate:      { id: 'slate',      idx: '01', name: '雾蓝石青', tag: '默认', swatch: '#33599A' },
+  terracotta: { id: 'terracotta', idx: '02', name: '陶土柔砂', tag: '备选', swatch: '#B5533C' },
+  sage:       { id: 'sage',       idx: '03', name: '鼠尾草玉', tag: '备选', swatch: '#2E6B5B' }
+};
+
+/* 5 Distinct Architectural SVG Logos (32x32 viewBox, 100% theme-token bound, internal skeleton motion) */
+const LOGOS = [
+  {
+    id: 'bezier',
+    idx: 'LOGO 01',
+    name: '矢量锚点 R · Bezier Anchor',
+    tagline: '极简建筑 R 骨架 + 贝塞尔切线控制柄与锚点，直击矢量图标核心心智',
+    motion: '内部动效：悬停时切线控制柄沿矢量轴展开，锚点微亮，45° 支撑腿微距推进',
+    svg: `<svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="28" height="28" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"/>
+  <path class="ink-fill on-accent-white" d="M8 7H16.5C20.6421 7 24 10.134 24 14C24 17.866 20.6421 21 16.5 21H12V25H8V7ZM12 10.6V17.4H16.2C18.3 17.4 19.9 15.9 19.9 14C19.9 12.1 18.3 10.6 16.2 10.6H12Z" fill="var(--ink)"/>
+  <path class="l1-leg on-accent-muted" d="M16.4 20.2L24.2 25H19.1L13.8 21.4L16.4 20.2Z" fill="var(--accent)"/>
+  <line class="l1-handle-l on-accent-stroke-muted" x1="16.5" y1="7" x2="21.5" y2="7" stroke="var(--accent)" stroke-width="1.35"/>
+  <circle class="l1-handle-r on-accent-white" cx="24.5" cy="7" r="1.65" fill="var(--accent)"/>
+  <rect class="l1-anchor on-accent-white" x="14.7" y="5.2" width="3.6" height="3.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+</svg>`
+  },
+  {
+    id: 'matrix',
+    idx: 'LOGO 02',
+    name: '活字模阵 · Type Foundry Matrix',
+    tagline: '致敬瑞士国际主义铸字厂活字模组，由 5 枚精密几何铅块排布出 R 字负空间',
+    motion: '内部动效：悬停时内部活字块沿 X/Y 排版网格轨道微距校准对齐',
+    svg: `<svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect class="l2-b1 ink-fill on-accent-white" x="5" y="5" width="5.5" height="22" fill="var(--ink)"/>
+  <rect class="l2-b2 ink-fill on-accent-white" x="12.5" y="5" width="7.5" height="5.5" fill="var(--ink)"/>
+  <rect class="l2-accent on-accent-muted" x="21.8" y="5" width="5.2" height="11.5" fill="var(--accent)"/>
+  <rect class="l2-b2 ink-fill on-accent-white" x="12.5" y="12.5" width="7.5" height="4.5" fill="var(--ink)"/>
+  <path class="l2-b3 ink-fill on-accent-white" d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="var(--ink)"/>
+</svg>`
+  },
+  {
+    id: 'keyline',
+    idx: 'LOGO 03',
+    name: '光学字框 · Optical Keyline',
+    tagline: '四角 24×24 精密裁切准星包裹双笔画呼吸感 R，右下角点睛代表独立像素字形',
+    motion: '内部动效：悬停时四角光学标尺向内 1.4px 精密对焦，弧环与基准点同步校准',
+    svg: `<svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path class="l3-tl on-accent-stroke-muted" d="M3.5 8.5V3.5H8.5" stroke="var(--accent)" stroke-width="1.6"/>
+  <path class="l3-tr on-accent-stroke-muted" d="M23.5 3.5H28.5V8.5" stroke="var(--accent)" stroke-width="1.6"/>
+  <path class="l3-bl on-accent-stroke-muted" d="M3.5 23.5V28.5H8.5" stroke="var(--accent)" stroke-width="1.6"/>
+  <path class="l3-br on-accent-stroke-muted" d="M28.5 23.5V28.5H23.5" stroke="var(--accent)" stroke-width="1.6"/>
+  <rect class="ink-fill on-accent-white" x="9.5" y="8.5" width="3.6" height="15" fill="var(--ink)"/>
+  <path class="l3-bowl ink-stroke on-accent-stroke" d="M15 10.3H18.2C20.5 10.3 22.2 11.9 22.2 14.1C22.2 16.3 20.5 17.9 18.2 17.9H15" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="square"/>
+  <rect class="l3-dot on-accent-white" x="18.2" y="19.9" width="4.4" height="3.6" fill="var(--accent)"/>
+</svg>`
+  },
+  {
+    id: 'cut',
+    idx: 'LOGO 04',
+    name: '建筑折面 R · Architectural Cut',
+    tagline: '三块独立几何切面（立柱 / 悬挑拱 / 45° 斜切腿）以刀锋负空间分离，16px 极度锐利',
+    motion: '内部动效：悬停时三块几何体块沿各自建筑法线方向解构微展，展现图层秩序',
+    svg: `<svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path class="l4-pillar ink-fill on-accent-white" d="M6 5H11.5V27H6V5Z" fill="var(--ink)"/>
+  <path class="l4-arch on-accent-white" d="M13.5 5H18.5C23.1944 5 27 8.58172 27 13C27 17.4183 23.1944 21 18.5 21H13.5V16H18.2C20.3 16 21.8 14.7 21.8 13C21.8 11.3 20.3 10 18.2 10H13.5V5Z" fill="var(--accent)"/>
+  <path class="l4-slash on-accent-muted" d="M14.2 22.5H20.8L26.8 27H19.6L14.2 22.5Z" fill="var(--grad-end)"/>
+</svg>`
+  },
+  {
+    id: 'baseline',
+    idx: 'LOGO 05',
+    name: '基线字标 ri · Baseline Glyph',
+    tagline: '紧扣 Iconfont 排印本质：以底部基线托起 .ri-（Rinova Iconfont）双字形与 cap-height 顶标',
+    motion: '内部动效：悬停时底部排印基线精密延展，i 顶部主色圆点轻盈上浮至大写高线',
+    svg: `<svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect class="l5-base on-accent-muted" x="4" y="25.5" width="24" height="2" fill="var(--accent)"/>
+  <path class="ink-fill on-accent-white" d="M6.5 11.5H10.5V23.5H6.5V11.5Z" fill="var(--ink)"/>
+  <path class="l5-arm ink-fill on-accent-white" d="M10.5 11.5H17.5V15.3H13.2C11.7 15.3 10.5 16.4 10.5 17.8V11.5Z" fill="var(--ink)"/>
+  <rect class="ink-fill on-accent-white" x="20.5" y="11.5" width="4.2" height="12" fill="var(--ink)"/>
+  <rect class="l5-dot on-accent-white" x="20.5" y="5" width="4.2" height="4.2" fill="var(--accent)"/>
+</svg>`
+  }
+];
+
+const S = {
+  theme: 'slate',
+  invert: false,
+  showGrid: true,
+  activeLogo: 'bezier'
+};
+
+function setTheme(id) {
+  if (!THEMES[id]) return;
+  S.theme = id;
+  render();
+  toast(`已切换至 ${THEMES[id].idx} ${THEMES[id].name}（${THEMES[id].tag}）`);
+}
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+function getStandaloneSvg(logo) {
+  const cs = getComputedStyle(document.body);
+  const ink = cs.getPropertyValue('--ink').trim() || '#171C26';
+  const accent = cs.getPropertyValue('--accent').trim() || '#33599A';
+  const gradEnd = cs.getPropertyValue('--grad-end').trim() || '#6284BC';
+  const bg = cs.getPropertyValue('--bg').trim() || '#FFFFFF';
+  return logo.svg
+    .replaceAll('var(--ink)', ink)
+    .replaceAll('var(--accent)', accent)
+    .replaceAll('var(--grad-end)', gradEnd)
+    .replaceAll('var(--bg)', bg);
+}
+
+function copyLogoSvg(id) {
+  const logo = LOGOS.find(x => x.id === id);
+  if (!logo) return;
+  const code = getStandaloneSvg(logo);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => toast(`已复制「${logo.name}」独立 SVG 源码（含当前色系色值）`));
+  } else {
+    toast(`已生成「${logo.name}」SVG 源码`);
+  }
+}
+
+function downloadLogoSvg(id) {
+  const logo = LOGOS.find(x => x.id === id);
+  if (!logo) return;
+  const code = getStandaloneSvg(logo);
+  const blob = new Blob([code], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `rinova-iconfont-logo-${logo.id}-${S.theme}.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`已下载 rinova-iconfont-logo-${logo.id}-${S.theme}.svg`);
+}
+
+function svgAt(logo, size) {
+  return logo.svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
+}
+
+function render() {
+  const th = THEMES[S.theme] || THEMES.slate;
+  const active = LOGOS.find(x => x.id === S.activeLogo) || LOGOS[0];
+  document.body.className = `theme-${th.id}${S.invert ? ' invert' : ''}`;
+
+  document.getElementById('app').innerHTML = `
+    <header class="mast">
+      <div class="mast-left logo-trigger">
+        ${svgAt(active, 26)}
+        <span class="mast-title">Rinova Iconfont</span>
+        <span class="mast-tag">SVG LOGO 五方案评审 · ${th.name}</span>
+      </div>
+      <div class="mast-right">
+        <div class="palette-switcher" title="快捷键 1 / 2 / 3 切换三套色系">
+          ${Object.values(THEMES).map(t => `
+            <button class="pal-btn ${S.theme===t.id?'active':''}" onclick="setTheme('${t.id}')">
+              <span class="pal-swatch" style="background:${t.swatch};"></span>
+              <span>${t.idx} ${t.name}${t.id==='slate'?' · 默认':''}</span>
+            </button>
+          `).join('')}
+        </div>
+        <button class="btn" onclick="S.showGrid=!S.showGrid;render()">${S.showGrid ? '隐藏制图网格' : '显示制图网格'}</button>
+        <button class="btn" onclick="S.invert=!S.invert;render()">${S.invert ? '☀ 日间纯白' : '☾ 夜间模式'}</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">BRAND IDENTITY &amp; SVG SKELETON MOTION · 方案 A 专属品牌标识</div>
+        <h1>Rinova Iconfont 品牌 SVG Logo 五套方案<span>.</span></h1>
+        <p class="lead">围绕「瑞士精密铸造厂 · 雾蓝石青（默认）+ 陶土柔砂 / 鼠尾草玉」三套色系定制，100% 绑定主题色 Token，支持 16px Favicon 至 128px 大尺寸高锐度渲染；鼠标悬停任意检视台即可查看<strong>内部矢量骨架微动效</strong>（零整图倾斜/缩放）。</p>
+      </div>
+      <div class="mono" style="font-size:11.5px;color:var(--ink-3);">
+        按键盘 <strong>1 / 2 / 3</strong> 实时切换三套色系 · 点击卡片「上墙预览」可直接在顶部导航条中验看
+      </div>
+    </section>
+
+    <section class="live-preview-bar">
+      <div style="font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;">
+        真实导航栏上墙预览（当前：<span style="color:var(--accent);">${active.idx} ${active.name}</span>）
+      </div>
+      <div class="mock-mast">
+        <div class="mock-brand logo-trigger">
+          ${svgAt(active, 26)}
+          <span class="mast-title">Rinova Iconfont</span>
+          <span class="mast-tag">V1.1</span>
+        </div>
+        <div class="mock-nav">
+          <span class="on">首页</span>
+          <span>项目管理</span>
+          <span>平台管理</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="mono" style="font-size:11px;color:var(--ink-3);">悬停左侧 Logo 触发内部骨架动效</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposals">
+      ${LOGOS.map((logo, idx) => `
+        <article class="card ${idx===4?'featured':''} ${S.activeLogo===logo.id?'selected-card':''}">
+          <div class="card-head">
+            <div>
+              <div class="card-idx">${logo.idx}</div>
+              <h2 class="card-title">${logo.name}</h2>
+              <p class="card-sub">${logo.tagline}</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn btn-xs ${S.activeLogo===logo.id?'btn-accent':''}" onclick="S.activeLogo='${logo.id}';render();toast('已将 ${logo.name} 置入顶部导航栏预览')">${S.activeLogo===logo.id?'✓ 导航栏预览中':'上墙预览'}</button>
+              <button class="btn btn-xs" onclick="copyLogoSvg('${logo.id}')">复制 SVG</button>
+              <button class="btn btn-xs" onclick="downloadLogoSvg('${logo.id}')">下载 .svg</button>
+            </div>
+          </div>
+
+          <div class="stage-grid">
+            <div class="stage-box logo-trigger ${S.showGrid?'show-grid':''}" onclick="S.activeLogo='${logo.id}';render()">
+              ${S.showGrid ? '<div class="kl-h"></div><div class="kl-v"></div><div class="kl-box"></div>' : ''}
+              ${svgAt(logo, 112)}
+              <span class="stage-hint">HOVER · 内部骨架动效</span>
+            </div>
+
+            <div class="tests-col">
+              <div class="surface-row">
+                <div class="surf surf-light logo-trigger">
+                  ${svgAt(logo, 34)}
+                  <span class="surf-label">纯白正显</span>
+                </div>
+                <div class="surf surf-accent logo-trigger">
+                  ${svgAt(logo, 34)}
+                  <span class="surf-label">主色反白</span>
+                </div>
+                <div class="surf surf-dark logo-trigger">
+                  ${svgAt(logo, 34)}
+                  <span class="surf-label">深色模式</span>
+                </div>
+              </div>
+
+              <div class="size-ladder">
+                ${[48, 32, 24, 16].map(sz => `
+                  <div class="sz-item logo-trigger">
+                    ${svgAt(logo, sz)}
+                    <span class="sz-label">${sz}px${sz===16?' (ico)':''}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="card-foot">
+            <span class="motion-note">${logo.motion}</span>
+            <span class="mono" style="font-size:11px;color:var(--ink-3);">32×32 ViewBox · 0px 建筑几何 · 全主题 Token 绑定</span>
+          </div>
+        </article>
+      `).join('')}
+    </section>
+  `;
+}
+
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '1') setTheme('slate');
+  if (e.key === '2') setTheme('terracotta');
+  if (e.key === '3') setTheme('sage');
+});
+
+render();
+</script>
+</body>
+</html>

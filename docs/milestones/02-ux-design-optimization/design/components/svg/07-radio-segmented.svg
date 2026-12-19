@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" fill="none">
+  <title>CMP-07 单选与分段切换器 Radio / Segmented（重点定制）</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="330" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-07 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">单选与分段切换器 Radio / Segmented（重点定制）</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">方形建筑单选与 0px 分段控制器，用于导出形态、来源切换与筛选</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="122" class="m" font-size="10" font-weight="600" fill="#828D9E">单选框组 RADIO GROUP（0px 方形建筑单选，杜绝系统默认蓝圈）</text>
+<g opacity="1.0"><rect x="28" y="140" width="16" height="16" fill="#FFFFFF" stroke="#33599A" stroke-width="1.3"/><rect x="32" y="144" width="8" height="8" fill="#33599A"/><text x="52" y="152.5" class="s" font-size="12.5" fill="#171C26">应用光学微调后的 SVG（推荐）</text></g>
+<g opacity="1.0"><rect x="296" y="140" width="16" height="16" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1.3"/><text x="320" y="152.5" class="s" font-size="12.5" fill="#171C26">未微调的原始入库 SVG</text></g>
+<g opacity="1.0"><rect x="513" y="137" width="22" height="22" stroke="#33599A" stroke-width="2" fill="none"/><rect x="516" y="140" width="16" height="16" fill="#FFFFFF" stroke="#33599A" stroke-width="1.3"/><rect x="520" y="144" width="8" height="8" fill="#33599A"/><text x="540" y="152.5" class="s" font-size="12.5" fill="#171C26">键盘聚焦态</text></g>
+<g opacity="0.42"><rect x="680" y="140" width="16" height="16" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1.3"/><text x="704" y="152.5" class="s" font-size="12.5" fill="#171C26">禁用不可选</text></g>
+  <text x="28" y="206" class="m" font-size="10" font-weight="600" fill="#828D9E">分段切换器 SEGMENTED CONTROL（常规 32px / 紧凑 26px）</text>
+  <rect x="28" y="218" width="430" height="32" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="28" y="218" width="144" height="32" fill="#33599A"/>
+  <text x="100" y="238" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">全部已发布 (6)</text>
+  <text x="242" y="238" text-anchor="middle" class="s" font-size="12" fill="#535E70">活跃维护 (5)</text>
+  <line x1="312" y1="218" x2="312" y2="250" stroke="#E1E6EE"/>
+  <text x="385" y="238" text-anchor="middle" class="s" font-size="12" fill="#535E70">已归档 (1)</text>
+  <rect x="492" y="221" width="212" height="26" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="492" y="221" width="106" height="26" fill="#33599A"/>
+  <text x="545" y="238" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#FFFFFF">调整后效果</text>
+  <text x="651" y="238" text-anchor="middle" class="s" font-size="11.5" fill="#535E70">原始 SVG</text>
+  <text x="28" y="290" class="m" font-size="10" font-weight="600" fill="#828D9E">键盘交互：← / → 切换选项 · Tab 进出组 · Enter/Space 确认</text>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660">
+  <title>04 · 9 态交互矩阵、精密动效曲线与键盘无障碍契约</title>
+  <rect width="1200" height="660" fill="#FFFFFF"/>
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="68" x2="1200" y2="68" stroke="#E1E6EE" stroke-width="1"/>
+  <rect x="36" y="24" width="8" height="8" fill="#33599A"/>
+  <text x="52" y="32" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#33599A" letter-spacing="1">RINOVA DESIGN SYSTEM · V1.1 FOUNDATIONS</text>
+  <text x="36" y="54" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="18" font-weight="700" fill="#171C26">04 · 9 态交互矩阵、精密动效曲线与键盘无障碍契约</text>
+  <text x="1164" y="44" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" fill="#828D9E">SWISS ARCHITECTURAL TYPE FOUNDRY · 0PX GEOMETRY</text>
+  <rect x="36" y="92" width="1128" height="270" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="36" y="92" width="1128" height="34" fill="#F6F8FA"/>
+  <line x1="36" y1="126" x2="1164" y2="126" stroke="#E1E6EE"/>
+  <text x="52" y="114" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#171C26">全站 9 态交互视觉矩阵（9-State Interaction Matrix）</text>
+  <rect x="52" y="144" width="130" height="36" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <text x="117" y="166" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#171C26">01 Default</text>
+  <text x="196" y="160" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Default</text>
+  <text x="196" y="177" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">默认纯白 + 1px 发丝线</text>
+  <rect x="422" y="144" width="130" height="36" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="487" y="166" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#33599A">02 Hover</text>
+  <text x="566" y="160" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Hover</text>
+  <text x="566" y="177" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">浅主色底 + 主色边字</text>
+  <rect x="789" y="141" width="136" height="42" fill="none" stroke="#33599A" stroke-width="2"/>
+  <rect x="792" y="144" width="130" height="36" fill="#FFFFFF" stroke="#33599A" stroke-width="1"/>
+  <text x="857" y="166" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#171C26">03 Focus-Visible</text>
+  <text x="936" y="160" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Focus-Visible</text>
+  <text x="936" y="177" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">2px 外轮廓 + 2px 偏移</text>
+  <rect x="52" y="214" width="130" height="36" fill="#26457C" stroke="#26457C" stroke-width="1"/>
+  <text x="117" y="236" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#FFFFFF">04 Active</text>
+  <text x="196" y="230" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Active</text>
+  <text x="196" y="247" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">加深主色 + 0.5px 下压</text>
+  <rect x="422" y="214" width="130" height="36" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="487" y="236" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#33599A">05 Selected</text>
+  <text x="566" y="230" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Selected</text>
+  <text x="566" y="247" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">浅底 + 2px 底部/内框</text>
+  <rect x="792" y="214" width="130" height="36" fill="#FFFFFF" stroke="#33599A" stroke-width="1"/>
+  <text x="857" y="236" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#33599A">06 Open</text>
+  <text x="936" y="230" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Open</text>
+  <text x="936" y="247" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">内嵌 1px 主线 + 箭头翻转</text>
+  <rect x="52" y="284" width="130" height="36" fill="#ECEFF5" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="117" y="306" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#828D9E">07 Disabled</text>
+  <text x="196" y="300" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Disabled</text>
+  <text x="196" y="317" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">opacity: 0.38 · 禁悬停</text>
+  <rect x="422" y="284" width="130" height="36" fill="#F6F8FA" stroke="#E1E6EE" stroke-width="1"/>
+  <text x="487" y="306" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#535E70">08 ReadOnly</text>
+  <text x="566" y="300" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">ReadOnly</text>
+  <text x="566" y="317" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">次级底色 · 保留可选中</text>
+  <rect x="792" y="284" width="130" height="36" fill="#FDF2F2" stroke="#C53030" stroke-width="1"/>
+  <text x="857" y="306" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11" font-weight="700" fill="#C53030">09 Error</text>
+  <text x="936" y="300" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#171C26">Error</text>
+  <text x="936" y="317" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11" fill="#535E70">危险红框 + 中文纠错文</text>
+  <rect x="36" y="384" width="552" height="248" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="36" y="384" width="552" height="34" fill="#F6F8FA"/>
+  <line x1="36" y1="418" x2="588" y2="418" stroke="#E1E6EE"/>
+  <text x="52" y="406" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#171C26">精密机械动效规范（Motion &amp; Easing）</text>
+  <text x="52" y="444" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="11.5" font-weight="700" fill="#33599A">Standard Curve: cubic-bezier(0.16, 1, 0.3, 1)</text>
+  <text x="52" y="466" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#535E70">• 微交互（按钮/边框/反色）：120ms – 160ms linear / ease</text>
+  <text x="52" y="488" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#535E70">• 开关滑块与下拉展开：180ms cubic-bezier(0.16, 1, 0.3, 1)</text>
+  <text x="52" y="510" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#535E70">• 活字模阵 Logo 内部轨道：360ms（严禁整图 rotate / scale）</text>
+  <text x="52" y="532" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#535E70">• 抽屉滑入 / 模态遮罩：220ms + 遵循 prefers-reduced-motion</text>
+  <rect x="52" y="550" width="520" height="64" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <path d="M72 604 C130 554, 240 558, 550 558" fill="none" stroke="#33599A" stroke-width="2.2"/>
+  <circle cx="72" cy="604" r="3" fill="#33599A"/><circle cx="550" cy="558" r="3" fill="#33599A"/>
+  <text x="546" y="598" text-anchor="end" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10" fill="#828D9E">快启精密减速 · 无回弹晃动</text>
+  <rect x="612" y="384" width="552" height="248" fill="#FFFFFF" stroke="#BFC9D9" stroke-width="1"/>
+  <rect x="612" y="384" width="552" height="34" fill="#F6F8FA"/>
+  <line x1="612" y1="418" x2="1164" y2="418" stroke="#E1E6EE"/>
+  <text x="628" y="406" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#171C26">全局快捷键与键盘无障碍契约（Keyboard &amp; ARIA）</text>
+  <rect x="628" y="436" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="451" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">1 / 2 / 3</text>
+  <text x="754" y="451" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">全局非输入焦点下快速切换三套护眼色系</text>
+  <rect x="628" y="467" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="482" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">D</text>
+  <text x="754" y="482" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">切换日间纯白画布 / 配套夜间模式</text>
+  <rect x="628" y="498" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="513" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">Tab / Shift+Tab</text>
+  <text x="754" y="513" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">顺序遍历所有表单与按钮，显示 2px 主色焦点框</text>
+  <rect x="628" y="529" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="544" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">↑ ↓ ← →</text>
+  <text x="754" y="544" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">Select 菜单选项、Radio 组、Tabs 与 Slider 步进调节</text>
+  <rect x="628" y="560" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="575" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">Space / Enter</text>
+  <text x="754" y="575" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">触发按钮、切换 Checkbox/Switch、展开并确认 Select</text>
+  <rect x="628" y="591" width="114" height="22" fill="#EEF3FA" stroke="#33599A" stroke-width="1"/>
+  <text x="685" y="606" text-anchor="middle" font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="10.5" font-weight="700" fill="#33599A">Esc</text>
+  <text x="754" y="606" font-family="Helvetica Neue, Inter, PingFang SC, sans-serif" font-size="11.5" fill="#171C26">逐层关闭栈：Modal → Select → Drawer(脏拦截) → Popover</text>
+</svg>

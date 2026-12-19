@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="385" viewBox="0 0 960 385" fill="none">
+  <title>CMP-03 多行输入 Textarea</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="385" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-03 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">多行输入 Textarea</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">支持普通自然语言说明与等宽 SVG 源码粘贴两类排版模式</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">普通多行文本（版本更新说明）</text>
+  <rect x="28" y="128" width="430" height="110" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="40" y="152" class="s" font-size="12.5" fill="#171C26">全面统一 36 枚核心图标的 1.65px 光学线宽，新增 AI 创作分组</text>
+  <text x="40" y="172" class="s" font-size="12.5" fill="#171C26">与 4 枚多色品牌 SVG 资产。</text>
+  <text x="446" y="226" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">42 / 300</text>
+  <text x="488" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">等宽源码输入（FOCUS · 粘贴 SVG 源码）</text>
+  <rect x="486" y="126" width="448" height="114" stroke="#33599A" stroke-width="2" fill="none"/>
+  <rect x="488" y="128" width="444" height="110" fill="#F6F8FA" stroke="#33599A"/>
+  <text x="500" y="152" class="m" font-size="11.5" fill="#223F72">&lt;svg viewBox="0 0 24 24" fill="none"&gt;</text>
+  <text x="500" y="172" class="m" font-size="11.5" fill="#223F72">  &lt;path d="M3 10.5L12 3l9 7.5" stroke="currentColor"/&gt;</text>
+  <text x="500" y="192" class="m" font-size="11.5" fill="#223F72">&lt;/svg&gt;</text>
+  <text x="28" y="272" class="m" font-size="10" font-weight="600" fill="#828D9E">错误态（校验拦截）</text>
+  <rect x="28" y="282" width="430" height="72" fill="#FDF2F2" stroke="#C53030"/>
+  <text x="40" y="306" class="m" font-size="11.5" fill="#C53030">&lt;svg&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;/svg&gt;</text>
+  <text x="40" y="340" class="s" font-size="11.5" fill="#C53030">检测到内联脚本标签，已阻止入库</text>
+</svg>

@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rinova Iconfont V1.1 · 方案 B（国际暖曦琥珀设计工坊旗舰版）</title>
+<style>
+  /* ==========================================================================
+     Scheme B — Sunlit Amber & Coral Studio (Anthropic / Stripe Sunlit Craft)
+     Pure Luminous White (#FFFFFF) · Golden Sunrise Aurora · Coral-Amber Accent
+     3-Pane Studio Workspace · Persistent Optical & UI Simulator · Zero Dark Blocks
+     ========================================================================== */
+  :root {
+    --bg: #FFFFFF;
+    --bg-canvas: #FFFBF7;
+    --surface: #FFFFFF;
+    --surface-2: #FFF4E8;
+    --surface-3: #FDE7D2;
+    --cocoa: #261B14;
+    --ink: #261B14;
+    --ink-2: #6B5648;
+    --ink-3: #A38D7E;
+    --border: #EFE3D6;
+    --border-strong: #DEC9B6;
+    --accent: #EA580C;       /* Sunlit Coral-Terracotta */
+    --accent-2: #F59E0B;     /* Golden Amber */
+    --accent-soft: rgba(234, 88, 12, 0.09);
+    --accent-ring: rgba(234, 88, 12, 0.18);
+    --mint: #15803D;
+    --mint-soft: #ECFDF3;
+    --warn: #D97706;
+    --warn-soft: #FEF3C7;
+    --danger: #DC2626;
+    --danger-soft: #FEF2F2;
+    --code-bg: #FFF9F3;
+    --code-ink: #7C2D12;
+    --glass: rgba(255, 255, 255, 0.88);
+    --aurora: radial-gradient(ellipse 80% 310px at 50% -50px, rgba(251, 146, 60, 0.16), rgba(251, 191, 36, 0.09) 52%, transparent 100%);
+    --flagship-bg: linear-gradient(140deg, #FFF7ED 0%, #FFEDD5 52%, #FEF3C7 100%);
+    --shadow-xs: 0 1px 2px rgba(120, 53, 15, 0.04);
+    --shadow-sm: 0 2px 8px rgba(120, 53, 15, 0.05), 0 1px 2px rgba(120, 53, 15, 0.03);
+    --shadow-md: 0 12px 28px -4px rgba(154, 52, 18, 0.09), 0 2px 6px rgba(154, 52, 18, 0.04);
+    --shadow-lg: 0 24px 54px -8px rgba(154, 52, 18, 0.16), 0 4px 12px rgba(154, 52, 18, 0.06);
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 20px;
+    --r-pill: 999px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Optional Warm Fireside Evening Theme (Warm Roasted Cocoa, not cold navy) */
+  body.dark {
+    --bg: #181310;
+    --bg-canvas: #201915;
+    --surface: #261E19;
+    --surface-2: #322720;
+    --surface-3: #42332A;
+    --cocoa: #FDF8F3;
+    --ink: #FDF8F3;
+    --ink-2: #C9B7A9;
+    --ink-3: #8F7C6F;
+    --border: rgba(255, 237, 213, 0.09);
+    --border-strong: rgba(255, 237, 213, 0.18);
+    --accent: #FB923C;
+    --accent-2: #FBBF24;
+    --accent-soft: rgba(251, 146, 60, 0.16);
+    --accent-ring: rgba(251, 146, 60, 0.28);
+    --mint: #22C55E;
+    --mint-soft: rgba(34, 197, 94, 0.14);
+    --warn: #FBBF24;
+    --warn-soft: rgba(251, 191, 36, 0.15);
+    --danger: #F87171;
+    --danger-soft: rgba(248, 113, 113, 0.15);
+    --code-bg: #1F1814;
+    --code-ink: #FDBA74;
+    --glass: rgba(24, 19, 16, 0.85);
+    --aurora: radial-gradient(ellipse 80% 300px at 50% -60px, rgba(234, 88, 12, 0.20), rgba(245, 158, 11, 0.08) 55%, transparent 100%);
+    --flagship-bg: linear-gradient(140deg, #2D2018 0%, #3A271A 55%, #362818 100%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13.5px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; }
+  input, select, textarea { outline: none; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Tactile Warm Precision Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12.5px; font-weight: 550; padding: 7px 14px; border-radius: var(--r-sm);
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow-xs); transition: all 0.16s var(--ease); white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); color: var(--accent); }
+  .btn:active:not(:disabled) { transform: scale(0.985); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%);
+    color: #FFFFFF; border-color: transparent;
+    box-shadow: 0 3px 12px rgba(234, 88, 12, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%); color: #FFF; }
+
+  .btn-warm {
+    background: var(--surface-2); color: #9A3412; border-color: #FDBA74; font-weight: 600;
+  }
+  .btn-warm:hover:not(:disabled) { background: #FFEDD5; border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger { border-color: rgba(220,38,38,0.3); color: var(--danger); background: var(--danger-soft); box-shadow: none; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger); color: #FFF; }
+  .btn-ghost { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-2); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--accent); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+  /* Pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; padding: 2.5px 9px; border-radius: var(--r-pill);
+    background: var(--surface-2); color: var(--ink-2); white-space: nowrap;
+  }
+  .pill-accent { background: var(--accent-soft); color: var(--accent); }
+  .pill-mint { background: var(--mint-soft); color: var(--mint); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-danger { background: var(--danger-soft); color: var(--danger); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+  /* Inputs */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 550; color: var(--ink-2); }
+  .input, .select, .textarea {
+    border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-sm);
+    padding: 8px 12px; font-size: 13px; width: 100%; transition: all 0.15s;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+  .input:disabled { background: var(--surface-2); color: var(--ink-3); }
+  .textarea { resize: vertical; min-height: 84px; font-family: var(--mono); font-size: 12px; }
+
+  .seg {
+    display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+  }
+  .seg button {
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 550; color: var(--ink-2);
+    transition: all 0.15s var(--ease); white-space: nowrap;
+  }
+  .seg button:hover { color: var(--accent); }
+  .seg button.active { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: var(--shadow-xs); }
+
+  /* ==========================================================================
+     Sunlit Translucent Studio Topbar (60px Sticky)
+     ========================================================================== */
+  .topbar {
+    position: sticky; top: 0; z-index: 50; height: 60px; padding: 0 28px;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; cursor: pointer; }
+  .brand-gem {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%);
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.32), inset 0 1px 1px rgba(255,255,255,0.45);
+    display: grid; place-items: center; color: #FFF; font-weight: 700; font-size: 13px;
+  }
+  .brand-title { font-weight: 700; font-size: 14.5px; letter-spacing: -0.025em; }
+  .brand-tag {
+    font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: var(--r-pill);
+    background: var(--accent-soft); color: var(--accent);
+  }
+
+  .nav-capsule {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill);
+  }
+  .nav-capsule button {
+    padding: 5.5px 18px; border-radius: var(--r-pill); font-size: 13px; font-weight: 550;
+    color: var(--ink-2); transition: all 0.16s var(--ease);
+  }
+  .nav-capsule button:hover { color: var(--accent); }
+  .nav-capsule button.active {
+    background: var(--surface); color: var(--accent); font-weight: 700;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: relative; }
+  .spotlight-trigger {
+    display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px;
+    border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg-canvas);
+    color: var(--ink-2); font-size: 12px; transition: all 0.15s;
+  }
+  .spotlight-trigger:hover { border-color: var(--accent); color: var(--ink); background: var(--surface); }
+  .kbd {
+    font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radius: 5px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--accent); font-weight: 600;
+  }
+
+  .notice-bar {
+    padding: 9px 28px; font-size: 12.5px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+
+  /* ==========================================================================
+     Homepage — Golden Sunrise Aurora, Instant Search & Honey-Apricot Flagship
+     ========================================================================== */
+  .aurora-stage { background-image: var(--aurora); }
+  .container { max-width: 1360px; margin: 0 auto; padding: 36px 28px 96px; }
+
+  .home-top {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: stretch; margin-bottom: 32px;
+  }
+  @media (max-width: 1040px) { .home-top { grid-template-columns: 1fr; } }
+
+  .hero-left { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; }
+  .eyebrow-pill {
+    display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+    padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid #FED7AA;
+    background: #FFF7ED; font-size: 11.5px; font-weight: 650; color: var(--accent);
+    box-shadow: var(--shadow-xs);
+  }
+  .hero-h1 {
+    font-size: clamp(32px, 3.6vw, 46px); font-weight: 750; letter-spacing: -0.04em; line-height: 1.08;
+    margin-top: 12px;
+  }
+  .hero-h1 span {
+    background: linear-gradient(135deg, #EA580C 0%, #D97706 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-p { font-size: 14px; color: var(--ink-2); line-height: 1.65; margin-top: 10px; max-width: 540px; }
+
+  /* Cross-Library Instant Glyph Search Bar */
+  .instant-search-box {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+    padding: 14px 16px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 12px;
+  }
+  .is-input-row { display: flex; align-items: center; gap: 10px; }
+  .is-input { flex: 1; border: none; background: transparent; font-size: 14px; color: var(--ink); }
+  .quick-glyph-strip {
+    display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .qg-chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px;
+    border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--bg-canvas);
+    font-size: 12px; white-space: nowrap; transition: all 0.14s;
+  }
+  .qg-chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+  /* Radiant Sunlit Honey-Apricot Flagship Card (Replaces Heavy Dark Navy Card!) */
+  .flagship-card {
+    background: var(--flagship-bg);
+    color: var(--ink); border-radius: var(--r-xl); padding: 24px 26px;
+    box-shadow: var(--shadow-md); border: 1px solid #FDBA74;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    position: relative; overflow: hidden;
+  }
+  .fc-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+    padding: 12px; border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(234, 88, 12, 0.15);
+  }
+  body.dark .fc-grid { background: rgba(0, 0, 0, 0.22); border-color: rgba(251, 146, 60, 0.2); }
+  .fc-cell {
+    aspect-ratio: 1 / 1; border-radius: 8px; display: grid; place-items: center;
+    background: var(--surface); color: var(--ink); border: 1px solid rgba(234, 88, 12, 0.12);
+    cursor: pointer; transition: all 0.15s; box-shadow: 0 1px 2px rgba(154,52,18,0.05);
+  }
+  .fc-cell:hover { background: var(--accent); color: #FFF; border-color: var(--accent); transform: translateY(-2px); }
+
+  /* Bento Library Cards */
+  .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 1100px) { .bento-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 700px) { .bento-grid { grid-template-columns: 1fr; } }
+
+  .bento-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl);
+    padding: 22px; display: flex; flex-direction: column; gap: 16px; cursor: pointer;
+    box-shadow: var(--shadow-sm); transition: all 0.2s var(--ease);
+  }
+  .bento-card:hover {
+    transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: #FDBA74;
+  }
+  .bento-stage {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; padding: 12px;
+    border-radius: var(--r-md); background: var(--bg-canvas); border: 1px solid var(--border);
+    background-image: radial-gradient(var(--border-strong) 0.9px, transparent 0.9px);
+    background-size: 12px 12px;
+  }
+  .bs-icon {
+    aspect-ratio: 1 / 1; border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--ink); transition: all 0.14s;
+  }
+  .bs-icon:hover { background: var(--accent); color: #FFF; border-color: var(--accent); transform: scale(1.08); }
+
+  .avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg, #EA580C, #F59E0B); color: #FFF;
+    font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center;
+  }
+
+  /* ==========================================================================
+     3-Pane Studio Workspace (Usage Page & Project Workbench)
+     ========================================================================== */
+  .studio-header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .crumb { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-3); }
+  .crumb button:hover { color: var(--accent); }
+
+  .studio-3pane {
+    display: grid; grid-template-columns: 236px 1fr 384px; min-height: calc(100vh - 126px); align-items: start;
+  }
+  @media (max-width: 1180px) { .studio-3pane { grid-template-columns: 210px 1fr 340px; } }
+  @media (max-width: 960px) { .studio-3pane { grid-template-columns: 1fr; } }
+
+  /* Left Rail: Warm Milk-White Category Tree & Visual Controls */
+  .left-rail {
+    position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto;
+    border-right: 1px solid var(--border); background: var(--bg-canvas);
+    padding: 18px 16px; display: flex; flex-direction: column; gap: 20px;
+  }
+  @media (max-width: 960px) { .left-rail { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); } }
+
+  .rail-sec-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--ink-3); padding: 0 8px; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .tree-btn {
+    width: 100%; padding: 7px 10px; border-radius: var(--r-sm); font-size: 12.5px; font-weight: 500;
+    color: var(--ink-2); display: flex; justify-content: space-between; align-items: center;
+    transition: all 0.12s;
+  }
+  .tree-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .tree-btn.active { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: var(--shadow-xs); border: 1px solid #FED7AA; }
+
+  .color-dots { display: flex; gap: 7px; padding: 4px 8px; }
+  .c-dot {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border-strong); transition: transform 0.14s;
+  }
+  .c-dot.active { transform: scale(1.18); box-shadow: 0 0 0 2px var(--accent); }
+
+  /* Center Specimen Canvas */
+  .center-canvas { background: var(--bg); min-height: calc(100vh - 126px); display: flex; flex-direction: column; }
+  .canvas-toolbar {
+    position: sticky; top: 60px; z-index: 20;
+    padding: 12px 24px; background: var(--glass); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+
+  .glyph-bento {
+    padding: 20px 24px 96px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 12px;
+  }
+  .g-tile {
+    aspect-ratio: 1 / 1.05; border-radius: var(--r-md); border: 1px solid var(--border);
+    background: var(--surface); padding: 11px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; position: relative; transition: all 0.16s var(--ease);
+  }
+  .g-tile.bg-checker {
+    background-image: linear-gradient(45deg, var(--surface-2) 25%, transparent 25%),
+                      linear-gradient(-45deg, var(--surface-2) 25%, transparent 25%),
+                      linear-gradient(45deg, transparent 75%, var(--surface-2) 75%),
+                      linear-gradient(-45deg, transparent 75%, var(--surface-2) 75%);
+    background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .g-tile.bg-cream { background: #FFF6EC; color: #261B14; border-color: #FCD9B6; }
+  .g-tile:hover { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .g-tile.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); background: #FFFDFB; }
+  .g-tile.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+  .gt-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+  .gt-body { flex: 1; display: grid; place-items: center; }
+  .gt-foot { text-align: center; }
+  .gt-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gt-slug { font-family: var(--mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gt-hover-bar {
+    position: absolute; inset: auto 6px 6px 6px; display: none; gap: 4px;
+    padding: 3px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .g-tile:hover .gt-hover-bar { display: flex; }
+  .gt-hbtn {
+    flex: 1; padding: 4px 0; border-radius: 5px; font-size: 10.5px; font-weight: 600;
+    background: var(--surface-2); color: var(--ink);
+  }
+  .gt-hbtn:hover { background: var(--accent); color: #FFF; }
+
+  /* Right Persistent Docked Inspector */
+  .right-inspector {
+    position: sticky; top: 60px; height: calc(100vh - 60px);
+    border-left: 1px solid var(--border); background: var(--surface);
+    display: flex; flex-direction: column;
+  }
+  @media (max-width: 960px) { .right-inspector { position: static; height: auto; border-left: none; border-top: 1px solid var(--border); } }
+
+  .keyline-stage {
+    height: 166px; border-radius: var(--r-md); border: 1px solid var(--border);
+    background: var(--bg-canvas); position: relative; display: grid; place-items: center;
+    background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+  .kl-guide-box {
+    width: 112px; height: 112px; border: 1px solid rgba(234,88,12,0.36); border-radius: 14px;
+    position: absolute; pointer-events: none; display: grid; place-items: center;
+  }
+  .kl-guide-circle { width: 92px; height: 92px; border: 1px dashed rgba(234,88,12,0.42); border-radius: 50%; }
+  .kl-axis-h { position: absolute; left: 16px; right: 16px; top: 50%; height: 1px; background: rgba(234,88,12,0.22); pointer-events: none; }
+  .kl-axis-v { position: absolute; top: 16px; bottom: 16px; left: 50%; width: 1px; background: rgba(234,88,12,0.22); pointer-events: none; }
+
+  .ctrl-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pad-btn {
+    height: 31px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-canvas);
+    font-size: 11.5px; font-weight: 550; transition: all 0.12s;
+  }
+  .pad-btn:hover:not(:disabled) { background: var(--accent); color: #FFF; border-color: var(--accent); }
+
+  /* Sunlit Frosted Champagne Batch Capsule Dock (Bright & Warm!) */
+  .batch-capsule {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 60;
+    background: var(--glass); backdrop-filter: blur(18px); color: var(--ink);
+    border: 1.5px solid var(--accent); border-radius: var(--r-pill);
+    padding: 8px 16px; box-shadow: var(--shadow-lg);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: calc(100vw - 32px);
+  }
+  .bc-btn {
+    padding: 5px 12px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600;
+    background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); transition: all 0.14s;
+  }
+  .bc-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #FFF; }
+  .bc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Cards, Warm Cream Code & Split Views */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 20px 22px; box-shadow: var(--shadow-xs);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+  .code {
+    background: var(--code-bg); color: var(--code-ink); padding: 13px 15px; border-radius: var(--r-md);
+    font-family: var(--mono); font-size: 11.5px; overflow-x: auto; white-space: pre;
+    border: 1px solid var(--border); line-height: 1.6;
+  }
+  .ver-layout { display: grid; grid-template-columns: 310px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 900px) { .ver-layout { grid-template-columns: 1fr; } }
+
+  /* Overlays, Sheets & Command Palette */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(54, 32, 18, 0.32); backdrop-filter: blur(4px);
+    z-index: 80; display: flex; justify-content: flex-end;
+  }
+  .overlay-center { align-items: center; justify-content: center; padding: 20px; }
+  .sheet {
+    width: 700px; max-width: 100vw; height: 100%; background: var(--surface);
+    border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
+  }
+  .dialog {
+    width: 560px; max-width: 100%; max-height: 88vh; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .p-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .p-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 15px; }
+  .p-foot { padding: 13px 20px; border-top: 1px solid var(--border); background: var(--bg-canvas); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  .popover {
+    position: absolute; top: 46px; right: 0; width: 244px; background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--r-md); padding: 6px;
+    box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 2px; z-index: 70;
+  }
+  .pop-item {
+    padding: 7px 10px; border-radius: 7px; font-size: 12.5px; color: var(--ink-2);
+    display: flex; justify-content: space-between; align-items: center; text-align: left;
+  }
+  .pop-item:hover { background: var(--surface-2); color: var(--ink); }
+  .pop-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pop-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  .toggle {
+    width: 44px; height: 24px; border-radius: var(--r-pill); background: var(--surface-3);
+    position: relative; transition: background 0.18s; flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #FFF; box-shadow: 0 1px 3px rgba(120,40,10,0.2);
+    transition: transform 0.18s var(--ease);
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--surface); color: var(--ink);
+    padding: 11px 18px; border-radius: var(--r-md); font-size: 12.5px; font-weight: 600; z-index: 220;
+    box-shadow: var(--shadow-lg); border: 1px solid #FDBA74; border-left: 4px solid var(--accent);
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const G = {
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+  compass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>`,
+  grid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>`,
+  sidebar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M5.5 8h1.5M5.5 11.5h1.5M5.5 15h1.5"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 2.5 7.5 12 12.5 21.5 7.5 12 2.5"/><path d="m2.5 12.5 9.5 5 9.5-5"/><path d="m2.5 17 9.5 4.5 9.5-4.5"/></svg>`,
+  command: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6a3 3 0 1 0-3 3h3V6Zm0 3H9m9 0v6m0 0a3 3 0 1 0 3 3v-3h-3Zm0 0H9M6 6a3 3 0 1 1 3 3H6V6Zm3 3v6m0 0H6a3 3 0 1 0 3 3v-3Z"/></svg>`,
+  globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+  bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1Z"/></svg>`,
+
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>`,
+  sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.1A7 7 0 1 0 4 14.9"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>`,
+  share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 13.3 7.4 4.4M15.7 6.3l-7.4 4.4"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>`,
+
+  bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>`,
+  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>`,
+  receipt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.8L14 21l-2-1.8L10 21l-2.5-1.8L5 21V3Z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>`,
+  wallet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h5v3h-5a1.5 1.5 0 0 1 0-3Z"/><path d="M6 6V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V6"/></svg>`,
+  trend: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>`,
+  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>`,
+
+  sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5 14.2 9l6.3 2.2-6.3 2.2L12 19.7 9.8 13.4 3.5 11.2 9.8 9 12 2.5Z"/><path d="M19 3v3M17.5 4.5h3"/></svg>`,
+  wand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m15 4-1 2-2 1 2 1 1 2 1-2 2-1-2-1-1-2Z"/><path d="m4 20 10.5-10.5"/><path d="m12.5 7.5 4 4"/></svg>`,
+  palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3a9 9 0 1 0 0 18 1.8 1.8 0 0 0 1.8-1.8c0-.5-.2-.9-.5-1.2-.3-.3-.4-.8-.4-1.2a1.8 1.8 0 0 1 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="11" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/></svg>`,
+  bezier: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 18C4 10 8 6 12 6s8 4 8 12"/><rect x="10" y="4" width="4" height="4" rx="1" fill="var(--surface)"/><circle cx="4" cy="6" r="1.8"/><circle cx="20" cy="6" r="1.8"/><path d="M5.8 6H10m4 0h4.2"/><rect x="2.5" y="17" width="3" height="3"/><rect x="18.5" y="17" width="3" height="3"/></svg>`,
+  cpu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>`,
+  aperture: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m14.3 8 5.2 9M9.7 8h10.4M7.4 12l5.2-9M9.7 16 4.5 7M14.3 16H3.9M16.6 12l-5.2 9"/></svg>`,
+
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>`,
+  terminal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3.5 3L7 15"/><path d="M12.5 15H17"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>`,
+
+  brandCore: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#EA580C"/><path d="M7.5 17V7h5a3.5 3.5 0 0 1 0 7h-5m4.8 0 4.2 3" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="7" r="2" fill="#FDE047"/></svg>`,
+  brandCoreMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 3a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V7a4 4 0 0 0-4-4H7Zm.5 4v10h2v-3h2.8l3.2 3H18l-3.6-3.3A3.5 3.5 0 0 0 12.5 7h-5Zm2 2h3a1.5 1.5 0 0 1 0 3h-3V9Z"/></svg>`,
+  vipCrown: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><path d="m5.5 16.5 1.5-8 5 3.5 5-3.5 1.5 8h-13Z" fill="#D97706"/><circle cx="12" cy="6.5" r="1.4" fill="#EA580C"/></svg>`,
+  vipCrownMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="m4.5 18 2-10.5 5.5 4 5.5-4 2 10.5h-15Z"/></svg>`,
+  aiPrism: `<svg viewBox="0 0 24 24" fill="none"><polygon points="12 2.5 21.5 19.5 2.5 19.5" fill="#EA580C"/><polygon points="12 2.5 21.5 19.5 12 15.5" fill="#F59E0B"/><circle cx="12" cy="12.5" r="2.3" fill="#FFF"/></svg>`,
+  aiPrismMono: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 3 21 19.5 3 19.5"/><circle cx="12" cy="13" r="2"/></svg>`,
+  payVerified: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 4 6v6c0 5.2 3.4 8.8 8 10.3 4.6-1.5 8-5.1 8-10.3V6l-8-3.5Z" fill="#16A34A"/><path d="m8.5 12.2 2.3 2.3 4.8-4.8" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  payVerifiedMono: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.5 4 6v6c0 5.2 3.4 8.8 8 10.3 4.6-1.5 8-5.1 8-10.3V6l-8-3.5Zm-1.2 12.7-2.8-2.8 1.4-1.4 1.4 1.4 3.8-3.8 1.4 1.4-5.2 5.2Z"/></svg>`
+};
+
+const USERS = {
+  admin: { id: 'admin', login: 'rina', name: 'Rina', role: 'admin', label: '管理员', active: true },
+  creator: { id: 'creator', login: 'linxi', name: '林溪', role: 'creator', label: '主任设计师', active: true },
+  member: { id: 'member', login: 'chenmo', name: '陈默', role: 'member', label: '前端架构师', active: true },
+  designer2: { id: 'designer2', login: 'suyan', name: '苏砚', role: 'member', label: '视觉设计师', active: true },
+  disabled: { id: 'disabled', login: 'olduser', name: '周航', role: 'member', label: '已离职成员', active: false }
+};
+
+const BASE_ICONS = [
+  { id:'i1', slug:'home', name:'工作台首页', keywords:['主页','门户'], group:'导航与布局', mode:'font', code:'E001', key:'home', src:'本地上传 · home.svg', license:'团队自研', by:'林溪 14:20' },
+  { id:'i2', slug:'compass', name:'发现探索', keywords:['导航','指南针'], group:'导航与布局', mode:'font', code:'E002', key:'compass', src:'Lucide', license:'ISC', by:'林溪 14:12' },
+  { id:'i3', slug:'grid-view', name:'矩阵视图', keywords:['宫格','看板'], group:'导航与布局', mode:'font', code:'E003', key:'grid', src:'本地上传 · grid.svg', license:'团队自研', by:'苏砚 13:50' },
+  { id:'i4', slug:'sidebar-split', name:'侧栏布局', keywords:['分栏','面板'], group:'导航与布局', mode:'font', code:'E004', key:'sidebar', src:'Lucide', license:'ISC', by:'陈默 11:40' },
+  { id:'i5', slug:'layers-stack', name:'图层架构', keywords:['层级','堆叠'], group:'导航与布局', mode:'font', code:'E005', key:'layers', src:'Lucide', license:'ISC', by:'林溪 11:30' },
+  { id:'i6', slug:'command-key', name:'快捷命令', keywords:['快捷键','全局'], group:'导航与布局', mode:'font', code:'E006', key:'command', src:'Tabler', license:'MIT', by:'陈默 10:15' },
+  { id:'i7', slug:'globe-network', name:'全球站点', keywords:['国际化','语言'], group:'导航与布局', mode:'font', code:'E007', key:'globe', src:'Lucide', license:'ISC', by:'Rina 09:40' },
+  { id:'i8', slug:'bookmark-star', name:'收藏书签', keywords:['标记','保存'], group:'导航与布局', mode:'font', code:'E008', key:'bookmark', src:'Lucide', license:'ISC', by:'苏砚 09:20' },
+
+  { id:'i9', slug:'search', name:'全局检索', keywords:['查找','放大镜'], group:'交互与操作', mode:'font', code:'E009', key:'search', src:'本地上传 · search.svg', license:'团队自研', by:'林溪 15:05' },
+  { id:'i10', slug:'sliders-tune', name:'参数微调', keywords:['筛选','配置'], group:'交互与操作', mode:'font', code:'E00A', key:'sliders', src:'Lucide', license:'ISC', by:'林溪 14:48' },
+  { id:'i11', slug:'download-pkg', name:'离线下载', keywords:['导出','打包'], group:'交互与操作', mode:'font', code:'E00B', key:'download', src:'Lucide', license:'ISC', by:'陈默 14:10' },
+  { id:'i12', slug:'cloud-upload', name:'云端上传', keywords:['导入','备份'], group:'交互与操作', mode:'font', code:'E00C', key:'upload', src:'Tabler', license:'MIT', by:'陈默 13:22' },
+  { id:'i13', slug:'share-nodes', name:'协作分发', keywords:['分享','链接'], group:'交互与操作', mode:'font', code:'E00D', key:'share', src:'Lucide', license:'ISC', by:'苏砚 12:15' },
+  { id:'i14', slug:'copy-code', name:'复制代码', keywords:['剪贴板','克隆'], group:'交互与操作', mode:'font', code:'E00E', key:'copy', src:'Lucide', license:'ISC', by:'陈默 11:50' },
+  { id:'i15', slug:'pen-edit', name:'矢量编辑', keywords:['修改','重命名'], group:'交互与操作', mode:'font', code:'E00F', key:'edit', src:'本地上传 · edit.svg', license:'团队自研', by:'林溪 11:10' },
+  { id:'i16', slug:'sync-refresh', name:'同步刷新', keywords:['更新','重载'], group:'交互与操作', mode:'font', code:'E010', key:'refresh', src:'Lucide', license:'ISC', by:'Rina 10:05' },
+
+  { id:'i17', slug:'shopping-bag', name:'商品购物袋', keywords:['商城','零售'], group:'商业与金融', mode:'font', code:'E011', key:'bag', src:'本地 ZIP · 零售库', license:'内部授权', by:'苏砚 15:18' },
+  { id:'i18', slug:'credit-card', name:'企业卡包', keywords:['支付','结算'], group:'商业与金融', mode:'font', code:'E012', key:'card', src:'Lucide', license:'ISC', by:'陈默 14:35' },
+  { id:'i19', slug:'receipt-bill', name:'电子票据', keywords:['订单','发票'], group:'商业与金融', mode:'font', code:'E013', key:'receipt', src:'Tabler', license:'MIT', by:'苏砚 13:40' },
+  { id:'i20', slug:'corp-wallet', name:'资金账户', keywords:['余额','钱包'], group:'商业与金融', mode:'font', code:'E014', key:'wallet', src:'本地 ZIP · 零售库', license:'内部授权', by:'陈默 12:50' },
+  { id:'i21', slug:'trend-growth', name:'增长曲线', keywords:['行情','涨跌'], group:'商业与金融', mode:'font', code:'E015', key:'trend', src:'Lucide', license:'ISC', by:'Rina 11:25' },
+  { id:'i22', slug:'chart-metrics', name:'数据报表', keywords:['统计','柱状图'], group:'商业与金融', mode:'font', code:'E016', key:'chart', src:'Lucide', license:'ISC', by:'陈默 10:40' },
+
+  { id:'i23', slug:'ai-sparkles', name:'智能灵感', keywords:['AI','大模型','生成'], group:'AI 与创作', mode:'font', code:'E017', key:'sparkles', src:'本地上传 · sparkles.svg', license:'团队自研', by:'林溪 15:30' },
+  { id:'i24', slug:'magic-wand', name:'一键精修', keywords:['AI','魔法','自动化'], group:'AI 与创作', mode:'font', code:'E018', key:'wand', src:'Lucide', license:'ISC', by:'林溪 14:55' },
+  { id:'i25', slug:'color-palette', name:'色彩令牌', keywords:['主题','调色板'], group:'AI 与创作', mode:'font', code:'E019', key:'palette', src:'Tabler', license:'MIT', by:'苏砚 13:15' },
+  { id:'i26', slug:'bezier-curve', name:'钢笔锚点', keywords:['路径','矢量'], group:'AI 与创作', mode:'font', code:'E01A', key:'bezier', src:'本地上传 · bezier.svg', license:'团队自研', by:'林溪 12:45' },
+  { id:'i27', slug:'neural-cpu', name:'算力核心', keywords:['AI','芯片','推理'], group:'AI 与创作', mode:'font', code:'E01B', key:'cpu', src:'Lucide', license:'ISC', by:'陈默 11:05' },
+  { id:'i28', slug:'optical-lens', name:'光学光圈', keywords:['视觉','渲染'], group:'AI 与创作', mode:'font', code:'E01C', key:'aperture', src:'Lucide', license:'ISC', by:'苏砚 10:30' },
+
+  { id:'i29', slug:'shield-guard', name:'安全审计', keywords:['防护','权限'], group:'设备与安全', mode:'font', code:'E01D', key:'shield', src:'Lucide', license:'ISC', by:'Rina 15:10' },
+  { id:'i30', slug:'access-lock', name:'私密锁定', keywords:['密码','加密'], group:'设备与安全', mode:'font', code:'E01E', key:'lock', src:'Lucide', license:'ISC', by:'陈默 14:00' },
+  { id:'i31', slug:'cli-terminal', name:'命令行终端', keywords:['脚本','构建'], group:'设备与安全', mode:'font', code:'E01F', key:'terminal', src:'Lucide', license:'ISC', by:'陈默 13:05' },
+  { id:'i32', slug:'bell-alert', name:'消息通知', keywords:['告警','订阅'], group:'设备与安全', mode:'font', code:'E020', key:'bell', src:'Lucide', license:'ISC', by:'苏砚 11:55' },
+
+  { id:'i33', slug:'rinova-core', name:'Rinova 核心徽标', keywords:['多色','品牌'], group:'品牌多色', mode:'svg-only', code:null, multi:true, key:'brandCore', monoKey:'brandCoreMono', src:'本地上传 · rinova.svg', license:'团队自研', by:'Rina 15:42' },
+  { id:'i34', slug:'vip-crown', name:'暖金会员徽章', keywords:['多色','权益'], group:'品牌多色', mode:'svg-only', code:null, multi:true, key:'vipCrown', monoKey:'vipCrownMono', src:'本地上传 · crown.svg', license:'团队自研', by:'苏砚 15:20' },
+  { id:'i35', slug:'ai-prism', name:'暖曦光谱棱镜', keywords:['多色','AI','智能'], group:'品牌多色', mode:'svg-only', code:null, multi:true, key:'aiPrism', monoKey:'aiPrismMono', src:'本地上传 · prism.svg', license:'团队自研', by:'林溪 14:50' },
+  { id:'i36', slug:'pay-verified', name:'金融级安全认证', keywords:['多色','支付','盾牌'], group:'品牌多色', mode:'svg-only', code:null, multi:true, key:'payVerified', monoKey:'payVerifiedMono', src:'本地上传 · verified.svg', license:'团队自研', by:'陈默 14:15' }
+].map(ic => ({ ...ic, svg: G[ic.key], mono: ic.monoKey ? G[ic.monoKey] : null, t: { s:100, x:0, y:0, r:0, fh:false, fv:false } }));
+
+const S = {
+  dark: false,
+  role: 'admin',
+  offline: false,
+  offlineSyncEnabled: true,
+  menuOpen: false,
+  rowMenuId: null,
+  switcherOpen: false,
+  cmdOpen: false,
+  cmdQ: '',
+
+  route: 'home',
+  wbTab: 'draft',
+  adminTab: 'members',
+
+  homeQ: '',
+  homeGlyphQ: '',
+  homeFilter: 'all',
+  projQ: '',
+  projFilter: 'all',
+
+  projectId: 'p1',
+  useVersion: 'v3.4',
+  selectedVerId: 'v3.4',
+
+  group: 'all',
+  modeFilter: 'all',
+  q: '',
+  size: 28,
+  cellBg: 'default', // 'default' | 'checker' | 'cream'
+  fgColor: '',
+  selectMode: false,
+  selectedIds: [],
+
+  inspectorId: 'i26',
+  inspectorTab: 'optical',
+  inspectorView: 'font',
+  showKeyline: true,
+  codeTab: 'html',
+  inspectorDraft: JSON.parse(JSON.stringify(BASE_ICONS[25])),
+  inspectorDirty: false,
+
+  installGuideOpen: false,
+  addSheetOpen: false,
+  addTab: 'upload',
+  extSource: 'all',
+  extQ: '',
+  extPrivacyAck: false,
+  extQueue: [],
+  importDraft: { slug: 'invoice-stamp', name: '电子印章', keywords: '票据, 印章', group: '商业与金融', multi: false, status: 'ok', svg: G.receipt, note: '已离线转换中文文件名为 invoice-stamp' },
+
+  modal: null,
+  pendingAction: null,
+  publishStep: 1,
+  publishVer: 'v3.5',
+  publishNotes: '',
+  publishConfirmBreak: false,
+  deleteConfirmName: '',
+  newProjName: '',
+  newProjSlug: '',
+
+  projects: [
+    {
+      id: 'p1', name: 'Rinova 核心界面库', slug: 'rinova-core-ui',
+      desc: '覆盖全线桌面工作台与企业中台的通用导航、交互控件、AI 创作及多色品牌图形标准库。',
+      creator: 'creator', creatorName: '林溪', archived: false,
+      latestVer: 'v3.4', releaseCount: 14, draftChanges: 3, glyphCount: 36, updated: '2026-12-19 15:42',
+      groups: ['导航与布局', '交互与操作', '商业与金融', 'AI 与创作', '设备与安全', '品牌多色'],
+      fontCfg: { fontName: 'rinova-icon', baseClass: 'ri', prefix: 'ri-', fontDir: 'fonts/', fileName: 'rinova-icon', woff2: true, woff: true, ttf: true },
+      nextCode: 0xE021,
+      previewKeys: ['home','compass','grid','sidebar','layers','command','search','sliders','sparkles','bezier','shield','brandCore']
+    },
+    {
+      id: 'p2', name: '电商与金融结算中台', slug: 'commerce-fintech',
+      desc: '面向零售交易、企业卡包、电子票据、多币种结算与增长报表的业务矢量图标体系。',
+      creator: 'member', creatorName: '陈默', archived: false,
+      latestVer: 'v2.1', releaseCount: 8, draftChanges: 0, glyphCount: 28, updated: '2026-12-18 17:20',
+      groups: ['商业与金融', '交互与操作', '品牌多色'],
+      fontCfg: { fontName: 'fintech-icon', baseClass: 'fi', prefix: 'fi-', fontDir: 'assets/fonts/', fileName: 'fintech-icon', woff2: true, woff: false, ttf: true },
+      nextCode: 0xE01D,
+      previewKeys: ['bag','card','receipt','wallet','trend','chart','payVerified','vipCrown','shield','lock','download','share']
+    },
+    {
+      id: 'p3', name: 'AI 空间创作套件', slug: 'ai-spatial-studio',
+      desc: '专为智能生成画布、节点编排、矢量钢笔微调与色彩令牌系统打造的精密图形集。',
+      creator: 'admin', creatorName: 'Rina', archived: false,
+      latestVer: 'v1.8', releaseCount: 6, draftChanges: 2, glyphCount: 24, updated: '2026-12-19 11:30',
+      groups: ['AI 与创作', '导航与布局'],
+      fontCfg: { fontName: 'studio-icon', baseClass: 'si', prefix: 'si-', fontDir: 'fonts/', fileName: 'studio-icon', woff2: true, woff: true, ttf: false },
+      nextCode: 0xE019,
+      previewKeys: ['sparkles','wand','palette','bezier','cpu','aperture','aiPrism','layers','grid','sliders','command','edit']
+    },
+    {
+      id: 'p4', name: '研发控制台与可观测性', slug: 'devops-telemetry',
+      desc: '服务于容器集群监控、命令行构建流水线、安全审计告警与私有部署运维面板。',
+      creator: 'member', creatorName: '陈默', archived: false,
+      latestVer: 'v2.0', releaseCount: 5, draftChanges: 0, glyphCount: 32, updated: '2026-12-16 19:15',
+      groups: ['设备与安全', '交互与操作', '导航与布局'],
+      fontCfg: { fontName: 'devops-icon', baseClass: 'di', prefix: 'di-', fontDir: 'fonts/', fileName: 'devops-icon', woff2: true, woff: true, ttf: true },
+      nextCode: 0xE021,
+      previewKeys: ['terminal','cpu','shield','lock','bell','refresh','upload','download','copy','globe','sidebar','chart']
+    },
+    {
+      id: 'p5', name: '移动端新零售 App', slug: 'mobile-retail-app',
+      desc: '适配 iOS / Android 双端高分屏的底部标签栏、会员中心、订单流转与分享互动图标集。',
+      creator: 'designer2', creatorName: '苏砚', archived: false,
+      latestVer: 'v1.5', releaseCount: 4, draftChanges: 0, glyphCount: 26, updated: '2026-12-15 16:05',
+      groups: ['导航与布局', '商业与金融', '品牌多色'],
+      fontCfg: { fontName: 'retail-icon', baseClass: 'mi', prefix: 'mi-', fontDir: 'fonts/', fileName: 'retail-icon', woff2: true, woff: false, ttf: true },
+      nextCode: 0xE01B,
+      previewKeys: ['home','bag','bookmark','bell','search','share','vipCrown','card','receipt','compass','sparkles','globe']
+    },
+    {
+      id: 'p6', name: '2025 年度品牌盛典专题', slug: 'legacy-summit-2025',
+      desc: '2025 年度全球设计峰会与主视觉落地页历史归档图标库，仅供历史工程维护与离线下载。',
+      creator: 'creator', creatorName: '林溪', archived: true,
+      latestVer: 'v1.2', releaseCount: 3, draftChanges: 0, glyphCount: 18, updated: '2025-11-28 18:00',
+      groups: ['品牌多色', '导航与布局'],
+      fontCfg: { fontName: 'summit-icon', baseClass: 'sm', prefix: 'sm-', fontDir: 'fonts/', fileName: 'summit', woff2: true, woff: true, ttf: true },
+      nextCode: 0xE013,
+      previewKeys: ['brandCore','aiPrism','sparkles','globe','aperture','compass','share','bookmark','layers','wand','palette','vipCrown']
+    },
+    {
+      id: 'p7', name: '车载 HMI 智能座舱系统', slug: 'auto-cockpit-hmi',
+      desc: '草稿筹备中：面向宽屏智能座舱的多模态导航、空调媒资与驾驶辅助高对比度线性图标。',
+      creator: 'creator', creatorName: '林溪', archived: false,
+      latestVer: null, releaseCount: 0, draftChanges: 14, glyphCount: 14, updated: '2026-12-19 16:00',
+      groups: ['导航与布局', '设备与安全'],
+      fontCfg: { fontName: 'hmi-icon', baseClass: 'hmi', prefix: 'hmi-', fontDir: 'fonts/', fileName: 'hmi-icon', woff2: true, woff: false, ttf: true },
+      nextCode: 0xE00F,
+      previewKeys: ['compass','globe','cpu','sliders','bell','shield']
+    },
+    {
+      id: 'p8', name: '集团多色动态徽标资产', slug: 'corp-multicolor-badges',
+      desc: '草稿筹备中：集团子品牌与认证等级全彩 SVG 徽标集合，尚未发布正式版本。',
+      creator: 'admin', creatorName: 'Rina', archived: false,
+      latestVer: null, releaseCount: 0, draftChanges: 9, glyphCount: 9, updated: '2026-12-19 13:45',
+      groups: ['品牌多色'],
+      fontCfg: { fontName: 'badge-icon', baseClass: 'bi', prefix: 'bi-', fontDir: 'fonts/', fileName: 'badge', woff2: true, woff: false, ttf: false },
+      nextCode: 0xE005,
+      previewKeys: ['brandCore','vipCrown','aiPrism','payVerified']
+    }
+  ],
+
+  icons: BASE_ICONS,
+
+  versions: [
+    {
+      ver: 'v3.4', publisher: '陈默', time: '2026-12-18 18:30', size: '48.6 KB',
+      notes: '全面统一 36 枚核心图标的 1.7px 光学线宽，新增 AI 创作分组与 4 枚多色品牌 SVG 资产。',
+      changes: [
+        { type: '新增', key: 'sparkles', desc: '新增 ai-sparkles（智能灵感）与 bezier-curve', by: '林溪 · 12-18 17:40' },
+        { type: '新增', key: 'brandCore', desc: '新增 rinova-core 等 4 枚多色仅 SVG 品牌徽标', by: 'Rina · 12-18 17:55' },
+        { type: '微调', key: 'home', desc: '校准 home 与 compass 视觉重心与圆角张力', by: '苏砚 · 12-18 18:10' }
+      ],
+      formats: ['WOFF2','WOFF','TTF'], count: 36, fontCount: 32, svgOnlyCount: 4, sliceEnd: 36
+    },
+    {
+      ver: 'v3.3', publisher: '林溪', time: '2026-12-12 15:20', size: '39.2 KB',
+      notes: '扩充商业金融与安全审计分类，修复终端图标在 16px 小尺寸下的笔画粘连。',
+      changes: [
+        { type: '新增', key: 'wallet', desc: '新增商业与金融分类 6 枚核心交易图标', by: '苏砚 · 12-12 14:15' },
+        { type: '微调', key: 'terminal', desc: '优化 cli-terminal 内部光标间距', by: '陈默 · 12-12 14:50' }
+      ],
+      formats: ['WOFF2','WOFF','TTF'], count: 28, fontCount: 28, svgOnlyCount: 0, sliceEnd: 28
+    },
+    {
+      ver: 'v3.2', publisher: 'Rina', time: '2026-12-03 11:00', size: '26.4 KB',
+      notes: '发布导航与布局、交互与操作两大基础分类共 16 枚标准字形。',
+      changes: [
+        { type: '新增', key: 'command', desc: '完成首批 16 枚基础界面字形入库与编码分配', by: '林溪 · 12-03 10:30' }
+      ],
+      formats: ['WOFF2','WOFF','TTF'], count: 16, fontCount: 16, svgOnlyCount: 0, sliceEnd: 16
+    }
+  ],
+
+  externalCatalog: [
+    { id:'e1', slug:'compass-rose', name:'罗盘导航', src:'Lucide', srcKey:'lucide', license:'ISC', cached:true, svg:G.compass },
+    { id:'e2', slug:'aperture-hd', name:'高清光圈', src:'Lucide', srcKey:'lucide', license:'ISC', cached:true, svg:G.aperture },
+    { id:'e3', slug:'bezier-pen', name:'矢量钢笔', src:'Tabler', srcKey:'tabler', license:'MIT', cached:false, svg:G.bezier },
+    { id:'e4', slug:'wallet-pro', name:'企业金库', src:'本地 ZIP · 零售库', srcKey:'local-zip', license:'内部授权', cached:true, svg:G.wallet },
+    { id:'e5', slug:'cpu-cluster', name:'算力节点', src:'Tabler', srcKey:'tabler', license:'MIT', cached:false, svg:G.cpu },
+    { id:'e6', slug:'magic-spark', name:'星尘生成', src:'Lucide', srcKey:'lucide', license:'ISC', cached:true, svg:G.wand },
+    { id:'e7', slug:'terminal-sh', name:'脚本控制台', src:'Lucide', srcKey:'lucide', license:'ISC', cached:true, svg:G.terminal },
+    { id:'e8', slug:'trend-upward', name:'营收增长', src:'本地 ZIP · 零售库', srcKey:'local-zip', license:'内部授权', cached:true, svg:G.trend },
+    { id:'e9', slug:'palette-swatch', name:'色板管理', src:'Tabler', srcKey:'tabler', license:'MIT', cached:false, svg:G.palette }
+  ],
+
+  autoBackups: [
+    { id:'ab1', target:'整站自动备份（恢复前安全留存）', time:'2026-12-18 21:10', size:'68.4 MB' },
+    { id:'ab2', target:'Rinova 核心界面库 · 覆盖导入前自动备份', time:'2026-12-16 14:05', size:'5.8 MB' }
+  ]
+};
+
+function curProject() { return S.projects.find(p => p.id === S.projectId) || S.projects[0]; }
+function curUser() { return USERS[S.role]; }
+function canArchive(p) { return S.role === 'admin' || p.creator === S.role; }
+function canEditProject() { return !curProject().archived; }
+function nextVer(p) {
+  if (!p.latestVer) return 'v1.0';
+  const m = p.latestVer.match(/^v(\d+)\.(\d+)$/i);
+  if (m) return `v${m[1]}.${Number(m[2]) + 1}`;
+  return 'v' + (p.releaseCount + 1);
+}
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2500);
+}
+function svgEl(ic, sz, useMono = false, ignoreTransform = false) {
+  const t = ignoreTransform ? { s:100, x:0, y:0, r:0, fh:false, fv:false } : ic.t;
+  const sc = t.s / 100;
+  const raw = (useMono && ic.mono) ? ic.mono : ic.svg;
+  const colorStyle = S.fgColor && !(ic.multi && !useMono) ? `color:${S.fgColor};` : '';
+  return `<div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;${colorStyle}transform:translate(${t.x}px,${t.y}px) rotate(${t.r}deg) scale(${(t.fh?-1:1)*sc},${(t.fv?-1:1)*sc});transition:transform .16s var(--ease);">${raw.replace('<svg ', `<svg width="${sz}" height="${sz}" `)}</div>`;
+}
+
+function projectBaseIcons(p) {
+  if (p.id === 'p1') return S.icons;
+  return S.icons.filter(ic => p.groups.includes(ic.group));
+}
+
+function getFilteredIcons() {
+  const p = curProject();
+  let base = projectBaseIcons(p);
+  if (S.route === 'use') {
+    const v = S.versions.find(x => x.ver === S.useVersion) || S.versions[0];
+    base = base.slice(0, v.sliceEnd);
+  }
+  const q = S.q.trim().toLowerCase();
+  return base.filter(ic =>
+    (S.group === 'all' || ic.group === S.group) &&
+    (S.modeFilter === 'all' || ic.mode === S.modeFilter) &&
+    (!q || ic.slug.toLowerCase().includes(q) || ic.name.toLowerCase().includes(q) ||
+      (ic.code || '').toLowerCase().includes(q) || ic.keywords.some(k => k.toLowerCase().includes(q)))
+  );
+}
+
+function ensureDefaultInspector() {
+  const list = getFilteredIcons();
+  if (!S.inspectorId || !list.some(x => x.id === S.inspectorId)) {
+    const first = list[0] || S.icons[0];
+    S.inspectorId = first.id;
+    S.inspectorDraft = JSON.parse(JSON.stringify(first));
+    S.inspectorDirty = false;
+  }
+}
+
+function openUsage(pid, focusIconId = null) {
+  const p = S.projects.find(x => x.id === pid);
+  if (!p) return;
+  S.projectId = pid;
+  S.useVersion = p.id === 'p1' ? p.latestVer : 'v3.4';
+  S.group = 'all'; S.modeFilter = 'all'; S.q = ''; S.selectMode = false; S.selectedIds = [];
+  S.installGuideOpen = false; S.route = 'use';
+  const base = projectBaseIcons(p);
+  const target = (focusIconId && base.find(x => x.id === focusIconId)) || base[0] || S.icons[0];
+  S.inspectorId = target.id;
+  S.inspectorDraft = JSON.parse(JSON.stringify(target));
+  S.inspectorDirty = false;
+  render();
+}
+
+function openWorkbench(pid, tab = 'draft', focusIconId = null) {
+  const p = S.projects.find(x => x.id === pid) || S.projects[0];
+  S.projectId = p.id; S.wbTab = tab;
+  S.group = 'all'; S.modeFilter = 'all'; S.q = ''; S.selectMode = false; S.selectedIds = [];
+  S.addSheetOpen = false; S.rowMenuId = null; S.route = 'workbench';
+  const base = projectBaseIcons(p);
+  const target = (focusIconId && base.find(x => x.id === focusIconId)) || base[0] || S.icons[0];
+  S.inspectorId = target.id;
+  S.inspectorDraft = JSON.parse(JSON.stringify(target));
+  S.inspectorDirty = false;
+  render();
+}
+
+function selectInspector(id) {
+  const doSelect = () => {
+    const ic = S.icons.find(x => x.id === id);
+    if (!ic) return;
+    S.inspectorId = id;
+    S.inspectorView = 'font';
+    S.inspectorDraft = JSON.parse(JSON.stringify(ic));
+    S.inspectorDirty = false;
+    render();
+  };
+  if (S.inspectorDirty && S.route === 'workbench') {
+    S.pendingAction = doSelect; S.modal = 'unsaved'; render();
+  } else doSelect();
+}
+
+function saveInspector() {
+  const idx = S.icons.findIndex(x => x.id === S.inspectorId);
+  if (idx >= 0 && S.inspectorDraft) {
+    S.icons[idx] = JSON.parse(JSON.stringify(S.inspectorDraft));
+    S.icons[idx].by = `${curUser().name} 刚刚`;
+    curProject().draftChanges += 1;
+    S.inspectorDirty = false; render();
+    toast(`已保存「${S.icons[idx].name}」的全部变更`);
+  }
+}
+
+function openPublish() {
+  const p = curProject();
+  if (p.archived) return toast('已归档项目处于只读保护中');
+  S.publishStep = 1; S.publishVer = nextVer(p); S.publishNotes = ''; S.publishConfirmBreak = false;
+  S.modal = 'publish'; render();
+}
+
+function doPublish() {
+  const p = curProject();
+  const ver = S.publishVer.trim() || nextVer(p);
+  const fmts = [p.fontCfg.woff2 && 'WOFF2', p.fontCfg.woff && 'WOFF', p.fontCfg.ttf && 'TTF'].filter(Boolean);
+  const bIcons = projectBaseIcons(p);
+  if (bIcons.some(x => x.mode === 'font') && !fmts.length) return toast('请至少勾选一种输出字体格式');
+  p.latestVer = ver; p.releaseCount += 1; p.draftChanges = 0; p.updated = '2026-12-19 18:30'; p.glyphCount = bIcons.length;
+  S.versions.unshift({
+    ver, publisher: curUser().name, time: '2026-12-19 18:30', size: '51.2 KB',
+    notes: S.publishNotes.trim() || '同步草稿最新字形与光学微调。',
+    changes: [{ type: '修改', key: 'home', desc: '同步草稿最新字形与光学微调参数', by: `${curUser().name} · 刚刚` }],
+    formats: fmts, count: bIcons.length,
+    fontCount: bIcons.filter(x => x.mode === 'font').length,
+    svgOnlyCount: bIcons.filter(x => x.mode === 'svg-only').length,
+    sliceEnd: bIcons.length
+  });
+  S.selectedVerId = ver; S.publishStep = 3; render();
+}
+
+function render() {
+  document.body.className = S.dark ? 'dark' : '';
+  const activeNav = (S.route === 'home' || S.route === 'use') ? 'home' :
+                    (S.route === 'projects' || S.route === 'workbench') ? 'projects' : S.route;
+
+  document.getElementById('app').innerHTML = `
+    <header class="topbar">
+      <div class="brand" onclick="S.route='home';render()">
+        <div class="brand-gem">R</div>
+        <span class="brand-title">Rinova Studio</span>
+        <span class="brand-tag">方案 B · 暖曦琥珀工坊</span>
+      </div>
+
+      <nav class="nav-capsule">
+        <button class="${activeNav==='home'?'active':''}" onclick="S.route='home';render()">首页</button>
+        <button class="${activeNav==='projects'?'active':''}" onclick="S.route='projects';render()">项目管理</button>
+        ${S.role==='admin' ? `<button class="${activeNav==='admin'?'active':''}" onclick="S.route='admin';S.adminTab='members';render()">平台管理</button>` : ''}
+      </nav>
+
+      <div class="top-actions">
+        <button class="spotlight-trigger" onclick="S.cmdOpen=true;S.cmdQ='';render()">
+          <span>全局检索图标与项目...</span>
+          <span class="kbd">⌘K</span>
+        </button>
+        <button class="btn btn-sm btn-ghost" onclick="S.dark=!S.dark;render()">${S.dark ? '☀ 暖曦纯白' : '☕ 暖炉夜色'}</button>
+        <button class="btn btn-sm" onclick="event.stopPropagation();S.menuOpen=!S.menuOpen;render()">
+          <span class="dot" style="color:${S.offline?'var(--warn)':'var(--mint)'}"></span>
+          ${curUser().name} ▾
+        </button>
+        ${S.menuOpen ? `
+          <div class="popover" onclick="event.stopPropagation()">
+            <div style="padding:5px 10px;font-size:11px;color:var(--ink-3);">演示视角与网络环境</div>
+            <button class="pop-item ${S.role==='admin'?'active':''}" onclick="S.role='admin';S.menuOpen=false;render();toast('当前身份：管理员 Rina')"><span>Rina · 管理员</span><span class="mono" style="font-size:11px;">全部</span></button>
+            <button class="pop-item ${S.role==='creator'?'active':''}" onclick="S.role='creator';S.menuOpen=false;if(S.route==='admin')S.route='home';render();toast('当前身份：主任设计师 林溪')"><span>林溪 · 主任设计师</span><span class="mono" style="font-size:11px;">创建者</span></button>
+            <button class="pop-item ${S.role==='member'?'active':''}" onclick="S.role='member';S.menuOpen=false;if(S.route==='admin')S.route='home';render();toast('当前身份：前端架构师 陈默')"><span>陈默 · 前端架构师</span><span class="mono" style="font-size:11px;">成员</span></button>
+            <div class="pop-sep"></div>
+            <button class="pop-item" onclick="S.route='profile';S.menuOpen=false;render()"><span>个人资料与密码</span></button>
+            <button class="pop-item ${S.offline?'active':''}" onclick="S.offline=!S.offline;S.menuOpen=false;render();toast(S.offline?'已切换为内网离线环境':'已恢复外网在线')"><span>模拟断网环境</span><span class="mono" style="font-size:11px;">${S.offline?'离线':'在线'}</span></button>
+          </div>
+        ` : ''}
+      </div>
+    </header>
+
+    ${S.offline ? `
+      <div class="notice-bar" style="background:var(--warn-soft);color:var(--ink);">
+        <span><strong style="color:var(--accent);">● 内网离线运行中</strong> · 本地 SVG 上传、中文词典转标识、已缓存外部图标库、字体编译与历史 ZIP 下载均完整可用。</span>
+        <button class="btn btn-xs" onclick="S.offline=false;render()">恢复联网</button>
+      </div>
+    ` : ''}
+
+    <main onclick="if(S.menuOpen||S.rowMenuId||S.switcherOpen){S.menuOpen=false;S.rowMenuId=null;S.switcherOpen=false;render();}">
+      ${S.route === 'home' ? renderHome() :
+        S.route === 'use' ? renderUsagePage() :
+        S.route === 'projects' ? renderProjects() :
+        S.route === 'workbench' ? renderWorkbench() :
+        S.route === 'admin' ? renderAdmin() : renderProfile()}
+    </main>
+
+    ${S.selectMode ? renderBatchCapsule() : ''}
+    ${S.installGuideOpen ? renderInstallGuideSheet() : ''}
+    ${S.addSheetOpen ? renderAddIconSheet() : ''}
+    ${S.cmdOpen ? renderCommandPalette() : ''}
+    ${S.modal ? renderModal() : ''}
+  `;
+}
+
+/* ==================== 1. 首页：暖曦图标库广场 + 跨库搜图 + 琥珀精选 ==================== */
+function renderHome() {
+  const published = S.projects.filter(p => p.releaseCount > 0);
+  const list = published.filter(p => {
+    const mq = !S.homeQ || p.name.toLowerCase().includes(S.homeQ.toLowerCase()) || p.slug.includes(S.homeQ.toLowerCase()) || p.desc.includes(S.homeQ);
+    const mf = S.homeFilter === 'all' || (S.homeFilter === 'active' && !p.archived) || (S.homeFilter === 'archived' && p.archived);
+    return mq && mf;
+  });
+  const totalGlyphs = published.reduce((s, p) => s + p.glyphCount, 0);
+  const gq = S.homeGlyphQ.trim().toLowerCase();
+  const matchedGlyphs = gq
+    ? S.icons.filter(i => i.slug.includes(gq) || i.name.includes(gq) || i.keywords.some(k => k.toLowerCase().includes(gq))).slice(0, 8)
+    : S.icons.filter(i => ['sparkles','bezier','bag','shield','brandCore','command','compass'].includes(i.key));
+  const flagship = published[0];
+
+  return `
+    <div class="aurora-stage">
+      <div class="container">
+        <section class="home-top">
+          <div class="hero-left">
+            <div>
+              <div class="eyebrow-pill"><span class="dot"></span>SUNLIT ASSET DELIVERY · ${published.length} 套正式图标库 · ${totalGlyphs} 枚生产字形</div>
+              <h1 class="hero-h1">团队级矢量图标与<br/><span>多格式字体交付中心</span></h1>
+              <p class="hero-p">彻底分离日常取用与工程维护。在这里直接跨库检索已发布图标、一键复制前端代码，或下载包含 WOFF2 / TTF / SVG 与许可清单的不可变资源包。</p>
+            </div>
+
+            <div class="instant-search-box">
+              <div class="is-input-row">
+                <span style="color:var(--accent);display:grid;place-items:center;">${G.search.replace('<svg ','<svg width="18" height="18" ')}</span>
+                <input class="is-input" placeholder="跨库极速试搜图标（试试输入：AI、支付、多色、home）..." value="${S.homeGlyphQ}" oninput="S.homeGlyphQ=this.value;render()" />
+                ${S.homeGlyphQ ? `<button class="btn btn-xs btn-ghost" onclick="S.homeGlyphQ='';render()">清除</button>` : `<span class="pill pill-accent">实时直达</span>`}
+              </div>
+              <div class="quick-glyph-strip">
+                <span style="font-size:11px;color:var(--ink-3);white-space:nowrap;">${gq ? '匹配字形：' : '高频直达：'}</span>
+                ${matchedGlyphs.length ? matchedGlyphs.map(ic => `
+                  <button class="qg-chip" onclick="openUsage('p1','${ic.id}')">
+                    ${ic.svg.replace('<svg ','<svg width="15" height="15" ')}
+                    <span>${ic.name}</span>
+                    <span class="mono" style="font-size:10.5px;color:var(--ink-3);">.ri-${ic.slug}</span>
+                  </button>
+                `).join('') : `<span style="font-size:12px;color:var(--ink-3);">未找到匹配字形，试试其他关键词</span>`}
+              </div>
+            </div>
+          </div>
+
+          <!-- Radiant Honey-Apricot Flagship Card (Bright, Warm, Luminous!) -->
+          <div class="flagship-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+              <div>
+                <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:var(--accent);margin-bottom:4px;">FLAGSHIP LIBRARY · 核心精选库</div>
+                <h2 style="font-size:22px;font-weight:750;letter-spacing:-0.025em;">${flagship.name}</h2>
+                <div class="mono" style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">${flagship.slug} · ${flagship.glyphCount} 枚字形 · 维护：${flagship.creatorName}</div>
+              </div>
+              <span class="pill" style="background:#FFFFFF;color:var(--accent);border:1px solid #FDBA74;font-weight:700;">${flagship.latestVer} 最新版</span>
+            </div>
+
+            <div class="fc-grid">
+              ${flagship.previewKeys.slice(0, 12).map(k => {
+                const found = S.icons.find(x => x.key === k) || S.icons[0];
+                return `<div class="fc-cell" title="${found.name} (.ri-${found.slug})" onclick="openUsage('${flagship.id}','${found.id}')">${(G[k]||G.home).replace('<svg ','<svg width="21" height="21" ')}</div>`;
+              }).join('')}
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span class="mono" style="font-size:11px;color:var(--ink-2);font-weight:500;">WOFF2 · WOFF · TTF · 独立多色 SVG</span>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm" style="background:#FFFFFF;border-color:#FDBA74;color:#9A3412;" onclick="toast('正在下载 ${flagship.slug}-${flagship.latestVer}.zip')">↓ 下载 ZIP</button>
+                <button class="btn btn-sm btn-primary" onclick="openUsage('${flagship.id}')">浏览全部图标 →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter & Action Toolbar -->
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px;">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <h3 style="font-size:17px;font-weight:700;letter-spacing:-0.02em;">全部已发布图标库</h3>
+            <div class="seg">
+              <button class="${S.homeFilter==='all'?'active':''}" onclick="S.homeFilter='all';render()">全部 (${published.length})</button>
+              <button class="${S.homeFilter==='active'?'active':''}" onclick="S.homeFilter='active';render()">活跃 (${published.filter(x=>!x.archived).length})</button>
+              <button class="${S.homeFilter==='archived'?'active':''}" onclick="S.homeFilter='archived';render()">已归档 (${published.filter(x=>x.archived).length})</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="input" style="width:240px;padding:6px 12px;" placeholder="筛选图标库名称或标识..." value="${S.homeQ}" oninput="S.homeQ=this.value;render()" />
+            <button class="btn btn-sm btn-warm" onclick="S.route='projects';render()">管理项目 →</button>
+          </div>
+        </div>
+
+        ${list.length === 0 ? `
+          <div class="card" style="text-align:center;padding:72px 24px;">
+            <div style="font-size:17px;font-weight:650;margin-bottom:6px;">暂无匹配的已发布图标库</div>
+            <p style="color:var(--ink-2);margin-bottom:18px;">未发布过的纯草稿项目不会出现在首页，可前往项目管理查看或发布。</p>
+            <button class="btn btn-primary" onclick="S.homeQ='';S.homeFilter='all';render()">重置筛选</button>
+          </div>
+        ` : `
+          <section class="bento-grid">
+            ${list.map(p => {
+              const fmts = [p.fontCfg.woff2&&'WOFF2', p.fontCfg.woff&&'WOFF', p.fontCfg.ttf&&'TTF', 'SVG'].filter(Boolean);
+              return `
+                <article class="bento-card" onclick="openUsage('${p.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <h3 style="font-size:17.5px;font-weight:700;letter-spacing:-0.02em;">${p.name}</h3>
+                        ${p.archived ? `<span class="pill pill-warn">已归档</span>` : ''}
+                      </div>
+                      <div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">${p.slug}</div>
+                    </div>
+                    <span class="pill pill-accent mono">${p.latestVer}</span>
+                  </div>
+
+                  <p style="font-size:12.5px;color:var(--ink-2);line-height:1.55;min-height:38px;">${p.desc}</p>
+
+                  <div class="bento-stage" onclick="event.stopPropagation()">
+                    ${p.previewKeys.slice(0, 12).map(k => {
+                      const found = S.icons.find(x => x.key === k) || S.icons[0];
+                      return `<div class="bs-icon" title="${found.name}" onclick="openUsage('${p.id}','${found.id}')">${(G[k]||G.home).replace('<svg ','<svg width="19" height="19" ')}</div>`;
+                    }).join('')}
+                  </div>
+
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;">
+                    <div style="display:flex;align-items:center;gap:7px;">
+                      <span class="avatar">${p.creatorName.slice(0,1)}</span>
+                      <span style="font-size:12px;color:var(--ink-2);"><strong>${p.glyphCount}</strong> 枚 · ${fmts.join('/')}</span>
+                    </div>
+                    <button class="btn btn-xs" onclick="event.stopPropagation();toast('正在下载 ${p.slug}-${p.latestVer}.zip')">下载 ZIP ↓</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </section>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 2. 项目使用页（3栏纯净消费工坊） ==================== */
+function renderUsagePage() {
+  ensureDefaultInspector();
+  const p = curProject();
+  const verObj = S.versions.find(v => v.ver === S.useVersion) || S.versions[0];
+  const list = getFilteredIcons();
+
+  return `
+    ${p.archived ? `<div class="notice-bar" style="background:var(--accent-soft);"><span>该项目已归档为历史只读状态，当前展示已发布快照，可正常复制代码与下载离线 ZIP。</span></div>` : ''}
+
+    <div class="studio-header">
+      <div>
+        <div class="crumb">
+          <button onclick="S.route='home';render()">首页广场</button>
+          <span>/</span>
+          <span>${p.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <h1 style="font-size:21px;font-weight:700;letter-spacing:-0.025em;">${p.name}</h1>
+          <span class="pill pill-mint">${verObj.count} 枚正式字形</span>
+          <span class="pill mono">.${p.fontCfg.prefix}*</span>
+          ${p.archived ? `<span class="pill pill-warn">已归档</span>` : ''}
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select class="select mono" style="width:148px;padding:6px 10px;font-weight:600;" onchange="S.useVersion=this.value;S.selectedIds=[];render();toast('已切换至 '+this.value+' 快照')">
+          ${S.versions.map((v, i) => `<option value="${v.ver}" ${S.useVersion===v.ver?'selected':''}>${v.ver}${i===0?'（最新）':''}</option>`).join('')}
+        </select>
+        <button class="btn" onclick="S.installGuideOpen=true;render()">使用与安装指南</button>
+        <button class="btn btn-primary" onclick="toast('正在下载 ${p.slug}-${S.useVersion}.zip (${verObj.size})')">↓ 下载版本 ZIP</button>
+        <button class="btn btn-ghost" onclick="openWorkbench('${p.id}','draft')">管理此项目 →</button>
+      </div>
+    </div>
+
+    <div class="studio-3pane">
+      ${renderStudioLeftRail(p, false)}
+      ${renderStudioCenterCanvas(p, list, false)}
+      ${renderPersistentInspector(p, false)}
+    </div>
+  `;
+}
+
+/* ==================== 3-Pane Left Rail: Category Tree + Warm Visual Controls ==================== */
+function renderStudioLeftRail(p, editable) {
+  const base = S.route === 'use'
+    ? projectBaseIcons(p).slice(0, (S.versions.find(v=>v.ver===S.useVersion)||S.versions[0]).sliceEnd)
+    : projectBaseIcons(p);
+  const swatches = [
+    { c: '', label: '暖咖原色', hex: '#261B14' },
+    { c: '#EA580C', label: '珊瑚暖橙', hex: '#EA580C' },
+    { c: '#D97706', label: '流金琥珀', hex: '#D97706' },
+    { c: '#E11D48', label: '玫瑰绯红', hex: '#E11D48' },
+    { c: '#15803D', label: '橄榄森绿', hex: '#15803D' }
+  ];
+
+  return `
+    <aside class="left-rail">
+      <div>
+        <div class="rail-sec-title">
+          <span>图标分组</span>
+          ${editable ? `<button style="color:var(--accent);font-weight:700;" onclick="const n=prompt('新建分组名称');if(n&&n.trim()){curProject().groups.push(n.trim());render();toast('已新建分组「'+n.trim()+'」')}">+ 新建</button>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          ${['all', ...p.groups, '未分组'].map(g => {
+            const cnt = g === 'all' ? base.length : base.filter(x => x.group === g).length;
+            if (g === '未分组' && cnt === 0 && !editable) return '';
+            return `
+              <button class="tree-btn ${S.group===g?'active':''}" onclick="S.group='${g}';render()">
+                <span>${g === 'all' ? '全部图标' : g}</span>
+                <span class="mono" style="font-size:11px;opacity:0.75;">${cnt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${editable && S.group !== 'all' && S.group !== '未分组' ? `
+          <div style="display:flex;gap:6px;margin-top:8px;padding:0 4px;">
+            <button class="btn btn-xs" style="flex:1;" onclick="const n=prompt('重命名分组',S.group);if(n&&n.trim()&&n!==S.group){const old=S.group;curProject().groups=curProject().groups.map(x=>x===old?n.trim():x);S.icons.forEach(x=>{if(x.group===old)x.group=n.trim()});S.group=n.trim();render();toast('分组已重命名')}">重命名</button>
+            <button class="btn btn-xs btn-danger" style="flex:1;" onclick="if(confirm('删除分组「'+S.group+'」后，组内图标将移入未分组，确认继续？')){const g=S.group;S.icons.forEach(x=>{if(x.group===g)x.group='未分组'});curProject().groups=curProject().groups.filter(x=>x!==g);S.group='all';render();toast('已删除分组')}">删除组</button>
+          </div>
+        ` : ''}
+      </div>
+
+      <div>
+        <div class="rail-sec-title"><span>图形类型</span></div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <button class="tree-btn ${S.modeFilter==='all'?'active':''}" onclick="S.modeFilter='all';render()"><span>全部类型</span><span class="mono" style="font-size:11px;">${base.length}</span></button>
+          <button class="tree-btn ${S.modeFilter==='font'?'active':''}" onclick="S.modeFilter='font';render()"><span>单色矢量字体</span><span class="mono" style="font-size:11px;">${base.filter(x=>x.mode==='font').length}</span></button>
+          <button class="tree-btn ${S.modeFilter==='svg-only'?'active':''}" onclick="S.modeFilter='svg-only';render()"><span>多色仅 SVG</span><span class="mono" style="font-size:11px;">${base.filter(x=>x.mode==='svg-only').length}</span></button>
+        </div>
+      </div>
+
+      <div style="padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:14px;">
+        <div class="rail-sec-title" style="margin-bottom:0;"><span>预览画布环境</span><span class="mono" style="color:var(--accent);">${S.size}px</span></div>
+        <input type="range" min="18" max="48" value="${S.size}" style="width:100%;accent-color:var(--accent);" oninput="S.size=Number(this.value);render()" />
+
+        <div>
+          <div style="font-size:11px;color:var(--ink-3);padding:0 8px 6px;">暖调前景色试色盘</div>
+          <div class="color-dots">
+            ${swatches.map(sw => `<button class="c-dot ${S.fgColor===sw.c?'active':''}" title="${sw.label}" style="background:${sw.hex};" onclick="S.fgColor='${sw.c}';render()"></button>`).join('')}
+          </div>
+        </div>
+
+        <div class="seg" style="width:100%;">
+          <button style="flex:1;padding:5px 0;" class="${S.cellBg==='default'?'active':''}" onclick="S.cellBg='default';render()">纯白</button>
+          <button style="flex:1;padding:5px 0;" class="${S.cellBg==='checker'?'active':''}" onclick="S.cellBg='checker';render()">透明格</button>
+          <button style="flex:1;padding:5px 0;" class="${S.cellBg==='cream'?'active':''}" onclick="S.cellBg='cream';render()">香槟暖</button>
+        </div>
+      </div>
+    </aside>
+  `;
+}
+
+/* ==================== 3-Pane Center Canvas ==================== */
+function renderStudioCenterCanvas(p, list, editable) {
+  return `
+    <section class="center-canvas">
+      <div class="canvas-toolbar">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:200px;">
+          <input class="input" style="max-width:300px;padding:6px 12px;" placeholder="搜索英文标识、中文名、关键词或 Unicode..." value="${S.q}" oninput="S.q=this.value;render()" />
+          ${S.q ? `<button class="btn btn-xs btn-ghost" onclick="S.q='';render()">清空</button>` : ''}
+          <span class="mono" style="font-size:11.5px;color:var(--ink-3);">显示 ${list.length} 枚</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-sm ${S.selectMode?'btn-primary':''}" onclick="S.selectMode=!S.selectMode;if(!S.selectMode)S.selectedIds=[];render()">
+            ${S.selectMode ? '退出多选模式' : (S.route==='use' ? '批量选择导出' : '多选批量管理')}
+          </button>
+        </div>
+      </div>
+
+      ${!list.length ? `
+        <div style="text-align:center;padding:96px 24px;color:var(--ink-3);">
+          <div style="font-size:15px;font-weight:650;color:var(--ink);margin-bottom:8px;">未检索到匹配的图标</div>
+          <button class="btn btn-sm" onclick="S.q='';S.group='all';S.modeFilter='all';render()">重置所有筛选条件</button>
+        </div>
+      ` : `
+        <div class="glyph-bento">
+          ${list.map(ic => {
+            const sel = S.selectedIds.includes(ic.id);
+            const act = !S.selectMode && S.inspectorId === ic.id;
+            return `
+              <div class="g-tile ${S.cellBg==='checker'?'bg-checker':S.cellBg==='cream'?'bg-cream':''} ${act?'active':''} ${sel?'selected':''}"
+                onclick="${S.selectMode ? `const i=S.selectedIds.indexOf('${ic.id}');if(i>=0)S.selectedIds.splice(i,1);else S.selectedIds.push('${ic.id}');render()` : `selectInspector('${ic.id}')`}">
+                <div class="gt-head">
+                  <span>${S.selectMode ? (sel ? '● ' : '○ ') : ''}${ic.code ? 'U+'+ic.code : 'SVG'}</span>
+                  <span style="color:var(--accent);">${ic.mode==='svg-only' ? '多色' : ''}</span>
+                </div>
+                <div class="gt-body">${svgEl(ic, S.size, ic.mode==='font'&&ic.multi)}</div>
+                <div class="gt-foot">
+                  <div class="gt-name">${ic.name}</div>
+                  <div class="gt-slug">${ic.slug}</div>
+                </div>
+                <div class="gt-hover-bar" onclick="event.stopPropagation()">
+                  <button class="gt-hbtn" onclick="toast('已复制 ${ic.mode==='font' ? '.'+p.fontCfg.prefix+ic.slug : ic.slug+'.svg'}')">复制</button>
+                  <button class="gt-hbtn" onclick="selectInspector('${ic.id}')">${editable ? '微调' : '详情'}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </section>
+  `;
+}
+
+/* ==================== 3-Pane Right Persistent Optical & UI Simulator ==================== */
+function renderPersistentInspector(p, editable) {
+  const ic = editable ? S.inspectorDraft : (S.icons.find(x => x.id === S.inspectorId) || S.icons[0]);
+  if (!ic) return '';
+
+  const snippet = S.codeTab === 'html'
+    ? (ic.mode === 'font' ? `<i class="${p.fontCfg.baseClass} ${p.fontCfg.prefix}${ic.slug}"></i>` : `<img src="/svg/${ic.slug}.svg" alt="${ic.name}" />`)
+    : S.codeTab === 'jsx'
+    ? (ic.mode === 'font' ? `<span className="${p.fontCfg.baseClass} ${p.fontCfg.prefix}${ic.slug}" />` : `<Icon name="${ic.slug}" multicolor />`)
+    : S.codeTab === 'css'
+    ? (ic.mode === 'font' ? `.${p.fontCfg.prefix}${ic.slug}::before {\n  content: "\\${ic.code}";\n}` : `/* 多色仅 SVG 图标不编译至字体 CSS */`)
+    : ic.svg;
+
+  return `
+    <aside class="right-inspector">
+      <div class="p-head">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:16px;font-weight:700;">${ic.name}</span>
+            ${editable && S.inspectorDirty ? `<span class="pill pill-warn">未保存</span>` : ''}
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--accent);margin-top:2px;">.${p.fontCfg.prefix}${ic.slug} · ${ic.code ? 'U+'+ic.code : '多色仅 SVG'}</div>
+        </div>
+        <button class="btn btn-xs ${S.showKeyline?'btn-warm':''}" onclick="S.showKeyline=!S.showKeyline;render()">光学网格</button>
+      </div>
+
+      <div class="p-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="seg">
+            <button class="${S.inspectorView==='font'?'active':''}" onclick="S.inspectorView='font';render()">调整后效果</button>
+            <button class="${S.inspectorView==='orig'?'active':''}" onclick="S.inspectorView='orig';render()">原始 SVG</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${[16, 24, 32].map(sz => `<span title="${sz}px 实寸预览" style="display:inline-grid;place-items:center;color:var(--ink);">${svgEl(ic, sz, ic.mode==='font'&&ic.multi)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="keyline-stage">
+          ${S.showKeyline ? `
+            <div class="kl-guide-box"><div class="kl-guide-circle"></div></div>
+            <div class="kl-axis-h"></div><div class="kl-axis-v"></div>
+          ` : ''}
+          ${svgEl(ic, 76, S.inspectorView==='font'&&ic.mode==='font'&&ic.multi, S.inspectorView==='orig')}
+        </div>
+
+        <!-- Live Real UI Component Context Simulator -->
+        <div style="padding:11px 13px;border-radius:var(--r-md);background:var(--bg-canvas);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:11px;font-weight:650;color:var(--ink-2);">真实界面组件比例预览</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:7px;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#FFF;font-size:12px;font-weight:600;">
+              ${svgEl(ic, 14, ic.mode==='font'&&ic.multi)} 主按钮
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:7px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:500;">
+              ${svgEl(ic, 14, ic.mode==='font'&&ic.multi)} 导航菜单
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:var(--surface-2);font-size:11px;color:var(--accent);font-weight:600;">
+              ${svgEl(ic, 12, ic.mode==='font'&&ic.multi)} 暖曦标签
+            </span>
+          </div>
+        </div>
+
+        ${editable ? `
+          <div class="seg" style="width:100%;">
+            <button style="flex:1;" class="${S.inspectorTab==='optical'?'active':''}" onclick="S.inspectorTab='optical';render()">图形光学微调</button>
+            <button style="flex:1;" class="${S.inspectorTab==='meta'?'active':''}" onclick="S.inspectorTab='meta';render()">属性与引用</button>
+          </div>
+        ` : ''}
+
+        ${editable && S.inspectorTab === 'optical' ? `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-bottom:6px;">
+              <span>缩放与几何变换</span><span class="mono">${ic.t.s}% · (${ic.t.x}, ${ic.t.y}) · ${ic.t.r}°</span>
+            </div>
+            <input type="range" min="60" max="140" value="${ic.t.s}" style="width:100%;accent-color:var(--accent);" oninput="S.inspectorDraft.t.s=Number(this.value);S.inspectorDirty=true;render()" />
+          </div>
+          <div class="ctrl-pad">
+            <button class="pad-btn" onclick="S.inspectorDraft.t.y-=1;S.inspectorDirty=true;render()">↑ 上移</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.y+=1;S.inspectorDirty=true;render()">↓ 下移</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.x-=1;S.inspectorDirty=true;render()">← 左移</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.x+=1;S.inspectorDirty=true;render()">→ 右移</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.x=0;S.inspectorDirty=true;render()">水平居中</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.y=0;S.inspectorDirty=true;render()">垂直居中</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.r=(S.inspectorDraft.t.r+90)%360;S.inspectorDirty=true;render()">旋转 90°</button>
+            <button class="pad-btn" onclick="S.inspectorDraft.t.fh=!S.inspectorDraft.t.fh;S.inspectorDirty=true;render()">水平翻转</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button class="btn btn-xs btn-ghost" onclick="S.inspectorDraft.t={s:100,x:0,y:0,r:0,fh:false,fv:false};S.inspectorDirty=true;render()">重置微调</button>
+            ${ic.multi && ic.mode==='svg-only' ? `<button class="btn btn-xs btn-primary" onclick="S.inspectorDraft.mode='font';if(!S.inspectorDraft.code)S.inspectorDraft.code=(curProject().nextCode++).toString(16).toUpperCase();S.inspectorDirty=true;render();toast('已切换单色字体预览，点击保存更改生效')">转为单色字体</button>` :
+              ic.mode==='font' ? `<button class="btn btn-xs" onclick="S.inspectorDraft.mode='svg-only';S.inspectorDirty=true;render()">改为仅 SVG</button>` : ''}
+          </div>
+        ` : `
+          ${editable ? `
+            <div class="grid-2">
+              <div class="field"><label>显示名称</label><input class="input" value="${ic.name}" oninput="S.inspectorDraft.name=this.value;S.inspectorDirty=true;render()" /></div>
+              <div class="field"><label>所属分组</label>
+                <select class="select" onchange="S.inspectorDraft.group=this.value;S.inspectorDirty=true;render()">
+                  ${[...p.groups,'未分组'].map(g=>`<option value="${g}" ${ic.group===g?'selected':''}>${g}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>搜索关键词</label><input class="input" value="${ic.keywords.join(', ')}" oninput="S.inspectorDraft.keywords=this.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);S.inspectorDirty=true;" /></div>
+          ` : ''}
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+              <div class="seg">
+                <button class="${S.codeTab==='html'?'active':''}" onclick="S.codeTab='html';render()">HTML</button>
+                <button class="${S.codeTab==='jsx'?'active':''}" onclick="S.codeTab='jsx';render()">JSX</button>
+                <button class="${S.codeTab==='css'?'active':''}" onclick="S.codeTab='css';render()">CSS</button>
+                <button class="${S.codeTab==='svg'?'active':''}" onclick="S.codeTab='svg';render()">SVG</button>
+              </div>
+              <button class="btn btn-xs" onclick="toast('已复制 ${S.codeTab.toUpperCase()} 引用代码')">复制</button>
+            </div>
+            <div class="code" style="max-height:105px;">${snippet.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+          </div>
+
+          <div style="font-size:11.5px;color:var(--ink-3);line-height:1.7;">
+            来源：${ic.src} · 许可协议：${ic.license}<br/>最后修改：${ic.by}
+          </div>
+        `}
+      </div>
+
+      <div class="p-foot">
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" onclick="toast('已下载 ${ic.slug}.svg')">下载 SVG</button>
+          <button class="btn btn-sm btn-ghost" onclick="toast('已下载原始 ${ic.slug}.orig.svg')">原始</button>
+        </div>
+        ${editable ? `
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-danger" onclick="S.icons=S.icons.filter(x=>x.id!=='${ic.id}');S.inspectorId=null;S.inspectorDirty=false;curProject().draftChanges++;render();toast('已从草稿移除')">删除</button>
+            <button class="btn btn-sm btn-primary" ${!S.inspectorDirty?'disabled':''} onclick="saveInspector()">保存更改</button>
+          </div>
+        ` : `<button class="btn btn-sm btn-primary" onclick="toast('已复制 .${p.fontCfg.prefix}${ic.slug}')">复制引用</button>`}
+      </div>
+    </aside>
+  `;
+}
+
+/* ==================== 3. 项目管理（全部项目总控） ==================== */
+function renderProjects() {
+  const list = S.projects.filter(p => {
+    const mq = !S.projQ || p.name.toLowerCase().includes(S.projQ.toLowerCase()) || p.slug.includes(S.projQ.toLowerCase());
+    const mf = S.projFilter === 'all' ||
+      (S.projFilter === 'draft' && p.releaseCount === 0) ||
+      (S.projFilter === 'published' && p.releaseCount > 0 && !p.archived) ||
+      (S.projFilter === 'archived' && p.archived);
+    return mq && mf;
+  });
+
+  return `
+    <div class="aurora-stage">
+      <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px;">
+          <div>
+            <div class="eyebrow-pill" style="margin-bottom:8px;">WORKSPACE DIRECTORY · 团队全部共享项目</div>
+            <h1 style="font-size:30px;font-weight:750;letter-spacing:-0.03em;">项目管理</h1>
+            <p style="color:var(--ink-2);font-size:13.5px;margin-top:4px;">统一纳管未发布草稿、活跃迭代与历史归档项目，所有图标增删与编译发布均在项目工作台闭环完成。</p>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn" onclick="S.modal='import-backup';render()">导入项目备份</button>
+            <button class="btn btn-primary" onclick="S.newProjName='';S.newProjSlug='';S.modal='new-project';render()">+ 新建共享项目</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+          <div class="seg">
+            <button class="${S.projFilter==='all'?'active':''}" onclick="S.projFilter='all';render()">全部 (${S.projects.length})</button>
+            <button class="${S.projFilter==='draft'?'active':''}" onclick="S.projFilter='draft';render()">草稿未发布 (${S.projects.filter(x=>x.releaseCount===0).length})</button>
+            <button class="${S.projFilter==='published'?'active':''}" onclick="S.projFilter='published';render()">已发布 (${S.projects.filter(x=>x.releaseCount>0&&!x.archived).length})</button>
+            <button class="${S.projFilter==='archived'?'active':''}" onclick="S.projFilter='archived';render()">已归档 (${S.projects.filter(x=>x.archived).length})</button>
+          </div>
+          <input class="input" style="width:260px;" placeholder="搜索项目名称或英文标识..." value="${S.projQ}" oninput="S.projQ=this.value;render()" />
+        </div>
+
+        <div class="card" style="padding:0;overflow:visible;">
+          ${list.map(p => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--border);">
+              <div style="display:flex;align-items:center;gap:16px;flex:1;min-width:260px;cursor:pointer;" onclick="openWorkbench('${p.id}','draft')">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:7px;border-radius:12px;background:var(--surface-2);border:1px solid #FED7AA;flex-shrink:0;color:var(--accent);">
+                  ${p.previewKeys.slice(0,4).map(k => `<span style="width:16px;height:16px;display:grid;place-items:center;">${(G[k]||G.home).replace('<svg ','<svg width="15" height="15" ')}</span>`).join('')}
+                </div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:16px;font-weight:700;">${p.name}</span>
+                    <span class="mono" style="font-size:11.5px;color:var(--ink-3);">${p.slug}</span>
+                    ${p.archived ? `<span class="pill pill-warn">已归档</span>` :
+                      p.releaseCount === 0 ? `<span class="pill">草稿未发布</span>` :
+                      p.draftChanges > 0 ? `<span class="pill pill-accent"><span class="dot"></span>待发布 ${p.draftChanges} 项</span>` :
+                      `<span class="pill pill-mint">已与 ${p.latestVer} 同步</span>`}
+                  </div>
+                  <div style="font-size:12.5px;color:var(--ink-2);margin-top:3px;">${p.desc}</div>
+                  <div class="mono" style="font-size:11px;color:var(--ink-3);margin-top:4px;">
+                    图标数 ${p.glyphCount} · 最新版本 ${p.latestVer || '—'} · 创建者 ${p.creatorName} · 更新于 ${p.updated}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;position:relative;">
+                ${p.releaseCount > 0 ? `<button class="btn btn-sm btn-ghost" onclick="openUsage('${p.id}')">在首页查看</button>` : ''}
+                <button class="btn btn-sm btn-primary" onclick="openWorkbench('${p.id}','draft')">进入工作台</button>
+                <button class="btn btn-sm" onclick="event.stopPropagation();S.rowMenuId=S.rowMenuId==='${p.id}'?null:'${p.id}';render()">⋯</button>
+                ${S.rowMenuId === p.id ? `
+                  <div class="popover" style="top:38px;" onclick="event.stopPropagation()">
+                    <button class="pop-item" onclick="openWorkbench('${p.id}','settings');S.rowMenuId=null;"><span>项目设置与字体配置</span></button>
+                    ${canArchive(p) ? `<button class="pop-item" onclick="S.rowMenuId=null;render();toast('已导出 ${p.slug}-backup.zip')"><span>导出项目备份</span></button>` : ''}
+                    ${canArchive(p) ? `<button class="pop-item" onclick="const x=S.projects.find(k=>k.id==='${p.id}');x.archived=!x.archived;S.rowMenuId=null;render();toast(x.archived?'已归档项目':'已解除归档')"><span>${p.archived?'解除归档':'归档此项目'}</span></button>` : ''}
+                    ${S.role==='admin' && p.archived ? `<div class="pop-sep"></div><button class="pop-item" style="color:var(--danger);" onclick="S.projectId='${p.id}';S.deleteConfirmName='';S.rowMenuId=null;S.modal='delete-project';render()"><span>永久删除项目</span></button>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 4. 项目工作台（单项目统一管理闭环） ==================== */
+function renderWorkbench() {
+  ensureDefaultInspector();
+  const p = curProject();
+  const editable = canEditProject();
+  const bIcons = projectBaseIcons(p);
+
+  return `
+    ${p.archived ? `
+      <div class="notice-bar" style="background:var(--accent-soft);">
+        <span>「${p.name}」已归档（只读保护中）：可检视草稿与下载历史版本，不可编辑或发布新版本。</span>
+        ${canArchive(p) ? `<button class="btn btn-xs" onclick="curProject().archived=false;render();toast('已解除归档')">解除归档</button>` : ''}
+      </div>
+    ` : ''}
+
+    <div class="studio-header">
+      <div>
+        <div class="crumb">
+          <button onclick="S.route='projects';render()">项目管理</button>
+          <span>/</span>
+          <div style="position:relative;display:inline-block;">
+            <button style="font-weight:650;color:var(--ink);" onclick="event.stopPropagation();S.switcherOpen=!S.switcherOpen;render()">${p.name} ▾</button>
+            ${S.switcherOpen ? `
+              <div class="popover" style="left:0;right:auto;top:24px;width:265px;" onclick="event.stopPropagation()">
+                <div style="padding:4px 10px;font-size:11px;color:var(--ink-3);">快速切换工作台项目</div>
+                ${S.projects.map(x => `<button class="pop-item ${x.id===p.id?'active':''}" onclick="S.switcherOpen=false;openWorkbench('${x.id}','${S.wbTab}')"><span>${x.name}</span><span class="mono" style="font-size:11px;">${x.latestVer||'草稿'}</span></button>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px;">
+          <h1 style="font-size:20px;font-weight:700;letter-spacing:-0.025em;">${p.name}</h1>
+          <div class="seg">
+            <button class="${S.wbTab==='draft'?'active':''}" onclick="S.wbTab='draft';S.selectMode=false;S.selectedIds=[];render()">图标草稿 (${bIcons.length})</button>
+            <button class="${S.wbTab==='versions'?'active':''}" onclick="S.wbTab='versions';S.selectMode=false;S.selectedIds=[];render()">版本管理 (${p.releaseCount})</button>
+            <button class="${S.wbTab==='settings'?'active':''}" onclick="S.wbTab='settings';S.selectMode=false;S.selectedIds=[];render()">项目设置</button>
+          </div>
+          ${p.draftChanges > 0 && !p.archived ? `<span class="pill pill-accent"><span class="dot"></span>${p.draftChanges} 项待发布</span>` : ''}
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;">
+        ${S.wbTab === 'draft' ? `<button class="btn btn-warm" ${!editable?'disabled':''} onclick="S.addSheetOpen=true;render()">+ 添加图标</button>` : ''}
+        <button class="btn btn-primary" ${!editable?'disabled':''} onclick="openPublish()">发布新版本 (${nextVer(p)})</button>
+      </div>
+    </div>
+
+    ${S.wbTab === 'draft' ? `
+      <div class="studio-3pane">
+        ${renderStudioLeftRail(p, editable)}
+        ${renderStudioCenterCanvas(p, getFilteredIcons(), editable)}
+        ${renderPersistentInspector(p, editable)}
+      </div>
+    ` : S.wbTab === 'versions' ? renderWorkbenchVersions(p, editable) : renderWorkbenchSettings(p)}
+  `;
+}
+
+function renderBatchCapsule() {
+  const list = getFilteredIcons();
+  const cnt = S.selectedIds.length;
+  const editable = S.route === 'workbench' && canEditProject();
+  return `
+    <div class="batch-capsule">
+      <span class="mono" style="font-size:12px;padding:0 6px;">已选 <strong style="color:var(--accent);">${cnt}</strong> 项</span>
+      <button class="bc-btn" onclick="S.selectedIds=getFilteredIcons().map(x=>x.id);render()">全选筛选 (${list.length})</button>
+      <button class="bc-btn" onclick="const s=new Set(S.selectedIds);S.selectedIds=getFilteredIcons().filter(x=>!s.has(x.id)).map(x=>x.id);render()">反选</button>
+      <button class="bc-btn" ${cnt===0?'disabled':''} onclick="S.modal='batch-download';render()">导出 SVG ZIP</button>
+      ${editable ? `
+        <button class="bc-btn" ${cnt===0?'disabled':''} onclick="const g=prompt('移动至分组',curProject().groups[0]||'未分组');if(g){S.icons.forEach(x=>{if(S.selectedIds.includes(x.id))x.group=g});render();toast('已移动至「'+g+'」')}">移动分组</button>
+        <button class="bc-btn" ${cnt===0?'disabled':''} onclick="let n=0;S.icons.forEach(x=>{if(S.selectedIds.includes(x.id)&&x.mode==='svg-only'){x.mode='font';if(!x.code)x.code=(curProject().nextCode++).toString(16).toUpperCase();n++}});render();toast(n?'已转换 '+n+' 枚为单色字体':'所选均已为字体模式')">转单色</button>
+        <button class="bc-btn" ${cnt===0?'disabled':''} onclick="const kw=prompt('批量添加关键词');if(kw&&kw.trim()){S.icons.forEach(x=>{if(S.selectedIds.includes(x.id))x.keywords.push(kw.trim())});render();toast('已添加关键词')}">+ 关键词</button>
+        <button class="bc-btn" ${cnt===0?'disabled':''} style="color:var(--danger);border-color:rgba(220,38,38,0.3);" onclick="S.icons=S.icons.filter(x=>!S.selectedIds.includes(x.id));S.selectedIds=[];curProject().draftChanges++;render();toast('已批量移除')">删除</button>
+      ` : ''}
+      <button class="bc-btn" onclick="S.selectedIds=[];S.selectMode=false;render()">退出</button>
+    </div>
+  `;
+}
+
+/* ==================== 工作台视图 B：主从分栏版本管理 ==================== */
+function renderWorkbenchVersions(p, editable) {
+  if (p.releaseCount === 0) {
+    return `<div class="container"><div class="card" style="text-align:center;padding:72px 24px;">
+      <div style="font-size:17px;font-weight:700;margin-bottom:6px;">尚未发布正式版本</div>
+      <p style="color:var(--ink-2);margin-bottom:18px;">点击发布后将编译不可变字体资源包，并立即同步至首页图标库广场。</p>
+      <button class="btn btn-primary" ${!editable?'disabled':''} onclick="openPublish()">发布首个版本 (${nextVer(p)})</button>
+    </div></div>`;
+  }
+  const v = S.versions.find(x => x.ver === S.selectedVerId) || S.versions[0];
+  const vIcons = projectBaseIcons(p).slice(0, v.sliceEnd);
+
+  return `
+    <div class="container">
+      <div class="ver-layout">
+        <aside class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:650;font-size:13px;">版本时间轴 (${S.versions.length})</span>
+            <button class="btn btn-xs btn-primary" ${!editable?'disabled':''} onclick="openPublish()">+ 发布</button>
+          </div>
+          ${S.versions.map((item, i) => `
+            <button style="width:100%;text-align:left;padding:15px 18px;border-bottom:1px solid var(--border);background:${item.ver===v.ver?'var(--accent-soft)':'transparent'};display:flex;flex-direction:column;gap:5px;" onclick="S.selectedVerId='${item.ver}';render()">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="mono" style="font-size:15.5px;font-weight:700;color:${item.ver===v.ver?'var(--accent)':'var(--ink)'};">${item.ver}</span>
+                <div style="display:flex;gap:5px;">
+                  ${i===0 ? `<span class="pill pill-mint">最新</span>` : ''}
+                  <span class="pill mono">${item.count} 枚</span>
+                </div>
+              </div>
+              <div style="font-size:12px;color:var(--ink-2);line-height:1.45;">${item.notes}</div>
+              <div class="mono" style="font-size:11px;color:var(--ink-3);">${item.publisher} · ${item.time}</div>
+            </button>
+          `).join('')}
+        </aside>
+
+        <section style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <h2 class="mono" style="font-size:26px;font-weight:750;color:var(--accent);">${v.ver}</h2>
+                  <span class="pill pill-accent mono">${v.formats.join(' · ')}</span>
+                  <span class="pill mono">${v.size}</span>
+                </div>
+                <div class="mono" style="font-size:12px;color:var(--ink-3);margin-top:4px;">发布人：${v.publisher} · ${v.time} · 字体 ${v.fontCount} / 仅 SVG ${v.svgOnlyCount}</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" onclick="toast('已复制 ${v.ver} CSS 引入代码')">复制引用代码</button>
+                <button class="btn btn-primary" onclick="toast('正在下载 ${p.slug}-${v.ver}.zip')">↓ 下载版本 ZIP</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <div style="font-size:12px;font-weight:650;color:var(--ink-2);margin-bottom:6px;">更新说明</div>
+                <p style="font-size:13px;margin-bottom:14px;line-height:1.6;">${v.notes}</p>
+                <div style="font-size:12px;font-weight:650;color:var(--ink-2);margin-bottom:8px;">变更明细（区分最后修改人）</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${v.changes.map(c => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border);">
+                      <div style="display:flex;align-items:center;gap:9px;">
+                        <span style="width:26px;height:26px;border-radius:7px;background:var(--surface);border:1px solid var(--border);display:grid;place-items:center;">${(G[c.key]||G.home).replace('<svg ','<svg width="15" height="15" ')}</span>
+                        <span style="font-size:12px;"><span class="pill ${c.type==='新增'?'pill-mint':'pill-accent'}" style="margin-right:6px;">${c.type}</span>${c.desc}</span>
+                      </div>
+                      <span class="mono" style="font-size:10.5px;color:var(--ink-3);white-space:nowrap;">${c.by}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div style="font-size:12px;font-weight:650;color:var(--ink-2);margin-bottom:6px;">交付包目录预览</div>
+                <div class="code">${p.slug}-${v.ver}.zip (${v.size})
+├── ${p.fontCfg.fontDir}${p.fontCfg.fileName}.woff2      [16.4 KB]
+├── ${p.fontCfg.fontDir}${p.fontCfg.fileName}.ttf        [24.8 KB]
+├── ${p.fontCfg.fileName}.css              [ 4.2 KB]
+├── THIRD_PARTY_LICENSES.txt       [ 1.4 KB]
+└── svg/                           [${vIcons.length} 枚独立 SVG]</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <span style="font-weight:650;">本版快照字形 (${vIcons.length})</span>
+              <button class="btn btn-sm" onclick="toast('已打包导出 ${v.ver} 全部独立 SVG')">按需导出 SVG</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;">
+              ${vIcons.map(ic => `
+                <div class="g-tile" style="aspect-ratio:1.15/1;" onclick="toast('已复制 .${p.fontCfg.prefix}${ic.slug}')">
+                  <div class="gt-head"><span>${ic.code?'U+'+ic.code:'SVG'}</span></div>
+                  <div class="gt-body">${svgEl(ic, 24, ic.mode==='font'&&ic.multi)}</div>
+                  <div class="gt-foot"><div class="gt-name" style="font-size:11.5px;">${ic.name}</div></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 工作台视图 C：项目设置 ==================== */
+function renderWorkbenchSettings(p) {
+  const c = p.fontCfg;
+  const editable = canEditProject();
+  return `
+    <div class="container" style="max-width:880px;display:flex;flex-direction:column;gap:20px;">
+      <section class="card">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:14px;">基础信息</h3>
+        <div class="grid-2">
+          <div class="field"><label>项目名称</label><input class="input" ${!editable?'disabled':''} value="${p.name}" onchange="curProject().name=this.value;render();toast('项目名称已更新')" /></div>
+          <div class="field"><label>英文标识（固定）</label><input class="input mono" value="${p.slug}" disabled /></div>
+        </div>
+        <div class="field" style="margin-top:12px;"><label>项目描述</label><input class="input" ${!editable?'disabled':''} value="${p.desc}" onchange="curProject().desc=this.value;toast('项目描述已保存')" /></div>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="font-size:16px;font-weight:700;">字体生成配置</h3>
+          <button class="btn btn-sm btn-primary" ${!editable?'disabled':''} onclick="toast('字体生成配置已保存至草稿')">保存配置</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="field"><label>字体名称</label><input class="input mono" ${!editable?'disabled':''} value="${c.fontName}" oninput="curProject().fontCfg.fontName=this.value;render()" /></div>
+          <div class="field"><label>基础 Class</label><input class="input mono" ${!editable?'disabled':''} value="${c.baseClass}" oninput="curProject().fontCfg.baseClass=this.value;render()" /></div>
+          <div class="field"><label>图标前缀</label><input class="input mono" ${!editable?'disabled':''} value="${c.prefix}" oninput="curProject().fontCfg.prefix=this.value;render()" /></div>
+          <div class="field"><label>相对目录</label><input class="input mono" ${!editable?'disabled':''} value="${c.fontDir}" oninput="curProject().fontCfg.fontDir=this.value;render()" /></div>
+          <div class="field"><label>文件名主体</label><input class="input mono" ${!editable?'disabled':''} value="${c.fileName}" oninput="curProject().fontCfg.fileName=this.value;render()" /></div>
+          <div class="field"><label>输出字体格式</label>
+            <div style="display:flex;gap:14px;padding-top:8px;">
+              <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${!editable?'disabled':''} ${c.woff2?'checked':''} onchange="curProject().fontCfg.woff2=this.checked;render()" /> WOFF2</label>
+              <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${!editable?'disabled':''} ${c.woff?'checked':''} onchange="curProject().fontCfg.woff=this.checked;render()" /> WOFF</label>
+              <label style="display:flex;align-items:center;gap:5px;"><input type="checkbox" ${!editable?'disabled':''} ${c.ttf?'checked':''} onchange="curProject().fontCfg.ttf=this.checked;render()" /> TTF</label>
+            </div>
+          </div>
+        </div>
+        <div class="code">@font-face {
+  font-family: "${c.fontName}";
+  src: ${[c.woff2&&`url("${c.fontDir}${c.fileName}.woff2") format("woff2")`, c.woff&&`url("${c.fontDir}${c.fileName}.woff") format("woff")`, c.ttf&&`url("${c.fontDir}${c.fileName}.ttf") format("truetype")`].filter(Boolean).join(',\n       ') || '/* 请至少勾选一种格式 */'};
+}
+.${c.baseClass} { font-family: "${c.fontName}" !important; }
+.${c.prefix}home::before { content: "\\e001"; }</div>
+      </section>
+
+      <section class="card">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">备份与归档</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
+          <div><div style="font-weight:600;">导出单项目备份</div><div style="font-size:12px;color:var(--ink-2);">包含草稿、字体配置与所有历史版本数据包。</div></div>
+          <button class="btn btn-sm" ${!canArchive(p)?'disabled':''} onclick="toast('已导出 ${p.slug}-backup.zip')">导出备份</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;">
+          <div><div style="font-weight:600;">${p.archived ? '解除归档' : '归档项目'}</div><div style="font-size:12px;color:var(--ink-2);">归档后项目转为只读，历史发布版本仍可在首页使用。</div></div>
+          <button class="btn btn-sm" ${!canArchive(p)?'disabled':''} onclick="curProject().archived=!curProject().archived;render();toast(curProject().archived?'已归档':'已解除归档')">${p.archived ? '解除归档' : '归档项目'}</button>
+        </div>
+      </section>
+
+      ${S.role === 'admin' ? `
+        <section class="card" style="border-color:rgba(220,38,38,0.35);background:var(--danger-soft);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
+            <div>
+              <h3 style="font-size:15px;font-weight:700;color:var(--danger);">永久删除已归档项目</h3>
+              <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px;">仅管理员可用，删除后全部草稿与历史包不可恢复。</div>
+            </div>
+            <button class="btn btn-sm btn-danger" ${!p.archived?'disabled':''} onclick="S.deleteConfirmName='';S.modal='delete-project';render()">永久删除</button>
+          </div>
+        </section>
+      ` : ''}
+    </div>
+  `;
+}
+
+/* ==================== 5. 平台管理（精简运维层，默认 Tab 1） ==================== */
+function renderAdmin() {
+  return `
+    <div class="aurora-stage">
+      <div class="container" style="max-width:980px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px;">
+          <div>
+            <div class="eyebrow-pill" style="margin-bottom:8px;">PLATFORM OPERATIONS · 平台运维层</div>
+            <h1 style="font-size:28px;font-weight:750;letter-spacing:-0.03em;">平台管理</h1>
+          </div>
+          <div class="seg">
+            <button class="${S.adminTab==='members'?'active':''}" onclick="S.adminTab='members';render()">成员账号管理</button>
+            <button class="${S.adminTab==='backup'?'active':''}" onclick="S.adminTab='backup';render()">备份与恢复</button>
+            <button class="${S.adminTab==='sync'?'active':''}" onclick="S.adminTab='sync';render()">离线同步设置</button>
+          </div>
+        </div>
+
+        ${S.adminTab === 'members' ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <span style="color:var(--ink-2);font-size:13px;">私有化部署无公开注册，由管理员统一创建团队账号与临时密码。</span>
+            <button class="btn btn-primary" onclick="toast('已创建新成员并生成一次性临时密码')">+ 创建成员账号</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            ${Object.values(USERS).map(u => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 20px;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="avatar" style="width:34px;height:34px;font-size:13px;">${u.name.slice(0,1)}</span>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span style="font-weight:650;">${u.name}</span>
+                      <span class="mono" style="font-size:12px;color:var(--ink-3);">@${u.login}</span>
+                      <span class="pill">${u.label}</span>
+                      <span class="pill ${u.active?'pill-mint':'pill-danger'}">${u.active?'正常':'已停用'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm" onclick="toast('已重置 ${u.name} 的登录密码')">重置密码</button>
+                  ${u.id!=='admin' ? `<button class="btn btn-sm ${u.active?'btn-danger':'btn-primary'}" onclick="USERS['${u.id}'].active=!USERS['${u.id}'].active;render();toast('账号状态已更新')">${u.active?'停用':'恢复启用'}</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : S.adminTab === 'backup' ? `
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:6px;">创建整站全量备份</h3>
+              <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:16px;">打包全部账号、8 个项目草稿、历史版本 ZIP 与本地离线图标缓存。</p>
+              <button class="btn btn-primary" onclick="toast('已生成并下载整站全量备份包')">创建并下载整站备份</button>
+            </div>
+            <div class="card">
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:6px;">从备份恢复整站</h3>
+              <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:16px;">覆盖前强制留存当前整站自动快照，随时可一键安全回退。</p>
+              <button class="btn btn-danger" onclick="S.autoBackups.unshift({id:'ab'+Date.now(),target:'整站自动备份（恢复前安全留存）',time:'2026-12-19 18:32',size:'69.1 MB'});render();toast('已自动留存快照并完成恢复')">上传备份并恢复</button>
+            </div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:14px 20px;border-bottom:1px solid var(--border);font-weight:650;font-size:13px;">自动备份留存记录</div>
+            ${S.autoBackups.map(b => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);">
+                <div><div style="font-weight:550;">${b.target}</div><div class="mono" style="font-size:11.5px;color:var(--ink-3);">${b.time} · ${b.size}</div></div>
+                <button class="btn btn-sm" onclick="toast('已从自动快照还原')">一键还原</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:24px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                <h3 style="font-size:16px;font-weight:700;">开启离线同步</h3>
+                <span class="pill ${S.offline?'pill-warn':'pill-mint'}"><span class="dot"></span>${S.offline ? '当前离线模式' : '当前在线模式'}</span>
+              </div>
+              <p style="font-size:13px;color:var(--ink-2);max-width:640px;line-height:1.6;">开启后，服务器会为项目内引入过的外部图标集保留本地离线缓存并支持按需更新，保障断网环境下可持续检索入库；具体图标集的选取已全部下沉至各项目工作台内部。</p>
+            </div>
+            <button class="toggle ${S.offlineSyncEnabled?'on':''}" onclick="S.offlineSyncEnabled=!S.offlineSyncEnabled;render();toast(S.offlineSyncEnabled?'已开启离线同步':'已关闭离线同步')"></button>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function renderProfile() {
+  const u = curUser();
+  return `
+    <div class="container" style="max-width:600px;">
+      <h1 style="font-size:24px;font-weight:700;margin-bottom:18px;">个人资料与密码</h1>
+      <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <div class="field"><label>登录名（只读）</label><input class="input mono" value="${u.login}" disabled /></div>
+          <div class="field"><label>显示昵称</label><input class="input" value="${u.name}" onchange="USERS['${u.id}'].name=this.value;toast('昵称已保存')" /></div>
+        </div>
+        <div class="field"><label>当前密码</label><input type="password" class="input" placeholder="输入当前登录密码" /></div>
+        <div class="field"><label>新密码</label><input type="password" class="input" placeholder="输入新密码" /></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="toast('密码已更新')">保存修改</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 侧滑 Sheet：安装指南 & 统一添加图标 & ⌘K ==================== */
+function renderInstallGuideSheet() {
+  const p = curProject();
+  const v = S.versions.find(x => x.ver === S.useVersion) || S.versions[0];
+  return `
+    <div class="overlay" onclick="if(event.target===this){S.installGuideOpen=false;render()}">
+      <aside class="sheet">
+        <div class="p-head">
+          <div>
+            <div style="font-size:17px;font-weight:700;">${p.name} · ${v.ver} 使用与安装指南</div>
+            <div class="mono" style="font-size:11.5px;color:var(--ink-3);">发布人：${v.publisher} · ${v.time} · ${v.size}</div>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="S.installGuideOpen=false;render()">✕</button>
+        </div>
+        <div class="p-body">
+          <div class="card">
+            <div style="font-weight:650;margin-bottom:8px;">1. 前端工程接入示例</div>
+            <div class="code">&lt;link rel="stylesheet" href="/assets/${p.fontCfg.fileName}.css" /&gt;
+
+&lt;!-- 字体图标 --&gt;
+&lt;i class="${p.fontCfg.baseClass} ${p.fontCfg.prefix}home"&gt;&lt;/i&gt;
+
+&lt;!-- 多色仅 SVG --&gt;
+&lt;img src="/assets/svg/rinova-core.svg" alt="Rinova" /&gt;</div>
+          </div>
+          <div class="card">
+            <div style="font-weight:650;margin-bottom:8px;">2. ZIP 资源包结构</div>
+            <div class="code">${p.slug}-${v.ver}.zip
+├── ${p.fontCfg.fontDir}${p.fontCfg.fileName}.{woff2,woff,ttf}
+├── ${p.fontCfg.fileName}.css
+├── THIRD_PARTY_LICENSES.txt
+└── svg/ (${v.count} 枚独立 SVG)</div>
+          </div>
+          <div class="card">
+            <div style="font-weight:650;margin-bottom:6px;">3. 更新说明与第三方许可</div>
+            <p style="font-size:13px;color:var(--ink-2);margin-bottom:8px;">${v.notes}</p>
+            <div class="mono" style="font-size:11.5px;color:var(--ink-3);">许可汇总：ISC (Lucide) · MIT (Tabler) · 团队自研</div>
+          </div>
+        </div>
+        <div class="p-foot">
+          <button class="btn btn-sm" onclick="toast('已复制接入代码')">复制示例</button>
+          <button class="btn btn-sm btn-primary" onclick="toast('正在下载 ${p.slug}-${v.ver}.zip')">↓ 下载完整 ZIP</button>
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
+function renderAddIconSheet() {
+  const d = S.importDraft;
+  const extList = S.externalCatalog.filter(x =>
+    (S.extSource === 'all' || x.srcKey === S.extSource) &&
+    (!S.extQ || x.slug.includes(S.extQ.toLowerCase()) || x.name.includes(S.extQ)) &&
+    !(S.offline && !x.cached)
+  );
+  return `
+    <div class="overlay" onclick="if(event.target===this){S.addSheetOpen=false;render()}">
+      <aside class="sheet">
+        <div class="p-head">
+          <div>
+            <div style="font-size:17px;font-weight:700;">添加图标至「${curProject().name}」</div>
+            <div style="font-size:12px;color:var(--ink-2);">本地批量上传、源码粘贴或直接从外部图标集引入当前项目</div>
+          </div>
+          <button class="btn btn-xs btn-ghost" onclick="S.addSheetOpen=false;render()">✕</button>
+        </div>
+        <div class="p-body">
+          <div class="seg" style="align-self:flex-start;">
+            <button class="${S.addTab==='upload'?'active':''}" onclick="S.addTab='upload';render()">上传本地 SVG</button>
+            <button class="${S.addTab==='paste'?'active':''}" onclick="S.addTab='paste';render()">粘贴 SVG 源码</button>
+            <button class="${S.addTab==='external'?'active':''}" onclick="S.addTab='external';render()">引入外部图标</button>
+          </div>
+
+          ${S.addTab !== 'external' ? `
+            ${S.addTab === 'paste' ? `<div class="field"><label>粘贴完整 SVG 代码</label><textarea class="textarea">&lt;svg viewBox="0 0 24 24"&gt;...&lt;/svg&gt;</textarea></div>` : `
+              <div class="card" style="border-style:dashed;border-color:#FDBA74;text-align:center;padding:26px;background:var(--bg-canvas);">
+                <div style="font-weight:650;margin-bottom:4px;">拖拽或选择 .svg 文件（支持多选批量入库）</div>
+                <div style="font-size:12px;color:var(--ink-3);margin-bottom:14px;">自动执行脚本净化、相同图形检测与中文文件名离线转标识</div>
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                  <button class="btn btn-xs" onclick="S.importDraft={slug:'invoice-stamp',name:'电子印章',keywords:'票据',group:'商业与金融',multi:false,status:'ok',svg:G.receipt,note:'已离线转换中文文件名为 invoice-stamp'};render()">演示：中文文件名</button>
+                  <button class="btn btn-xs" onclick="S.importDraft={slug:'prism-pro',name:'暖曦光谱徽标',keywords:'多色',group:'品牌多色',multi:true,status:'multi',svg:G.aiPrism,note:'检测到多色图形，默认以「仅 SVG」保留原色入库'};render()">演示：多色 SVG</button>
+                  <button class="btn btn-xs" onclick="S.importDraft={slug:'unsafe-svg',name:'异常脚本',keywords:'',group:'未分组',multi:false,status:'err',svg:G.shield,note:'安全拦截：文件包含内联脚本标签，已阻止导入'};render()">演示：安全拦截</button>
+                </div>
+              </div>
+            `}
+            <div class="card" style="display:flex;gap:16px;align-items:center;">
+              <div style="width:62px;height:62px;border-radius:12px;border:1px solid var(--border);background:var(--bg-canvas);display:grid;place-items:center;flex-shrink:0;">${d.svg.replace('<svg ','<svg width="36" height="36" ')}</div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:12px;font-weight:600;color:${d.status==='err'?'var(--danger)':'var(--accent)'};">${d.note}</div>
+                <div class="grid-2">
+                  <div class="field"><label>英文标识</label><input class="input mono" value="${d.slug}" oninput="S.importDraft.slug=this.value" /></div>
+                  <div class="field"><label>显示名称</label><input class="input" value="${d.name}" oninput="S.importDraft.name=this.value" /></div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select class="select" style="width:180px;" onchange="S.extSource=this.value;render()">
+                <option value="all" ${S.extSource==='all'?'selected':''}>全部可用图标集</option>
+                <option value="lucide" ${S.extSource==='lucide'?'selected':''}>Lucide（本地已缓存）</option>
+                <option value="tabler" ${S.extSource==='tabler'?'selected':''}>Tabler（在线）</option>
+                <option value="local-zip" ${S.extSource==='local-zip'?'selected':''}>本地 ZIP · 零售库</option>
+              </select>
+              <input class="input" style="flex:1;min-width:160px;" placeholder="搜索外部图标..." value="${S.extQ}" oninput="S.extQ=this.value;render()" />
+              <button class="btn btn-sm" onclick="toast('支持直接导入自定义在线 URL / 本地 JSON / 本地 ZIP')">+ 自定义图库</button>
+            </div>
+            ${!S.extPrivacyAck ? `
+              <div class="card" style="background:var(--accent-soft);border-color:transparent;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                <span>检索在线图标集时仅向外发送搜索词，不上传任何项目私有资产。</span>
+                <button class="btn btn-xs" onclick="S.extPrivacyAck=true;render()">知道了</button>
+              </div>
+            ` : ''}
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              ${extList.map(x => {
+                const queued = S.extQueue.includes(x.id);
+                return `
+                  <div class="g-tile ${queued?'selected':''}" style="aspect-ratio:1.2/1;" onclick="const i=S.extQueue.indexOf('${x.id}');if(i>=0)S.extQueue.splice(i,1);else S.extQueue.push('${x.id}');render()">
+                    <div class="gt-head"><span>${x.src}</span><span>${x.cached?'已缓存':'在线'}</span></div>
+                    <div class="gt-body">${x.svg.replace('<svg ','<svg width="26" height="26" ')}</div>
+                    <div class="gt-foot"><div class="gt-name">${x.name}</div><div class="gt-slug">${queued?'✓ 已选':x.license}</div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+        <div class="p-foot">
+          <span class="mono" style="font-size:11.5px;color:var(--ink-3);">${S.addTab==='external' ? `待导入清单：${S.extQueue.length} 枚` : '自动记录来源与许可信息'}</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="S.addSheetOpen=false;render()">取消</button>
+            ${S.addTab === 'external' ? `
+              <button class="btn btn-sm btn-primary" ${S.extQueue.length===0?'disabled':''} onclick="const grp=curProject().groups[0]||'未分组';S.extQueue.forEach(id=>{const e=S.externalCatalog.find(k=>k.id===id);if(e){S.icons.unshift({id:'i'+Date.now()+Math.random(),slug:e.slug,name:e.name,keywords:[e.src],group:grp,mode:'font',code:(curProject().nextCode++).toString(16).toUpperCase(),svg:e.svg,t:{s:100,x:0,y:0,r:0,fh:false,fv:false},src:e.src,license:e.license,by:curUser().name+' 刚刚'})}});curProject().draftChanges+=S.extQueue.length;curProject().glyphCount+=S.extQueue.length;const n=S.extQueue.length;S.extQueue=[];S.addSheetOpen=false;render();toast('已引入 '+n+' 枚外部图标')">确认导入 (${S.extQueue.length})</button>
+            ` : `
+              <button class="btn btn-sm btn-primary" ${d.status==='err'?'disabled':''} onclick="const code=d.multi?null:(curProject().nextCode++).toString(16).toUpperCase();const grp=curProject().groups[0]||'未分组';S.icons.unshift({id:'i'+Date.now(),slug:d.slug,name:d.name||d.slug,keywords:[d.keywords].filter(Boolean),group:grp,mode:d.multi?'svg-only':'font',code,multi:d.multi,svg:d.svg,mono:d.multi?G.aiPrismMono:null,t:{s:100,x:0,y:0,r:0,fh:false,fv:false},src:'本地上传 · '+d.slug+'.svg',license:'团队自研',by:curUser().name+' 刚刚'});curProject().draftChanges++;curProject().glyphCount++;S.addSheetOpen=false;render();toast('已导入草稿：'+d.slug)">确认导入</button>
+            `}
+          </div>
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
+function renderCommandPalette() {
+  const q = S.cmdQ.trim().toLowerCase();
+  const projs = S.projects.filter(p => !q || p.name.toLowerCase().includes(q) || p.slug.includes(q));
+  const ics = S.icons.filter(i => !q || i.name.includes(q) || i.slug.includes(q)).slice(0, 6);
+  return `
+    <div class="overlay overlay-center" onclick="if(event.target===this){S.cmdOpen=false;render()}">
+      <div class="dialog" style="width:540px;">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+          <span style="color:var(--accent);">${G.search.replace('<svg ','<svg width="17" height="17" ')}</span>
+          <input autofocus style="flex:1;border:none;background:transparent;font-size:14px;" placeholder="搜索已发布图标库、项目工作台或具体字形..." value="${S.cmdQ}" oninput="S.cmdQ=this.value;render()" />
+          <span class="kbd">ESC</span>
+        </div>
+        <div style="padding:10px;max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+          <div style="padding:4px 10px;font-size:11px;font-weight:650;color:var(--ink-3);">项目快速跳转</div>
+          ${projs.map(p => `
+            <button class="pop-item" onclick="S.cmdOpen=false;${p.releaseCount>0?`openUsage('${p.id}')`:`openWorkbench('${p.id}','draft')`}">
+              <span><strong>${p.name}</strong> <span class="mono" style="color:var(--ink-3);font-size:11px;">${p.slug}</span></span>
+              <span class="pill ${p.releaseCount>0?'pill-accent':''}">${p.releaseCount>0?'使用页 '+p.latestVer:'草稿工作台'}</span>
+            </button>
+          `).join('')}
+          <div class="pop-sep"></div>
+          <div style="padding:4px 10px;font-size:11px;font-weight:650;color:var(--ink-3);">字形直达（核心界面库）</div>
+          ${ics.map(ic => `
+            <button class="pop-item" onclick="S.cmdOpen=false;openUsage('p1','${ic.id}')">
+              <span style="display:inline-flex;align-items:center;gap:8px;">${ic.svg.replace('<svg ','<svg width="15" height="15" ')} <span>${ic.name}</span> <span class="mono" style="color:var(--ink-3);font-size:11px;">.ri-${ic.slug}</span></span>
+              <span class="mono" style="font-size:11px;color:var(--accent);">${ic.code?'U+'+ic.code:'SVG'}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderModal() {
+  const p = curProject();
+  if (S.modal === 'unsaved') {
+    return `
+      <div class="overlay overlay-center">
+        <div class="dialog" style="width:420px;">
+          <div class="p-head"><h3 style="font-size:16px;font-weight:700;">存在未保存的修改</h3></div>
+          <div class="p-body"><p style="color:var(--ink-2);">当前图标的属性或光学微调尚未保存，是否保存后继续切换？</p></div>
+          <div class="p-foot">
+            <button class="btn btn-sm btn-ghost" onclick="S.modal=null;render()">返回编辑</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm btn-danger" onclick="S.inspectorDirty=false;S.modal=null;if(S.pendingAction)S.pendingAction();S.pendingAction=null;">放弃修改</button>
+              <button class="btn btn-sm btn-primary" onclick="saveInspector();S.modal=null;if(S.pendingAction)S.pendingAction();S.pendingAction=null;">保存并继续</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (S.modal === 'publish') {
+    const hasBreak = projectBaseIcons(p).some(x => x.mode === 'svg-only' && x.code);
+    return `
+      <div class="overlay overlay-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="dialog">
+          <div class="p-head">
+            <h3 style="font-size:16.5px;font-weight:700;">发布新版本 · 步骤 ${S.publishStep}/3</h3>
+            <button class="btn btn-xs btn-ghost" onclick="S.modal=null;render()">✕</button>
+          </div>
+          <div class="p-body">
+            ${S.publishStep === 1 ? `
+              <div class="grid-2">
+                <div class="field"><label>版本号</label><input class="input mono" value="${S.publishVer}" oninput="S.publishVer=this.value" /></div>
+                <div class="field"><label>发布人</label><input class="input" value="${curUser().name}" disabled /></div>
+              </div>
+              <div class="field"><label>更新说明（选填）</label><textarea class="textarea" placeholder="简述本次发布的图标调整..." oninput="S.publishNotes=this.value">${S.publishNotes}</textarea></div>
+              <div class="card" style="padding:12px 14px;background:var(--bg-canvas);">
+                <div style="font-size:12px;font-weight:650;margin-bottom:6px;">草稿待发布变更</div>
+                <div style="font-size:12px;color:var(--ink-2);line-height:1.7;">• 校准 work-home 光学缩放与视觉重心 · 林溪<br/>• 新增 ai-sparkles 与多色品牌 SVG · Rina</div>
+              </div>
+            ` : S.publishStep === 2 ? `
+              <div class="card" style="background:var(--danger-soft);border-color:rgba(220,38,38,0.35);">
+                <div style="font-weight:700;color:var(--danger);margin-bottom:6px;">失效引用二次确认</div>
+                <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:10px;">以下图标已改为仅 SVG，原有字体引用将失效：</p>
+                <div class="mono" style="font-size:12px;margin-bottom:12px;">${projectBaseIcons(p).filter(x=>x.mode==='svg-only'&&x.code).map(x=>`• .${p.fontCfg.prefix}${x.slug} (U+${x.code})`).join('<br/>')}</div>
+                <label style="display:flex;align-items:center;gap:8px;font-weight:650;"><input type="checkbox" ${S.publishConfirmBreak?'checked':''} onchange="S.publishConfirmBreak=this.checked;render()" /> 我已核对失效引用，确认发布</label>
+              </div>
+            ` : `
+              <div class="card" style="background:var(--mint-soft);border-color:rgba(21,128,61,0.3);">
+                <div style="color:var(--mint);font-weight:700;margin-bottom:4px;">发布成功</div>
+                <h3 style="font-size:19px;font-weight:700;margin-bottom:6px;">${p.name} · ${p.latestVer} 已正式上线</h3>
+                <p style="font-size:12.5px;color:var(--ink-2);margin-bottom:14px;">首页图标库广场已同步更新，团队成员可立即使用。</p>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm btn-primary" onclick="toast('正在下载 ${p.slug}-${p.latestVer}.zip')">↓ 下载版本 ZIP</button>
+                  <button class="btn btn-sm" onclick="S.modal=null;openUsage('${p.id}')">前往首页查看</button>
+                </div>
+              </div>
+            `}
+          </div>
+          <div class="p-foot">
+            <span style="font-size:11.5px;color:var(--ink-3);">历史快照不可篡改</span>
+            <div style="display:flex;gap:8px;">
+              ${S.publishStep===1 ? `<button class="btn btn-sm" onclick="S.modal=null;render()">取消</button><button class="btn btn-sm btn-primary" onclick="if(${hasBreak}){S.publishStep=2;render();}else{doPublish();}">下一步</button>` :
+                S.publishStep===2 ? `<button class="btn btn-sm" onclick="S.publishStep=1;render()">上一步</button><button class="btn btn-sm btn-danger" ${!S.publishConfirmBreak?'disabled':''} onclick="doPublish()">确认发布</button>` :
+                `<button class="btn btn-sm btn-primary" onclick="S.modal=null;S.wbTab='versions';render()">查看版本历史</button>`}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (S.modal === 'new-project') {
+    return `
+      <div class="overlay overlay-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="dialog" style="width:440px;">
+          <div class="p-head"><h3 style="font-size:16px;font-weight:700;">新建共享图标项目</h3><button class="btn btn-xs btn-ghost" onclick="S.modal=null;render()">✕</button></div>
+          <div class="p-body">
+            <div class="field"><label>项目名称</label><input class="input" placeholder="例如：智能硬件物联图标库" value="${S.newProjName}" oninput="S.newProjName=this.value" /></div>
+            <div class="field"><label>项目英文标识</label><input class="input mono" placeholder="例如：iot-console" value="${S.newProjSlug}" oninput="S.newProjSlug=this.value" /></div>
+          </div>
+          <div class="p-foot">
+            <span style="font-size:11px;color:var(--ink-3);">发布前仅在项目管理中可见</span>
+            <button class="btn btn-sm btn-primary" onclick="if(!S.newProjName.trim())return toast('请输入项目名称');const id='p'+Date.now();S.projects.unshift({id,name:S.newProjName.trim(),slug:S.newProjSlug.trim()||'proj-'+id.slice(-3),desc:'新建团队共享图标项目草稿。',creator:S.role,creatorName:curUser().name,archived:false,latestVer:null,releaseCount:0,draftChanges:0,glyphCount:8,updated:'刚刚',groups:['导航与布局'],fontCfg:{fontName:'iconfont',baseClass:'iconfont',prefix:'icon-',fontDir:'fonts/',fileName:'iconfont',woff2:true,woff:true,ttf:true},nextCode:0xE009,previewKeys:['home','compass','grid','sidebar']});S.modal=null;openWorkbench(id,'draft');toast('项目已创建')">创建并进入工作台</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (S.modal === 'delete-project') {
+    const match = S.deleteConfirmName.trim() === p.name;
+    return `
+      <div class="overlay overlay-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="dialog" style="width:460px;">
+          <div class="p-head"><h3 style="font-size:16px;font-weight:700;color:var(--danger);">永久删除已归档项目</h3><button class="btn btn-xs btn-ghost" onclick="S.modal=null;render()">✕</button></div>
+          <div class="p-body">
+            <p style="font-size:13px;color:var(--ink-2);">将永久清除「<strong>${p.name}</strong>」的全部草稿与历史版本，此操作不可撤销。</p>
+            <div class="field"><label>请输入项目名称「${p.name}」确认</label><input class="input" value="${S.deleteConfirmName}" oninput="S.deleteConfirmName=this.value;render()" /></div>
+          </div>
+          <div class="p-foot">
+            <span></span>
+            <button class="btn btn-sm btn-danger" ${!match?'disabled':''} onclick="S.projects=S.projects.filter(x=>x.id!=='${p.id}');S.projectId=S.projects[0].id;S.modal=null;S.route='projects';render();toast('项目已永久删除')">确认永久删除</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (S.modal === 'batch-download') {
+    return `
+      <div class="overlay overlay-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="dialog" style="width:440px;">
+          <div class="p-head"><h3 style="font-size:16px;font-weight:700;">按需导出 SVG ZIP（已选 ${S.selectedIds.length} 枚）</h3><button class="btn btn-xs btn-ghost" onclick="S.modal=null;render()">✕</button></div>
+          <div class="p-body">
+            <div class="field"><label>导出图形版本</label><select class="select"><option>应用光学微调后的 SVG（默认）</option><option>未微调的原始入库 SVG</option></select></div>
+            <div style="font-size:12px;color:var(--ink-3);">导出包自动包含第三方开源许可声明。</div>
+          </div>
+          <div class="p-foot">
+            <span></span>
+            <button class="btn btn-sm btn-primary" onclick="S.modal=null;render();toast('已打包下载 '+S.selectedIds.length+' 枚 SVG ZIP')">立即下载</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (S.modal === 'import-backup') {
+    return `
+      <div class="overlay overlay-center" onclick="if(event.target===this){S.modal=null;render()}">
+        <div class="dialog" style="width:460px;">
+          <div class="p-head"><h3 style="font-size:16px;font-weight:700;">导入单项目备份</h3><button class="btn btn-xs btn-ghost" onclick="S.modal=null;render()">✕</button></div>
+          <div class="p-body">
+            <div class="field"><label>导入模式</label>
+              <select class="select">
+                <option>导入为新共享项目</option>
+                ${S.role==='admin' ? `<option>覆盖同名项目（覆盖前自动生成备份快照）</option>` : ''}
+              </select>
+            </div>
+          </div>
+          <div class="p-foot">
+            <span></span>
+            <button class="btn btn-sm btn-primary" onclick="S.modal=null;render();toast('项目备份导入成功')">确认导入</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+window.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault(); S.cmdOpen = !S.cmdOpen; S.cmdQ = ''; render(); return;
+  }
+  if (e.key === 'Escape') {
+    if (S.cmdOpen) { S.cmdOpen = false; render(); }
+    else if (S.modal) { S.modal = null; render(); }
+    else if (S.installGuideOpen) { S.installGuideOpen = false; render(); }
+    else if (S.addSheetOpen) { S.addSheetOpen = false; render(); }
+    else if (S.menuOpen || S.rowMenuId || S.switcherOpen) { S.menuOpen = false; S.rowMenuId = null; S.switcherOpen = false; render(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>

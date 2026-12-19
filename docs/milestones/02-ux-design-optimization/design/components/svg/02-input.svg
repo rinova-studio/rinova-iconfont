@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="370" viewBox="0 0 960 370" fill="none">
+  <title>CMP-02 单行输入框 Input</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="370" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-02 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">单行输入框 Input</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">0px 直角输入控件，支持常规 34px 与吸顶标尺紧凑 28px 两档高度</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">DEFAULT / PLACEHOLDER</text>
+  <g opacity="1">
+    <rect x="28" y="128" width="280" height="34" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="40" y="149.5" class="s" font-size="12.5" fill="#828D9E">搜索图标名称、英文标识或 E001...</text>
+    <text x="298" y="149.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+  <text x="332" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">HOVER / FILLED + CLEAR</text>
+  <g opacity="1">
+    <rect x="332" y="128" width="280" height="34" fill="#FFFFFF" stroke="#BFC9D9"/>
+    <text x="344" y="149.5" class="s" font-size="12.5" fill="#171C26">bezier-curve</text>
+    <text x="602" y="149.0" text-anchor="end" class="m" font-size="11" fill="#828D9E">✕</text>
+  </g>
+  <text x="636" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">FOCUS-VISIBLE</text>
+  <g opacity="1">
+    <rect x="634" y="126" width="300" height="38" stroke="#33599A" stroke-width="2" fill="none"/><rect x="636" y="128" width="296" height="34" fill="#FFFFFF" stroke="#33599A"/>
+    <text x="648" y="149.5" class="s" font-size="12.5" fill="#171C26">rinova-core-ui</text>
+    <text x="922" y="149.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+  <text x="28" y="198" class="m" font-size="10" font-weight="600" fill="#828D9E">VALIDATION ERROR</text>
+  <g opacity="1">
+    <rect x="28" y="208" width="280" height="34" fill="#FDF2F2" stroke="#C53030"/>
+    <text x="40" y="229.5" class="s" font-size="12.5" fill="#171C26">home</text>
+    <text x="298" y="229.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+  <text x="28" y="260" class="s" font-size="11.5" fill="#C53030">该英文标识在当前项目中已存在，请更换标识</text>
+  <text x="332" y="198" class="m" font-size="10" font-weight="600" fill="#828D9E">READ-ONLY（只读固定）</text>
+  <g opacity="1">
+    <rect x="332" y="208" width="280" height="34" fill="#F6F8FA" stroke="#E1E6EE"/>
+    <text x="344" y="229.5" class="s" font-size="12.5" fill="#171C26">rinova-core-ui</text>
+    <text x="602" y="229.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+  <text x="636" y="198" class="m" font-size="10" font-weight="600" fill="#828D9E">DISABLED（归档锁定）</text>
+  <g opacity="0.55">
+    <rect x="636" y="208" width="296" height="34" fill="#F6F8FA" stroke="#E1E6EE"/>
+    <text x="648" y="229.5" class="s" font-size="12.5" fill="#828D9E">项目已归档，不可编辑</text>
+    <text x="922" y="229.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+  <text x="28" y="304" class="m" font-size="10" font-weight="600" fill="#828D9E">COMPACT 标尺搜索框（28px）</text>
+  <g opacity="1">
+    <rect x="28" y="314" width="240" height="28" fill="#F6F8FA" stroke="#E1E6EE"/>
+    <text x="40" y="332.5" class="s" font-size="12.5" fill="#828D9E">搜索标识 / 名称 / 关键词</text>
+    <text x="258" y="332.0" text-anchor="end" class="m" font-size="11" fill="#828D9E"></text>
+  </g>
+</svg>

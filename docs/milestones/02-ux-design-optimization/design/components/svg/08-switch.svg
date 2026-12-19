@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" fill="none">
+  <title>CMP-08 开关 Switch（重点定制）</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="340" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-08 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">开关 Switch（重点定制）</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">44×24px 0px 矩形建筑滑动开关，滑块 18×18px，支持 Space/Enter 切换</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="122" class="m" font-size="10" font-weight="600" fill="#828D9E">全状态矩阵（Off / On / Focus-Visible / Disabled Off / Disabled On）</text>
+  <g opacity="1.0">
+    
+    <rect x="28" y="140" width="44" height="24" fill="#ECEFF5" stroke="#BFC9D9"/>
+    <rect x="31" y="143" width="18" height="18" fill="#535E70"/>
+    <text x="82" y="156.5" class="s" font-size="12.5" font-weight="400" fill="#171C26">已关闭</text>
+  </g>
+  <g opacity="1.0">
+    
+    <rect x="196" y="140" width="44" height="24" fill="#33599A" stroke="#33599A"/>
+    <rect x="219" y="143" width="18" height="18" fill="#FFFFFF"/>
+    <text x="250" y="156.5" class="s" font-size="12.5" font-weight="600" fill="#171C26">已开启（离线同步）</text>
+  </g>
+  <g opacity="1.0">
+    <rect x="413" y="137" width="50" height="30" stroke="#33599A" stroke-width="2" fill="none"/>
+    <rect x="416" y="140" width="44" height="24" fill="#33599A" stroke="#33599A"/>
+    <rect x="439" y="143" width="18" height="18" fill="#FFFFFF"/>
+    <text x="470" y="156.5" class="s" font-size="12.5" font-weight="600" fill="#171C26">键盘聚焦态</text>
+  </g>
+  <g opacity="0.42">
+    
+    <rect x="616" y="140" width="44" height="24" fill="#ECEFF5" stroke="#BFC9D9"/>
+    <rect x="619" y="143" width="18" height="18" fill="#535E70"/>
+    <text x="670" y="156.5" class="s" font-size="12.5" font-weight="400" fill="#171C26">禁用关</text>
+  </g>
+  <g opacity="0.42">
+    
+    <rect x="776" y="140" width="44" height="24" fill="#33599A" stroke="#33599A"/>
+    <rect x="799" y="143" width="18" height="18" fill="#FFFFFF"/>
+    <text x="830" y="156.5" class="s" font-size="12.5" font-weight="600" fill="#171C26">禁用开</text>
+  </g>
+  <text x="28" y="210" class="m" font-size="10" font-weight="600" fill="#828D9E">业务实景：平台管理 · 离线同步总开关卡片</text>
+  <rect x="28" y="222" width="904" height="82" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="48" y="252" class="s" font-size="14" font-weight="700" fill="#171C26">平台离线同步总开关</text>
+  <text x="48" y="278" class="s" font-size="12" fill="#535E70">开启后自动缓存各项目引用的外部开源图标集，保障纯内网或断网环境下可持续检索与导入。</text>
+  <g opacity="1.0">
+    
+    <rect x="808" y="250" width="44" height="24" fill="#33599A" stroke="#33599A"/>
+    <rect x="831" y="253" width="18" height="18" fill="#FFFFFF"/>
+    <text x="862" y="266.5" class="s" font-size="12.5" font-weight="600" fill="#171C26">已开启</text>
+  </g>
+</svg>

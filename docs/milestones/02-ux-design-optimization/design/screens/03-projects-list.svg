@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" fill="none">
+  <title>03 项目管理（全部共享项目总控）</title>
+  <defs>
+    <linearGradient id="vellumGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4F7FB"/>
+      <stop offset="100%" stop-color="#E9EFF7"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#33599A"/>
+      <stop offset="100%" stop-color="#6284BC"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D8DFEA"/>
+    </pattern>
+    <pattern id="keyGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#33599A" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <pattern id="miniGrid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M 14 0 L 0 0 0 14" fill="none" stroke="#E1E6EE" stroke-width="1"/>
+    </pattern>
+    <filter id="shadowSm" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1A2844" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    .s { font-family: 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif; }
+    .m { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <rect width="1440" height="900" fill="#FFFFFF"/>
+  <!-- Masthead 58px -->
+  <rect x="0" y="0" width="1440" height="58" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="3" fill="#33599A"/>
+  <line x1="0" y1="58" x2="1440" y2="58" stroke="#E1E6EE"/>
+  <g transform="translate(32,16) scale(0.8125)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="69" y="34" class="s" font-size="14" font-weight="700" letter-spacing="0.8" fill="#171C26">RINOVA ICONFONT</text>
+  <rect x="220" y="19" width="110" height="22" fill="#EEF3FA" stroke="#33599A" stroke-opacity="0.3"/>
+  <text x="275" y="34" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">方案 A · 雾蓝石青</text>
+  <text x="360" y="35" class="s" font-size="13" font-weight="500" fill="#535E70">首页</text>
+  <text x="422" y="35" class="s" font-size="13" font-weight="700" fill="#171C26">项目管理</text>
+  <rect x="422" y="55" width="56" height="3" fill="#33599A"/>
+  <text x="502" y="35" class="s" font-size="13" font-weight="500" fill="#535E70">平台管理</text>
+  <!-- 3-Palette Switcher -->
+  <rect x="920" y="15" width="264" height="28" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="920" y="15" width="90" height="28" fill="#FFFFFF"/>
+  <rect x="920" y="41" width="90" height="2" fill="#33599A"/>
+  <rect x="930" y="25" width="8" height="8" fill="#33599A"/>
+  <text x="944" y="33" class="s" font-size="11" font-weight="700" fill="#171C26">01 雾蓝石青</text>
+  <line x1="1010" y1="15" x2="1010" y2="43" stroke="#E1E6EE"/>
+  <rect x="1019" y="25" width="8" height="8" fill="#B5533C"/>
+  <text x="1032" y="33" class="s" font-size="11" fill="#535E70">02 陶土柔砂</text>
+  <line x1="1097" y1="15" x2="1097" y2="43" stroke="#E1E6EE"/>
+  <rect x="1106" y="25" width="8" height="8" fill="#2E6B5B"/>
+  <text x="1119" y="33" class="s" font-size="11" fill="#535E70">03 鼠尾草玉</text>
+  <!-- Night & User -->
+    <rect x="1194" y="15" width="84" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1236.0" y="33.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">☾ 夜间模式</text>
+  <rect x="1288" y="15" width="120" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="1298" y="25" width="7" height="7" fill="#1F7A4D"/>
+  <text x="1312" y="33" class="s" font-size="11.5" font-weight="600" fill="#171C26">Rina · 管理员 ▾</text>
+  <rect x="32" y="90" width="8" height="8" fill="#33599A"/>
+  <text x="48" y="98" class="m" font-size="11" font-weight="700" fill="#33599A">TEAM WORKSPACE · 全部共享项目总控台</text>
+  <text x="32" y="138" class="s" font-size="32" font-weight="700" fill="#171C26">项目管理</text>
+  <text x="32" y="164" class="s" font-size="13" fill="#535E70">集中管理未发布草稿、活跃迭代与历史归档项目。点击任意项目进入单项目统一工作台。</text>
+    <rect x="1176" y="124" width="114" height="34" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1233.0" y="145.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">导入项目备份</text>
+    <rect x="1300" y="124" width="108" height="34" fill="#33599A" stroke="#33599A"/>
+  <text x="1354.0" y="145.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">+ 新建项目</text>
+  <line x1="32" y1="186" x2="1408" y2="186" stroke="#E1E6EE"/>
+  <!-- Filter Bar -->
+  <rect x="32" y="206" width="440" height="32" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="32" y="206" width="110" height="32" fill="#33599A"/>
+  <text x="87" y="226" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">全部项目 (8)</text>
+  <text x="197" y="226" text-anchor="middle" class="s" font-size="12" fill="#535E70">草稿未发布 (2)</text>
+  <line x1="252" y1="206" x2="252" y2="238" stroke="#E1E6EE"/>
+  <text x="307" y="226" text-anchor="middle" class="s" font-size="12" fill="#535E70">已发布活跃 (5)</text>
+  <line x1="362" y1="206" x2="362" y2="238" stroke="#E1E6EE"/>
+  <text x="417" y="226" text-anchor="middle" class="s" font-size="12" fill="#535E70">已归档 (1)</text>
+  <rect x="1148" y="206" width="260" height="32" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1160" y="226" class="s" font-size="12" fill="#828D9E">搜索项目名称或英文标识...</text>
+  <rect x="32" y="266" width="1376" height="98" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="52" y="319" class="m" font-size="13" font-weight="700" fill="#33599A">01</text>
+  <text x="104" y="306" class="s" font-size="17" font-weight="700" fill="#171C26">Rinova 核心界面库</text>
+  <text x="324" y="305" class="m" font-size="11.5" fill="#828D9E">rinova-core-ui</text>
+  <rect x="436" y="288" width="108" height="22" fill="#EEF3FA" stroke="#E1E6EE"/>
+  <text x="490.0" y="303" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">待发布 3 项变更</text>
+  <text x="104" y="332" class="s" font-size="12" fill="#535E70">覆盖全线桌面工作台与企业中台的通用导航、交互控件、AI 创作及多色品牌标准库。</text>
+  <rect x="736" y="300" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,307.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <rect x="766" y="300" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,307.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="9"/><polygon points="16.2,7.8 14.1,14.1 7.8,16.2 9.9,9.9"/></g>
+  <rect x="796" y="300" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,307.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <rect x="826" y="300" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,307.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16M5.5 8h1.5M5.5 12h1.5"/></g>
+  <rect x="856" y="300" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,307.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><polygon points="12,2.5 2.5,7.5 12,12.5 21.5,7.5"/><path d="M2.5 12.5L12 17.5l9.5-5M2.5 17L12 21.5l9.5-4.5"/></g>
+  <text x="920" y="309" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">36</tspan> · 版本：<tspan font-weight="700" fill="#171C26">v3.4</tspan></text>
+  <text x="920" y="330" class="m" font-size="11" fill="#828D9E">创建者：林溪 · 12-19 15:42</text>
+  <rect x="1148" y="300" width="92" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1194.0" y="319.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">在首页查看</text>
+  <rect x="1248" y="300" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="319.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="300" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="319.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="32" y="364" width="1376" height="98" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="52" y="417" class="m" font-size="13" font-weight="700" fill="#33599A">02</text>
+  <text x="104" y="404" class="s" font-size="17" font-weight="700" fill="#171C26">电商与金融结算中台</text>
+  <text x="273" y="403" class="m" font-size="11.5" fill="#828D9E">commerce-fintech</text>
+  <rect x="399" y="386" width="108" height="22" fill="#ECF7F1" stroke="#E1E6EE"/>
+  <text x="453.0" y="401" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#1F7A4D">与 v2.1 一致</text>
+  <text x="104" y="430" class="s" font-size="12" fill="#535E70">面向零售交易、企业卡包、电子票据、多币种结算与增长报表的业务矢量图标体系。</text>
+  <rect x="736" y="398" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,405.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <rect x="766" y="398" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,405.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16M5.5 8h1.5M5.5 12h1.5"/></g>
+  <rect x="796" y="398" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,405.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><polygon points="12,2.5 2.5,7.5 12,12.5 21.5,7.5"/><path d="M2.5 12.5L12 17.5l9.5-5M2.5 17L12 21.5l9.5-4.5"/></g>
+  <rect x="826" y="398" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,405.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></g>
+  <rect x="856" y="398" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,405.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/></g>
+  <text x="920" y="407" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">28</tspan> · 版本：<tspan font-weight="700" fill="#171C26">v2.1</tspan></text>
+  <text x="920" y="428" class="m" font-size="11" fill="#828D9E">创建者：陈默 · 12-18 17:20</text>
+  <rect x="1148" y="398" width="92" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1194.0" y="417.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">在首页查看</text>
+  <rect x="1248" y="398" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="417.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="398" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="417.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="32" y="462" width="1376" height="98" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="52" y="515" class="m" font-size="13" font-weight="700" fill="#33599A">03</text>
+  <text x="104" y="502" class="s" font-size="17" font-weight="700" fill="#171C26">AI 空间创作套件</text>
+  <text x="273" y="501" class="m" font-size="11.5" fill="#828D9E">ai-spatial-studio</text>
+  <rect x="406" y="484" width="108" height="22" fill="#EEF3FA" stroke="#E1E6EE"/>
+  <text x="460.0" y="499" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">待发布 2 项变更</text>
+  <text x="104" y="528" class="s" font-size="12" fill="#535E70">专为智能生成画布、节点编排、矢量钢笔微调与色彩令牌系统打造的精密图形集。</text>
+  <rect x="736" y="496" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,503.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><polygon points="12,2.5 2.5,7.5 12,12.5 21.5,7.5"/><path d="M2.5 12.5L12 17.5l9.5-5M2.5 17L12 21.5l9.5-4.5"/></g>
+  <rect x="766" y="496" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,503.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></g>
+  <rect x="796" y="496" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,503.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/></g>
+  <rect x="826" y="496" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,503.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 15v4H3v-4M7 10l5 5 5-5M12 15V3"/></g>
+  <rect x="856" y="496" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,503.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 7h12l1 13H5L6 7zM9 7V6a3 3 0 0 1 6 0v1"/></g>
+  <text x="920" y="505" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">24</tspan> · 版本：<tspan font-weight="700" fill="#171C26">v1.8</tspan></text>
+  <text x="920" y="526" class="m" font-size="11" fill="#828D9E">创建者：Rina · 12-19 11:30</text>
+  <rect x="1148" y="496" width="92" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1194.0" y="515.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">在首页查看</text>
+  <rect x="1248" y="496" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="515.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="496" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="515.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="32" y="560" width="1376" height="98" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="52" y="613" class="m" font-size="13" font-weight="700" fill="#33599A">04</text>
+  <text x="104" y="600" class="s" font-size="17" font-weight="700" fill="#171C26">2025 年度品牌盛典专题</text>
+  <text x="341" y="599" class="m" font-size="11.5" fill="#828D9E">legacy-summit-2025</text>
+  <rect x="481" y="582" width="98" height="22" fill="#FBF5EC" stroke="#E1E6EE"/>
+  <text x="530.0" y="597" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#A86C1D">已归档 · 只读</text>
+  <text x="104" y="626" class="s" font-size="12" fill="#535E70">2025 年度全球设计峰会与主视觉落地页历史归档图标库，仅供历史工程维护与下载。</text>
+  <rect x="736" y="594" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,601.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/></g>
+  <rect x="766" y="594" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,601.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 15v4H3v-4M7 10l5 5 5-5M12 15V3"/></g>
+  <rect x="796" y="594" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,601.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 7h12l1 13H5L6 7zM9 7V6a3 3 0 0 1 6 0v1"/></g>
+  <rect x="826" y="594" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,601.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 10h19M6.5 15h4"/></g>
+  <rect x="856" y="594" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,601.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2.5L14.2 9l6.3 2.2-6.3 2.2L12 19.7 9.8 13.4 3.5 11.2 9.8 9z"/></g>
+  <text x="920" y="603" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">18</tspan> · 版本：<tspan font-weight="700" fill="#171C26">v1.2</tspan></text>
+  <text x="920" y="624" class="m" font-size="11" fill="#828D9E">创建者：林溪 · 11-28 18:00</text>
+  <rect x="1148" y="594" width="92" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1194.0" y="613.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">在首页查看</text>
+  <rect x="1248" y="594" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="613.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="594" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="613.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="32" y="658" width="1376" height="98" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="52" y="711" class="m" font-size="13" font-weight="700" fill="#33599A">05</text>
+  <text x="104" y="698" class="s" font-size="17" font-weight="700" fill="#171C26">车载 HMI 智能座舱系统</text>
+  <text x="341" y="697" class="m" font-size="11.5" fill="#828D9E">auto-cockpit-hmi</text>
+  <rect x="467" y="680" width="128" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="531.0" y="695" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">纯草稿 · 未上架首页</text>
+  <text x="104" y="724" class="s" font-size="12" fill="#535E70">草稿筹备中：面向宽屏智能座舱的多模态导航、空调媒资与驾驶辅助高对比度线性图标。</text>
+  <rect x="736" y="692" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,699.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 7h12l1 13H5L6 7zM9 7V6a3 3 0 0 1 6 0v1"/></g>
+  <rect x="766" y="692" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,699.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="2.5" y="5" width="19" height="14"/><path d="M2.5 10h19M6.5 15h4"/></g>
+  <rect x="796" y="692" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,699.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2.5L14.2 9l6.3 2.2-6.3 2.2L12 19.7 9.8 13.4 3.5 11.2 9.8 9z"/></g>
+  <rect x="826" y="692" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,699.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3L4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3zM9 12l2 2 4-4"/></g>
+  <rect x="856" y="692" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,699.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="4" width="18" height="16"/><path d="M7 9l3.5 3L7 15M12.5 15H17"/></g>
+  <text x="920" y="701" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">14</tspan> · 版本：<tspan font-weight="700" fill="#171C26">未发布</tspan></text>
+  <text x="920" y="722" class="m" font-size="11" fill="#828D9E">创建者：林溪 · 12-19 16:00</text>
+  <rect x="1248" y="692" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="711.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="692" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="711.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="32" y="756" width="1376" height="98" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="52" y="809" class="m" font-size="13" font-weight="700" fill="#33599A">06</text>
+  <text x="104" y="796" class="s" font-size="17" font-weight="700" fill="#171C26">集团多色动态徽标资产</text>
+  <text x="290" y="795" class="m" font-size="11.5" fill="#828D9E">corp-multicolor-badges</text>
+  <rect x="458" y="778" width="128" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="522.0" y="793" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">纯草稿 · 未上架首页</text>
+  <text x="104" y="822" class="s" font-size="12" fill="#535E70">草稿筹备中：集团子品牌与认证等级全彩 SVG 徽标集合，尚未发布正式版本。</text>
+  <rect x="736" y="790" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(743.0,797.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2.5L14.2 9l6.3 2.2-6.3 2.2L12 19.7 9.8 13.4 3.5 11.2 9.8 9z"/></g>
+  <rect x="766" y="790" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(773.0,797.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3L4 6.5V12c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6.5L12 3zM9 12l2 2 4-4"/></g>
+  <rect x="796" y="790" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(803.0,797.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="4" width="18" height="16"/><path d="M7 9l3.5 3L7 15M12.5 15H17"/></g>
+  <rect x="826" y="790" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(833.0,797.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 18C4 10 8 6 12 6s8 4 8 12"/><rect x="10" y="4" width="4" height="4"/></g>
+  <rect x="856" y="790" width="30" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(863.0,797.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="6" y="6" width="12" height="12"/><rect x="9.5" y="9.5" width="5" height="5"/></g>
+  <text x="920" y="799" class="m" font-size="11.5" fill="#535E70">图标数：<tspan font-weight="700" fill="#171C26">9</tspan> · 版本：<tspan font-weight="700" fill="#171C26">未发布</tspan></text>
+  <text x="920" y="820" class="m" font-size="11" fill="#828D9E">创建者：Rina · 12-19 13:45</text>
+  <rect x="1248" y="790" width="96" height="30" fill="#33599A" stroke="#33599A"/>
+  <text x="1296.0" y="809.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">进入工作台</text>
+  <rect x="1352" y="790" width="34" height="30" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1369.0" y="809.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">⋯</text>
+  <rect x="1156" y="628" width="230" height="128" fill="#FFFFFF" stroke="#BFC9D9" filter="url(#shadowSm)"/>
+  <text x="1170" y="654" class="s" font-size="12" fill="#535E70">项目设置与字体配置</text>
+  <text x="1170" y="680" class="s" font-size="12" fill="#535E70">导出项目备份</text>
+  <text x="1170" y="706" class="s" font-size="12" fill="#535E70">解除归档</text>
+  <line x1="1164" y1="720" x2="1378" y2="720" stroke="#E1E6EE"/>
+  <text x="1170" y="742" class="s" font-size="12" font-weight="600" fill="#C53030">永久删除项目</text>
+</svg>

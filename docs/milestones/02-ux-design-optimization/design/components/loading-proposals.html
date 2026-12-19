@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rinova Iconfont V1.1 — Loading 加载微动效五套提案（瑞士精密发丝级）</title>
+<style>
+  :root {
+    --sans: "Helvetica Neue", "Neue Haas Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  body.theme-slate {
+    --bg: #FFFFFF; --bg-subtle: #F6F8FA; --bg-well: #ECEFF5;
+    --ink: #171C26; --ink-2: #535E70; --ink-3: #828D9E;
+    --line: #E1E6EE; --line-strong: #BFC9D9;
+    --accent: #33599A; --accent-hover: #26457C; --accent-soft: #EEF3FA;
+    --accent-rgb: 51, 89, 154;
+  }
+  body.theme-terracotta {
+    --bg: #FFFFFF; --bg-subtle: #F9F8F6; --bg-well: #F2EFEA;
+    --ink: #1F1D1B; --ink-2: #625B54; --ink-3: #918980;
+    --line: #E7E3DC; --line-strong: #CBC3B8;
+    --accent: #B5533C; --accent-hover: #9B432E; --accent-soft: #F9F0ED;
+    --accent-rgb: 181, 83, 60;
+  }
+  body.theme-sage {
+    --bg: #FFFFFF; --bg-subtle: #F6F8F7; --bg-well: #ECF1EE;
+    --ink: #18211E; --ink-2: #52635C; --ink-3: #80918A;
+    --line: #E0E7E3; --line-strong: #BCCAC3;
+    --accent: #2E6B5B; --accent-hover: #225447; --accent-soft: #EDF5F2;
+    --accent-rgb: 46, 107, 91;
+  }
+  body.theme-slate.invert {
+    --bg: #13171F; --bg-subtle: #1A202B; --bg-well: #232B39;
+    --ink: #EEF2F8; --ink-2: #A5B0C2; --ink-3: #737F94;
+    --line: #2A3343; --line-strong: #4E5E78;
+    --accent: #6D93D4; --accent-hover: #84A6E0; --accent-soft: rgba(109, 147, 212, 0.16);
+    --accent-rgb: 109, 147, 212;
+  }
+  body.theme-terracotta.invert {
+    --bg: #191715; --bg-subtle: #221F1C; --bg-well: #2B2723;
+    --ink: #F5F2EE; --ink-2: #B9B0A6; --ink-3: #847B72;
+    --line: #332E29; --line-strong: #5E554D;
+    --accent: #D6765E; --accent-hover: #E38972; --accent-soft: rgba(214, 118, 94, 0.16);
+    --accent-rgb: 214, 118, 94;
+  }
+  body.theme-sage.invert {
+    --bg: #131917; --bg-subtle: #1B2320; --bg-well: #242E2A;
+    --ink: #EEF4F1; --ink-2: #A6B8B0; --ink-3: #74877F;
+    --line: #2B3631; --line-strong: #4F635A;
+    --accent: #5BA893; --accent-hover: #70BBA6; --accent-soft: rgba(91, 168, 147, 0.16);
+    --accent-rgb: 91, 168, 147;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 13px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; transition: background 0.2s, color 0.2s;
+  }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* Masthead */
+  .mast {
+    position: sticky; top: 0; z-index: 45; height: 58px;
+    background: var(--bg); border-top: 3px solid var(--accent); border-bottom: 1px solid var(--line);
+    padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .mast-left { display: flex; align-items: center; gap: 12px; }
+  .brand-title { font-size: 13.5px; font-weight: 700; letter-spacing: 0.05em; }
+  .brand-sub { font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
+  .mast-right { display: flex; align-items: center; gap: 10px; }
+
+  .pal-group { display: inline-flex; border: 1px solid var(--line); background: var(--bg-subtle); }
+  .pal-btn {
+    border: none; background: transparent; padding: 6px 10px; font-size: 11.5px; color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border-right: 1px solid var(--line);
+  }
+  .pal-btn:last-child { border-right: none; }
+  .pal-btn.active { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .pal-sq { width: 8px; height: 8px; display: inline-block; }
+
+  .btn {
+    height: 34px; padding: 0 14px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; transition: background 0.16s var(--ease-out), border-color 0.16s, color 0.16s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .btn-accent { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .btn-accent:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: #FFFFFF; }
+  .btn-sm { height: 30px; padding: 0 11px; font-size: 12px; }
+
+  /* Page Layout */
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 32px 28px 80px; }
+  .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.03em; }
+  .lead { margin: 0 0 28px; color: var(--ink-2); max-width: 720px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .card {
+    border: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column; transition: border-color 0.18s var(--ease-out);
+  }
+  .card:hover { border-color: var(--line-strong); }
+  .card.featured { grid-column: 1 / -1; border-color: var(--line-strong); }
+  .card-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--bg-subtle);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .card-title { display: flex; align-items: baseline; gap: 8px; }
+  .card-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); }
+  .card-name { font-size: 14.5px; font-weight: 700; }
+  .card-en { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .tag {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+    padding: 2px 7px; border: 1px solid rgba(var(--accent-rgb), 0.35);
+    background: var(--accent-soft); color: var(--accent);
+  }
+
+  .card-body { padding: 20px; display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; flex: 1; }
+  .stage {
+    height: 118px; border: 1px solid var(--line); background: var(--bg-subtle);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    color: var(--accent);
+  }
+  .stage-lbl { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+  .demos { display: flex; flex-direction: column; gap: 14px; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .desc { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+  .card-foot {
+    padding: 10px 18px; border-top: 1px solid var(--line); background: var(--bg-subtle);
+    font-size: 11.5px; color: var(--ink-3); display: flex; justify-content: space-between;
+  }
+
+  /* ==========================================================================
+     PROPOSAL 01: 活字模阵脉冲 (Matrix Blocks — Brand Native)
+     ========================================================================== */
+  .ld-matrix { display: inline-grid; grid-template-columns: repeat(2, 1fr); gap: 2px; width: 12px; height: 12px; flex-shrink: 0; }
+  .ld-matrix.lg { width: 24px; height: 24px; gap: 3px; }
+  .ld-matrix i { display: block; background: currentColor; opacity: 0.18; animation: mxPulse 1.04s var(--ease-out) infinite; }
+  .ld-matrix i:nth-child(1) { animation-delay: 0s; }
+  .ld-matrix i:nth-child(2) { animation-delay: 0.26s; }
+  .ld-matrix i:nth-child(4) { animation-delay: 0.52s; }
+  .ld-matrix i:nth-child(3) { animation-delay: 0.78s; }
+  @keyframes mxPulse {
+    0%, 100% { opacity: 0.18; transform: scale(0.86); }
+    25%      { opacity: 1;    transform: scale(1); }
+    60%      { opacity: 0.28; transform: scale(0.92); }
+  }
+
+  /* ==========================================================================
+     PROPOSAL 02: 发丝游标轨道 (Hairline Caliper Track)
+     ========================================================================== */
+  .ld-rail {
+    position: relative; display: inline-block; width: 18px; height: 1.5px;
+    background: rgba(128, 141, 158, 0.28); overflow: hidden; flex-shrink: 0;
+  }
+  .btn-accent .ld-rail { background: rgba(255, 255, 255, 0.30); }
+  .ld-rail.lg { width: 56px; height: 1.5px; }
+  .ld-rail::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 42%;
+    background: currentColor; animation: railSweep 1.15s var(--ease-io) infinite;
+  }
+  @keyframes railSweep {
+    0%   { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+
+  /* ==========================================================================
+     PROPOSAL 03: 极细象限发丝框 (1.2px Hairline Perimeter Trace)
+     ========================================================================== */
+  .ld-trace { width: 14px; height: 14px; display: block; flex-shrink: 0; }
+  .ld-trace.lg { width: 28px; height: 28px; }
+  .ld-trace .bg-sq { stroke: currentColor; opacity: 0.18; stroke-width: 1.2; fill: none; }
+  .ld-trace .fg-sq {
+    stroke: currentColor; stroke-width: 1.3; fill: none;
+    stroke-dasharray: 16 40;
+    animation: traceRun 1.1s linear infinite;
+  }
+  @keyframes traceRun {
+    to { stroke-dashoffset: -56; }
+  }
+
+  /* ==========================================================================
+     PROPOSAL 04: 活字排尺三点 (Typesetter Cadence)
+     ========================================================================== */
+  .ld-dots { display: inline-flex; align-items: center; gap: 3px; height: 12px; flex-shrink: 0; }
+  .ld-dots.lg { gap: 5px; height: 20px; }
+  .ld-dots i {
+    width: 3px; height: 3px; background: currentColor; display: block; opacity: 0.25;
+    animation: dotCadence 1.05s var(--ease-out) infinite;
+  }
+  .ld-dots.lg i { width: 4.5px; height: 4.5px; }
+  .ld-dots i:nth-child(2) { animation-delay: 0.16s; }
+  .ld-dots i:nth-child(3) { animation-delay: 0.32s; }
+  @keyframes dotCadence {
+    0%, 70%, 100% { opacity: 0.22; transform: translateY(0); }
+    30%           { opacity: 1;    transform: translateY(-2.5px); }
+  }
+
+  /* ==========================================================================
+     PROPOSAL 05: 光学十字对准仪 (Optical Reticle — 1.1px Hairline)
+     ========================================================================== */
+  .ld-reticle { width: 15px; height: 15px; display: block; flex-shrink: 0; }
+  .ld-reticle.lg { width: 30px; height: 30px; }
+  .ld-reticle path { stroke: currentColor; stroke-width: 1.15; fill: none; }
+  .ld-reticle .c-tl { animation: rTL 1.2s var(--ease-io) infinite; }
+  .ld-reticle .c-tr { animation: rTR 1.2s var(--ease-io) infinite; }
+  .ld-reticle .c-bl { animation: rBL 1.2s var(--ease-io) infinite; }
+  .ld-reticle .c-br { animation: rBR 1.2s var(--ease-io) infinite; }
+  .ld-reticle .c-core { fill: currentColor; animation: rCore 1.2s var(--ease-io) infinite; transform-origin: 8px 8px; }
+  @keyframes rTL { 0%,100% { transform: translate(0,0); } 50% { transform: translate(1.4px, 1.4px); } }
+  @keyframes rTR { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-1.4px, 1.4px); } }
+  @keyframes rBL { 0%,100% { transform: translate(0,0); } 50% { transform: translate(1.4px, -1.4px); } }
+  @keyframes rBR { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-1.4px, -1.4px); } }
+  @keyframes rCore { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+  /* Block loading preview bar */
+  .mini-panel {
+    border: 1px solid var(--line); background: var(--bg-subtle);
+    padding: 9px 12px; display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--ink-2);
+  }
+
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+    .card-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="theme-slate">
+
+<header class="mast">
+  <div class="mast-left">
+    <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+      <rect x="5" y="5" width="5.5" height="22" fill="var(--ink)"/>
+      <rect x="12.5" y="5" width="7.5" height="5.5" fill="var(--ink)"/>
+      <rect x="21.8" y="5" width="5.2" height="11.5" fill="var(--accent)"/>
+      <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="var(--ink)"/>
+      <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="var(--ink)"/>
+    </svg>
+    <div>
+      <div class="brand-title">RINOVA LOADING PROPOSALS</div>
+      <div class="brand-sub">5 套瑞士精密发丝级加载动效提案 · 彻底告别粗线条转圈</div>
+    </div>
+  </div>
+  <div class="mast-right">
+    <div class="pal-group">
+      <button class="pal-btn active" data-theme="theme-slate"><span class="pal-sq" style="background:#33599A"></span>雾蓝石青</button>
+      <button class="pal-btn" data-theme="theme-terracotta"><span class="pal-sq" style="background:#B5533C"></span>陶土柔砂</button>
+      <button class="pal-btn" data-theme="theme-sage"><span class="pal-sq" style="background:#2E6B5B"></span>鼠尾草玉</button>
+    </div>
+    <button class="btn btn-sm" id="btnInv">☾ 夜间</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">LOADING MICRO-MOTION EXPLORATION</div>
+  <h1>五套极细精密 Loading 方案对比<span style="color:var(--accent)">.</span></h1>
+  <p class="lead">摒弃粗糙的 `2px` 转圈方框，围绕「活字模阵」「瑞士发丝游标」「光学对准仪」提炼 5 套极细、克制且具品牌辨识度的加载方案。每套均展示 28px 区域态、主按钮态与次按钮态，可右上角实时切换三色系与夜间模式（快捷键 <span class="mono">1/2/3</span>、<span class="mono">D</span>）。</p>
+
+  <div class="grid">
+    <!-- 01 -->
+    <article class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="card-num">01</span><span class="card-name">活字模阵脉冲</span><span class="card-en">Matrix Blocks</span></div>
+        <span class="tag">品牌原生 · 推荐</span>
+      </div>
+      <div class="card-body">
+        <div class="stage">
+          <span class="ld-matrix lg"><i></i><i></i><i></i><i></i></span>
+          <span class="stage-lbl">24×24 · 顺时针点亮</span>
+        </div>
+        <div class="demos">
+          <p class="desc">直接源自定稿 Logo「活字模阵」的 `2×2` 微缩铅块矩阵，顺时针精密轮替明暗，零旋转抖动，在 `12px` 按钮内与 `24px` 区域加载下都极度锐利。</p>
+          <div class="demo-row">
+            <button class="btn btn-accent"><span class="ld-matrix"><i></i><i></i><i></i><i></i></span>字体编译中…</button>
+            <button class="btn"><span class="ld-matrix"><i></i><i></i><i></i><i></i></span>同步离线库</button>
+          </div>
+          <div class="mini-panel"><span class="ld-matrix"><i></i><i></i><i></i><i></i></span><span>正在打包 WOFF2 / WOFF / TTF 版本快照…</span></div>
+        </div>
+      </div>
+      <div class="card-foot"><span>适合：全站统一主 Loading（按钮 + 区域 + 抽屉）</span><span class="mono">0px · Pure CSS</span></div>
+    </article>
+
+    <!-- 02 -->
+    <article class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="card-num">02</span><span class="card-name">发丝游标轨道</span><span class="card-en">Hairline Caliper</span></div>
+        <span class="tag">极细 1.5px · 极简</span>
+      </div>
+      <div class="card-body">
+        <div class="stage">
+          <span class="ld-rail lg"></span>
+          <span class="stage-lbl">56×1.5px · 游标扫掠</span>
+        </div>
+        <div class="demos">
+          <p class="desc">灵感来自瑞士精密游标卡尺，仅以 `1.5px` 极细轨道配平滑扫掠游标表达进行中状态，视觉重量最轻、建筑感最强，完全不抢文字焦点。</p>
+          <div class="demo-row">
+            <button class="btn btn-accent"><span class="ld-rail"></span>发布新版本</button>
+            <button class="btn"><span class="ld-rail"></span>检索引擎</button>
+          </div>
+          <div class="mini-panel"><span class="ld-rail lg"></span><span>正在扫描本地缓存外部图标集…</span></div>
+        </div>
+      </div>
+      <div class="card-foot"><span>适合：极简控、顶部细进度条、轻量搜索与列表刷新</span><span class="mono">1.5px Hairline</span></div>
+    </article>
+
+    <!-- 03 -->
+    <article class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="card-num">03</span><span class="card-name">极细象限发丝框</span><span class="card-en">Hairline Trace</span></div>
+        <span class="tag">1.2px SVG 描边</span>
+      </div>
+      <div class="card-body">
+        <div class="stage">
+          <svg class="ld-trace lg" viewBox="0 0 16 16"><rect class="bg-sq" x="1" y="1" width="14" height="14"/><rect class="fg-sq" x="1" y="1" width="14" height="14"/></svg>
+          <span class="stage-lbl">1.2px · 四边沿线巡航</span>
+        </div>
+        <div class="demos">
+          <p class="desc">彻底替代粗边框旋转：外框固定不动，仅有一段 `1.2px` 极细光线段沿 `0px` 正方形四边顺滑巡航，比整框旋转优雅、精密得多。</p>
+          <div class="demo-row">
+            <button class="btn btn-accent"><svg class="ld-trace" viewBox="0 0 16 16"><rect class="bg-sq" x="1" y="1" width="14" height="14"/><rect class="fg-sq" x="1" y="1" width="14" height="14"/></svg>编译发布中</button>
+            <button class="btn"><svg class="ld-trace" viewBox="0 0 16 16"><rect class="bg-sq" x="1" y="1" width="14" height="14"/><rect class="fg-sq" x="1" y="1" width="14" height="14"/></svg>校验 SVG</button>
+          </div>
+          <div class="mini-panel"><svg class="ld-trace" viewBox="0 0 16 16"><rect class="bg-sq" x="1" y="1" width="14" height="14"/><rect class="fg-sq" x="1" y="1" width="14" height="14"/></svg><span>正在执行 SVG 安全脚本净化与重复图形比对…</span></div>
+        </div>
+      </div>
+      <div class="card-foot"><span>适合：按钮内嵌标准加载、表单提交、导出打包</span><span class="mono">stroke: 1.2px</span></div>
+    </article>
+
+    <!-- 04 -->
+    <article class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="card-num">04</span><span class="card-name">活字排尺三点</span><span class="card-en">Typesetter Cadence</span></div>
+        <span class="tag">3px 微方点 · 灵动</span>
+      </div>
+      <div class="card-body">
+        <div class="stage">
+          <span class="ld-dots lg"><i></i><i></i><i></i></span>
+          <span class="stage-lbl">3 枚微方点 · 轻盈节拍</span>
+        </div>
+        <div class="demos">
+          <p class="desc">三枚 `3×3px` 锐利微方点沿基线依次轻抬 `2.5px` 并淡入，节奏轻盈灵动、无卡通弹跳，在紧凑工具栏与行内状态提示中最省空间。</p>
+          <div class="demo-row">
+            <button class="btn btn-accent">正在保存<span class="ld-dots"><i></i><i></i><i></i></span></button>
+            <button class="btn">加载历史<span class="ld-dots"><i></i><i></i><i></i></span></button>
+          </div>
+          <div class="mini-panel"><span class="ld-dots"><i></i><i></i><i></i></span><span>正在拉取项目版本变更明细…</span></div>
+        </div>
+      </div>
+      <div class="card-foot"><span>适合：按钮文案后置微状态、行内保存、搜索联想</span><span class="mono">3×3px · Cadence</span></div>
+    </article>
+
+    <!-- 05 -->
+    <article class="card featured">
+      <div class="card-head">
+        <div class="card-title"><span class="card-num">05</span><span class="card-name">光学十字对准仪</span><span class="card-en">Optical Reticle</span></div>
+        <span class="tag">1.15px 极细 · 铸字厂专属</span>
+      </div>
+      <div class="card-body">
+        <div class="stage">
+          <svg class="ld-reticle lg" viewBox="0 0 16 16">
+            <path class="c-tl" d="M1.5 5V1.5H5"/>
+            <path class="c-tr" d="M11 1.5H14.5V5"/>
+            <path class="c-bl" d="M1.5 11V14.5H5"/>
+            <path class="c-br" d="M11 14.5H14.5V11"/>
+            <rect class="c-core" x="7" y="7" width="2" height="2"/>
+          </svg>
+          <span class="stage-lbl">30×30 · 四角光学呼吸对焦</span>
+        </div>
+        <div class="demos">
+          <p class="desc">呼应本站独有的「光学放大镜」与「制图投影台」安全框语言：四枚 `1.15px` 极细角标向中心 `2×2px` 光学原点同步轻柔对焦呼吸，极具精密仪器与字体铸造厂的独特高级感。</p>
+          <div class="demo-row">
+            <button class="btn btn-accent">
+              <svg class="ld-reticle" viewBox="0 0 16 16"><path class="c-tl" d="M1.5 5V1.5H5"/><path class="c-tr" d="M11 1.5H14.5V5"/><path class="c-bl" d="M1.5 11V14.5H5"/><path class="c-br" d="M11 14.5H14.5V11"/><rect class="c-core" x="7" y="7" width="2" height="2"/></svg>
+              光学编译中…
+            </button>
+            <button class="btn">
+              <svg class="ld-reticle" viewBox="0 0 16 16"><path class="c-tl" d="M1.5 5V1.5H5"/><path class="c-tr" d="M11 1.5H14.5V5"/><path class="c-bl" d="M1.5 11V14.5H5"/><path class="c-br" d="M11 14.5H14.5V11"/><rect class="c-core" x="7" y="7" width="2" height="2"/></svg>
+              解析 SVG 字形
+            </button>
+            <div class="mini-panel" style="flex:1;min-width:260px">
+              <svg class="ld-reticle" viewBox="0 0 16 16"><path class="c-tl" d="M1.5 5V1.5H5"/><path class="c-tr" d="M11 1.5H14.5V5"/><path class="c-bl" d="M1.5 11V14.5H5"/><path class="c-br" d="M11 14.5H14.5V11"/><rect class="c-core" x="7" y="7" width="2" height="2"/></svg>
+              <span>正在校准 24×24 光学基准线并生成不可变字体快照…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-foot"><span>适合：大屏/抽屉级核心加载，亦可与「03 极细象限发丝框」或「01 活字模阵脉冲」搭配使用</span><span class="mono">stroke: 1.15px · Foundry Signature</span></div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function () {
+  var themes = ['theme-slate', 'theme-terracotta', 'theme-sage'];
+  function setTheme(t) {
+    themes.forEach(function (c) { document.body.classList.remove(c); });
+    document.body.classList.add(t);
+    document.querySelectorAll('.pal-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-theme') === t);
+    });
+  }
+  document.querySelectorAll('.pal-btn').forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme')); });
+  });
+  var inv = document.getElementById('btnInv');
+  function toggleInv() {
+    var on = document.body.classList.toggle('invert');
+    inv.textContent = on ? '☀ 日间' : '☾ 夜间';
+  }
+  inv.addEventListener('click', toggleInv);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '1') setTheme('theme-slate');
+    if (e.key === '2') setTheme('theme-terracotta');
+    if (e.key === '3') setTheme('theme-sage');
+    if (e.key === 'd' || e.key === 'D') toggleInv();
+  });
+})();
+</script>
+</body>
+</html>

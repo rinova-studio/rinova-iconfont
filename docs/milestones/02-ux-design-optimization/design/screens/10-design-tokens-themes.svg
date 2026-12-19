@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880" fill="none">
+  <title>10 设计系统总览：品牌活字模阵与三套低饱和色系</title>
+  <defs>
+    <linearGradient id="vellumGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4F7FB"/>
+      <stop offset="100%" stop-color="#E9EFF7"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#33599A"/>
+      <stop offset="100%" stop-color="#6284BC"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D8DFEA"/>
+    </pattern>
+    <pattern id="keyGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#33599A" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <pattern id="miniGrid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M 14 0 L 0 0 0 14" fill="none" stroke="#E1E6EE" stroke-width="1"/>
+    </pattern>
+    <filter id="shadowSm" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1A2844" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    .s { font-family: 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif; }
+    .m { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <rect width="1440" height="880" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="4" fill="#33599A"/>
+  <rect x="48" y="36" width="8" height="8" fill="#33599A"/>
+  <text x="64" y="44" class="m" font-size="11" font-weight="700" fill="#33599A">RINOVA ICONFONT V1.1 DESIGN SYSTEM SPEC · 方案 A 瑞士精密铸造厂</text>
+  <text x="48" y="86" class="s" font-size="32" font-weight="700" fill="#171C26">品牌活字模阵 Logo 与三套低饱和护眼色系规范</text>
+
+  <!-- Brand Logo Showcase Row -->
+  <rect x="48" y="114" width="1344" height="196" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="72" y="138" width="148" height="148" fill="#FFFFFF" stroke="#BFC9D9"/>
+  <rect x="72" y="138" width="148" height="148" fill="url(#keyGrid)"/>
+  <g transform="translate(96,162) scale(3.1250)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="248" y="164" class="s" font-size="18" font-weight="700" fill="#171C26">定稿品牌标识：活字模阵（Type Foundry Matrix）</text>
+  <text x="248" y="188" class="s" font-size="12.5" fill="#535E70">32×32 ViewBox · 5 枚几何活字块排布负空间 R · 100% 绑定主题色 Token · 悬停触发内部 X/Y 排版轨道微动效</text>
+  <!-- 3 Surface Tests -->
+  <rect x="248" y="208" width="176" height="78" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(272,226) scale(1.1875)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="322" y="250" class="s" font-size="12" font-weight="700" fill="#171C26">纯白正显</text>
+  <rect x="440" y="208" width="176" height="78" fill="#33599A"/>
+  <g transform="translate(464,226) scale(1.1875)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#FFFFFF"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#FFFFFF"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="rgba(255,255,255,0.68)"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#FFFFFF"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#FFFFFF"/>
+  </g>
+  <text x="514" y="250" class="s" font-size="12" font-weight="700" fill="#FFFFFF">主色反白</text>
+  <rect x="632" y="208" width="176" height="78" fill="#13171F"/>
+  <g transform="translate(656,226) scale(1.1875)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#EEF2F8"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#EEF2F8"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#6D93D4"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#EEF2F8"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#EEF2F8"/>
+  </g>
+  <text x="706" y="250" class="s" font-size="12" font-weight="700" fill="#EEF2F8">深色夜间</text>
+
+  <!-- 4 Sizes -->
+  <rect x="832" y="208" width="536" height="78" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(876,220) scale(1.5000)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="900" y="280" text-anchor="middle" class="m" font-size="10" fill="#828D9E">48px</text>
+  <g transform="translate(988,228) scale(1.0000)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="1004" y="280" text-anchor="middle" class="m" font-size="10" fill="#828D9E">32px</text>
+  <g transform="translate(1092,232) scale(0.7500)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="1104" y="280" text-anchor="middle" class="m" font-size="10" fill="#828D9E">24px</text>
+  <g transform="translate(1188,236) scale(0.5000)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="1196" y="280" text-anchor="middle" class="m" font-size="10" fill="#828D9E">16px ico</text>
+  <text x="1348" y="250" text-anchor="end" class="m" font-size="11" fill="#33599A">0px 锐利建筑几何</text>
+
+  <rect x="48" y="338" width="1344" height="152" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="48" y="338" width="1344" height="4" fill="#33599A"/>
+  <text x="72" y="374" class="s" font-size="16" font-weight="700" fill="#171C26">01 雾蓝石青 · Slate（默认色系）</text>
+  <rect x="72" y="392" width="150" height="58" fill="#FFFFFF" stroke="#BFC9D9"/>
+  <text x="82" y="438" class="m" font-size="11" font-weight="700" fill="#171C26">#FFFFFF</text>
+  <text x="72" y="470" class="s" font-size="11" fill="#535E70">主画布 --bg</text>
+  <rect x="234" y="392" width="150" height="58" fill="#F6F8FA" stroke="#BFC9D9"/>
+  <text x="244" y="438" class="m" font-size="11" font-weight="700" fill="#171C26">#F6F8FA</text>
+  <text x="234" y="470" class="s" font-size="11" fill="#535E70">次底 --bg-subtle</text>
+  <rect x="396" y="392" width="150" height="58" fill="#E1E6EE" stroke="#BFC9D9"/>
+  <text x="406" y="438" class="m" font-size="11" font-weight="700" fill="#171C26">#E1E6EE</text>
+  <text x="396" y="470" class="s" font-size="11" fill="#535E70">发丝线 --line</text>
+  <rect x="558" y="392" width="150" height="58" fill="#171C26" stroke="#BFC9D9"/>
+  <text x="568" y="438" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#171C26</text>
+  <text x="558" y="470" class="s" font-size="11" fill="#535E70">主墨 --ink</text>
+  <rect x="720" y="392" width="150" height="58" fill="#33599A" stroke="#BFC9D9"/>
+  <text x="730" y="438" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#33599A</text>
+  <text x="720" y="470" class="s" font-size="11" fill="#535E70">品牌主色 --accent</text>
+  <rect x="882" y="392" width="150" height="58" fill="#EEF3FA" stroke="#BFC9D9"/>
+  <text x="892" y="438" class="m" font-size="11" font-weight="700" fill="#33599A">#EEF3FA</text>
+  <text x="882" y="470" class="s" font-size="11" fill="#535E70">浅主色 --accent-soft</text>
+  <rect x="1044" y="392" width="150" height="58" fill="#13171F" stroke="#BFC9D9"/>
+  <text x="1054" y="438" class="m" font-size="11" font-weight="700" fill="#EEF2F8">#13171F</text>
+  <text x="1044" y="470" class="s" font-size="11" fill="#535E70">夜间底 --bg</text>
+  <rect x="1206" y="392" width="150" height="58" fill="#6D93D4" stroke="#BFC9D9"/>
+  <text x="1216" y="438" class="m" font-size="11" font-weight="700" fill="#13171F">#6D93D4</text>
+  <text x="1206" y="470" class="s" font-size="11" fill="#535E70">夜间主色 --accent</text>
+  <rect x="48" y="510" width="1344" height="152" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="48" y="510" width="1344" height="4" fill="#B5533C"/>
+  <text x="72" y="546" class="s" font-size="16" font-weight="700" fill="#1F1D1B">02 陶土柔砂 · Terracotta（备选色系）</text>
+  <rect x="72" y="564" width="150" height="58" fill="#FFFFFF" stroke="#BFC9D9"/>
+  <text x="82" y="610" class="m" font-size="11" font-weight="700" fill="#1F1D1B">#FFFFFF</text>
+  <text x="72" y="642" class="s" font-size="11" fill="#535E70">主画布 --bg</text>
+  <rect x="234" y="564" width="150" height="58" fill="#F9F8F6" stroke="#BFC9D9"/>
+  <text x="244" y="610" class="m" font-size="11" font-weight="700" fill="#1F1D1B">#F9F8F6</text>
+  <text x="234" y="642" class="s" font-size="11" fill="#535E70">次底 --bg-subtle</text>
+  <rect x="396" y="564" width="150" height="58" fill="#E7E3DC" stroke="#BFC9D9"/>
+  <text x="406" y="610" class="m" font-size="11" font-weight="700" fill="#1F1D1B">#E7E3DC</text>
+  <text x="396" y="642" class="s" font-size="11" fill="#535E70">发丝线 --line</text>
+  <rect x="558" y="564" width="150" height="58" fill="#1F1D1B" stroke="#BFC9D9"/>
+  <text x="568" y="610" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#1F1D1B</text>
+  <text x="558" y="642" class="s" font-size="11" fill="#535E70">主墨 --ink</text>
+  <rect x="720" y="564" width="150" height="58" fill="#B5533C" stroke="#BFC9D9"/>
+  <text x="730" y="610" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#B5533C</text>
+  <text x="720" y="642" class="s" font-size="11" fill="#535E70">品牌主色 --accent</text>
+  <rect x="882" y="564" width="150" height="58" fill="#F9F0ED" stroke="#BFC9D9"/>
+  <text x="892" y="610" class="m" font-size="11" font-weight="700" fill="#B5533C">#F9F0ED</text>
+  <text x="882" y="642" class="s" font-size="11" fill="#535E70">浅主色 --accent-soft</text>
+  <rect x="1044" y="564" width="150" height="58" fill="#191715" stroke="#BFC9D9"/>
+  <text x="1054" y="610" class="m" font-size="11" font-weight="700" fill="#EEF2F8">#191715</text>
+  <text x="1044" y="642" class="s" font-size="11" fill="#535E70">夜间底 --bg</text>
+  <rect x="1206" y="564" width="150" height="58" fill="#D6765E" stroke="#BFC9D9"/>
+  <text x="1216" y="610" class="m" font-size="11" font-weight="700" fill="#13171F">#D6765E</text>
+  <text x="1206" y="642" class="s" font-size="11" fill="#535E70">夜间主色 --accent</text>
+  <rect x="48" y="682" width="1344" height="152" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="48" y="682" width="1344" height="4" fill="#2E6B5B"/>
+  <text x="72" y="718" class="s" font-size="16" font-weight="700" fill="#18211E">03 鼠尾草玉 · Sage（备选色系）</text>
+  <rect x="72" y="736" width="150" height="58" fill="#FFFFFF" stroke="#BFC9D9"/>
+  <text x="82" y="782" class="m" font-size="11" font-weight="700" fill="#18211E">#FFFFFF</text>
+  <text x="72" y="814" class="s" font-size="11" fill="#535E70">主画布 --bg</text>
+  <rect x="234" y="736" width="150" height="58" fill="#F6F8F7" stroke="#BFC9D9"/>
+  <text x="244" y="782" class="m" font-size="11" font-weight="700" fill="#18211E">#F6F8F7</text>
+  <text x="234" y="814" class="s" font-size="11" fill="#535E70">次底 --bg-subtle</text>
+  <rect x="396" y="736" width="150" height="58" fill="#E0E7E3" stroke="#BFC9D9"/>
+  <text x="406" y="782" class="m" font-size="11" font-weight="700" fill="#18211E">#E0E7E3</text>
+  <text x="396" y="814" class="s" font-size="11" fill="#535E70">发丝线 --line</text>
+  <rect x="558" y="736" width="150" height="58" fill="#18211E" stroke="#BFC9D9"/>
+  <text x="568" y="782" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#18211E</text>
+  <text x="558" y="814" class="s" font-size="11" fill="#535E70">主墨 --ink</text>
+  <rect x="720" y="736" width="150" height="58" fill="#2E6B5B" stroke="#BFC9D9"/>
+  <text x="730" y="782" class="m" font-size="11" font-weight="700" fill="#FFFFFF">#2E6B5B</text>
+  <text x="720" y="814" class="s" font-size="11" fill="#535E70">品牌主色 --accent</text>
+  <rect x="882" y="736" width="150" height="58" fill="#EDF5F2" stroke="#BFC9D9"/>
+  <text x="892" y="782" class="m" font-size="11" font-weight="700" fill="#2E6B5B">#EDF5F2</text>
+  <text x="882" y="814" class="s" font-size="11" fill="#535E70">浅主色 --accent-soft</text>
+  <rect x="1044" y="736" width="150" height="58" fill="#131917" stroke="#BFC9D9"/>
+  <text x="1054" y="782" class="m" font-size="11" font-weight="700" fill="#EEF2F8">#131917</text>
+  <text x="1044" y="814" class="s" font-size="11" fill="#535E70">夜间底 --bg</text>
+  <rect x="1206" y="736" width="150" height="58" fill="#5BA893" stroke="#BFC9D9"/>
+  <text x="1216" y="782" class="m" font-size="11" font-weight="700" fill="#13171F">#5BA893</text>
+  <text x="1206" y="814" class="s" font-size="11" fill="#535E70">夜间主色 --accent</text>
+</svg>

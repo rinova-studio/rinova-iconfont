@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" fill="none">
+  <title>07 项目工作台 · 视图 B：版本管理（主从分栏）</title>
+  <defs>
+    <linearGradient id="vellumGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4F7FB"/>
+      <stop offset="100%" stop-color="#E9EFF7"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#33599A"/>
+      <stop offset="100%" stop-color="#6284BC"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D8DFEA"/>
+    </pattern>
+    <pattern id="keyGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#33599A" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <pattern id="miniGrid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M 14 0 L 0 0 0 14" fill="none" stroke="#E1E6EE" stroke-width="1"/>
+    </pattern>
+    <filter id="shadowSm" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1A2844" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    .s { font-family: 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif; }
+    .m { font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace; }
+  </style>
+  <rect width="1440" height="920" fill="#FFFFFF"/>
+  <!-- Masthead 58px -->
+  <rect x="0" y="0" width="1440" height="58" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="3" fill="#33599A"/>
+  <line x1="0" y1="58" x2="1440" y2="58" stroke="#E1E6EE"/>
+  <g transform="translate(32,16) scale(0.8125)">
+    <rect x="5" y="5" width="5.5" height="22" fill="#171C26"/>
+    <rect x="12.5" y="5" width="7.5" height="5.5" fill="#171C26"/>
+    <rect x="21.8" y="5" width="5.2" height="11.5" fill="#33599A"/>
+    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="#171C26"/>
+    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="#171C26"/>
+  </g>
+  <text x="69" y="34" class="s" font-size="14" font-weight="700" letter-spacing="0.8" fill="#171C26">RINOVA ICONFONT</text>
+  <rect x="220" y="19" width="110" height="22" fill="#EEF3FA" stroke="#33599A" stroke-opacity="0.3"/>
+  <text x="275" y="34" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">方案 A · 雾蓝石青</text>
+  <text x="360" y="35" class="s" font-size="13" font-weight="500" fill="#535E70">首页</text>
+  <text x="422" y="35" class="s" font-size="13" font-weight="700" fill="#171C26">项目管理</text>
+  <rect x="422" y="55" width="56" height="3" fill="#33599A"/>
+  <text x="502" y="35" class="s" font-size="13" font-weight="500" fill="#535E70">平台管理</text>
+  <!-- 3-Palette Switcher -->
+  <rect x="920" y="15" width="264" height="28" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="920" y="15" width="90" height="28" fill="#FFFFFF"/>
+  <rect x="920" y="41" width="90" height="2" fill="#33599A"/>
+  <rect x="930" y="25" width="8" height="8" fill="#33599A"/>
+  <text x="944" y="33" class="s" font-size="11" font-weight="700" fill="#171C26">01 雾蓝石青</text>
+  <line x1="1010" y1="15" x2="1010" y2="43" stroke="#E1E6EE"/>
+  <rect x="1019" y="25" width="8" height="8" fill="#B5533C"/>
+  <text x="1032" y="33" class="s" font-size="11" fill="#535E70">02 陶土柔砂</text>
+  <line x1="1097" y1="15" x2="1097" y2="43" stroke="#E1E6EE"/>
+  <rect x="1106" y="25" width="8" height="8" fill="#2E6B5B"/>
+  <text x="1119" y="33" class="s" font-size="11" fill="#535E70">03 鼠尾草玉</text>
+  <!-- Night & User -->
+    <rect x="1194" y="15" width="84" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1236.0" y="33.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">☾ 夜间模式</text>
+  <rect x="1288" y="15" width="120" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="1298" y="25" width="7" height="7" fill="#1F7A4D"/>
+  <text x="1312" y="33" class="s" font-size="11.5" font-weight="600" fill="#171C26">Rina · 管理员 ▾</text>
+  <rect x="0" y="58" width="1020" height="146" fill="#FFFFFF"/>
+  <line x1="0" y1="204" x2="1440" y2="204" stroke="#E1E6EE"/>
+  <text x="32" y="86" class="s" font-size="12" fill="#535E70">项目管理  <tspan fill="#828D9E">/</tspan>  <tspan font-weight="700" fill="#171C26">Rinova 核心界面库 ▾</tspan></text>
+  <text x="32" y="122" class="s" font-size="25" font-weight="700" fill="#171C26">Rinova 核心界面库</text>
+  <text x="270" y="120" class="m" font-size="12" fill="#828D9E">rinova-core-ui</text>
+    <rect x="384" y="102" width="132" height="22" fill="#EEF3FA" stroke="#B5C5E0"/>
+  <text x="450.0" y="117" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">3 项草稿变更待发布</text>
+    <rect x="32" y="152" width="232" height="34" fill="#ECEFF5" stroke="#BFC9D9"/>
+  <text x="148.0" y="173.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">+ 添加图标（本地 / 粘贴 / 外部库）</text>
+    <rect x="274" y="152" width="146" height="34" fill="#33599A" stroke="#33599A"/>
+  <text x="347.0" y="173.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">发布新版本 (v3.5)</text>
+    <rect x="430" y="152" width="134" height="34" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="497.0" y="173.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">查看首页消费页 ↗</text>
+  <rect x="1020" y="58" width="420" height="146" fill="url(#vellumGrad)"/>
+  <line x1="1020" y1="58" x2="1020" y2="204" stroke="#E1E6EE"/>
+  <rect x="1044" y="88" width="84" height="84" fill="#FFFFFF" stroke="#BFC9D9"/>
+  <rect x="1044" y="88" width="84" height="84" fill="url(#miniGrid)"/>
+  <line x1="1044" y1="130" x2="1128" y2="130" stroke="#33599A" stroke-opacity="0.25"/>
+  <line x1="1086" y1="88" x2="1086" y2="172" stroke="#33599A" stroke-opacity="0.25"/>
+  <g transform="translate(1065.0,109.0) scale(1.750)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="1144" y="100" class="m" font-size="10" font-weight="700" fill="#33599A">LIVE OPTICAL LOUPE · 实时光学多尺寸检视</text>
+  <text x="1144" y="122" class="s" font-size="14" font-weight="700" fill="#171C26">矩阵视图 <tspan class="m" fill="#33599A">.ri-grid-view</tspan></text>
+  <text x="1144" y="140" class="m" font-size="11" fill="#535E70">U+E003 · 本地上传 (团队自研)</text>
+  <line x1="1144" y1="151" x2="1420" y2="151" stroke="#BFC9D9" stroke-dasharray="3 3"/>
+  <g transform="translate(1144.0,164.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="1164" y="176" class="m" font-size="9.5" fill="#828D9E">16</text>
+  <g transform="translate(1186.0,162.0) scale(0.833)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="1210" y="176" class="m" font-size="9.5" fill="#828D9E">20</text>
+  <g transform="translate(1232.0,160.0) scale(1.000)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="1260" y="176" class="m" font-size="9.5" fill="#828D9E">24</text>
+  <g transform="translate(1282.0,156.0) scale(1.333)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="1318" y="176" class="m" font-size="9.5" fill="#828D9E">32</text>
+  <!-- Workbench Tabs -->
+  <rect x="0" y="204" width="1440" height="46" fill="#F6F8FA"/>
+  <line x1="0" y1="250" x2="1440" y2="250" stroke="#E1E6EE"/>
+  <text x="32" y="232" class="s" font-size="13" font-weight="500" fill="#535E70">图标草稿 (36)</text>
+  <text x="152" y="232" class="s" font-size="13" font-weight="700" fill="#171C26">版本管理 (14)</text>
+  <rect x="152" y="247" width="90" height="2.5" fill="#33599A"/>
+  <text x="272" y="232" class="s" font-size="13" font-weight="500" fill="#535E70">项目设置</text>
+  <text x="1408" y="232" text-anchor="end" class="m" font-size="11" fill="#828D9E">前缀 .ri-* · 创建者 林溪</text>
+  <rect x="0" y="250" width="320" height="670" fill="#F6F8FA"/>
+  <line x1="320" y1="250" x2="320" y2="920" stroke="#E1E6EE"/>
+  <text x="22" y="282" class="m" font-size="11" font-weight="700" fill="#535E70">版本时间轴 (3)</text>
+  <rect x="212" y="264" width="88" height="26" fill="#33599A" stroke="#33599A"/>
+  <text x="256.0" y="281.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">+ 发布新版本</text>
+  <line x1="0" y1="302" x2="320" y2="302" stroke="#E1E6EE"/>
+  <rect x="0" y="302" width="320" height="116" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="302" width="4" height="116" fill="#33599A"/>
+  <text x="22" y="334" class="m" font-size="18" font-weight="700" fill="#33599A">v3.4</text>
+  <rect x="196" y="317" width="44" height="22" fill="#ECF7F1" stroke="#B5DFC9"/>
+  <text x="218.0" y="332" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#1F7A4D">最新</text>
+  <rect x="248" y="317" width="52" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="274.0" y="332" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">36 枚</text>
+  <text x="22" y="360" class="s" font-size="12" fill="#535E70">全面统一 36 枚核心图标的 1.65px </text>
+  <text x="22" y="378" class="s" font-size="12" fill="#535E70">光学线宽，新增 AI 创作与 4 枚多色徽标</text>
+  <text x="22" y="402" class="m" font-size="10.5" fill="#828D9E">发布人：陈默 · 2026-12-18 18:30</text>
+  <rect x="0" y="418" width="320" height="116" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="22" y="450" class="m" font-size="18" font-weight="700" fill="#171C26">v3.3</text>
+  <rect x="248" y="433" width="52" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="274.0" y="448" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">28 枚</text>
+  <text x="22" y="476" class="s" font-size="12" fill="#535E70">扩充商业金融与安全审计分类，修复终端图标在 </text>
+  <text x="22" y="494" class="s" font-size="12" fill="#535E70">16px 小尺寸下的笔画粘连。</text>
+  <text x="22" y="518" class="m" font-size="10.5" fill="#828D9E">发布人：林溪 · 2026-12-12 15:20</text>
+  <rect x="0" y="534" width="320" height="116" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="22" y="566" class="m" font-size="18" font-weight="700" fill="#171C26">v3.2</text>
+  <rect x="248" y="549" width="52" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="274.0" y="564" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">16 枚</text>
+  <text x="22" y="592" class="s" font-size="12" fill="#535E70">发布导航与布局、交互与操作两大基础分类共 1</text>
+  <text x="22" y="610" class="s" font-size="12" fill="#535E70">6 枚标准字形。</text>
+  <text x="22" y="634" class="m" font-size="10.5" fill="#828D9E">发布人：Rina · 2026-12-03 11:00</text>
+  <!-- Right Version Detail -->
+  <text x="356" y="308" class="m" font-size="30" font-weight="700" fill="#33599A">v3.4</text>
+    <rect x="444" y="286" width="132" height="22" fill="#EEF3FA" stroke="#B5C5E0"/>
+  <text x="510.0" y="301" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">WOFF2 · WOFF · TTF</text>
+    <rect x="584" y="286" width="64" height="22" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="616.0" y="301" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#535E70">48.6 KB</text>
+  <text x="356" y="334" class="m" font-size="11.5" fill="#828D9E">发布人：陈默 · 发布时间：2026-12-18 18:30 · 含字体字形 32 枚 / 仅 SVG 4 枚</text>
+    <rect x="1164" y="286" width="108" height="32" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1218.0" y="306.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">复制引用代码</text>
+    <rect x="1280" y="286" width="124" height="32" fill="#33599A" stroke="#33599A"/>
+  <text x="1342.0" y="306.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">↓ 下载版本 ZIP</text>
+  <line x1="356" y1="354" x2="1404" y2="354" stroke="#E1E6EE"/>
+
+  <!-- Left Changelog Box -->
+  <rect x="356" y="374" width="520" height="278" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="374" y="402" class="s" font-size="13.5" font-weight="700" fill="#171C26">发布人更新说明</text>
+  <text x="374" y="426" class="s" font-size="12" fill="#535E70">全面统一 36 枚核心图标的 1.65px 光学线宽，新增 AI 创作分组与 4 枚多色品牌资产。</text>
+  <text x="374" y="466" class="s" font-size="13.5" font-weight="700" fill="#171C26">可视化变更明细（区分每项最后修改人）</text>
+  <rect x="374" y="486" width="484" height="40" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="382" y="492" width="28" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(388.0,498.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2.5L14.2 9l6.3 2.2-6.3 2.2L12 19.7 9.8 13.4 3.5 11.2 9.8 9z"/></g>
+  <rect x="420" y="495" width="42" height="22" fill="#ECF7F1" stroke="#E1E6EE"/>
+  <text x="441.0" y="510" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#1F7A4D">新增</text>
+  <text x="470" y="510" class="s" font-size="11.5" fill="#171C26">新增 ai-sparkles（智能灵感）与 bezier-curve</text>
+  <text x="848" y="510" text-anchor="end" class="m" font-size="10" fill="#828D9E">林溪 · 12-18 17:40</text>
+  <rect x="374" y="534" width="484" height="40" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="382" y="540" width="28" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(388.0,546.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 18C4 10 8 6 12 6s8 4 8 12"/><rect x="10" y="4" width="4" height="4"/></g>
+  <rect x="420" y="543" width="42" height="22" fill="#ECF7F1" stroke="#E1E6EE"/>
+  <text x="441.0" y="558" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#1F7A4D">新增</text>
+  <text x="470" y="558" class="s" font-size="11.5" fill="#171C26">新增 rinova-core 等 4 枚多色仅 SVG 品牌徽标</text>
+  <text x="848" y="558" text-anchor="end" class="m" font-size="10" fill="#828D9E">Rina · 12-18 17:55</text>
+  <rect x="374" y="582" width="484" height="40" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="382" y="588" width="28" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <g transform="translate(388.0,594.0) scale(0.667)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <rect x="420" y="591" width="42" height="22" fill="#EEF3FA" stroke="#E1E6EE"/>
+  <text x="441.0" y="606" text-anchor="middle" class="m" font-size="10.5" font-weight="600" fill="#33599A">微调</text>
+  <text x="470" y="606" class="s" font-size="11.5" fill="#171C26">校准 home 与 compass 视觉重心与底线对齐</text>
+  <text x="848" y="606" text-anchor="end" class="m" font-size="10" fill="#828D9E">苏砚 · 12-18 18:10</text>
+
+  <!-- Right ZIP Tree Box -->
+  <rect x="892" y="374" width="512" height="278" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="910" y="402" class="s" font-size="13.5" font-weight="700" fill="#171C26">不可变 ZIP 交付包清单</text>
+  <rect x="910" y="418" width="476" height="214" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="926" y="446" class="m" font-size="11.5" fill="#223F72">rinova-core-ui-v3.4.zip (48.6 KB)</text>
+  <text x="926" y="472" class="m" font-size="11.5" fill="#223F72">├── fonts/rinova-icon.woff2      [16.4 KB]</text>
+  <text x="926" y="498" class="m" font-size="11.5" fill="#223F72">├── fonts/rinova-icon.ttf        [24.8 KB]</text>
+  <text x="926" y="524" class="m" font-size="11.5" fill="#223F72">├── rinova-icon.css              [ 4.2 KB]</text>
+  <text x="926" y="550" class="m" font-size="11.5" fill="#223F72">├── demo.html / manifest.json    [ 8.6 KB]</text>
+  <text x="926" y="576" class="m" font-size="11.5" fill="#223F72">├── THIRD_PARTY_LICENSES.txt     [ 1.4 KB]</text>
+  <text x="926" y="602" class="m" font-size="11.5" fill="#223F72">└── svg/                         [36 枚独立优化 SVG]</text>
+
+  <text x="356" y="704" class="s" font-size="14" font-weight="700" fill="#171C26">该版本快照字形 (36)</text>
+    <rect x="1264" y="684" width="140" height="28" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1334.0" y="702.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">按需导出全部 SVG</text>
+  <rect x="356" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="366" y="746" class="m" font-size="10" fill="#828D9E">U+E001</text>
+  <g transform="translate(408.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <text x="366" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 01</text>
+  <rect x="487" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="497" y="746" class="m" font-size="10" fill="#828D9E">U+E002</text>
+  <g transform="translate(539.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="9"/><polygon points="16.2,7.8 14.1,14.1 7.8,16.2 9.9,9.9"/></g>
+  <text x="497" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 02</text>
+  <rect x="618" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="628" y="746" class="m" font-size="10" fill="#828D9E">U+E003</text>
+  <g transform="translate(670.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></g>
+  <text x="628" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 03</text>
+  <rect x="749" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="759" y="746" class="m" font-size="10" fill="#828D9E">U+E004</text>
+  <g transform="translate(801.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16M5.5 8h1.5M5.5 12h1.5"/></g>
+  <text x="759" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 04</text>
+  <rect x="880" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="890" y="746" class="m" font-size="10" fill="#828D9E">U+E005</text>
+  <g transform="translate(932.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><polygon points="12,2.5 2.5,7.5 12,12.5 21.5,7.5"/><path d="M2.5 12.5L12 17.5l9.5-5M2.5 17L12 21.5l9.5-4.5"/></g>
+  <text x="890" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 05</text>
+  <rect x="1011" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1021" y="746" class="m" font-size="10" fill="#828D9E">U+E006</text>
+  <g transform="translate(1063.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></g>
+  <text x="1021" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 06</text>
+  <rect x="1142" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1152" y="746" class="m" font-size="10" fill="#828D9E">U+E007</text>
+  <g transform="translate(1194.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/></g>
+  <text x="1152" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 07</text>
+  <rect x="1273" y="726" width="131" height="148" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="1283" y="746" class="m" font-size="10" fill="#828D9E">U+E008</text>
+  <g transform="translate(1325.5,783.0) scale(1.083)" stroke="#171C26" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 15v4H3v-4M7 10l5 5 5-5M12 15V3"/></g>
+  <text x="1283" y="860" class="s" font-size="11.5" font-weight="600" fill="#171C26">图标 08</text>
+</svg>

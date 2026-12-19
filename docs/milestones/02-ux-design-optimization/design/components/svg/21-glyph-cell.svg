@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" fill="none">
+  <title>CMP-21 图标矩阵单元 GlyphCell</title>
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#E9EFF7"/></linearGradient>
+    <pattern id="kg" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 18 0 L 0 0 0 18" fill="none" stroke="#33599A" stroke-opacity="0.09" stroke-width="1"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2844" flood-opacity="0.12"/></filter>
+  </defs>
+  <style>.s{font-family:'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Inter', sans-serif;} .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, monospace;}</style>
+  <rect width="960" height="380" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="0" y="0" width="960" height="3" fill="#33599A"/>
+  <rect x="28" y="22" width="7" height="7" fill="#33599A"/>
+  <text x="42" y="29" class="m" font-size="10.5" font-weight="700" fill="#33599A">CMP-21 · RINOVA UI (SHADCN-VUE)</text>
+  <text x="932" y="29" text-anchor="end" class="m" font-size="10" fill="#828D9E">0px 建筑直角 · 雾蓝石青默认 · 适配三色系与夜间模式</text>
+  <text x="28" y="56" class="s" font-size="20" font-weight="700" fill="#171C26">图标矩阵单元 GlyphCell</text>
+  <text x="28" y="75" class="s" font-size="12" fill="#535E70">消费态与草稿态共用字形矩阵单元，支持纯白/透明格/柔纸底三种预览底色</text>
+  <line x1="28" y1="90" x2="932" y2="90" stroke="#E1E6EE"/>
+  <text x="28" y="118" class="m" font-size="10" font-weight="600" fill="#828D9E">156×156px 1:1 矩阵单元（Default / Hover / Selected / Soft Paper）</text>
+  <rect x="28" y="132" width="196" height="196" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="42" y="156" class="m" font-size="10.5" fill="#828D9E">U+E001</text>
+  <text x="210" y="156" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">导航布局</text>
+  <g transform="translate(108,204) scale(1.5)" stroke="#171C26" stroke-width="1.65" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <text x="42" y="310" class="s" font-size="12.5" font-weight="600" fill="#171C26">工作台首页</text>
+  <text x="210" y="310" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">home</text>
+  <text x="126" y="350" text-anchor="middle" class="m" font-size="11" fill="#535E70">默认纯白态</text>
+  <rect x="256" y="132" width="196" height="196" fill="#33599A" stroke="#E1E6EE"/>
+  <text x="270" y="156" class="m" font-size="10.5" fill="rgba(255,255,255,0.8)">U+E001</text>
+  <text x="438" y="156" text-anchor="end" class="m" font-size="10.5" fill="rgba(255,255,255,0.8)">导航布局</text>
+  <g transform="translate(336,204) scale(1.5)" stroke="#FFFFFF" stroke-width="1.65" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <rect x="270" y="286" width="80" height="28" stroke="#FFFFFF" stroke-opacity="0.7" fill="none"/><text x="310" y="304" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#FFFFFF">复制</text>
+  <rect x="358" y="286" width="80" height="28" fill="#FFFFFF"/><text x="398" y="304" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#33599A">编辑</text>
+  <text x="354" y="350" text-anchor="middle" class="m" font-size="11" fill="#535E70">悬停反色双动作</text>
+  <rect x="484" y="132" width="196" height="196" fill="#EEF3FA" stroke="#E1E6EE"/>
+  <rect x="485" y="133" width="194" height="194" stroke="#33599A" stroke-width="2" fill="none"/>
+  <text x="498" y="156" class="m" font-size="10.5" fill="#828D9E">■ U+E001</text>
+  <text x="666" y="156" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">导航布局</text>
+  <g transform="translate(564,204) scale(1.5)" stroke="#171C26" stroke-width="1.65" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <text x="498" y="310" class="s" font-size="12.5" font-weight="600" fill="#171C26">工作台首页</text>
+  <text x="666" y="310" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">home</text>
+  <text x="582" y="350" text-anchor="middle" class="m" font-size="11" fill="#535E70">多选选中态</text>
+  <rect x="712" y="132" width="196" height="196" fill="#F1F5FA" stroke="#E1E6EE"/>
+  <text x="726" y="156" class="m" font-size="10.5" fill="#828D9E">U+E001</text>
+  <text x="894" y="156" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">导航布局</text>
+  <g transform="translate(792,204) scale(1.5)" stroke="#171C26" stroke-width="1.65" fill="none"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h4v-6h6v6h4V9.5"/></g>
+  <text x="726" y="310" class="s" font-size="12.5" font-weight="600" fill="#171C26">工作台首页</text>
+  <text x="894" y="310" text-anchor="end" class="m" font-size="10.5" fill="#828D9E">home</text>
+  <text x="810" y="350" text-anchor="middle" class="m" font-size="11" fill="#535E70">柔纸底色预览</text>
+</svg>
