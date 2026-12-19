@@ -22,7 +22,7 @@ import { useToastStore } from '../stores/toast';
 import { mapBackupError } from '../utils/backup';
 import { saveBlob } from '../utils/download';
 import { toFriendlyErrorMessage } from '../utils/error-messages';
-import { formatDate } from '../utils/format';
+import { formatDate, formatVersionLabel } from '../utils/format';
 import {
   canManageProjectArchive,
   matchesDeleteConfirmName,
@@ -112,7 +112,7 @@ function statusBadge(project: ProjectSummary): {
   if (project.draftStatus === 'changed') {
     return { label: '草稿有未发布变更', variant: 'blue' };
   }
-  const ver = project.latestReleaseVersion ? `v${project.latestReleaseVersion}` : '最新';
+  const ver = project.latestReleaseVersion ? formatVersionLabel(project.latestReleaseVersion) : '最新';
   return { label: `与 ${ver} 一致`, variant: 'mint' };
 }
 
@@ -279,13 +279,21 @@ function closeMenuOutside(): void {
   openMenuId.value = null;
 }
 
+function closeMenuOnEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && openMenuId.value) {
+    openMenuId.value = null;
+  }
+}
+
 onMounted(() => {
   void projectsStore.fetchProjects('');
   window.addEventListener('pointerdown', closeMenuOutside);
+  window.addEventListener('keydown', closeMenuOnEscape);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', closeMenuOutside);
+  window.removeEventListener('keydown', closeMenuOnEscape);
 });
 </script>
 
@@ -309,6 +317,8 @@ onBeforeUnmount(() => {
       <div class="seg-filter" role="tablist" aria-label="项目状态筛选">
         <button
           type="button"
+          role="tab"
+          :aria-selected="filterTab === 'all'"
           class="seg-btn"
           :class="{ active: filterTab === 'all' }"
           @click="filterTab = 'all'"
@@ -317,6 +327,8 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="filterTab === 'draft'"
           class="seg-btn"
           :class="{ active: filterTab === 'draft' }"
           @click="filterTab = 'draft'"
@@ -325,6 +337,8 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="filterTab === 'published'"
           class="seg-btn"
           :class="{ active: filterTab === 'published' }"
           @click="filterTab = 'published'"
@@ -333,6 +347,8 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="filterTab === 'archived'"
           class="seg-btn"
           :class="{ active: filterTab === 'archived' }"
           @click="filterTab = 'archived'"
@@ -403,7 +419,7 @@ onBeforeUnmount(() => {
         <div class="proj-stats mono">
           <div class="stat-top">
             <strong>{{ project.iconCount }}</strong> 枚 ·
-            {{ project.latestReleaseVersion ? `v${project.latestReleaseVersion}` : '未发布' }}
+            {{ project.latestReleaseVersion ? formatVersionLabel(project.latestReleaseVersion) : '未发布' }}
           </div>
           <div class="stat-sub">
             {{ project.creatorName || '成员' }} · {{ formatDate(project.updatedAt) }}

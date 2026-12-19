@@ -11,7 +11,7 @@ import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { saveBlob } from '../../utils/download';
 import { toFriendlyErrorMessage } from '../../utils/error-messages';
-import { formatDateTime, formatUnicode } from '../../utils/format';
+import { formatDateTime, formatUnicode, formatVersionLabel } from '../../utils/format';
 import { formatFileSize } from '../../utils/release';
 import RButton from '../base/RButton.vue';
 import RTag from '../base/RTag.vue';
@@ -125,7 +125,7 @@ async function downloadZip(): Promise<void> {
   try {
     const result = await projectsApi.downloadReleaseZip(props.project.id, detail.value.id);
     saveBlob(result.blob, result.filename ?? `${props.project.slug}-${detail.value.version}.zip`);
-    toast.show(`已下载 v${detail.value.version} ZIP`);
+    toast.show(`已下载 ${formatVersionLabel(detail.value.version)} ZIP`);
   } catch (error) {
     toast.show(
       error instanceof ApiError
@@ -154,7 +154,7 @@ async function exportAllSvgs(): Promise<void> {
       result.blob,
       result.filename ?? `${props.project.slug}-${detail.value.version}-svgs.zip`,
     );
-    toast.show(`已打包导出 v${detail.value.version} 全部 SVG`);
+    toast.show(`已打包导出 ${formatVersionLabel(detail.value.version)} 全部 SVG`);
   } catch (error) {
     toast.show(
       error instanceof ApiError
@@ -214,7 +214,7 @@ function previewFor(icon: ReleaseIconItem): { svg: string; preserveColor: boolea
           @click="selectRelease(rel.id)"
         >
           <div class="tl-row">
-            <span class="mono tl-ver">v{{ rel.version }}</span>
+            <span class="mono tl-ver">{{ formatVersionLabel(rel.version) }}</span>
             <RTag v-if="index === 0" variant="mint">最新</RTag>
           </div>
           <p class="tl-note">{{ rel.notes || '未填写更新说明' }}</p>
@@ -235,7 +235,7 @@ function previewFor(icon: ReleaseIconItem): { svg: string; preserveColor: boolea
         <div class="vd-head">
           <div>
             <div class="vd-title-line">
-              <h2 class="mono vd-ver">v{{ detail.version }}</h2>
+              <h2 class="mono vd-ver">{{ formatVersionLabel(detail.version) }}</h2>
               <RTag v-if="activeIndex === 0" variant="mint">当前最新</RTag>
               <RTag v-for="fmt in detail.fontFormats" :key="fmt">{{ fmt.toUpperCase() }}</RTag>
               <RTag>{{ formatFileSize(detail.zipSize) }}</RTag>

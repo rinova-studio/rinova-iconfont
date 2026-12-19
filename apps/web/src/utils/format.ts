@@ -16,3 +16,11 @@ export function formatUnicode(unicode: number | null): string {
   }
   return `U+${unicode.toString(16).toUpperCase().padStart(4, '0')}`;
 }
+
+export function formatVersionLabel(version: string | null | undefined): string {
+  const trimmed = (version ?? '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  return /^v/i.test(trimmed) ? trimmed : `v${trimmed}`;
+}

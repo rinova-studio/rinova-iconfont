@@ -33,7 +33,7 @@ import { useAuthStore } from '../stores/auth';
 import { useProjectsStore } from '../stores/projects';
 import { useToastStore } from '../stores/toast';
 import { toFriendlyErrorMessage } from '../utils/error-messages';
-import { formatUnicode } from '../utils/format';
+import { formatUnicode, formatVersionLabel } from '../utils/format';
 import { getIconPreview } from '../utils/preview';
 import { canManageProjectArchive } from '../utils/project-admin';
 
@@ -444,6 +444,12 @@ function closeSwitcherOutside(event: PointerEvent): void {
   }
 }
 
+function closeSwitcherOnEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && switcherOpen.value) {
+    switcherOpen.value = false;
+  }
+}
+
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 watch(search, () => {
   if (searchTimer) {
@@ -469,6 +475,7 @@ watch(projectId, () => {
 onMounted(() => {
   void loadAll();
   window.addEventListener('pointerdown', closeSwitcherOutside);
+  window.addEventListener('keydown', closeSwitcherOnEscape);
 });
 
 onBeforeUnmount(() => {
@@ -476,6 +483,7 @@ onBeforeUnmount(() => {
     clearTimeout(searchTimer);
   }
   window.removeEventListener('pointerdown', closeSwitcherOutside);
+  window.removeEventListener('keydown', closeSwitcherOnEscape);
 });
 </script>
 
@@ -562,7 +570,7 @@ onBeforeUnmount(() => {
               :disabled="!editable || project.iconCount === 0"
               @click="publishOpen = true"
             >
-              发布新版本{{ project.latestReleaseVersion ? ` (当前 v${project.latestReleaseVersion})` : '' }}
+              发布新版本{{ project.latestReleaseVersion ? ` (当前 ${formatVersionLabel(project.latestReleaseVersion)})` : '' }}
             </RButton>
             <RButton
               v-if="project.releaseCount > 0"
@@ -584,6 +592,8 @@ onBeforeUnmount(() => {
         <div class="wb-tabs" role="tablist">
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeTab === 'draft'"
             class="wb-tab"
             :class="{ active: activeTab === 'draft' }"
             @click="switchTab('draft')"
@@ -592,6 +602,8 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeTab === 'versions'"
             class="wb-tab"
             :class="{ active: activeTab === 'versions' }"
             @click="switchTab('versions')"
@@ -600,6 +612,8 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeTab === 'settings'"
             class="wb-tab"
             :class="{ active: activeTab === 'settings' }"
             @click="switchTab('settings')"

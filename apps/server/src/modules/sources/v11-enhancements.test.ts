@@ -124,10 +124,14 @@ describe('V1.1 backend enhancements', () => {
       name: '测试本地库',
       author: 'Rinova',
       license: 'MIT',
-      prefix: 'demo',
-      icons: {
-        star: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>',
-      },
+      icons: [
+        {
+          key: 'star',
+          displayName: '星标',
+          body: '<path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/>',
+          tags: ['star', 'favorite'],
+        },
+      ],
     });
     const boundary = '----rinova-v11-boundary';
     const body = [

@@ -440,7 +440,7 @@ watch(
       </section>
 
       <section v-if="conflictRows.length > 0" class="conflict-box">
-        <div class="mono conflict-head">CONFLICTS · 与已有项目冲突</div>
+        <div class="mono conflict-head">与已有项目冲突</div>
         <p class="field-hint">
           导入为新项目不会覆盖或合并已有同名或同标识项目，你可以修改新项目名称后继续。
         </p>

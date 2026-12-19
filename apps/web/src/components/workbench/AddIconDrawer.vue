@@ -569,6 +569,8 @@ async function onCustomFileUpload(event: Event): Promise<void> {
       <div class="seg-filter" role="tablist">
         <button
           type="button"
+          role="tab"
+          :aria-selected="activeTab === 'upload'"
           class="seg-btn"
           :class="{ active: activeTab === 'upload' }"
           @click="activeTab = 'upload'"
@@ -577,6 +579,8 @@ async function onCustomFileUpload(event: Event): Promise<void> {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="activeTab === 'paste'"
           class="seg-btn"
           :class="{ active: activeTab === 'paste' }"
           @click="activeTab = 'paste'"
@@ -585,6 +589,8 @@ async function onCustomFileUpload(event: Event): Promise<void> {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="activeTab === 'external'"
           class="seg-btn"
           :class="{ active: activeTab === 'external' }"
           @click="activeTab = 'external'"

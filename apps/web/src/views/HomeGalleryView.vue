@@ -11,7 +11,7 @@ import { useRuntimeStore } from '../stores/runtime';
 import { useToastStore } from '../stores/toast';
 import { saveBlob } from '../utils/download';
 import { toFriendlyErrorMessage } from '../utils/error-messages';
-import { formatDate } from '../utils/format';
+import { formatDate, formatVersionLabel } from '../utils/format';
 
 type StatusFilter = 'all' | 'active' | 'archived';
 
@@ -106,7 +106,9 @@ function resetFilters(): void {
 }
 
 function versionLabel(project: ProjectSummary): string {
-  return project.latestReleaseVersion ? `v${project.latestReleaseVersion}` : `已发 ${project.releaseCount} 版`;
+  return project.latestReleaseVersion
+    ? formatVersionLabel(project.latestReleaseVersion)
+    : `已发 ${project.releaseCount} 版`;
 }
 
 function formatShortDate(value: number | null | undefined): string {
@@ -241,6 +243,8 @@ onMounted(() => {
       <div class="seg-filter" role="tablist" aria-label="状态筛选">
         <button
           type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'all'"
           class="seg-btn"
           :class="{ active: statusFilter === 'all' }"
           @click="statusFilter = 'all'"
@@ -249,6 +253,8 @@ onMounted(() => {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'active'"
           class="seg-btn"
           :class="{ active: statusFilter === 'active' }"
           @click="statusFilter = 'active'"
@@ -257,6 +263,8 @@ onMounted(() => {
         </button>
         <button
           type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'archived'"
           class="seg-btn"
           :class="{ active: statusFilter === 'archived' }"
           @click="statusFilter = 'archived'"

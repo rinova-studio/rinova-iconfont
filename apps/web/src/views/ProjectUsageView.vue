@@ -21,7 +21,7 @@ import OpticalMagnifier, {
 import { useToastStore } from '../stores/toast';
 import { saveBlob } from '../utils/download';
 import { toFriendlyErrorMessage } from '../utils/error-messages';
-import { formatDateTime, formatUnicode } from '../utils/format';
+import { formatDateTime, formatUnicode, formatVersionLabel } from '../utils/format';
 import { formatFileSize } from '../utils/release';
 
 type CellBg = 'white' | 'checker' | 'paper';
@@ -479,7 +479,7 @@ onMounted(() => {
                 @change="onChangeRelease(($event.target as HTMLSelectElement).value)"
               >
                 <option v-for="(rel, index) in releases" :key="rel.id" :value="rel.id">
-                  v{{ rel.version }}{{ index === 0 ? '（最新）' : '' }} · {{ rel.iconCount }} 枚
+                  {{ formatVersionLabel(rel.version) }}{{ index === 0 ? '（最新）' : '' }} · {{ rel.iconCount }} 枚
                 </option>
               </select>
             </label>
@@ -794,7 +794,7 @@ onMounted(() => {
     <!-- Install Guide Drawer (720px) -->
     <RDrawer
       :open="guideOpen"
-      :title="`使用与安装指南 · v${releaseDetail?.version ?? ''}`"
+      :title="`使用与安装指南 · ${formatVersionLabel(releaseDetail?.version)}`"
       width="720px"
       @close="guideOpen = false"
     >

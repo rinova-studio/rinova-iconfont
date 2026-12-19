@@ -536,7 +536,7 @@ function formatFormats(release: ReleaseDetail): string {
         >
           {{
             submitting
-              ? 'PUBLISHING...'
+              ? '发布中…'
               : showBreaking
                 ? '下一步：核对失效引用 →'
                 : `确认发布 ${versionCheck.version || version}`
@@ -550,7 +550,7 @@ function formatFormats(release: ReleaseDetail): string {
           :disabled="!canSubmitBase || !confirmedBreaking"
           @click="submit"
         >
-          {{ submitting ? 'PUBLISHING...' : `确认发布 ${versionCheck.version || version}` }}
+          {{ submitting ? '发布中…' : `确认发布 ${versionCheck.version || version}` }}
         </RButton>
       </template>
       <template v-else>

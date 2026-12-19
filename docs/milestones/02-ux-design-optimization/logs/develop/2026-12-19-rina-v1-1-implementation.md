@@ -93,3 +93,37 @@
 - 保留未跟踪的 `.claude/`、`docs/milestones/02-ux-design-optimization/design/`、`docs/milestones/02-ux-design-optimization/设计规范.md`（非开发角色产物，不纳入开发提交）。
 - 本步未执行 `pnpm test` 与 `pnpm test:e2e`，按协作规范交给测试角色执行与验收。
 - 未 push，等待用户确认。
+
+## 2026-12-19 20:28 修复测试报告第 1 轮缺陷（DEF-01、DEF-02、DEF-04、DEF-05）
+
+- 分支：feat/v1.1
+- 状态：待验证｜已修复 DEF-01（双 `v` 版本前缀）、DEF-02（`v11-enhancements.test.ts` 测试夹具）、DEF-04（Popover `Esc` 关闭）与 DEF-05（Tab 无障碍语义与英文残余文案），`pnpm typecheck`（全部 6 个 workspace 项目）与 `pnpm build` 均退出码 0 通过｜未执行 `pnpm test` 与 `pnpm test:e2e`（交测试角色回归）；DEF-03（旧 V1.0 E2E `m1-acceptance.spec.ts` 与 `m2-m5-acceptance.spec.ts` 迁移/归档）属于测试写入范围，本步未改动｜下一负责人：测试（回归复验 DEF-01/DEF-02/DEF-04/DEF-05，重跑 `pnpm test` 与 V1.1 E2E，并处理 DEF-03）
+
+### 过程
+
+1. **DEF-01（重要 · 双 `v` 前缀 `vv1`）**：
+   - 在 `apps/web/src/utils/format.ts` 新增 `formatVersionLabel(version)`（若已以 `v`/`V` 开头则原样保留，否则补齐 `v` 前缀），并新增单元测试 `apps/web/src/utils/format.test.ts`。
+   - 统一替换全部 5 处视图/组件中的硬编码 `v` 拼接（含两处 toast 文案）：`HomeGalleryView.vue`、`ProjectUsageView.vue`、`ProjectsView.vue`、`ProjectWorkbenchView.vue`、`WorkbenchVersionsPanel.vue`。
+2. **DEF-02（重要 · `v11-enhancements.test.ts` 夹具失败）**：
+   - 按 `POST /api/sources/local-json` 契约将 `icons` 从字典对象修正为数组结构 `[{ key, displayName, body, tags }]`（对齐 `admin-routes.test.ts`）。
+3. **DEF-04（建议 · Popover 不支持 `Esc` 关闭）**：
+   - 为 `ProjectWorkbenchView.vue` 项目快速切换器（`.switcher-pop`）与 `ProjectsView.vue` 行末收纳菜单（`.row-menu`）补充 `Escape` 键监听关闭逻辑，并在卸载时清理监听。
+4. **DEF-05（建议 · 无障碍 Tab 语义与英文残余文案）**：
+   - 为 `HomeGalleryView.vue`、`ProjectsView.vue`、`ProjectWorkbenchView.vue`、`AddIconDrawer.vue` 中 `role="tablist"` 内的按钮补齐 `role="tab"` 与 `:aria-selected`。
+   - 将 `PublishWizardModal.vue` 的 `PUBLISHING...` 改为 `发布中…`，将 `BackupImportModal.vue` 的 `CONFLICTS · 与已有项目冲突` 改为 `与已有项目冲突`。
+5. 开发检查：`pnpm typecheck` 与 `pnpm build` 均通过（退出码 0）。
+
+### 改动文件
+
+- `apps/web/src/utils/format.ts`
+- `apps/web/src/utils/format.test.ts`
+- `apps/web/src/views/HomeGalleryView.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProjectsView.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `apps/web/src/components/workbench/WorkbenchVersionsPanel.vue`
+- `apps/web/src/components/workbench/AddIconDrawer.vue`
+- `apps/web/src/components/workbench/PublishWizardModal.vue`
+- `apps/web/src/components/backup/BackupImportModal.vue`
+- `apps/server/src/modules/sources/v11-enhancements.test.ts`
+- `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
