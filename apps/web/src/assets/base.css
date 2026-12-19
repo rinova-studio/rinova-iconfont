@@ -617,44 +617,6 @@ ol {
   color: var(--ink);
 }
 
-/* Switch Control */
-.switch-btn {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  background: var(--bg-well);
-  border: 1px solid var(--line-strong);
-  transition: all 0.16s var(--ease);
-  flex-shrink: 0;
-  display: inline-block;
-}
-
-.switch-btn::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  background: var(--ink-3);
-  transition: transform 0.16s var(--ease), background 0.16s var(--ease);
-}
-
-.switch-btn.on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.switch-btn.on::after {
-  transform: translateX(18px);
-  background: #ffffff;
-}
-
-.switch-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 /* Popover */
 .popover {
   position: absolute;
