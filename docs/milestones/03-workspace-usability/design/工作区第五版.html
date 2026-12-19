@@ -2578,7 +2578,39 @@
     .bar.sticky {
       align-items: center;
     }
-    header > nav .active,
+    header > nav button {
+      isolation: isolate;
+    }
+    header > nav button::before {
+      content: "";
+      position: absolute;
+      inset: 8px 2px;
+      z-index: -1;
+      background: transparent;
+      pointer-events: none;
+      transition: background-color 140ms ease;
+    }
+    header > nav button:not(.active):hover::before {
+      background: var(--soft);
+    }
+    header > nav button.active:not(:disabled) {
+      color: var(--bg);
+      font-weight: 650;
+      background: transparent;
+    }
+    header > nav button.active::before {
+      background: var(--a);
+    }
+    header > nav button:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+    @media (max-width: 900px) {
+      header > nav button::before { inset-block: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      header > nav button::before { transition: none; }
+    }
     main > .tabs .active,
     .bar.sticky nav .active {
       color: var(--a);
@@ -4832,7 +4864,7 @@
       const prev = lines();
       const nav = admin ? ["首页", "项目管理", "平台管理"] : ["首页", "项目管理"];
       $("header").innerHTML =
-        `<button class="brand" onclick="go(0)"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z"/><path fill="var(--a)" d="M20 1H25V18H20Z"/></svg>RINOVA ICONFONT</button><nav>${tabs(nav, page === 3 ? 1 : page === 4 ? 0 : page, (j) => "go(" + j + ")")}</nav><div class="end tools"><button class="flat" id="basketButton" onclick="openBasket()">${cartIcon}图标篮 <span id="basketBadge">${basket().size}</span></button>${btn("外观", "appearance()", "flat look", "theme")}${btn("演示 · " + (admin ? "管理员" : "成员"), "demo()", "flat", "user")}</div>`;
+        `<button class="brand" onclick="go(0)"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z"/><path fill="var(--a)" d="M20 1H25V18H20Z"/></svg>RINOVA ICONFONT</button><nav aria-label="主导航">${nav.map((label, j) => btn(label, "go(" + j + ")", (page === 3 ? 1 : page === 4 ? 0 : page) === j ? "active" : "")).join("")}</nav><div class="end tools"><button class="flat" id="basketButton" onclick="openBasket()">${cartIcon}图标篮 <span id="basketBadge">${basket().size}</span></button>${btn("外观", "appearance()", "flat look", "theme")}${btn("演示 · " + (admin ? "管理员" : "成员"), "demo()", "flat", "user")}</div>`;
       main.setAttribute("aria-label", nav[page] || p.name);
       main.innerHTML = page < 2 ? catalog() : page === 2 ? platform() : workspace();
       if (page < 2) results();
