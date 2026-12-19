@@ -119,26 +119,29 @@ test('M5 / V1.1 离线模式：顶栏降级横幅、平台管理离线态与工�
     error: { code: 'SOURCE_OFFLINE_UNAVAILABLE' },
   });
 
-  // AdminView 离线同步设置 Tab 展示内网离线态
+  // AdminView 离线同步设置 Tab 展示离线同步单开关与说明
   await page.goto('/admin');
   await page.getByRole('tab', { name: '离线同步设置' }).click();
-  await expect(page.getByText('当前运行态：内网离线')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '外部图标库离线同步' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: '外部图标库离线同步开关' })).toBeVisible();
 
-  // Workbench AddIconDrawer 外部源 Tab 在断网时仍可使用已上传本地库
+  // Workbench 内嵌创作台外部源 Tab 在断网时仍可使用已上传本地库
   await page.goto('/workbench/' + projectId + '/draft');
   await expect(page.locator('[data-testid="offline-banner"]')).toBeVisible();
-  await page.getByRole('button', { name: /添加图标/ }).first().click();
-  const drawer = page.locator('.drawer');
-  await expect(drawer).toBeVisible();
-  await drawer.getByRole('tab', { name: '引入外部图标' }).click();
-  await drawer.getByPlaceholder(/搜索/).fill('offline');
-  await drawer.getByRole('button', { name: /搜索/ }).click();
-  const extCard = drawer.locator('.ext-cell').first();
+  await page.getByTestId('wb-add-icon-btn').click();
+  const creator = page.getByTestId('inline-creator');
+  await expect(creator).toBeVisible();
+  await creator.getByRole('tab', { name: '外部图标库' }).click();
+  await creator.getByPlaceholder(/关键词/).fill('offline');
+  await creator.getByRole('button', { name: '搜索图标' }).click();
+  const extCard = creator.locator('.ext-card').first();
   await expect(extCard).toBeVisible();
   await extCard.click();
-  await drawer.getByRole('button', { name: /确认引入/ }).click();
-  await expect(drawer).toBeHidden();
-  await expect(page.locator('.glyph-cell')).toHaveCount(1);
-  await expect(page.locator('.glyph-cell')).toContainText('离线图标');
+  await creator.getByRole('button', { name: /加入待入库清单/ }).click();
+  const checklist = page.getByTestId('creator-checklist');
+  await expect(checklist).toBeVisible();
+  await checklist.getByRole('button', { name: /校验并写入项目草稿|确认写入草稿/ }).click();
+  await expect(creator).toBeHidden();
+  await expect(page.getByTestId('specimen-grid')).toContainText('离线图标');
 });
 
