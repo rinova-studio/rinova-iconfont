@@ -40,7 +40,7 @@ async function createProject(name: string, slug: string): Promise<string> {
 async function importIcon(projectId: string, slug: string, displayName: string, svg: string): Promise<IconItem> {
   const res = await app.inject({
     method: 'POST',
-    url: `/api/projects/${projectId}/icons/import/commit`,
+    url: `/api/projects/${projectId}/imports/commit`,
     headers: { cookie: adminCookie },
     payload: { slug, displayName, svg },
   });

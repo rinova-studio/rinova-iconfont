@@ -4,6 +4,7 @@ import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import { saveBlob } from '../../utils/download';
 import AppIcon from '../base/AppIcon.vue';
+import RSlider from '../base/RSlider.vue';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
@@ -465,13 +466,13 @@ defineExpose({
               <span>光学缩放</span>
               <span class="mono">{{ Math.round(draftScale) }}%</span>
             </div>
-            <input
-              v-model.number="draftScale"
-              type="range"
-              min="50"
-              max="150"
-              step="2"
-              class="range-input"
+            <RSlider
+              v-model="draftScale"
+              :min="50"
+              :max="150"
+              :step="2"
+              width="100%"
+              aria-label="光学缩放"
             />
           </div>
 
@@ -480,13 +481,13 @@ defineExpose({
               <span>水平位移 X</span>
               <span class="mono">{{ draftOffsetX }}%</span>
             </div>
-            <input
-              v-model.number="draftOffsetX"
-              type="range"
-              min="-30"
-              max="30"
-              step="1"
-              class="range-input"
+            <RSlider
+              v-model="draftOffsetX"
+              :min="-30"
+              :max="30"
+              :step="1"
+              width="100%"
+              aria-label="水平位移 X"
             />
           </div>
 
@@ -495,13 +496,13 @@ defineExpose({
               <span>垂直位移 Y</span>
               <span class="mono">{{ draftOffsetY }}%</span>
             </div>
-            <input
-              v-model.number="draftOffsetY"
-              type="range"
-              min="-30"
-              max="30"
-              step="1"
-              class="range-input"
+            <RSlider
+              v-model="draftOffsetY"
+              :min="-30"
+              :max="30"
+              :step="1"
+              width="100%"
+              aria-label="垂直位移 Y"
             />
           </div>
         </div>

@@ -17,6 +17,7 @@ import { formatErrorMessage } from '../../utils/error-messages';
 import { canManageProjectArchive, matchesDeleteConfirmName } from '../../utils/project-admin';
 import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
 
@@ -396,15 +397,16 @@ defineExpose({
           <div class="field">
             <label class="field-label">编译字体格式</label>
             <div class="format-checks">
-              <label v-for="fmt in (['woff2', 'woff', 'ttf'] as FontFormat[])" :key="fmt" class="fmt-opt">
-                <input
-                  type="checkbox"
-                  :checked="fontForm.formats.includes(fmt)"
-                  :disabled="!isActive"
-                  @change="toggleFormat(fmt)"
-                />
+              <RCheckbox
+                v-for="fmt in (['woff2', 'woff', 'ttf'] as FontFormat[])"
+                :key="fmt"
+                :model-value="fontForm.formats.includes(fmt)"
+                :disabled="!isActive"
+                class="fmt-opt"
+                @change="toggleFormat(fmt)"
+              >
                 <span class="mono">{{ fmt.toUpperCase() }}</span>
-              </label>
+              </RCheckbox>
             </div>
           </div>
 

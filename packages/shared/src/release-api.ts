@@ -30,7 +30,7 @@ export const releaseDetailQuerySchema = z.object({
   ),
   pageSize: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    z.coerce.number().int().min(1, '每页数量必须大于 0').max(100, '每页数量不能超过 100').default(24),
+    z.coerce.number().int().min(1, '每页数量必须大于 0').max(500, '每页数量不能超过 500').default(24),
   ),
 });
 

@@ -4,13 +4,26 @@ import type {
   CopyCommitResponse,
   ProjectSummary,
 } from '@rinova/shared';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { projectsApi } from '../../api/projects';
 import { type BasketIconItem, useBasketStore } from '../../stores/basket';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import AppIcon from '../base/AppIcon.vue';
+import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import NearPopover from '../base/NearPopover.vue';
+import RCheckbox from '../base/RCheckbox.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
+
+function copyActionOptions(status: CopyAnalyzeItemResult['status']): SelectOption[] {
+  const options: SelectOption[] = [];
+  if (status === 'duplicate_graphic' || status === 'history_slug') {
+    options.push({ value: 'copy', label: '确认继续复制' });
+  }
+  options.push({ value: 'rename', label: '改名复制' });
+  options.push({ value: 'skip', label: '跳过此项' });
+  return options;
+}
 
 const basket = useBasketStore();
 const toast = useToastStore();
@@ -326,6 +339,26 @@ async function executeCommit(): Promise<void> {
     committing.value = false;
   }
 }
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!basket.drawerOpen) {
+    return;
+  }
+  if (clearPopoverOpen.value || removePopoverKey.value) {
+    return;
+  }
+  if (shouldCloseOverlayOnEscape(event, 'drawer')) {
+    basket.closeDrawer();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown, true);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown, true);
+});
 </script>
 
 <template>
@@ -382,16 +415,14 @@ async function executeCommit(): Promise<void> {
         </NearPopover>
 
         <div class="basket-toolbar">
-          <label class="basket-select-all">
-            <input
-              type="checkbox"
-              :checked="allVisibleSelected"
-              :indeterminate="someVisibleSelected"
-              :disabled="filteredItems.length === 0"
-              @change="toggleSelectAllVisible"
-            />
+          <RCheckbox
+            class="basket-select-all"
+            :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
+            :disabled="filteredItems.length === 0"
+            @change="toggleSelectAllVisible"
+          >
             <span>全选当前 ({{ selectedVisibleCount }}/{{ filteredItems.length }})</span>
-          </label>
+          </RCheckbox>
           <div class="search-box basket-search">
             <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
             <input
@@ -441,9 +472,9 @@ async function executeCommit(): Promise<void> {
                   class="basket-item"
                   :class="{ selected: selectedKeys.includes(item.key) }"
                 >
-                  <input
-                    type="checkbox"
-                    :checked="selectedKeys.includes(item.key)"
+                  <RCheckbox
+                    :model-value="selectedKeys.includes(item.key)"
+                    aria-label="选择图标"
                     @change="toggleItem(item.key)"
                   />
                   <span class="basket-glyph" v-html="item.svg" />
@@ -506,16 +537,13 @@ async function executeCommit(): Promise<void> {
                 v-if="isResolvableCopyConflict(row.status) && itemActions[rowKey(row)]"
                 class="basket-conflict-controls"
               >
-                <select v-model="itemActions[rowKey(row)]!.action" class="select">
-                  <option
-                    v-if="row.status === 'duplicate_graphic' || row.status === 'history_slug'"
-                    value="copy"
-                  >
-                    确认继续复制
-                  </option>
-                  <option value="rename">改名复制</option>
-                  <option value="skip">跳过此项</option>
-                </select>
+                <RSelect
+                  size="sm"
+                  :model-value="itemActions[rowKey(row)]!.action"
+                  :options="copyActionOptions(row.status)"
+                  aria-label="冲突处理方式"
+                  @update:model-value="(val) => (itemActions[rowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')"
+                />
                 <input
                   v-if="itemActions[rowKey(row)]!.action === 'rename'"
                   v-model="itemActions[rowKey(row)]!.slug"

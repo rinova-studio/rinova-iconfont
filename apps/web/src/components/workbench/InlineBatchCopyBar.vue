@@ -10,6 +10,18 @@ import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import AppIcon from '../base/AppIcon.vue';
 import NearPopover from '../base/NearPopover.vue';
+import RCheckbox from '../base/RCheckbox.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
+
+function copyActionOptions(status: CopyAnalyzeItemResult['status']): SelectOption[] {
+  const options: SelectOption[] = [];
+  if (status === 'duplicate_graphic' || status === 'history_slug') {
+    options.push({ value: 'copy', label: '确认复制' });
+  }
+  options.push({ value: 'rename', label: '改名复制' });
+  options.push({ value: 'skip', label: '跳过' });
+  return options;
+}
 
 export interface BatchCopySourceItem {
   id: string;
@@ -268,16 +280,14 @@ onMounted(() => {
     <!-- Row 1: Selection & primary actions -->
     <div class="batch-row batch-row-top">
       <div class="batch-left">
-        <label class="batch-check-all">
-          <input
-            type="checkbox"
-            :checked="allVisibleSelected"
-            :indeterminate="someVisibleSelected"
-            :disabled="visibleCount === 0"
-            @change="emit('toggleSelectAll')"
-          />
+        <RCheckbox
+          class="batch-check-all"
+          :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
+          :disabled="visibleCount === 0"
+          @change="emit('toggleSelectAll')"
+        >
           <span>全选当前筛选 ({{ selectedVisibleCount }}/{{ visibleCount }})</span>
-        </label>
+        </RCheckbox>
         <span class="tag tag-accent">已选 {{ selectedItems.length }}</span>
       </div>
 
@@ -411,16 +421,14 @@ onMounted(() => {
             {{ row.message || row.status }}
           </span>
           <template v-if="isResolvableConflict(row.status) && itemActions[rowKey(row)]">
-            <select v-model="itemActions[rowKey(row)]!.action" class="select conflict-select">
-              <option
-                v-if="row.status === 'duplicate_graphic' || row.status === 'history_slug'"
-                value="copy"
-              >
-                确认复制
-              </option>
-              <option value="rename">改名复制</option>
-              <option value="skip">跳过</option>
-            </select>
+            <RSelect
+              size="sm"
+              class="conflict-select"
+              :model-value="itemActions[rowKey(row)]!.action"
+              :options="copyActionOptions(row.status)"
+              aria-label="冲突处理方式"
+              @update:model-value="(val) => (itemActions[rowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')"
+            />
             <input
               v-if="itemActions[rowKey(row)]!.action === 'rename'"
               v-model="itemActions[rowKey(row)]!.slug"

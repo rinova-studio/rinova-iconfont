@@ -70,13 +70,22 @@ describe('read-only personal access tokens', () => {
     expect(list.tokens).toHaveLength(1);
     expect(list.tokens[0]!.name).toBe('Cursor MCP');
 
-    // Read-only Bearer token can read /api/home/gallery
-    const readRes = await app.inject({
+    // Read-only Bearer token can call /api/mcp (tools/list)
+    const mcpRes = await app.inject({
+      method: 'POST',
+      url: '/api/mcp',
+      headers: { authorization: `Bearer ${created.plainToken}` },
+      payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+    });
+    expect(mcpRes.statusCode).toBe(200);
+
+    // Read-only Bearer token is strictly forbidden from non-allowlisted endpoints
+    const galleryRes = await app.inject({
       method: 'GET',
       url: '/api/home/gallery',
       headers: { authorization: `Bearer ${created.plainToken}` },
     });
-    expect(readRes.statusCode).toBe(200);
+    expect(galleryRes.statusCode).toBe(403);
 
     // Read-only Bearer token is strictly forbidden from mutating endpoints
     const writeRes = await app.inject({
@@ -104,9 +113,10 @@ describe('read-only personal access tokens', () => {
     expect(revokeRes.statusCode).toBe(200);
 
     const afterRevoke = await app.inject({
-      method: 'GET',
-      url: '/api/home/gallery',
+      method: 'POST',
+      url: '/api/mcp',
       headers: { authorization: `Bearer ${created.plainToken}` },
+      payload: { jsonrpc: '2.0', id: 2, method: 'tools/list' },
     });
     expect(afterRevoke.statusCode).toBe(401);
   });

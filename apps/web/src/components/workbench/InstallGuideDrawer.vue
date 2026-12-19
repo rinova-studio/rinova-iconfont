@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { FontConfig } from '@rinova/shared';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import AppIcon from '../base/AppIcon.vue';
+import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 
 const props = defineProps<{
@@ -26,6 +27,23 @@ const emit = defineEmits<{
 const toast = useToastStore();
 const manualCopyTitle = ref('');
 const manualCopyText = ref('');
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!props.open) {
+    return;
+  }
+  if (shouldCloseOverlayOnEscape(event, 'drawer')) {
+    emit('close');
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown, true);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown, true);
+});
 
 const isPureSvg = computed(() => {
   if (typeof props.fontCount === 'number' && props.iconCount > 0) {

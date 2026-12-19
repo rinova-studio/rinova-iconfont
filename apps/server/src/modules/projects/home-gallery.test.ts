@@ -44,7 +44,7 @@ async function importIcon(
 ): Promise<{ id: string; unicode: number | null }> {
   const res = await app.inject({
     method: 'POST',
-    url: `/api/projects/${projectId}/icons/import/commit`,
+    url: `/api/projects/${projectId}/imports/commit`,
     headers: { cookie: adminCookie },
     payload: input,
   });

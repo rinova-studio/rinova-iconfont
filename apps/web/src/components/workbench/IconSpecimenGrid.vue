@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { writeClipboardText } from '../../utils/clipboard';
 import AppIcon from '../base/AppIcon.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import NearPopover from '../base/NearPopover.vue';
 import SvgGlyph from '../SvgGlyph.vue';
@@ -145,13 +146,11 @@ onBeforeUnmount(() => {
       @keydown.space.prevent="handleCellClick(icon)"
     >
       <div class="specimen-top">
-        <span v-if="multiSelect" class="specimen-check" @click.stop="emit('toggleCheck', icon.id)">
-          <input
-            type="checkbox"
-            :checked="isSelected(icon.id)"
-            tabindex="-1"
+        <span v-if="multiSelect" class="specimen-check" @click.stop>
+          <RCheckbox
+            :model-value="isSelected(icon.id)"
             aria-label="选择图标"
-            @change.stop
+            @change="emit('toggleCheck', icon.id)"
           />
         </span>
         <span v-else class="specimen-code mono">{{ icon.unicodeText }}</span>

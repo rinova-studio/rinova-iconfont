@@ -22,8 +22,27 @@ import { sourcesApi } from '../../api/sources';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
+import { formatVersionLabel } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
+import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+
+const CHECKLIST_CONFLICT_OPTIONS: SelectOption[] = [
+  { value: 'create', label: '改名新增' },
+  { value: 'overwrite', label: '覆盖已有' },
+  { value: 'skip', label: '跳过' },
+];
+
+function copyConflictOptions(status: CopyAnalyzeItemResult['status']): SelectOption[] {
+  const options: SelectOption[] = [];
+  if (status === 'duplicate_graphic' || status === 'history_slug') {
+    options.push({ value: 'copy', label: '确认复制' });
+  }
+  options.push({ value: 'rename', label: '改名复制' });
+  options.push({ value: 'skip', label: '跳过' });
+  return options;
+}
 
 export type CreatorAddTab = 'ai' | 'svg' | 'external' | 'project';
 export type CreatorEditTab = 'ai-adjust' | 'manual';
@@ -168,6 +187,30 @@ const targetGroupId = ref<string>(props.defaultGroupId ?? '');
 const analyzingChecklist = ref(false);
 const committingChecklist = ref(false);
 const checklistError = ref('');
+
+const referenceIconOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '不参考，直接按描述生成' },
+  ...props.existingIcons.map((icon) => ({
+    value: icon.id,
+    label: `${icon.displayName} (${icon.slug})`,
+  })),
+]);
+
+const sourceScopeOptions = computed<SelectOption[]>(() => [
+  { value: 'draft', label: '项目草稿区' },
+  ...sourceReleases.value.map((rel) => ({
+    value: rel.id,
+    label: `已发布 ${formatVersionLabel(rel.version)} (${rel.iconCount})`,
+  })),
+]);
+
+const targetGroupOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '入库到：未分组' },
+  ...props.groups.map((g) => ({
+    value: g.id,
+    label: `入库到：${g.name}`,
+  })),
+]);
 
 function slugifyFallback(name: string, index: number): string {
   const ascii = name
@@ -959,9 +1002,11 @@ onMounted(() => {
           <span>返回草稿</span>
         </button>
 
-        <div v-if="mode === 'add'" class="subtabs creator-tabs">
+        <div v-if="mode === 'add'" class="subtabs creator-tabs" role="tablist" aria-label="添加图标方式">
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeAddTab === 'ai'"
             class="subtab subtab-ai"
             :class="{ active: activeAddTab === 'ai' }"
             @click="activeAddTab = 'ai'"
@@ -971,6 +1016,8 @@ onMounted(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeAddTab === 'svg'"
             class="subtab"
             :class="{ active: activeAddTab === 'svg' }"
             @click="activeAddTab = 'svg'"
@@ -979,6 +1026,8 @@ onMounted(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeAddTab === 'external'"
             class="subtab"
             :class="{ active: activeAddTab === 'external' }"
             @click="activeAddTab = 'external'"
@@ -987,6 +1036,8 @@ onMounted(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeAddTab === 'project'"
             class="subtab"
             :class="{ active: activeAddTab === 'project' }"
             @click="activeAddTab = 'project'"
@@ -995,9 +1046,11 @@ onMounted(() => {
           </button>
         </div>
 
-        <div v-else class="subtabs creator-tabs">
+        <div v-else class="subtabs creator-tabs" role="tablist" aria-label="编辑图标方式">
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeEditTab === 'ai-adjust'"
             class="subtab subtab-ai"
             :class="{ active: activeEditTab === 'ai-adjust' }"
             @click="activeEditTab = 'ai-adjust'"
@@ -1007,6 +1060,8 @@ onMounted(() => {
           </button>
           <button
             type="button"
+            role="tab"
+            :aria-selected="activeEditTab === 'manual'"
             class="subtab"
             :class="{ active: activeEditTab === 'manual' }"
             @click="activeEditTab = 'manual'"
@@ -1100,12 +1155,11 @@ onMounted(() => {
 
             <div class="field">
               <label class="field-label">参考已有图标风格（可选，单次最多 1 枚，仅限当前项目内已授权图标）</label>
-              <select v-model="referenceIconId" class="select">
-                <option value="">不参考，直接按描述生成</option>
-                <option v-for="icon in existingIcons" :key="icon.id" :value="icon.id">
-                  {{ icon.displayName }} ({{ icon.slug }})
-                </option>
-              </select>
+              <RSelect
+                v-model="referenceIconId"
+                :options="referenceIconOptions"
+                aria-label="参考已有图标风格"
+              />
             </div>
 
             <div v-if="aiError" class="form-error" role="alert">{{ aiError }}</div>
@@ -1205,17 +1259,17 @@ onMounted(() => {
 
               <div class="field">
                 <label class="field-label">光学缩放：{{ Math.round(canvasScale) }}%</label>
-                <input v-model.number="canvasScale" type="range" min="50" max="150" step="2" />
+                <RSlider v-model="canvasScale" :min="50" :max="150" :step="2" width="100%" aria-label="光学缩放" />
               </div>
 
               <div class="field">
                 <label class="field-label">水平位移 X：{{ canvasOffsetX }}%</label>
-                <input v-model.number="canvasOffsetX" type="range" min="-30" max="30" step="1" />
+                <RSlider v-model="canvasOffsetX" :min="-30" :max="30" :step="1" width="100%" aria-label="水平位移 X" />
               </div>
 
               <div class="field">
                 <label class="field-label">垂直位移 Y：{{ canvasOffsetY }}%</label>
-                <input v-model.number="canvasOffsetY" type="range" min="-30" max="30" step="1" />
+                <RSlider v-model="canvasOffsetY" :min="-30" :max="30" :step="1" width="100%" aria-label="垂直位移 Y" />
               </div>
             </div>
 
@@ -1479,12 +1533,13 @@ onMounted(() => {
           </div>
           <template v-else>
             <div class="proj-import-bar">
-              <select v-model="sourceScope" class="select" style="width: 190px" @change="loadSourceProjectIcons">
-                <option value="draft">项目草稿区</option>
-                <option v-for="rel in sourceReleases" :key="rel.id" :value="rel.id">
-                  已发布 v{{ rel.version }} ({{ rel.iconCount }})
-                </option>
-              </select>
+              <RSelect
+                v-model="sourceScope"
+                :options="sourceScopeOptions"
+                aria-label="选择来源范围"
+                style="width: 190px"
+                @change="loadSourceProjectIcons"
+              />
               <input
                 v-model="sourceIconSearch"
                 type="text"
@@ -1529,16 +1584,14 @@ onMounted(() => {
                   {{ row.message || row.status }}
                 </span>
                 <template v-if="isResolvableCopyConflict(row.status) && copyActions[copyRowKey(row)]">
-                  <select v-model="copyActions[copyRowKey(row)]!.action" class="select" style="width: 108px">
-                    <option
-                      v-if="row.status === 'duplicate_graphic' || row.status === 'history_slug'"
-                      value="copy"
-                    >
-                      确认复制
-                    </option>
-                    <option value="rename">改名复制</option>
-                    <option value="skip">跳过</option>
-                  </select>
+                  <RSelect
+                    size="sm"
+                    :model-value="copyActions[copyRowKey(row)]!.action"
+                    :options="copyConflictOptions(row.status)"
+                    aria-label="冲突处理方式"
+                    style="width: 112px"
+                    @update:model-value="(val) => (copyActions[copyRowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')"
+                  />
                   <input
                     v-if="copyActions[copyRowKey(row)]!.action === 'rename'"
                     v-model="copyActions[copyRowKey(row)]!.slug"
@@ -1578,12 +1631,12 @@ onMounted(() => {
         <div class="checklist-head">
           <div class="checklist-title">
             <strong>待入库清单 ({{ stagedItems.length }})</strong>
-            <select v-model="targetGroupId" class="select" style="width: 180px">
-              <option value="">入库到：未分组</option>
-              <option v-for="g in groups" :key="g.id" :value="g.id">
-                入库到：{{ g.name }}
-              </option>
-            </select>
+            <RSelect
+              v-model="targetGroupId"
+              :options="targetGroupOptions"
+              aria-label="目标分组"
+              style="width: 180px"
+            />
           </div>
           <div class="checklist-actions">
             <button type="button" class="btn btn-sm" @click="stagedItems = []">清空清单</button>
@@ -1618,16 +1671,15 @@ onMounted(() => {
             <span class="tag">{{ item.sourceName }}</span>
             <span v-if="item.analysis?.analysis?.slugConflict" class="tag tag-warn">标识冲突</span>
             <span v-if="item.analysis?.analysis?.duplicateGraphic" class="tag tag-warn">重复图形</span>
-            <select
+            <RSelect
               v-if="item.analysis?.analysis?.slugConflict"
-              v-model="item.action"
-              class="select"
+              size="sm"
+              :model-value="item.action"
+              :options="CHECKLIST_CONFLICT_OPTIONS"
+              aria-label="标识冲突处理方式"
               style="width: 112px"
-            >
-              <option value="create">改名新增</option>
-              <option value="overwrite">覆盖已有</option>
-              <option value="skip">跳过</option>
-            </select>
+              @update:model-value="(val) => (item.action = val as 'create' | 'overwrite' | 'skip')"
+            />
             <button
               type="button"
               class="btn btn-xs btn-icon"

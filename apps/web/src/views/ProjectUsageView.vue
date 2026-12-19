@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { projectsApi } from '../api/projects';
 import AppIcon from '../components/base/AppIcon.vue';
+import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
 import IconInspectorPanel, {
   type InspectorIconData,
 } from '../components/workbench/IconInspectorPanel.vue';
@@ -55,6 +56,14 @@ const guideOpen = ref(false);
 
 const currentRelease = computed(
   () => releases.value.find((r) => r.id === selectedReleaseId.value) ?? null,
+);
+
+const releaseOptions = computed<SelectOption[]>(() =>
+  releases.value.map((rel, idx) => ({
+    value: rel.id,
+    label: `${formatVersionLabel(rel.version)}${idx === 0 ? ' (最新)' : ''} · ${rel.iconCount} 图标`,
+    mono: true,
+  })),
 );
 
 const fontConfig = computed(
@@ -403,16 +412,14 @@ onMounted(() => {
       </div>
 
       <div class="usage-head-right">
-        <select
+        <RSelect
           v-if="releases.length > 0"
           v-model="selectedReleaseId"
-          class="select mono release-select"
+          :options="releaseOptions"
+          mono
+          class="release-select"
           aria-label="选择已发布版本"
-        >
-          <option v-for="(rel, idx) in releases" :key="rel.id" :value="rel.id">
-            {{ formatVersionLabel(rel.version) }}{{ idx === 0 ? ' (最新)' : '' }} · {{ rel.iconCount }} 图标
-          </option>
-        </select>
+        />
 
         <button
           type="button"

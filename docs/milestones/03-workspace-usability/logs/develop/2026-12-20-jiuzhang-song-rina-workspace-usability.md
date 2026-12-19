@@ -107,3 +107,49 @@
 - `docs/milestones/03-workspace-usability/README.md`
 - `docs/milestones/03-workspace-usability/开发任务.md`
 - `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`
+
+## 2026-12-20 06:08 修复第 1 轮测试缺陷（DEF-M3-01～DEF-M3-06）与版本明细分页上限对齐
+
+- 分支：master
+- 状态：待验证｜已修复 DEF-M3-01（阻塞）、DEF-M3-02（重要）、DEF-M3-03（重要）、DEF-M3-04（重要）、DEF-M3-05（建议）、DEF-M3-06（建议），并顺带修复版本详情 `pageSize` 契约不一致（`WorkbenchVersionsPanel.vue` 传 `500` 而 `release-api.ts` 原限 `100`）；`pnpm typecheck`（6/6 workspace）、`pnpm build`（6/6 workspace）全部通过，静态扫描 `apps/web/src/` 原生表单控件 0 匹配｜未执行 `pnpm test` 与 `pnpm test:e2e`（按协作规范交测试角色执行）；`DEF-M3-07`（既有 V1.0/V1.1 E2E 选择器适配）属于测试角色写入范围，本步未改动｜下一负责人：测试（第 2 轮复验 DEF-M3-01～DEF-M3-06、重跑 `pnpm test` 并适配 `DEF-M3-07` 后执行全量 `pnpm test:e2e`）
+
+### 过程
+
+1. **DEF-M3-01（阻塞 · `copy/commit` 字体图标外键约束失败）**：
+   - `apps/server/src/modules/icons/copy-service.ts`：调整事务内写入顺序——先插入 `projectIcons`（`unicode: null`），再调用 `allocateUnicodes` 写入 `project_unicodes` 并回填 `projectIcons.unicode`，消除外键 `project_unicodes.icon_id REFERENCES project_icons(id)` 违反，并保持 `UnicodeExhaustedError` 事务原子回滚。
+2. **DEF-M3-02（重要 · 8 个文件 19 处原生表单控件回潮）**：
+   - 将 `ProjectUsageView.vue`、`AdminAiConfigPanel.vue`、`WorkbenchSettingsPanel.vue`、`IconSpecimenGrid.vue`、`IconInspectorPanel.vue`、`IconBasketDrawer.vue`、`InlineBatchCopyBar.vue`、`InlineCreatorView.vue` 中全部 `<select>`、`input[type="checkbox"]`、`input[type="range"]` 替换为 `RSelect`、`RCheckbox`（支持 `indeterminate` 三态）、`RSlider`；静态扫描 `apps/web/src/` 归零。
+   - 顺带将 `InlineCreatorView.vue` 的 `已发布 v{{ rel.version }}` 改为 `formatVersionLabel(rel.version)` 避免双 `v` 前缀。
+3. **DEF-M3-03（重要 · 5 份单测 7 处失败） & `release-api.ts` 分页上限**：
+   - `copy-service.test.ts`、`home-gallery.test.ts`、`mcp.test.ts`：将误写的 `/api/projects/:id/icons/import/commit` 修正为真实路由 `/api/projects/:id/imports/commit`。
+   - `tokens.test.ts`：按契约 `auth-guard.ts` 白名单断言只读 PAT 调用 `POST /api/mcp`（`tools/list`）返回 200（撤销后 401）、调用 `GET /api/home/gallery` 返回 403。
+   - `icons.test.ts`：将 `pageSize=101` 边界断言同步为 `pageSize=501`；同步更新 `packages/shared/src/release-api.ts`（`max(100)` → `max(500)` 以匹配 `WorkbenchVersionsPanel.vue`）及 `docs/接口契约.md` 两处 `pageSize` 上限（`1–100` → `1–500`）。
+4. **DEF-M3-04（重要 · 新抽屉不支持 `Esc` 关闭）**：
+   - `InstallGuideDrawer.vue`、`IconBasketDrawer.vue`：引入 `shouldCloseOverlayOnEscape` 并注册 `window` 捕获阶段 `keydown` 监听（`onBeforeUnmount` 成对清理），支持嵌套 `RSelect` / `NearPopover` 时逐层关闭。
+5. **DEF-M3-05（建议 · MCP 令牌有效天数前后端上限不一致）**：
+   - `ProfileView.vue`：将 `max="3650"` 对齐后端 `max="365"`，占位与悬浮提示同步注明最长 365 天。
+6. **DEF-M3-06（建议 · 内嵌创作台页签缺少无障碍语义）**：
+   - `InlineCreatorView.vue`：为添加与编辑两套 `.creator-tabs` 补齐 `role="tablist"`、`role="tab"` 与 `:aria-selected`。
+7. 开发检查：`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过。
+
+### 改动文件
+
+- `apps/server/src/modules/icons/copy-service.ts`
+- `apps/server/src/modules/icons/copy-service.test.ts`
+- `apps/server/src/modules/projects/home-gallery.test.ts`
+- `apps/server/src/modules/mcp/mcp.test.ts`
+- `apps/server/src/modules/tokens/tokens.test.ts`
+- `apps/server/src/modules/icons/icons.test.ts`
+- `packages/shared/src/release-api.ts`
+- `docs/接口契约.md`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProfileView.vue`
+- `apps/web/src/components/admin/AdminAiConfigPanel.vue`
+- `apps/web/src/components/workbench/WorkbenchSettingsPanel.vue`
+- `apps/web/src/components/workbench/IconSpecimenGrid.vue`
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/IconBasketDrawer.vue`
+- `apps/web/src/components/workbench/InlineBatchCopyBar.vue`
+- `apps/web/src/components/workbench/InlineCreatorView.vue`
+- `apps/web/src/components/workbench/InstallGuideDrawer.vue`
+- `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`

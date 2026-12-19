@@ -525,7 +525,7 @@ describe('GET /api/projects/:id/icons', () => {
 
     const badSize = await app.inject({
       method: 'GET',
-      url: `/api/projects/${projectId}/icons?pageSize=101`,
+      url: `/api/projects/${projectId}/icons?pageSize=501`,
       headers: { cookie: adminCookie },
     });
     expect(badSize.statusCode).toBe(400);

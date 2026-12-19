@@ -361,11 +361,11 @@ onMounted(() => {
           v-model.number="tokenExpiresDays"
           type="number"
           min="1"
-          max="3650"
+          max="365"
           class="input mono"
-          style="width: 140px"
-          placeholder="有效天数"
-          title="留空表示不过期"
+          style="width: 150px"
+          placeholder="1–365 天"
+          title="留空表示不过期，最长 365 天"
         />
         <button type="button" class="btn btn-blue" :disabled="tokenBusy || !tokenName.trim()" @click="createToken">
           <AppIcon name="key" :size="14" />

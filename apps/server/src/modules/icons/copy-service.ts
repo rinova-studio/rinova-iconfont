@@ -532,8 +532,41 @@ export function createCopyIconsService(deps: CopyIconsServiceDeps): CopyIconsSer
                 ? 'font'
                 : 'svg-only';
 
-            let unicode: number | null = null;
+            const nextSourceMeta: IconSourceMeta = {
+              ...resolved.sourceMeta,
+              sourceName: resolved.sourceMeta.sourceName || resolved.sourceProjectName,
+              license: resolved.sourceMeta.license || '未知',
+            };
+
+            // 先插入 project_icons，再分配 project_unicodes，避免触发外键约束
+            orm
+              .insert(projectIcons)
+              .values({
+                id: newId,
+                projectId: freshTarget.id,
+                groupId: null,
+                slug: targetSlug,
+                displayName: resolved.displayName,
+                keywordsJson: JSON.stringify(resolved.keywords),
+                mode: targetMode,
+                unicode: null,
+                isMulticolor: colorInfo.isMulticolor,
+                monochromeStale: false,
+                originalSvg: sanitized.sanitizedSvg,
+                monochromeSvg: hasValidMono ? resolved.monochromeSvg : null,
+                graphicHash,
+                transformJson: JSON.stringify(resolved.transform),
+                sourceMetaJson: JSON.stringify(nextSourceMeta),
+                version: 1,
+                updatedBy: actor.id,
+                updatedByName: actor.displayName,
+                updatedAt: now,
+                createdAt: now,
+              })
+              .run();
+
             if (targetMode === 'font') {
+              let unicode: number | null = null;
               try {
                 const [allocated] = allocateUnicodes(
                   orm,
@@ -552,39 +585,14 @@ export function createCopyIconsService(deps: CopyIconsServiceDeps): CopyIconsSer
                 }
                 throw err;
               }
+              if (unicode !== null) {
+                orm
+                  .update(projectIcons)
+                  .set({ unicode })
+                  .where(eq(projectIcons.id, newId))
+                  .run();
+              }
             }
-
-            const nextSourceMeta: IconSourceMeta = {
-              ...resolved.sourceMeta,
-              sourceName: resolved.sourceMeta.sourceName || resolved.sourceProjectName,
-              license: resolved.sourceMeta.license || '未知',
-            };
-
-            orm
-              .insert(projectIcons)
-              .values({
-                id: newId,
-                projectId: freshTarget.id,
-                groupId: null,
-                slug: targetSlug,
-                displayName: resolved.displayName,
-                keywordsJson: JSON.stringify(resolved.keywords),
-                mode: targetMode,
-                unicode,
-                isMulticolor: colorInfo.isMulticolor,
-                monochromeStale: false,
-                originalSvg: sanitized.sanitizedSvg,
-                monochromeSvg: hasValidMono ? resolved.monochromeSvg : null,
-                graphicHash,
-                transformJson: JSON.stringify(resolved.transform),
-                sourceMetaJson: JSON.stringify(nextSourceMeta),
-                version: 1,
-                updatedBy: actor.id,
-                updatedByName: actor.displayName,
-                updatedAt: now,
-                createdAt: now,
-              })
-              .run();
 
             orm
               .update(projects)

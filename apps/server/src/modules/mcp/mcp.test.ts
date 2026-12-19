@@ -113,13 +113,13 @@ describe('POST /api/mcp read-only MCP service', () => {
 
     await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectId}/icons/import/commit`,
+      url: `/api/projects/${projectId}/imports/commit`,
       headers: { cookie: adminCookie },
       payload: { slug: 'home', displayName: '首页', svg: MONO_SVG },
     });
     await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectId}/icons/import/commit`,
+      url: `/api/projects/${projectId}/imports/commit`,
       headers: { cookie: adminCookie },
       payload: { slug: 'brand-badge', displayName: '彩色徽标', svg: COLOR_SVG },
     });
@@ -142,7 +142,7 @@ describe('POST /api/mcp read-only MCP service', () => {
     // Add a draft-only icon AFTER release -> must NEVER appear in MCP
     await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectId}/icons/import/commit`,
+      url: `/api/projects/${projectId}/imports/commit`,
       headers: { cookie: adminCookie },
       payload: { slug: 'unreleased-secret', displayName: '未发布图标', svg: MONO_SVG },
     });

@@ -12,6 +12,14 @@ import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { formatDateTime } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
+
+const AI_PROVIDER_OPTIONS: SelectOption[] = [
+  { value: 'openai', label: 'OpenAI Chat Completions' },
+  { value: 'openai-compatible', label: 'OpenAI Compatible' },
+  { value: 'anthropic', label: 'Anthropic Messages API' },
+  { value: 'ollama', label: 'Ollama Local API' },
+];
 import SvgGlyph from '../SvgGlyph.vue';
 
 const route = useRoute();
@@ -282,12 +290,12 @@ onMounted(() => {
         <div class="grid-2">
           <div class="field">
             <label class="field-label">接口协议</label>
-            <select v-model="form.provider" class="select">
-              <option value="openai">OpenAI Chat Completions</option>
-              <option value="openai-compatible">OpenAI Compatible</option>
-              <option value="anthropic">Anthropic Messages API</option>
-              <option value="ollama">Ollama Local API</option>
-            </select>
+            <RSelect
+              :model-value="form.provider"
+              :options="AI_PROVIDER_OPTIONS"
+              aria-label="接口协议"
+              @update:model-value="(val) => (form.provider = val as AiProvider)"
+            />
           </div>
 
           <div class="field">
