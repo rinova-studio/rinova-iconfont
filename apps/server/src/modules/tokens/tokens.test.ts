@@ -110,7 +110,7 @@ describe('read-only personal access tokens', () => {
       url: `/api/profile/tokens/${created.token.id}`,
       headers: { cookie: adminCookie },
     });
-    expect(revokeRes.statusCode).toBe(200);
+    expect(revokeRes.statusCode).toBe(204);
 
     const afterRevoke = await app.inject({
       method: 'POST',

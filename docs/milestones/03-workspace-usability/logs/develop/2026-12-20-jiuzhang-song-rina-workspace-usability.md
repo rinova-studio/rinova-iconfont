@@ -153,3 +153,21 @@
 - `apps/web/src/components/workbench/InlineCreatorView.vue`
 - `apps/web/src/components/workbench/InstallGuideDrawer.vue`
 - `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`
+
+## 2026-12-20 06:51 修复第 3 轮残余项（DEF-M3-03、DEF-M3-08）
+
+- 分支：master
+- 状态：待验证｜已修复 DEF-M3-03（重要：`tokens.test.ts:113` 撤销令牌状态码断言由 `200` 修正为契约 `204`，并同步补充 `docs/接口契约.md`）与 DEF-M3-08（建议：`ProjectWorkbenchView.vue` 工作台草稿分组筛选按钮补齐 `role="tablist"` / `role="tab"` / `:aria-selected`）；`pnpm typecheck`（6/6 workspace）与 `pnpm build`（6/6 workspace）全部通过｜未执行 `pnpm test` 与 `pnpm test:e2e`（按协作规范交测试角色执行）｜**交接提醒**：`ProjectWorkbenchView.vue` 恢复 `role="tab"` 后，`tests/e2e/m1-acceptance.spec.ts:166` 中的 `page.getByRole('button', { name: /导航/ })` 需由测试角色同步改回 `page.getByRole('tab', { name: /导航/ })`｜下一负责人：测试（第 4 轮复验 `pnpm test` 629/629 与适配 `m1-acceptance.spec.ts:166` 后复跑 `pnpm test:e2e` 签收）
+
+### 过程
+
+1. **DEF-M3-03（重要 · `tokens.test.ts:113` 状态码断言）**：核对 `apps/server/src/modules/tokens/routes.ts:32` 确实返回 `reply.code(204).send()`，将 `tokens.test.ts:113` 期望值由 `200` 修正为 `204`，并在 `docs/接口契约.md` 补充 `DELETE /api/profile/tokens/:id` 成功响应 `204（无响应体）`。
+2. **DEF-M3-08（建议 · 工作台分组筛选 Tab 无障碍语义）**：为 `ProjectWorkbenchView.vue` 的 `.wb-group-tabs` 补齐 `role="tablist" aria-label="分组筛选"`，为「全部」、自定义分组与「未分组」按钮补齐 `role="tab"` 与 `:aria-selected`。
+3. 开发检查：`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过。
+
+### 改动文件
+
+- `apps/server/src/modules/tokens/tokens.test.ts`
+- `docs/接口契约.md`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`

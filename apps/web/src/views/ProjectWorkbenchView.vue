@@ -897,9 +897,11 @@ onMounted(async () => {
       <div v-else-if="activeTab === 'draft'" class="wb-draft-split">
         <div class="wb-draft-main">
           <div class="wb-draft-toolbar">
-            <div class="wb-group-tabs">
+            <div class="wb-group-tabs" role="tablist" aria-label="分组筛选">
               <button
                 type="button"
+                role="tab"
+                :aria-selected="activeGroupId === '__all__'"
                 class="subtab"
                 :class="{ active: activeGroupId === '__all__' }"
                 @click="activeGroupId = '__all__'"
@@ -910,6 +912,8 @@ onMounted(async () => {
                 v-for="group in groups"
                 :key="group.id"
                 type="button"
+                role="tab"
+                :aria-selected="activeGroupId === group.id"
                 class="subtab"
                 :class="{ active: activeGroupId === group.id }"
                 @click="activeGroupId = group.id"
@@ -919,6 +923,8 @@ onMounted(async () => {
               <button
                 v-if="ungroupedCount > 0"
                 type="button"
+                role="tab"
+                :aria-selected="activeGroupId === '__ungrouped__'"
                 class="subtab"
                 :class="{ active: activeGroupId === '__ungrouped__' }"
                 @click="activeGroupId = '__ungrouped__'"
