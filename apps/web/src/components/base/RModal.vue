@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
+import { shouldCloseOverlayOnEscape } from './escape-guard';
 
 const props = withDefaults(
   defineProps<{
@@ -13,7 +14,7 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>();
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && props.open) {
+  if (props.open && shouldCloseOverlayOnEscape(event, 'modal')) {
     emit('close');
   }
 }
@@ -23,9 +24,9 @@ function bind(open: boolean): void {
     return;
   }
   if (open) {
-    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('keydown', onKeydown, true);
   } else {
-    window.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('keydown', onKeydown, true);
   }
   document.body.classList.toggle('no-scroll', open);
 }
@@ -38,7 +39,7 @@ watch(
 
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('keydown', onKeydown, true);
   }
   if (typeof document !== 'undefined') {
     document.body.classList.remove('no-scroll');

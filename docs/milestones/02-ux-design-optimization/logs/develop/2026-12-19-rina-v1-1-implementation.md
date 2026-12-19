@@ -212,3 +212,23 @@
 - `apps/web/src/components/backup/BackupImportModal.vue`
 - `docs/milestones/02-ux-design-optimization/开发任务.md`
 - `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
+
+## 2026-12-19 23:31 修复第 4 轮测试缺陷 DEF-08（`RDrawer` / `RModal` 内 `RSelect` 按 `Esc` 逐层关闭）
+
+- 分支：feat/v1.1
+- 状态：待验证｜已修复 DEF-08：新增 `escape-guard.ts` 与单元测试 `escape-guard.test.ts`，并将 `RDrawer` / `RModal` 的 `Escape` 监听切换至捕获阶段（`capture: true`），存在活跃 `reka-ui` 浮层（`[data-reka-popper-content-wrapper]` / `[role="listbox"]` / `[role="tooltip"]`）或外层抽屉上方叠放了 `RModal`（`.modal-mask`）时不误关下层容器；`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过｜未执行 `pnpm test` 与 `pnpm test:e2e`（交测试角色回归验证）｜下一负责人：测试（重跑 `pnpm test` 核验新增 `escape-guard.test.ts`，并在 `u08-primitives.spec.ts` 中复验 `AddIconDrawer` / `RModal` 内展开 `RSelect` 后按 `Esc` 逐层关闭）
+
+### 过程
+
+1. 核验 `DEF-08` 根因：`RDrawer.vue` 与 `RModal.vue` 在 `window` 冒泡阶段无条件监听 `Escape` 并 `emit('close')`，而 `reka-ui` 会在 `document` 阶段卸载 `SelectContent`，导致单次 `Escape` 同时关闭下拉框与外层抽屉/弹窗。
+2. 新增 `apps/web/src/components/base/escape-guard.ts`（`shouldCloseOverlayOnEscape`、`hasActivePopperLayer`、`hasActiveModalLayer`）及单元测试 `escape-guard.test.ts`（4 用例覆盖非 Esc、`defaultPrevented`、popper/listbox/tooltip、抽屉上叠放弹窗及无高层浮层场景）。
+3. 将 `RDrawer.vue` 与 `RModal.vue` 的 `keydown` 监听与清理统一改为捕获阶段 `{ capture: true }`（`addEventListener('keydown', onKeydown, true)` / `removeEventListener('keydown', onKeydown, true)`），确保在 `reka-ui` 卸载弹层前准确判定层级并仅关闭最顶层容器。
+4. 开发检查：`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过。
+
+### 改动文件
+
+- `apps/web/src/components/base/escape-guard.ts`
+- `apps/web/src/components/base/escape-guard.test.ts`
+- `apps/web/src/components/base/RDrawer.vue`
+- `apps/web/src/components/base/RModal.vue`
+- `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
