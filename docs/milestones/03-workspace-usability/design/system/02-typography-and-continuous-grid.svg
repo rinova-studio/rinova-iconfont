@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" fill="none">
+  <title>02 排版字阶、等宽数字与连续共享发丝线网格</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="680" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="70" x2="1200" y2="70" stroke="#E1E6EE"/>
+  <rect x="36" y="22" width="8" height="8" fill="#33599A"/>
+  <text x="52" y="30" class="m" font-size="11" font-weight="700" letter-spacing="1" fill="#33599A">RINOVA WORKSPACE FINAL · DESIGN SYSTEM FOUNDATIONS</text>
+  <text x="36" y="55" class="s" font-size="18" font-weight="700" fill="#171C26">02 · 排版字阶、等宽数字与连续共享发丝线网格</text>
+  <text x="1164" y="46" text-anchor="end" class="m" font-size="11" fill="#828D9E">CONTINUOUS 1PX HAIRLINE · 0PX RADIUS</text>
+  <rect x="36" y="92" width="552" height="556" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="58" y="126" class="s" font-size="15" font-weight="700" fill="#171C26">字阶与双字体栈规范</text>
+  <line x1="36" y1="142" x2="588" y2="142" stroke="#E1E6EE"/>
+  <text x="58" y="192" class="s" font-size="38" font-weight="800" fill="#171C26">团队图标交付库<tspan fill="#33599A">.</tspan></text>
+  <text x="58" y="216" class="m" font-size="11" fill="#535E70">Hero H1 · clamp(30px, 4vw, 64px) / 800 / -2px · 句点主色</text>
+  <text x="58" y="264" class="m" font-size="36" font-weight="700" fill="#33599A">v18</text>
+  <text x="148" y="258" class="s" font-size="22" font-weight="700" fill="#171C26">基础界面</text>
+  <text x="58" y="286" class="m" font-size="11" fill="#535E70">版本号 40–46px 等宽 · 页面标题 H2 22px · 卡片标题 H3 17px</text>
+  <text x="58" y="330" class="s" font-size="14" fill="#171C26">正文与表单输入基准 14px / 1.55（按钮文字 13px / 500，紧凑控件高 36px）</text>
+  <text x="58" y="368" class="m" font-size="12.5" fill="#171C26">U+E000 · test-plus · 2026-12-18 · 56 枚 · tabular-nums 纵列对齐</text>
+  <line x1="58" y1="396" x2="566" y2="396" stroke="#E1E6EE"/>
+  <text x="58" y="426" class="s" font-size="14" font-weight="700" fill="#171C26">间距阶梯与控件统一高度（R02 / R30）</text>
+  <text x="58" y="454" class="m" font-size="12" fill="#535E70">· 控件高度：按钮 / 搜索框 / 选择器 / 行内操作统一 36px（顶栏 ≥ 58px）</text>
+  <text x="58" y="480" class="m" font-size="12" fill="#535E70">· 间距档位：紧邻 4px · 控件 8px · 字段 12px · 分组 16px · 区域 24px</text>
+  <text x="58" y="506" class="m" font-size="12" fill="#535E70">· 页面外边距：自适应 --pad: clamp(16px, 3vw, 32px)，主画布延伸至窗口边缘</text>
+  <text x="58" y="532" class="m" font-size="12" fill="#535E70">· 平台字形隔离：平台动作字形 18px 内置独立字体/SVG，绝不被项目字体覆盖</text>
+
+  <rect x="612" y="92" width="552" height="556" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="634" y="126" class="s" font-size="15" font-weight="700" fill="#171C26">连续共享 1px 发丝线网格与断点契约</text>
+  <line x1="612" y1="142" x2="1164" y2="142" stroke="#E1E6EE"/>
+  <text x="634" y="174" class="s" font-size="12.5" fill="#535E70">相邻格间距为 0，仅在真实格子上绘制右/底 1px 线；尾行不补空框线；交互态使用框内 2px 线：</text>
+
+  <!-- 3+1 Cell Shared Border Diagram -->
+  <g transform="translate(634, 194)">
+    <line x1="0" y1="0" x2="390" y2="0" stroke="#E1E6EE"/>
+    <line x1="0" y1="0" x2="0" y2="220" stroke="#E1E6EE"/>
+    <rect x="0" y="0" width="130" height="110" fill="#EEF3FA"/>
+    <rect x="1" y="1" width="128" height="108" fill="none" stroke="#33599A" stroke-width="2"/>
+    <text x="65" y="60" text-anchor="middle" class="m" font-size="12" font-weight="700" fill="#33599A">框内 2px 聚焦</text>
+    <rect x="130" y="0" width="130" height="110" fill="#FFFFFF"/>
+    <line x1="260" y1="0" x2="260" y2="110" stroke="#E1E6EE"/>
+    <line x1="130" y1="110" x2="260" y2="110" stroke="#E1E6EE"/>
+    <text x="195" y="60" text-anchor="middle" class="m" font-size="12" fill="#171C26">共边 1px</text>
+    <rect x="260" y="0" width="130" height="110" fill="#FFFFFF"/>
+    <line x1="390" y1="0" x2="390" y2="110" stroke="#E1E6EE"/>
+    <line x1="260" y1="110" x2="390" y2="110" stroke="#E1E6EE"/>
+    <text x="325" y="60" text-anchor="middle" class="m" font-size="12" fill="#171C26">共边 1px</text>
+    <!-- Second row only 1 item: trailing empty area has NO phantom border! -->
+    <rect x="0" y="110" width="130" height="110" fill="#FFFFFF"/>
+    <line x1="130" y1="110" x2="130" y2="220" stroke="#E1E6EE"/>
+    <line x1="0" y1="220" x2="130" y2="220" stroke="#E1E6EE"/>
+    <text x="65" y="170" text-anchor="middle" class="m" font-size="12" fill="#171C26">尾行真实闭合</text>
+    <text x="265" y="170" text-anchor="middle" class="s" font-size="12" fill="#828D9E">（尾行空白区不画多余占位线）</text>
+  </g>
+
+  <line x1="634" y1="438" x2="1142" y2="438" stroke="#E1E6EE"/>
+  <text x="634" y="468" class="s" font-size="14" font-weight="700" fill="#171C26">响应式断点与视口锁定（100dvh 桌面工作台壳层）</text>
+  <text x="634" y="496" class="m" font-size="12" fill="#535E70">· &gt; 1050px：首页 3 列墙；检视面板右分栏 32vw (356–480px)；左栏 22vw (220–320px)</text>
+  <text x="634" y="522" class="m" font-size="12" fill="#535E70">· 801–1050px：首页 2 列墙，项目管理收起迷你样张列</text>
+  <text x="634" y="548" class="m" font-size="12" fill="#535E70">· ≤ 800px：首页 1 列；图标网格与检视改为上下分区（检视占 52% 高度）</text>
+  <text x="634" y="574" class="m" font-size="12" fill="#535E70">· 低高度保护：h ≤ 540px 或 (w ≤ 600px 且 h ≤ 720px) 时允许顶栏下整体滚动</text>
+  <text x="634" y="600" class="m" font-size="12" fill="#33599A">· 首页筛选栏基线与首排项目卡片顶边固定留出 14px 净空，防止误读为卡边</text>
+</svg>

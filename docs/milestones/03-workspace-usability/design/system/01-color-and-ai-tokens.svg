@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" fill="none">
+  <title>01 色彩体系、六态主题与 AI 紫韵专用令牌</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="680" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="70" x2="1200" y2="70" stroke="#E1E6EE"/>
+  <rect x="36" y="22" width="8" height="8" fill="#33599A"/>
+  <text x="52" y="30" class="m" font-size="11" font-weight="700" letter-spacing="1" fill="#33599A">RINOVA WORKSPACE FINAL · DESIGN SYSTEM FOUNDATIONS</text>
+  <text x="36" y="55" class="s" font-size="18" font-weight="700" fill="#171C26">01 · 色彩体系、六态正交主题与 AI 紫韵专用令牌</text>
+  <text x="1164" y="46" text-anchor="end" class="m" font-size="11" fill="#828D9E">6 PALETTE STATES + DEDICATED AI VIOLET</text><rect x="36" y="92" width="270" height="392" fill="#FFFFFF" stroke="#BFC9D9"/><rect x="36" y="92" width="270" height="4" fill="#33599A"/><text x="52" y="122" class="s" font-size="14" font-weight="700" fill="#171C26">01 · 雾蓝石青（默认）</text><rect x="52" y="140" width="238" height="28" fill="#33599A" stroke="#E1E6EE"/><text x="62" y="158" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--a (主色)</text><text x="280" y="158" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#33599A</text><rect x="52" y="174" width="238" height="28" fill="#171C26" stroke="#E1E6EE"/><text x="62" y="192" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--ink (主墨)</text><text x="280" y="192" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#171C26</text><rect x="52" y="208" width="238" height="28" fill="#535E70" stroke="#E1E6EE"/><text x="62" y="226" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--m (次级)</text><text x="280" y="226" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#535E70</text><rect x="52" y="242" width="238" height="28" fill="#E1E6EE" stroke="#E1E6EE"/><text x="62" y="260" class="m" font-size="11" font-weight="600" fill="#171C26">--l (发丝线)</text><text x="280" y="260" text-anchor="end" class="m" font-size="11" fill="#171C26">#E1E6EE</text><rect x="52" y="276" width="238" height="28" fill="#F6F8FA" stroke="#E1E6EE"/><text x="62" y="294" class="m" font-size="11" font-weight="600" fill="#171C26">--s (浅表)</text><text x="280" y="294" text-anchor="end" class="m" font-size="11" fill="#171C26">#F6F8FA</text><rect x="52" y="322" width="238" height="144" fill="#13171F" stroke="#2A3343"/><rect x="52" y="322" width="238" height="3" fill="#6D93D4"/><text x="64" y="348" class="m" font-size="10.5" font-weight="700" fill="#6D93D4">夜间模式 (night=1)</text><text x="64" y="372" class="m" font-size="11" fill="#EEF2F8">--bg: #13171F · --ink: #EEF2F8</text><text x="64" y="394" class="m" font-size="11" fill="#6D93D4">--a: #6D93D4</text><rect x="64" y="414" width="96" height="28" fill="#6D93D4"/><text x="112" y="432" text-anchor="middle" class="s" font-size="11.5" font-weight="700" fill="#13171F">主导航选中</text><rect x="322" y="92" width="270" height="392" fill="#FFFFFF" stroke="#BFC9D9"/><rect x="322" y="92" width="270" height="4" fill="#B5533C"/><text x="338" y="122" class="s" font-size="14" font-weight="700" fill="#1F1D1B">02 · 陶土柔砂（备选）</text><rect x="338" y="140" width="238" height="28" fill="#B5533C" stroke="#E7E3DC"/><text x="348" y="158" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--a (主色)</text><text x="566" y="158" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#B5533C</text><rect x="338" y="174" width="238" height="28" fill="#1F1D1B" stroke="#E7E3DC"/><text x="348" y="192" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--ink (主墨)</text><text x="566" y="192" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#1F1D1B</text><rect x="338" y="208" width="238" height="28" fill="#625B54" stroke="#E7E3DC"/><text x="348" y="226" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--m (次级)</text><text x="566" y="226" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#625B54</text><rect x="338" y="242" width="238" height="28" fill="#E7E3DC" stroke="#E7E3DC"/><text x="348" y="260" class="m" font-size="11" font-weight="600" fill="#1F1D1B">--l (发丝线)</text><text x="566" y="260" text-anchor="end" class="m" font-size="11" fill="#1F1D1B">#E7E3DC</text><rect x="338" y="276" width="238" height="28" fill="#F9F8F6" stroke="#E7E3DC"/><text x="348" y="294" class="m" font-size="11" font-weight="600" fill="#1F1D1B">--s (浅表)</text><text x="566" y="294" text-anchor="end" class="m" font-size="11" fill="#1F1D1B">#F9F8F6</text><rect x="338" y="322" width="238" height="144" fill="#191715" stroke="#2A3343"/><rect x="338" y="322" width="238" height="3" fill="#D6765E"/><text x="350" y="348" class="m" font-size="10.5" font-weight="700" fill="#D6765E">夜间模式 (night=1)</text><text x="350" y="372" class="m" font-size="11" fill="#F5F2EE">--bg: #191715 · --ink: #F5F2EE</text><text x="350" y="394" class="m" font-size="11" fill="#D6765E">--a: #D6765E</text><rect x="350" y="414" width="96" height="28" fill="#D6765E"/><text x="398" y="432" text-anchor="middle" class="s" font-size="11.5" font-weight="700" fill="#191715">主导航选中</text><rect x="608" y="92" width="270" height="392" fill="#FFFFFF" stroke="#BFC9D9"/><rect x="608" y="92" width="270" height="4" fill="#2E6B5B"/><text x="624" y="122" class="s" font-size="14" font-weight="700" fill="#18211E">03 · 鼠尾草玉（备选）</text><rect x="624" y="140" width="238" height="28" fill="#2E6B5B" stroke="#E0E7E3"/><text x="634" y="158" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--a (主色)</text><text x="852" y="158" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#2E6B5B</text><rect x="624" y="174" width="238" height="28" fill="#18211E" stroke="#E0E7E3"/><text x="634" y="192" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--ink (主墨)</text><text x="852" y="192" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#18211E</text><rect x="624" y="208" width="238" height="28" fill="#52635C" stroke="#E0E7E3"/><text x="634" y="226" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--m (次级)</text><text x="852" y="226" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#52635C</text><rect x="624" y="242" width="238" height="28" fill="#E0E7E3" stroke="#E0E7E3"/><text x="634" y="260" class="m" font-size="11" font-weight="600" fill="#18211E">--l (发丝线)</text><text x="852" y="260" text-anchor="end" class="m" font-size="11" fill="#18211E">#E0E7E3</text><rect x="624" y="276" width="238" height="28" fill="#F6F8F7" stroke="#E0E7E3"/><text x="634" y="294" class="m" font-size="11" font-weight="600" fill="#18211E">--s (浅表)</text><text x="852" y="294" text-anchor="end" class="m" font-size="11" fill="#18211E">#F6F8F7</text><rect x="624" y="322" width="238" height="144" fill="#131917" stroke="#2A3343"/><rect x="624" y="322" width="238" height="3" fill="#5BA893"/><text x="636" y="348" class="m" font-size="10.5" font-weight="700" fill="#5BA893">夜间模式 (night=1)</text><text x="636" y="372" class="m" font-size="11" fill="#EEF4F1">--bg: #131917 · --ink: #EEF4F1</text><text x="636" y="394" class="m" font-size="11" fill="#5BA893">--a: #5BA893</text><rect x="636" y="414" width="96" height="28" fill="#5BA893"/><text x="684" y="432" text-anchor="middle" class="s" font-size="11.5" font-weight="700" fill="#131917">主导航选中</text>
+  <rect x="894" y="92" width="270" height="392" fill="#FFFFFF" stroke="#D2C4F0"/>
+  <rect x="894" y="92" width="270" height="4" fill="#6133BE"/>
+  <g transform="translate(910.0,106.0) scale(0.7500)" opacity="1.0"><path fill-rule="evenodd" d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19 5 24 5Q19 5 19 10Q19 5 14 5Q19 5 19 0" fill="#6133BE"/></g>
+  <text x="934" y="122" class="s" font-size="14" font-weight="700" fill="#6133BE">AI 专用紫韵层 (.aiSkin)</text>
+  <rect x="910" y="140" width="238" height="32" fill="#6133BE"/>
+  <text x="920" y="160" class="m" font-size="11" font-weight="600" fill="#FFFFFF">--violet (日间)</text>
+  <text x="1138" y="160" text-anchor="end" class="m" font-size="11" fill="#FFFFFF">#6133BE</text>
+  <rect x="910" y="180" width="238" height="32" fill="#F2EEFA" stroke="#D2C4F0"/>
+  <text x="920" y="200" class="m" font-size="11" font-weight="600" fill="#6133BE">--soft (9% 混色底)</text>
+  <text x="1138" y="200" text-anchor="end" class="m" font-size="11" fill="#6133BE">9% srgb</text>
+  <text x="910" y="238" class="s" font-size="12" fill="#171C26">作用域严格限定：</text>
+  <text x="910" y="260" class="s" font-size="12" fill="#535E70">1. 添加图标 → AI 创作</text>
+  <text x="910" y="282" class="s" font-size="12" fill="#535E70">2. 图标检视 → AI 调整</text>
+  <text x="910" y="304" class="s" font-size="12" fill="#535E70">3. 平台管理 → AI 配置</text>
+  <rect x="910" y="322" width="238" height="144" fill="#13171F" stroke="#3D3163"/>
+  <rect x="910" y="322" width="238" height="3" fill="#C3ABFF"/>
+  <text x="922" y="348" class="m" font-size="10.5" font-weight="700" fill="#C3ABFF">夜间 AI 紫韵</text>
+  <text x="922" y="374" class="m" font-size="11" fill="#EEF2F8">--violet: #C3ABFF</text>
+  <rect x="922" y="414" width="112" height="28" fill="#C3ABFF"/>
+  <text x="978" y="432" text-anchor="middle" class="s" font-size="11.5" font-weight="700" fill="#13171F">✦ 生成候选</text>
+  <rect x="36" y="506" width="1128" height="146" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="56" y="536" class="s" font-size="14" font-weight="700" fill="#171C26">语义状态与样张背景恒定色（跨三套色系通用）</text>
+  <rect x="56" y="554" width="256" height="76" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="56" y="554" width="4" height="76" fill="#1F7A4D"/>
+  <text x="74" y="580" class="s" font-size="13" font-weight="700" fill="#1F7A4D">成功 / 新增 / 已保存 (--green)</text>
+  <text x="74" y="606" class="m" font-size="11.5" fill="#535E70">日 #1F7A4D · 夜 #34D399</text>
+
+  <rect x="332" y="554" width="256" height="76" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="332" y="554" width="4" height="76" fill="#C53030"/>
+  <text x="350" y="580" class="s" font-size="13" font-weight="700" fill="#C53030">危险 / 冲突 / 删除 (--red)</text>
+  <text x="350" y="606" class="m" font-size="11.5" fill="#535E70">日 #C53030 · 夜 #F87171 · 确认 #B72633</text>
+
+  <rect x="608" y="554" width="256" height="76" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="626" y="580" class="s" font-size="13" font-weight="700" fill="#171C26">图标浅底样张 (Paper Light)</text>
+  <text x="626" y="606" class="m" font-size="11.5" fill="#535E70">底 #FFFFFF · 字形 #171C26</text>
+
+  <rect x="884" y="554" width="260" height="76" fill="#19212F" stroke="#E1E6EE"/>
+  <text x="902" y="580" class="s" font-size="13" font-weight="700" fill="#F4F7FC">图标深底样张 (Paper Dark)</text>
+  <text x="902" y="606" class="m" font-size="11.5" fill="#A5B0C2">底 #19212F · 字形 #F4F7FC</text>
+</svg>

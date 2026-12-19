@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" fill="none">
+  <title>02 图标标本单元与入点扩散规格</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="64" x2="1200" y2="64" stroke="#E1E6EE"/>
+  <text x="36" y="28" class="m" font-size="11" font-weight="700" fill="#33599A">RINOVA WORKSPACE COMPONENT SPEC</text>
+  <text x="36" y="50" class="s" font-size="17" font-weight="700" fill="#171C26">02 · 图标标本单元 (.specimen) 六态解剖与入点扩散规格</text>
+  <text x="1164" y="42" text-anchor="end" class="m" font-size="11" fill="#828D9E">134PX BODY · 68PX STAGE · TOUCH READY</text><rect x="36" y="104" width="172" height="196" fill="#FFFFFF" stroke="#E1E6EE"/><g transform="translate(104.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#171C26"/></g><text x="122.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#171C26">plus</text><line x1="36" y1="258" x2="208" y2="258" stroke="#E1E6EE"/><text x="122.0" y="284" text-anchor="middle" class="m" font-size="11" fill="#828D9E">悬停显示快捷区</text><text x="122.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">默认态 (字体图标)</text><rect x="224" y="104" width="172" height="196" fill="#EEF3FA" stroke="#E1E6EE"/><rect x="225" y="105" width="170" height="194" fill="none" stroke="#33599A" stroke-width="2"/><g transform="translate(292.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#171C26"/></g><text x="310.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#33599A">plus</text><line x1="224" y1="258" x2="396" y2="258" stroke="#E1E6EE"/><g transform="translate(302.0,273.0) scale(0.6667)" opacity="1.0"><path fill-rule="evenodd" d="M4 3H15V5H6V15H4ZM8 7H20V21H8ZM10 9V19H18V9Z" fill="#33599A"/></g><text x="310.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">悬停/聚焦 (已发布库)</text><rect x="412" y="104" width="172" height="196" fill="#EEF3FA" stroke="#E1E6EE"/><rect x="413" y="105" width="170" height="194" fill="none" stroke="#33599A" stroke-width="2"/><g transform="translate(480.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#171C26"/></g><text x="498.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#33599A">plus</text><line x1="412" y1="258" x2="584" y2="258" stroke="#E1E6EE"/><line x1="498.0" y1="258" x2="498.0" y2="300" stroke="#E1E6EE"/><g transform="translate(447.0,273.0) scale(0.6667)" opacity="1.0"><path fill-rule="evenodd" d="M4 3H15V5H6V15H4ZM8 7H20V21H8ZM10 9V19H18V9Z" fill="#33599A"/></g><g transform="translate(533.0,273.0) scale(0.6667)" opacity="1.0"><path fill-rule="evenodd" d="M4 7H20V9H18.5L17.5 21H6.5L5.5 9H4ZM9 3H15V6H9ZM8.5 9L9.3 19H14.7L15.5 9ZM10 11H11.5V17H10ZM12.5 11H14V17H12.5Z" fill="#C53030"/></g><text x="498.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">悬停/聚焦 (可编辑草稿)</text><rect x="600" y="104" width="172" height="196" fill="#FFFFFF" stroke="#E1E6EE"/><g transform="translate(668.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M6.5 4H17.5L22 9.5L12 20.8L2 9.5Z" fill="#33599A"/></g><text x="686.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#171C26">diamond</text><line x1="600" y1="258" x2="772" y2="258" stroke="#E1E6EE"/><text x="686.0" y="284" text-anchor="middle" class="m" font-size="11.5" fill="#535E70">SVG（无类名复制）</text><text x="686.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">独立 SVG 图形</text><rect x="788" y="104" width="172" height="196" fill="#EEF3FA" stroke="#E1E6EE"/><rect x="789" y="105" width="170" height="194" fill="none" stroke="#33599A" stroke-width="2"/><rect x="934" y="112" width="18" height="18" fill="#33599A"/><g transform="translate(936.0,114.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M9.5 16.2L5.3 12L3.9 13.4L9.5 19L20.3 8.2L18.9 6.8Z" fill="#FFFFFF"/></g><g transform="translate(856.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#171C26"/></g><text x="874.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#33599A">plus</text><line x1="788" y1="258" x2="960" y2="258" stroke="#E1E6EE"/><text x="874.0" y="284" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">已选</text><text x="874.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">多选已勾选态</text><rect x="976" y="104" width="172" height="196" fill="#19212F" stroke="#E1E6EE"/><g transform="translate(1044.0,142.0) scale(1.5000)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#F4F7FC"/></g><text x="1062.0" y="226" text-anchor="middle" class="m" font-size="12.5" fill="#F4F7FC">plus</text><line x1="976" y1="258" x2="1148" y2="258" stroke="#2A364B"/><text x="1062.0" y="284" text-anchor="middle" class="m" font-size="11" fill="#828D9E">悬停显示快捷区</text><text x="1062.0" y="328" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">深底预览样张 (#19212F)</text>
+  <rect x="36" y="354" width="1128" height="172" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="58" y="386" class="s" font-size="14" font-weight="700" fill="#171C26">尺寸与状态规则（R23 / R25 / R34–R35 / R45）</text>
+  <text x="58" y="416" class="m" font-size="12" fill="#535E70">· 主体高 130–134px，图形样张区 68px；鼠标进入时沿 --hit 展开径向浅晕与框内 2px 描边，图形轻抬放大，外框绝不位移。</text>
+  <text x="58" y="444" class="m" font-size="12" fill="#535E70">· 快捷操作区：桌面默认隐藏、悬停/键盘聚焦显现，触屏设备 (@media (hover: none)) 常显（每钮宽度 ≥ 61–64px）。</text>
+  <text x="58" y="472" class="m" font-size="12" fill="#535E70">· 复制反馈：仅复制单个带前缀类名（如 test-plus），成功切换为 ✓ 勾号保持 1.25s 且不改变右侧当前检视对象；失败弹出手动复制框。</text>
+  <text x="58" y="500" class="m" font-size="12" fill="#535E70">· 删除边界：仅可编辑草稿显示垃圾桶；已发布库、历史快照、归档只读项目及多选模式下均隐藏单项操作区。</text>
+</svg>

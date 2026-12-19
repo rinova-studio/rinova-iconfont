@@ -1,0 +1,3825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rinova Iconfont — 首页品牌动效创意探索（6 套可播放方案评审台）</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (Synced with Rinova Iconfont V1.1 Swiss Foundry System)
+       ========================================================================== */
+    :root,
+    body.theme-slate {
+      --bg: #ffffff;
+      --bg-subtle: #f6f8fa;
+      --bg-well: #eceff5;
+      --ink: #171c26;
+      --ink-2: #535e70;
+      --ink-3: #828d9e;
+      --line: #e1e6ee;
+      --line-strong: #bfc9d9;
+      --accent: #33599a;
+      --accent-hover: #26457c;
+      --accent-soft: #eef3fa;
+      --accent-rgb: 51, 89, 154;
+      --dot-color: #d6deea;
+      --paper-tint: #f2f5fa;
+      --code-bg: #f6f8fa;
+      --code-ink: #223f72;
+
+      /* Studio surround ( strictly outside the homepage frame ) */
+      --studio-bg: #e7ebf2;
+      --studio-panel: #f3f5f9;
+      --studio-bar: #12161f;
+      --studio-bar-2: #1c2230;
+      --studio-bar-line: #2c3548;
+      --studio-bar-ink: #edf1f8;
+      --studio-bar-muted: #97a3b8;
+
+      --mint: #1f7a4d;
+      --mint-soft: #ecf7f1;
+      --amber: #a86c1d;
+      --amber-soft: #fbf5ec;
+
+      --sans: "Helvetica Neue", "Neue Haas Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.theme-terracotta {
+      --bg: #ffffff;
+      --bg-subtle: #f9f8f6;
+      --bg-well: #f2efea;
+      --ink: #1f1d1b;
+      --ink-2: #625b54;
+      --ink-3: #918980;
+      --line: #e7e3dc;
+      --line-strong: #cbc3b8;
+      --accent: #b5533c;
+      --accent-hover: #9b432e;
+      --accent-soft: #f9f0ed;
+      --accent-rgb: 181, 83, 60;
+      --dot-color: #e1dbd2;
+      --paper-tint: #f6f3ee;
+      --code-bg: #f9f8f6;
+      --code-ink: #6e3526;
+      --studio-bg: #eae6e0;
+      --studio-panel: #f5f3ef;
+    }
+
+    body.theme-sage {
+      --bg: #ffffff;
+      --bg-subtle: #f6f8f7;
+      --bg-well: #ecf1ee;
+      --ink: #18211e;
+      --ink-2: #52635c;
+      --ink-3: #80918a;
+      --line: #e0e7e3;
+      --line-strong: #bccac3;
+      --accent: #2e6b5b;
+      --accent-hover: #225447;
+      --accent-soft: #edf5f2;
+      --accent-rgb: 46, 107, 91;
+      --dot-color: #d5e0db;
+      --paper-tint: #f1f6f3;
+      --code-bg: #f6f8f7;
+      --code-ink: #1e4b3f;
+      --studio-bg: #e4ebe8;
+      --studio-panel: #f2f6f4;
+    }
+
+    body.invert,
+    body.theme-slate.invert {
+      --bg: #13171f;
+      --bg-subtle: #1a202b;
+      --bg-well: #232b39;
+      --ink: #eef2f8;
+      --ink-2: #a5b0c2;
+      --ink-3: #737f94;
+      --line: #283141;
+      --line-strong: #4b5b75;
+      --accent: #6d93d4;
+      --accent-hover: #84a6e0;
+      --accent-soft: rgba(109, 147, 212, 0.16);
+      --accent-rgb: 109, 147, 212;
+      --dot-color: #252f40;
+      --paper-tint: #18202c;
+      --code-bg: #181e28;
+      --code-ink: #a9c4f0;
+      --studio-bg: #0a0d12;
+      --studio-panel: #10141c;
+      --mint: #34d399;
+      --mint-soft: rgba(52, 211, 153, 0.15);
+      --amber: #eab308;
+      --amber-soft: rgba(234, 179, 8, 0.16);
+    }
+
+    body.theme-terracotta.invert {
+      --bg: #191715;
+      --bg-subtle: #221f1c;
+      --bg-well: #2b2723;
+      --ink: #f5f2ee;
+      --ink-2: #b9b0a6;
+      --ink-3: #847b72;
+      --line: #332e29;
+      --line-strong: #5e554d;
+      --accent: #d6765e;
+      --accent-hover: #e38972;
+      --accent-soft: rgba(214, 118, 94, 0.16);
+      --accent-rgb: 214, 118, 94;
+      --dot-color: #2f2a24;
+      --paper-tint: #201c19;
+      --code-bg: #201c19;
+      --code-ink: #eab69f;
+      --studio-bg: #0e0c0b;
+      --studio-panel: #151311;
+    }
+
+    body.theme-sage.invert {
+      --bg: #131917;
+      --bg-subtle: #1b2320;
+      --bg-well: #242e2a;
+      --ink: #eef4f1;
+      --ink-2: #a6b8b0;
+      --ink-3: #74877f;
+      --line: #2b3631;
+      --line-strong: #4f635a;
+      --accent: #5ba893;
+      --accent-hover: #70bba6;
+      --accent-soft: rgba(91, 168, 147, 0.16);
+      --accent-rgb: 91, 168, 147;
+      --dot-color: #26312c;
+      --paper-tint: #18211e;
+      --code-bg: #18211e;
+      --code-ink: #9dd6c6;
+      --studio-bg: #0a0f0d;
+      --studio-panel: #101714;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--sans);
+      background: var(--studio-bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       2. EXTERNAL REVIEW CONSOLE (Strictly Outside Homepage Frame)
+       ========================================================================== */
+    .review-dock {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: var(--studio-bar);
+      color: var(--studio-bar-ink);
+      border-bottom: 1px solid var(--studio-bar-line);
+    }
+
+    .review-dock-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .dock-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dock-badge {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border: 1px solid var(--studio-bar-line);
+      color: var(--studio-bar-muted);
+      background: var(--studio-bar-2);
+      text-transform: uppercase;
+    }
+
+    .dock-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--studio-bar-line);
+      background: #0b0e14;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--studio-bar-muted);
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+
+    .mode-btn:hover {
+      color: #ffffff;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--studio-bar-line);
+      background: var(--studio-bar-2);
+      color: var(--studio-bar-ink);
+      height: 30px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.15s var(--ease), background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+
+    .ctrl-btn:hover {
+      border-color: #536482;
+      background: #252d3f;
+    }
+
+    .ctrl-btn.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.28);
+      color: #ffffff;
+    }
+
+    .palette-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 6px;
+      height: 30px;
+      border: 1px solid var(--studio-bar-line);
+      background: var(--studio-bar-2);
+    }
+
+    .pal-dot {
+      width: 16px;
+      height: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s var(--ease);
+    }
+
+    .pal-dot.active {
+      outline: 1.5px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    /* Studio workspace wrapper */
+    .studio-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 56px;
+    }
+
+    /* ==========================================================================
+       3. MODE 1: OVERVIEW MODE (6 Equal-Sized Cards + Verdict Panel)
+       ========================================================================== */
+    .overview-banner {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .overview-banner strong {
+      color: var(--ink);
+    }
+
+    .perf-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(var(--accent-rgb), 0.24);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .ov-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.22s var(--ease), border-color 0.18s var(--ease);
+    }
+
+    .ov-card.dimmed {
+      opacity: 0.36;
+    }
+
+    .ov-card.soloed {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .ov-head {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+    }
+
+    .ov-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ov-idx {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .ov-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .ov-tag {
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-2);
+    }
+
+    .ov-award {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .ov-award.mint {
+      background: var(--mint);
+    }
+
+    /* Stage mount shared ratio (matches screenshot hero-right ~2.42:1) */
+    .ov-stage-slot {
+      width: 100%;
+      aspect-ratio: 676 / 280;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* Timeline & per-card controls */
+    .ov-transport {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+    }
+
+    .ov-timeline {
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .ov-track {
+      width: 100%;
+      height: 3px;
+      background: var(--bg-well);
+      position: relative;
+    }
+
+    .ov-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .ov-peak-pin {
+      position: absolute;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      background: var(--bg);
+      border: 1.5px solid var(--accent);
+      transform: translate(-50%, -50%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .ov-time-readout {
+      font-size: 11px;
+      color: var(--ink-3);
+      min-width: 74px;
+      text-align: right;
+    }
+
+    .ov-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      height: 25px;
+      padding: 0 8px;
+      font-size: 11px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.14s var(--ease);
+    }
+
+    .mini-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    .mini-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .mini-btn.accent-link {
+      color: var(--accent);
+      border-color: rgba(var(--accent-rgb), 0.35);
+      background: var(--accent-soft);
+    }
+
+    .mini-btn.accent-link:hover {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .ov-notes {
+      padding: 13px 16px 15px;
+      display: grid;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--ink-2);
+    }
+
+    .note-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .note-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-3);
+      letter-spacing: 0.02em;
+    }
+
+    .note-label.highlight {
+      color: var(--accent);
+    }
+
+    /* Final Selection / Trade-off Verdict Panel */
+    .verdict-section {
+      margin-top: 24px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+
+    .verdict-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .verdict-head h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .verdict-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .verdict-col {
+      padding: 20px 22px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .verdict-col:last-child {
+      border-right: none;
+    }
+
+    .verdict-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--mint);
+    }
+
+    .verdict-kicker.brand {
+      color: var(--accent);
+    }
+
+    .verdict-pick {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .verdict-body {
+      font-size: 13px;
+      line-height: 1.68;
+      color: var(--ink-2);
+    }
+
+    .verdict-tradeoff {
+      margin-top: 4px;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border-left: 2px solid var(--line-strong);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    /* ==========================================================================
+       4. MODE 2: HOMEPAGE MODE (External Switcher + 1:1 Screenshot Reference Page)
+       ========================================================================== */
+    .hp-external-strip {
+      background: var(--studio-panel);
+      border: 1px solid var(--line-strong);
+      border-bottom: none;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .scheme-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scheme-tab {
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s var(--ease);
+    }
+
+    .scheme-tab:hover {
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+
+    .scheme-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .scheme-tab .st-num {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      opacity: 0.78;
+    }
+
+    .loop-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+
+    .loop-badge {
+      padding: 3px 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .loop-badge.passed {
+      border-color: var(--mint);
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
+
+    /* THE 1:1 HOMEPAGE VIEWPORT FRAME (Matches Screenshot Proportions & Chrome) */
+    .homepage-viewport {
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 12px 34px rgba(15, 22, 36, 0.08);
+    }
+
+    /* Masthead matching attached screenshot */
+    .rinova-masthead {
+      height: 56px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .rm-left {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 28px;
+    }
+
+    .rm-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      cursor: default;
+    }
+
+    .rm-logo {
+      width: 26px;
+      height: 26px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .rm-logo * {
+      transition: transform 0.36s var(--ease);
+    }
+
+    .rm-brand:hover .lm-b1 { transform: translateY(-1.2px); }
+    .rm-brand:hover .lm-b2 { transform: translateX(1.6px); }
+    .rm-brand:hover .lm-b3 { transform: translate(1.4px, 1.4px); }
+    .rm-brand:hover .lm-accent { transform: translate(1.8px, -1.8px); }
+
+    .rm-wordmark {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .rm-nav {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .rm-nav-item {
+      height: 100%;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      border-bottom: 2.5px solid transparent;
+      cursor: default;
+      user-select: none;
+    }
+
+    .rm-nav-item.active {
+      color: var(--accent);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .rm-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .rm-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .rm-action:hover {
+      color: var(--accent);
+    }
+
+    .rm-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    /* Main Content Container inside Homepage */
+    .rinova-main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px 22px 38px;
+    }
+
+    /* Hero Split Box (Matches screenshot: ~46% Left Text + ~54% Right Motion Zone) */
+    .rinova-hero {
+      display: grid;
+      grid-template-columns: 45.6% 54.4%;
+      height: 280px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .rinova-hero-left {
+      padding: 34px 36px 30px;
+      border-right: 1px solid var(--line);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot-color) 1.15px, transparent 1.15px);
+      background-size: 15px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .rh-breadcrumb {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: 0.02em;
+    }
+
+    .rh-breadcrumb .sep {
+      opacity: 0.55;
+    }
+
+    .rh-title {
+      margin-top: 16px;
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+    }
+
+    .rh-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      margin-left: 4px;
+      transform: translateY(-2px);
+    }
+
+    .rh-subtitle {
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    .rh-kpis {
+      display: flex;
+      align-items: flex-start;
+      gap: 46px;
+    }
+
+    .rh-kpi-num {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .rh-kpi-label {
+      margin-top: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    /* TOP-RIGHT HERO MOTION STAGE (Strictly Non-Interactive, Zero Layout Shift) */
+    .rinova-hero-right {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Shared Stage Node mounted inside either Overview Card or Hero Right */
+    .motion-stage-node {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .motion-stage-node canvas,
+    .motion-stage-node svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Search & Filter Row immediately below Hero (Matches Screenshot) */
+    .rinova-toolbar {
+      margin-top: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .rinova-search-wrap {
+      width: 432px;
+      max-width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 9px;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+    }
+
+    .rinova-search-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px rgba(var(--accent-rgb), 0.10);
+    }
+
+    .rinova-search-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .rinova-search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13.5px;
+    }
+
+    .rinova-search-input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .rinova-search-clear {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .rinova-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+    }
+
+    .rinova-tab {
+      height: 100%;
+      padding: 0 12px;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.15s var(--ease);
+    }
+
+    .rinova-tab:hover {
+      color: var(--accent);
+    }
+
+    .rinova-tab.active {
+      color: var(--accent);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    /* 2-Column Project Cards Grid (Matches Screenshot) */
+    .rinova-cards {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .rinova-card {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      padding: 20px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.15s var(--ease);
+    }
+
+    .rinova-card:hover {
+      border-color: var(--line-strong);
+    }
+
+    .rc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .rc-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .rc-sub {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rc-slug {
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .rc-badge {
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .rc-badge.archived {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .rc-arrow {
+      width: 18px;
+      height: 18px;
+      color: var(--ink);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .rc-desc {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .rc-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rc-tile {
+      width: 40px;
+      height: 40px;
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      transition: all 0.14s var(--ease);
+    }
+
+    .rc-tile.matched {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .rc-tile svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .rc-foot {
+      margin-top: 2px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .rc-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rc-zip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .rc-empty {
+      grid-column: 1 / -1;
+      padding: 36px 20px;
+      border: 1px dashed var(--line-strong);
+      text-align: center;
+      color: var(--ink-2);
+      font-size: 13px;
+    }
+
+    /* External Critique Footer below Homepage Frame */
+    .hp-external-critique {
+      background: var(--studio-panel);
+      border: 1px solid var(--line-strong);
+      border-top: none;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .hec-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hec-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hec-meta {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .hec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--ink-2);
+    }
+
+    .hec-item strong {
+      display: block;
+      font-size: 11px;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1040px) {
+      .overview-grid,
+      .verdict-cols,
+      .hec-grid {
+        grid-template-columns: 1fr;
+      }
+      .verdict-col {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .rinova-hero {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .rinova-hero-left {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        gap: 24px;
+      }
+      .rinova-hero-right {
+        aspect-ratio: 676 / 280;
+        height: auto;
+      }
+      .hp-external-critique {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 740px) {
+      .rinova-cards {
+        grid-template-columns: 1fr;
+      }
+      .rm-nav {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="theme-slate">
+  <!-- ========================================================================
+       EXTERNAL STUDIO REVIEW BAR (Placed strictly outside the homepage canvas)
+       ======================================================================== -->
+  <header class="review-dock" aria-label="动效评审控制台（画面外）">
+    <div class="review-dock-inner">
+      <div class="dock-brand">
+        <span class="dock-badge mono">评审台 · 画面外控件</span>
+        <span class="dock-title">Rinova 首页动效评审</span>
+      </div>
+
+      <div class="dock-group">
+        <div class="mode-switch" role="tablist" aria-label="观看模式">
+          <button type="button" id="btn-mode-overview" class="mode-btn" role="tab" aria-selected="false">
+            1. 总览模式
+          </button>
+          <button type="button" id="btn-mode-homepage" class="mode-btn active" role="tab" aria-selected="true">
+            2. 首页模式
+          </button>
+        </div>
+
+        <button type="button" id="btn-play-toggle" class="ctrl-btn" title="空格键暂停或继续">
+          <span id="play-icon">⏸</span>
+          <span id="play-label">暂停</span>
+        </button>
+
+        <button type="button" id="btn-sync-replay" class="ctrl-btn" title="全部重置到 0.0s 同步重播">
+          <span>↺</span>
+          <span>同步重播</span>
+        </button>
+
+        <button type="button" id="btn-freeze-peak" class="ctrl-btn" title="将六套动画同时定格在最具代表性的一帧">
+          <span>◈</span>
+          <span>定格代表帧</span>
+        </button>
+
+        <button type="button" id="btn-reduced-motion" class="ctrl-btn" title="预览 prefers-reduced-motion 静态构图">
+          <span>静</span>
+          <span>静态构图</span>
+        </button>
+      </div>
+
+      <div class="dock-group">
+        <div class="palette-dots" role="group" aria-label="品牌主题色">
+          <button type="button" class="pal-dot active" data-palette="slate" style="background:#33599a" title="01 雾蓝石青（默认）"></button>
+          <button type="button" class="pal-dot" data-palette="terracotta" style="background:#b5533c" title="02 陶土柔砂"></button>
+          <button type="button" class="pal-dot" data-palette="sage" style="background:#2e6b5b" title="03 鼠尾草玉"></button>
+        </div>
+
+        <button type="button" id="btn-theme-toggle" class="ctrl-btn">
+          <span id="theme-label">☾ 深色主题</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <!-- ======================================================================
+         VIEW 1: OVERVIEW MODE (6 Equal-Sized Motion Stages + Critique & Verdict)
+         ====================================================================== -->
+    <section id="view-overview" class="hidden" aria-label="总览对比模式">
+      <div class="overview-banner">
+        <div id="overview-status-text">
+          <strong>总览同屏对比</strong>：六套方案按首页右上角真实长宽比（2.41 : 1）等尺寸排列。可点击任一时间轴「★」跳至最佳瞬间，或点击「定格代表帧」检验一眼区分度。
+        </div>
+        <span class="perf-pill mono" id="perf-indicator">总览智能渲染：1.35× DPR 流畅同步 · 独奏/首页自动切换 2.0× 超采样</span>
+      </div>
+
+      <div class="overview-grid" id="overview-grid"></div>
+
+      <!-- Final Verdict: Everyday Pick vs Brand Recognition Pick -->
+      <section class="verdict-section" aria-label="最终方案选型与取舍说明">
+        <div class="verdict-head">
+          <h2>评审决选与取舍分析（第一眼印象 vs. 连续五轮后的搜索专注度）</h2>
+          <span class="mono" style="font-size:11.5px;color:var(--ink-3)">围绕高频生产力工具属性评估</span>
+        </div>
+        <div class="verdict-cols">
+          <div class="verdict-col">
+            <div class="verdict-kicker">最适合每天使用 · Everyday Utility Pick</div>
+            <div class="verdict-pick">
+              <span>方案 03 · 日晷掠影</span>
+              <button type="button" class="mini-btn accent-link" data-jump-home="2">在首页实景查看 →</button>
+            </div>
+            <p class="verdict-body">
+              <strong>第一眼印象：</strong>打破了扁平网页「只有色块和线条在动」的惯性，把右上角变成一块有厚度的特种棉浆石膏板。图形本身纹丝不动，仅靠一束低角度掠射晨光把浅浮雕与柔和长影「显影」出来，质感温润且出人意料。<br />
+              <strong>五轮后搜索专注度：</strong>人眼余光（周边视觉）对「高对比度边缘的横向位移」极其敏感，而对「静止物体的缓慢光影渐变」天然耐受。连续播放五轮（40 秒）后，下方 36px 外的搜索框完全不受视觉拉扯，就像阳光在桌面缓慢移动一样安静。
+            </p>
+            <div class="verdict-tradeoff">
+              <strong>取舍对比（为何胜出《01 发丝准星》）：</strong>《发丝准星》同样极度克制且零 GPU 负担，但游标十字线进出画幅时仍有清晰的几何线条位移；《日晷掠影》做到了「零几何位移、纯光影呼吸」，日常耐看度最高（若运行在极低功耗集显环境，可将《发丝准星》作为轻量备选）。
+            </div>
+          </div>
+
+          <div class="verdict-col">
+            <div class="verdict-kicker brand">最有品牌辨识度 · Signature Brand Pick</div>
+            <div class="verdict-pick">
+              <span>方案 02 · 活字浮雕</span>
+              <button type="button" class="mini-btn accent-link" data-jump-home="1">在首页实景查看 →</button>
+            </div>
+            <p class="verdict-body">
+              <strong>第一眼印象：</strong>绝大多数图标平台都在做二维图标变形或漂浮卡片，而《活字浮雕》直接抓住了 Rinova Iconfont 作为「图标字体铸造厂（Icon + Font Foundry）」的物理母题——等轴测金属/陶瓷活字铅模在精密滑槽中升降、换位，主色基准字模推入咬合后掠过一道冷冽棱线高光，无需出现 Logo 就能让人一眼记住这是 Rinova。<br />
+              <strong>五轮后搜索专注度：</strong>所有运动严格约束在正交 X/Y 滑槽与阻尼阶梯曲线内，并留有近 1.8 秒齐平锁死停顿，既有机械仪式感，又不会像无序粒子那样干扰检索。
+            </p>
+            <div class="verdict-tradeoff">
+              <strong>取舍对比（为何胜出实验方案《06 破格磁流体》）：</strong>《破格磁流体》液态墨滴拉丝融合再瞬间结晶的反差极具视觉冲击力，最适合发布会或开源仓库宣传页；但每 7.4 秒一次的「液态→直角结晶」突变会在第 4–5 轮时牵引余光，而《活字浮雕》在独特品牌记忆点与工具克制感之间取得了更成熟的平衡。
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: HOMEPAGE MODE (External Scheme Bar + 1:1 Reference Page + Notes)
+         ====================================================================== -->
+    <section id="view-homepage" aria-label="首页实景模式">
+      <!-- External Controls above the Homepage Viewport -->
+      <div class="hp-external-strip">
+        <div class="scheme-tabs" id="hp-scheme-tabs" role="tablist" aria-label="切换右上角动效方案"></div>
+        <div class="loop-meter">
+          <button type="button" class="mini-btn accent-link" id="btn-hp-peak">★ 跳至最佳瞬间</button>
+          <span class="mono" id="hp-time-readout" style="min-width:78px;text-align:right">0.0s / 7.2s</span>
+          <span class="loop-badge mono" id="hp-loop-counter" title="观察连续播放 5 轮后是否仍能专心在下方搜索图标">第 1 轮 / 5 轮专注测试</span>
+        </div>
+      </div>
+
+      <!-- 1:1 RINOVA ICONFONT HOMEPAGE REFERENCE VIEWPORT -->
+      <div class="homepage-viewport" id="homepage-frame">
+        <!-- Top Masthead -->
+        <header class="rinova-masthead">
+          <div class="rm-left">
+            <span class="rm-brand">
+              <svg class="rm-logo" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect class="lm-b1" x="5" y="5" width="5.5" height="22" fill="var(--ink)" />
+                <rect class="lm-b2" x="12.5" y="5" width="7.5" height="5.5" fill="var(--ink)" />
+                <rect class="lm-accent" x="21.8" y="5" width="5.2" height="11.5" fill="var(--accent)" />
+                <rect class="lm-b2" x="12.5" y="12.5" width="7.5" height="4.5" fill="var(--ink)" />
+                <path class="lm-b3" d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="var(--ink)" />
+              </svg>
+              <span class="rm-wordmark">RINOVA ICONFONT</span>
+            </span>
+            <nav class="rm-nav" aria-label="页面导航参照">
+              <span class="rm-nav-item active">首页</span>
+              <span class="rm-nav-item">项目管理</span>
+              <span class="rm-nav-item">平台管理</span>
+            </nav>
+          </div>
+
+          <div class="rm-right">
+            <button type="button" class="rm-action" id="btn-masthead-appearance" title="切换深浅外观参照">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                <path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" />
+              </svg>
+              <span>外观</span>
+            </button>
+            <span class="rm-user">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7H4z" />
+              </svg>
+              <span>演示 · 管理员</span>
+            </span>
+          </div>
+        </header>
+
+        <!-- Homepage Body -->
+        <div class="rinova-main">
+          <!-- Split Hero: Left Text + Top-Right Motion Stage -->
+          <section class="rinova-hero">
+            <div class="rinova-hero-left">
+              <div>
+                <div class="rh-breadcrumb">
+                  <span>RINOVA</span>
+                  <span class="sep">/</span>
+                  <span>图标广场</span>
+                </div>
+                <h1 class="rh-title">
+                  <span>团队图标交付库</span><span class="rh-dot" aria-hidden="true"></span>
+                </h1>
+                <p class="rh-subtitle">查找已发布的图标，复制用法或下载离线资源包。</p>
+              </div>
+
+              <div class="rh-kpis">
+                <div>
+                  <div class="rh-kpi-num mono">6</div>
+                  <div class="rh-kpi-label">已发布项目</div>
+                </div>
+                <div>
+                  <div class="rh-kpi-num mono">100</div>
+                  <div class="rh-kpi-label">交付图标</div>
+                </div>
+                <div>
+                  <div class="rh-kpi-num mono">4</div>
+                  <div class="rh-kpi-label">文件格式</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ONLY THIS TOP-RIGHT REGION CHANGES WHEN SWITCHING SCHEMES 01-06 -->
+            <div class="rinova-hero-right" id="hero-stage-mount" aria-hidden="true"></div>
+          </section>
+
+          <!-- Search & Status Filter Bar immediately beneath Hero -->
+          <div class="rinova-toolbar">
+            <label class="rinova-search-wrap" aria-label="搜索项目或图标">
+              <svg class="rinova-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.5 15.5L21 21" stroke-linecap="square" />
+              </svg>
+              <input
+                type="text"
+                id="home-search-input"
+                class="rinova-search-input"
+                placeholder="搜索项目或图标，如 plus"
+                autocomplete="off"
+              />
+              <button type="button" id="home-search-clear" class="rinova-search-clear hidden">清除</button>
+            </label>
+
+            <div class="rinova-tabs" id="home-filter-tabs" role="tablist">
+              <button type="button" class="rinova-tab active" data-filter="all">全部</button>
+              <button type="button" class="rinova-tab" data-filter="active">使用中</button>
+              <button type="button" class="rinova-tab" data-filter="archived">已归档</button>
+            </div>
+          </div>
+
+          <!-- Project Cards Grid -->
+          <section class="rinova-cards" id="home-cards-grid" aria-label="图标项目列表"></section>
+        </div>
+      </div>
+
+      <!-- External Critique Note Bar beneath the Homepage Viewport -->
+      <div class="hp-external-critique" id="hp-critique-bar"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. ICON VECTOR LIBRARY (Shared by Homepage Reference Cards & Canvas Engines)
+         ======================================================================== */
+      const ICON_SVG_PATHS = {
+        plus: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/>',
+        layers: '<path d="M12 3L3 8l9 5 9-5-9-5z" fill="currentColor"/><path d="M3 12.5l9 5 9-5M3 16.8l9 5 9-5" stroke="currentColor" stroke-width="2.1" fill="none"/>',
+        home: '<path d="M12 3.5L3.5 10.5V20.5H9.5V14.5H14.5V20.5H20.5V10.5L12 3.5Z" fill="currentColor"/>',
+        grid: '<rect x="3.5" y="3.5" width="7.2" height="7.2" fill="currentColor"/><rect x="13.3" y="3.5" width="7.2" height="7.2" fill="currentColor"/><rect x="3.5" y="13.3" width="7.2" height="7.2" fill="currentColor"/><rect x="13.3" y="13.3" width="7.2" height="7.2" fill="currentColor"/>',
+        star: '<path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.1l1-6.1-4.4-4.3 6.1-.9L12 3.2z" fill="currentColor"/>',
+        heart: '<path d="M12 20.6L4.9 13.6C2.8 11.5 2.8 8.1 4.9 6c2-2 5.3-2 7.1.3C13.8 4 17.1 4 19.1 6c2.1 2.1 2.1 5.5 0 7.6L12 20.6z" fill="currentColor"/>',
+        play: '<path d="M6.5 4.5l13 7.5-13 7.5V4.5z" fill="currentColor"/>',
+        pause: '<rect x="6" y="4.5" width="4.2" height="15" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" fill="currentColor"/>',
+        folder: '<path d="M3 5.5h7l2 2.5h9v11H3V5.5z" fill="currentColor"/>',
+        bookmark: '<path d="M6 3.5h12v17l-6-4.2-6 4.2v-17z" fill="currentColor"/>',
+        bolt: '<path d="M13.5 2.5L5.5 13.2h5.6l-1.6 8.3 9-11.2h-5.6l.6-7.8z" fill="currentColor"/>',
+        cloud: '<path d="M7.2 18.5h10.2a4.1 4.1 0 0 0 .5-8.2A5.8 5.8 0 0 0 6.7 8.9 4.8 4.8 0 0 0 7.2 18.5z" fill="currentColor"/>',
+        user: '<circle cx="12" cy="7.8" r="4" fill="currentColor"/><path d="M4.5 20.2c0-4 3.4-6.6 7.5-6.6s7.5 2.6 7.5 6.6H4.5z" fill="currentColor"/>',
+        terminal: '<path d="M4 6l6 6-6 6M12 18h8" stroke="currentColor" stroke-width="2.3" stroke-linecap="square" fill="none"/>',
+        code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" fill="none"/>',
+        compass: '<circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3z" fill="currentColor"/>',
+        chart: '<rect x="4" y="12" width="3.8" height="8" fill="currentColor"/><rect x="10.1" y="8" width="3.8" height="12" fill="currentColor"/><rect x="16.2" y="4" width="3.8" height="16" fill="currentColor"/>',
+        sliders: '<path d="M4 7h16M4 17h16" stroke="currentColor" stroke-width="2"/><rect x="7" y="4.5" width="4" height="5" fill="currentColor"/><rect x="13" y="14.5" width="4" height="5" fill="currentColor"/>',
+        shield: '<path d="M12 3L4.5 6.2v5.6c0 4.8 3.2 8.3 7.5 9.7 4.3-1.4 7.5-4.9 7.5-9.7V6.2L12 3z" fill="currentColor"/>',
+        doc: '<path d="M6 3.5h8.5L19 8v12.5H6V3.5z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="2"/>',
+        eye: '<path d="M2.8 12C4.8 7.8 8.1 5.8 12 5.8s7.2 2 9.2 6.2c-2 4.2-5.3 6.2-9.2 6.2S4.8 16.2 2.8 12z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>',
+        lock: '<rect x="5" y="10.5" width="14" height="10" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.2" fill="none"/>',
+        box: '<path d="M12 3l8.5 4.8v8.4L12 21l-8.5-4.8V7.8L12 3z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 7.8L12 12.5l8.5-4.7M12 12.5V21" stroke="currentColor" stroke-width="1.8"/>',
+        check: '<path d="M4.5 12.5l5 5L19.5 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" fill="none"/>'
+      };
+
+      const REFERENCE_PROJECTS = [
+        {
+          name: '基础界面',
+          slug: 'test',
+          status: 'active',
+          desc: '导航、表单与常用操作',
+          version: 'v18',
+          count: 56,
+          highlightDefault: 'heart',
+          icons: ['plus', 'layers', 'home', 'grid', 'star', 'heart', 'play']
+        },
+        {
+          name: '媒体控制',
+          slug: 'media',
+          status: 'active',
+          desc: '播放与音视频工具',
+          version: 'v4',
+          count: 16,
+          highlightDefault: '',
+          icons: ['play', 'pause', 'folder', 'bookmark', 'bolt', 'cloud', 'user']
+        },
+        {
+          name: '研发终端',
+          slug: 'console',
+          status: 'active',
+          desc: '命令行、代码检视与构建流水线',
+          version: 'v7',
+          count: 10,
+          highlightDefault: '',
+          icons: ['terminal', 'code', 'box', 'sliders', 'compass', 'bolt', 'check']
+        },
+        {
+          name: '数据度量',
+          slug: 'metrics',
+          status: 'active',
+          desc: '报表统计、趋势监控与巡检状态',
+          version: 'v5',
+          count: 8,
+          highlightDefault: '',
+          icons: ['chart', 'eye', 'shield', 'sliders', 'grid', 'cloud', 'star']
+        },
+        {
+          name: '文档协作',
+          slug: 'editorial',
+          status: 'active',
+          desc: '知识归档、批注印记与目录检索',
+          version: 'v3',
+          count: 6,
+          highlightDefault: '',
+          icons: ['doc', 'folder', 'bookmark', 'layers', 'plus', 'user', 'check']
+        },
+        {
+          name: '早期安全库',
+          slug: 'legacy-sec',
+          status: 'archived',
+          desc: '历史版本权限与审计归档图标集',
+          version: 'v2',
+          count: 4,
+          highlightDefault: '',
+          icons: ['lock', 'shield', 'eye', 'user', 'box', 'terminal', 'doc']
+        }
+      ];
+
+      /* ========================================================================
+         2. SIX BRAND MOTION PROPOSALS METADATA
+         ======================================================================== */
+      const SCHEMES = [
+        {
+          id: 'hairline-compass',
+          num: '01',
+          name: '发丝准星',
+          badge: '极简方案 · SVG 几何制图',
+          award: '',
+          awardType: '',
+          duration: 7.2,
+          peakTime: 4.3,
+          concept: '延续瑞士制图秩序的极简表达。大片留白图纸上仅用 1px 坐标游标、虚线比例圆规与空心方形贝塞尔锚点，一笔绘出几何钢笔尖母体并安静驻留 2 秒。',
+          bestMoment: '3.4s – 4.3s 轮廓闭合落锁的刹那：四角裁切线向内轻收 4px，内部注入 10% 雾蓝淡彩水洗，如印版定稿般沉静。',
+          cost: '极度克制耐看、CPU/GPU 开销近乎为零；但在强调强视觉吸睛的宣讲场景下不如三维或流体方案抢眼。'
+        },
+        {
+          id: 'foundry-relief',
+          num: '02',
+          name: '活字浮雕',
+          badge: '三维空间 · WebGL 正交字模',
+          award: '◆ 最有品牌辨识度',
+          awardType: 'brand',
+          duration: 7.6,
+          peakTime: 4.4,
+          concept: '回到 Iconfont「图标活字铸造」的物理本源。45 枚带阴刻字形凹槽的三维正交活字柱在精密滑槽中阶梯升降与直角换位，主色基准字模推入锁孔完成压印。',
+          bestMoment: '3.8s – 4.4s 主色基准活字块沿滑槽严丝合缝咬合中心缺口，整排立体倒角同步掠过一道冷冽金属高光。',
+          cost: '空间体块感比页面其余纯扁平卡片多出一层维度；持续运行三维网格与环境光遮蔽渲染，比纯矢量略增显卡开销。'
+        },
+        {
+          id: 'sundial-relief',
+          num: '03',
+          name: '日晷掠影',
+          badge: '材质光影 · GLSL 浅浮雕软影',
+          award: '★ 最适合每天使用',
+          awardType: 'everyday',
+          duration: 8.0,
+          peakTime: 3.6,
+          concept: '反向思考动效——画面里的圆、方、斜切三角母体完全静止，运动的只有一束 14° 低角度掠射晨光。靠拉长的渐变软阴影在同色特种纸面上「显影」秩序。',
+          bestMoment: '2.6s – 3.6s 侧光擦过浮雕脊线的瞬间：原本近乎纯白的纸面上突然浮现温润白边与修长的冷蓝调半影。',
+          cost: '零横向几何位移，连续看五轮也绝不干扰下方搜索；但在对比度较差的低端外接屏上，极细腻的灰阶浅浮雕层次会有所减弱。'
+        },
+        {
+          id: 'optical-loupe',
+          num: '04',
+          name: '光学游标',
+          badge: '尺度破格 · Canvas 折射透镜',
+          award: '',
+          awardType: '',
+          duration: 7.0,
+          peakTime: 3.2,
+          concept: '局部打破瑞士网格「同一平面等比例」规则。底层是安静如肌理的 15px 微缩符号场，上层悬浮一枚无框光学检视透镜，仅在镜内显露 4.2× 像素网格与蓝色曲率梳。',
+          bestMoment: '1.9s – 2.6s 透镜滑移掠过网格线的途中：笔直的网格与字形在玻璃倒角边缘发生真实的光学折射弯曲，停稳即刻归于横平竖直。',
+          cost: '移动的大尺寸镜片具有一定视觉牵引力，因此必须把控节奏，让超过 68% 的周期保持静止对焦驻留。'
+        },
+        {
+          id: 'glyph-loom',
+          num: '05',
+          name: '字形织机',
+          badge: '程序化编码 · 扫描编译谱',
+          award: '',
+          awardType: '',
+          duration: 6.8,
+          peakTime: 2.3,
+          concept: '从开发者视角诠释「图形如何变成字体代码」。垂直扫描线切过左侧几何母体，实时计算弦长交点，在右侧 14 条轨道上编织出等宽十六进制码点与瑞士条形节拍，再收束为四列格式矩阵。',
+          bestMoment: '1.8s – 2.3s 激光线切入中空内腔的刹那：单轨条带顺滑裂变为双轨声波谱，随后整齐折叠为 SVG / WOFF2 / TTF / CSS 四列印版。',
+          cost: '信息密度与技术气质鲜明；但对代码敏感的开发者初看时，可能会下意识分神去阅读轨道上的微缩十六进制码位。'
+        },
+        {
+          id: 'ferro-escape',
+          num: '06',
+          name: '破格磁流体',
+          badge: '大胆实验 · GLSL 磁墨结晶',
+          award: '',
+          awardType: '',
+          duration: 7.4,
+          peakTime: 3.1,
+          concept: '有意打破瑞士设计最核心的「直线与刚性边界」铁律。四枚网格单元内的几何块液化为高张力磁墨，冲破 1px 围栏拉丝融合并把周围网格线向内吸弯，临界点瞬间退火结晶为锋利直角印章。',
+          bestMoment: '3.1s 有机液态拉丝与弯曲网格的戏剧冲突，以及 4.05s 在 0.28 秒内「咔嚓」瞬间结晶为绝对锋利多面体、网格线同步绷直回弹的一刻。',
+          cost: '第一眼戏剧张力与记忆点最强；但「液态→直角结晶」突变脉冲较醒目，每天高频打开连续播放五轮以上时更容易抢夺外围注意力。'
+        }
+      ];
+
+      /* ========================================================================
+         3. GLOBAL STATE & THEME COLOR RESOLVER
+         ======================================================================== */
+      const prefersReducedQuery = window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : { matches: false };
+
+      const state = {
+        mode: 'homepage', // 'homepage' | 'overview'
+        activeSchemeIdx: 2, // Open on 03 日晷掠影 or 02 活字浮雕? Let's open on 02 活字浮雕 or 01? Wait: 01 gives sequential 01..06 clarity, let's check: starting on 02 or 01? Let's start on 01 in tabs order or 02! Actually starting on 02 (活字浮雕) or 01 (发丝准星) — starting on 01 (发丝准星) or 02? Wait: starting on 02 makes the very first frame immediately memorable while tabs read 01..06 cleanly! Let's check: starting on 01 is most intuitive for 01->06 sequential review, let's start on 01 in Overview/Homepage or let's check! Wait: let's start on 02 or 01? Let's start on 01 so reviewer walks 01 -> 06 naturally without confusion!
+        playing: true,
+        freezePeak: false,
+        reducedMotion: Boolean(prefersReducedQuery.matches),
+        soloIdx: -1, // -1 means no solo in overview
+        palette: 'slate',
+        invert: false,
+        searchQuery: '',
+        statusFilter: 'all',
+        cardPaused: [false, false, false, false, false, false],
+        times: [3.8, 3.9, 3.3, 3.1, 2.1, 2.9],
+        hpLoopCount: 1,
+        hpAccumTime: 0,
+        lastFrameMs: performance.now()
+      };
+      state.activeSchemeIdx = 1;
+
+      function hexToRgb01(hex) {
+        const clean = hex.replace('#', '').trim();
+        const num = parseInt(clean.length === 3
+          ? clean.split('').map((c) => c + c).join('')
+          : clean, 16);
+        return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
+      }
+
+      const THEME_PALETTES = {
+        slate: {
+          light: { bg: '#ffffff', subtle: '#f6f8fa', well: '#eceff5', ink: '#171c26', ink2: '#535e70', ink3: '#828d9e', line: '#e1e6ee', lineStrong: '#bfc9d9', accent: '#33599a', accentSoft: '#eef3fa' },
+          dark:  { bg: '#13171f', subtle: '#1a202b', well: '#232b39', ink: '#eef2f8', ink2: '#a5b0c2', ink3: '#737f94', line: '#283141', lineStrong: '#4b5b75', accent: '#6d93d4', accentSoft: '#1d293d' }
+        },
+        terracotta: {
+          light: { bg: '#ffffff', subtle: '#f9f8f6', well: '#f2efea', ink: '#1f1d1b', ink2: '#625b54', ink3: '#918980', line: '#e7e3dc', lineStrong: '#cbc3b8', accent: '#b5533c', accentSoft: '#f9f0ed' },
+          dark:  { bg: '#191715', subtle: '#221f1c', well: '#2b2723', ink: '#f5f2ee', ink2: '#b9b0a6', ink3: '#847b72', line: '#332e29', lineStrong: '#5e554d', accent: '#d6765e', accentSoft: '#2f211d' }
+        },
+        sage: {
+          light: { bg: '#ffffff', subtle: '#f6f8f7', well: '#ecf1ee', ink: '#18211e', ink2: '#52635c', ink3: '#80918a', line: '#e0e7e3', lineStrong: '#bccac3', accent: '#2e6b5b', accentSoft: '#edf5f2' },
+          dark:  { bg: '#131917', subtle: '#1b2320', well: '#242e2a', ink: '#eef4f1', ink2: '#a6b8b0', ink3: '#74877f', line: '#2b3631', lineStrong: '#4f635a', accent: '#5ba893', accentSoft: '#1b2c27' }
+        }
+      };
+
+      function getActiveColors() {
+        const branch = THEME_PALETTES[state.palette] || THEME_PALETTES.slate;
+        const c = state.invert ? branch.dark : branch.light;
+        return {
+          ...c,
+          bgV: hexToRgb01(c.bg),
+          subtleV: hexToRgb01(c.subtle),
+          wellV: hexToRgb01(c.well),
+          inkV: hexToRgb01(c.ink),
+          ink2V: hexToRgb01(c.ink2),
+          ink3V: hexToRgb01(c.ink3),
+          lineV: hexToRgb01(c.line),
+          lineStrongV: hexToRgb01(c.lineStrong),
+          accentV: hexToRgb01(c.accent),
+          isDark: state.invert ? 1.0 : 0.0
+        };
+      }
+
+      /* Math & Easing Helpers */
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function smooth01(t) { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); }
+      function quintInOut(t) {
+        const x = clamp(t, 0, 1);
+        return x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2;
+      }
+      function swissOut(t) {
+        const x = clamp(t, 0, 1);
+        return 1 - Math.pow(1 - x, 3.6);
+      }
+
+      /* ========================================================================
+         4. ENGINE 01 — 《发丝准星》 (Pure Precision SVG Architectural Drafting)
+         ======================================================================== */
+      function createEngine01(root) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 680 280');
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+
+        let ticksMarkup = '';
+        for (let x = 40; x <= 640; x += 24) {
+          const h = (x % 96 === 16) ? 7 : 4;
+          ticksMarkup += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>`;
+          ticksMarkup += `<line x1="${x}" y1="${280 - h}" x2="${x}" y2="280" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>`;
+        }
+        for (let y = 28; y <= 256; y += 24) {
+          const w = (y % 96 === 28) ? 7 : 4;
+          ticksMarkup += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>`;
+          ticksMarkup += `<line x1="${680 - w}" y1="${y}" x2="680" y2="${y}" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>`;
+        }
+
+        /* Focal drafting center (340, 140) */
+        const cx = 340, cy = 140;
+        const nibPathD = `M ${cx} ${cy - 74} L ${cx + 54} ${cy - 12} L ${cx + 32} ${cy + 68} L ${cx - 32} ${cy + 68} L ${cx - 54} ${cy - 12} Z`;
+        const slitPathD = `M ${cx} ${cy - 74} L ${cx} ${cy - 10}`;
+
+        svg.innerHTML = `
+          <rect width="680" height="280" fill="var(--bg)" />
+          <g>${ticksMarkup}</g>
+
+          <!-- Subtle drafting baseline grid -->
+          <g stroke="var(--line)" stroke-width="1" opacity="0.55">
+            <line x1="92" y1="${cy - 74}" x2="588" y2="${cy - 74}" stroke-dasharray="2 4"/>
+            <line x1="92" y1="${cy + 68}" x2="588" y2="${cy + 68}" stroke-dasharray="2 4"/>
+            <line x1="${cx - 74}" y1="24" x2="${cx - 74}" y2="256" stroke-dasharray="2 4"/>
+            <line x1="${cx + 74}" y1="24" x2="${cx + 74}" y2="256" stroke-dasharray="2 4"/>
+          </g>
+
+          <!-- Dynamic Crosshairs -->
+          <line id="e1-xh" x1="0" y1="${cy}" x2="680" y2="${cy}" stroke="var(--accent)" stroke-width="1" />
+          <line id="e1-xv" x1="${cx}" y1="0" x2="${cx}" y2="280" stroke="var(--accent)" stroke-width="1" />
+          <line id="e1-diag" x1="${cx - 118}" y1="${cy + 118}" x2="${cx + 118}" y2="${cy - 118}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
+
+          <!-- Construction Frame & Compass Circles -->
+          <rect id="e1-box" x="${cx - 74}" y="${cy - 74}" width="148" height="148" fill="none" stroke="var(--line-strong)" stroke-width="1" />
+          <circle id="e1-c-outer" cx="${cx}" cy="${cy}" r="74" fill="none" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 3" />
+          <circle id="e1-c-inner" cx="${cx}" cy="${cy}" r="22" fill="none" stroke="var(--ink-3)" stroke-width="1" />
+
+          <!-- Vector Nib Fill Wash & Crisp Contour -->
+          <path id="e1-nib-fill" d="${nibPathD}" fill="var(--accent)" opacity="0" />
+          <path id="e1-nib-stroke" d="${nibPathD}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="miter" />
+          <path id="e1-nib-slit" d="${slitPathD}" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+          <circle id="e1-eyelet" cx="${cx}" cy="${cy + 2}" r="11" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.6" />
+
+          <!-- Bezier Tangent Handles -->
+          <g id="e1-handles" opacity="0">
+            <line x1="${cx - 46}" y1="${cy - 74}" x2="${cx + 46}" y2="${cy - 74}" stroke="var(--accent)" stroke-width="1" />
+            <circle cx="${cx - 46}" cy="${cy - 74}" r="2.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2" />
+            <circle cx="${cx + 46}" cy="${cy - 74}" r="2.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2" />
+            <line x1="${cx + 54}" y1="${cy - 44}" x2="${cx + 54}" y2="${cy + 20}" stroke="var(--accent)" stroke-width="1" />
+            <circle cx="${cx + 54}" cy="${cy - 44}" r="2.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2" />
+            <circle cx="${cx + 54}" cy="${cy + 20}" r="2.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.2" />
+          </g>
+
+          <!-- Hollow Square Anchor Nodes -->
+          <g id="e1-nodes" opacity="0">
+            <rect x="${cx - 3}" y="${cy - 77}" width="6" height="6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4" />
+            <rect x="${cx + 51}" y="${cy - 15}" width="6" height="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4" />
+            <rect x="${cx + 29}" y="${cy + 65}" width="6" height="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4" />
+            <rect x="${cx - 35}" y="${cy + 65}" width="6" height="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4" />
+            <rect x="${cx - 57}" y="${cy - 15}" width="6" height="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4" />
+          </g>
+
+          <!-- 4 Corner Crop Marks -->
+          <g id="e1-crops" stroke="var(--ink)" stroke-width="1.3" fill="none">
+            <path id="e1-crop-tl" d="M ${cx - 94} ${cy - 82} V ${cy - 94} H ${cx - 82}" />
+            <path id="e1-crop-tr" d="M ${cx + 82} ${cy - 94} H ${cx + 94} V ${cy - 82}" />
+            <path id="e1-crop-bl" d="M ${cx - 94} ${cy + 82} V ${cy + 94} H ${cx - 82}" />
+            <path id="e1-crop-br" d="M ${cx + 82} ${cy + 94} H ${cx + 94} V ${cy + 82}" />
+          </g>
+
+          <!-- Minimal Architectural Spec Readouts -->
+          <text id="e1-meta-l" x="26" y="258" fill="var(--ink-3)" font-family="var(--mono)" font-size="10" letter-spacing="0.06em">GRID 24×24 · 1:1</text>
+          <text id="e1-meta-r" x="654" y="258" text-anchor="end" fill="var(--accent)" font-family="var(--mono)" font-size="10" letter-spacing="0.05em">12.00 , 12.00</text>
+        `;
+        root.appendChild(svg);
+
+        const xh = svg.querySelector('#e1-xh');
+        const xv = svg.querySelector('#e1-xv');
+        const diag = svg.querySelector('#e1-diag');
+        const box = svg.querySelector('#e1-box');
+        const cOuter = svg.querySelector('#e1-c-outer');
+        const cInner = svg.querySelector('#e1-c-inner');
+        const nibFill = svg.querySelector('#e1-nib-fill');
+        const nibStroke = svg.querySelector('#e1-nib-stroke');
+        const nibSlit = svg.querySelector('#e1-nib-slit');
+        const eyelet = svg.querySelector('#e1-eyelet');
+        const handles = svg.querySelector('#e1-handles');
+        const nodes = svg.querySelector('#e1-nodes');
+        const cropTL = svg.querySelector('#e1-crop-tl');
+        const cropTR = svg.querySelector('#e1-crop-tr');
+        const cropBL = svg.querySelector('#e1-crop-bl');
+        const cropBR = svg.querySelector('#e1-crop-br');
+        const metaR = svg.querySelector('#e1-meta-r');
+
+        const perimNib = 420;
+        const perimBox = 592;
+        const perimInner = 140;
+        nibStroke.style.strokeDasharray = String(perimNib);
+        box.style.strokeDasharray = String(perimBox);
+        cInner.style.strokeDasharray = String(perimInner);
+
+        function render(t) {
+          /* Phase envelope over 7.2s:
+             0.0 - 1.1: crosshairs glide in
+             0.9 - 2.3: construction box & circles draw
+             1.9 - 3.4: vector nib draws + nodes & handles appear
+             3.4 - 5.5: crop marks lock inward + wash fills + 2.1s serene stillness
+             5.6 - 7.2: clean retraction back to blank sheet */
+          const fadeOut = 1 - quintInOut((t - 5.75) / 1.25);
+
+          const pCross = swissOut(t / 1.05) * fadeOut;
+          xh.setAttribute('x1', String(lerp(340, 0, pCross)));
+          xh.setAttribute('x2', String(lerp(340, 680, pCross)));
+          xh.setAttribute('opacity', String((0.42 * pCross).toFixed(3)));
+
+          xv.setAttribute('y1', String(lerp(140, 0, pCross)));
+          xv.setAttribute('y2', String(lerp(140, 280, pCross)));
+          xv.setAttribute('opacity', String((0.42 * pCross).toFixed(3)));
+
+          const pGuide = swissOut((t - 0.75) / 1.35) * fadeOut;
+          box.style.strokeDashoffset = String((1 - pGuide) * perimBox);
+          cInner.style.strokeDashoffset = String((1 - pGuide) * perimInner);
+
+          const guideDim = lerp(0.85, 0.34, smooth01((t - 3.3) / 0.5)) * fadeOut;
+          box.setAttribute('opacity', String((pGuide * guideDim).toFixed(3)));
+          cOuter.setAttribute('opacity', String((pGuide * guideDim * 0.95).toFixed(3)));
+          cInner.setAttribute('opacity', String((pGuide * guideDim * 0.75).toFixed(3)));
+          diag.setAttribute('opacity', String((pGuide * guideDim * 0.55).toFixed(3)));
+
+          const pNib = quintInOut((t - 1.75) / 1.55) * fadeOut;
+          nibStroke.style.strokeDashoffset = String((1 - pNib) * perimNib);
+          nibStroke.setAttribute('opacity', String(smooth01(pNib * 3).toFixed(3)));
+
+          const pDetail = swissOut((t - 2.6) / 0.75) * fadeOut;
+          nibSlit.setAttribute('opacity', String(pDetail.toFixed(3)));
+          eyelet.setAttribute('opacity', String(pDetail.toFixed(3)));
+          eyelet.setAttribute('r', String((lerp(4, 11, pDetail)).toFixed(2)));
+          nodes.setAttribute('opacity', String(pDetail.toFixed(3)));
+          handles.setAttribute('opacity', String((pDetail * lerp(0.95, 0.55, smooth01((t - 3.5) / 0.5))).toFixed(3)));
+
+          const pLock = swissOut((t - 3.35) / 0.48) * fadeOut;
+          nibFill.setAttribute('opacity', String((pLock * 0.11).toFixed(3)));
+
+          const inset = pLock * 6;
+          const cropOp = smooth01((t - 0.5) / 0.7) * fadeOut;
+          cropTL.setAttribute('transform', `translate(${inset.toFixed(2)}, ${inset.toFixed(2)})`);
+          cropTR.setAttribute('transform', `translate(${(-inset).toFixed(2)}, ${inset.toFixed(2)})`);
+          cropBL.setAttribute('transform', `translate(${inset.toFixed(2)}, ${(-inset).toFixed(2)})`);
+          cropBR.setAttribute('transform', `translate(${(-inset).toFixed(2)}, ${(-inset).toFixed(2)})`);
+          svg.querySelector('#e1-crops').setAttribute('opacity', String(cropOp.toFixed(3)));
+
+          const coordVal = (12 * pCross).toFixed(2);
+          metaR.textContent = pLock > 0.85 ? 'LOCKED · 24.0px' : `${coordVal} , ${coordVal}`;
+        }
+
+        return {
+          render,
+          resize() {}
+        };
+      }
+
+      /* ========================================================================
+         5. WEBGL HELPER FOR SCHEMES 02, 03, 06
+         ======================================================================== */
+      function initGLProgram(gl, vsSource, fsSource) {
+        function compile(type, src) {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.error('Shader compile error:', gl.getShaderInfoLog(sh));
+            gl.deleteShader(sh);
+            return null;
+          }
+          return sh;
+        }
+        const vs = compile(gl.VERTEX_SHADER, vsSource);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+        if (!vs || !fs) return null;
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error('Program link error:', gl.getProgramInfoLog(prog));
+          return null;
+        }
+        return prog;
+      }
+
+      /* ========================================================================
+         6. ENGINE 02 — 《活字浮雕》 (WebGL 3D Orthographic Movable-Type Foundry)
+         ======================================================================== */
+      function createEngine02(root) {
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+        if (!gl) {
+          return createEngine01(root);
+        }
+
+        const vsSrc = `
+          attribute vec3 aPos;
+          attribute vec3 aNorm;
+          attribute vec2 aUv;
+          uniform mat4 uProjView;
+          uniform vec3 uOffset;
+          uniform vec3 uScale;
+          varying vec3 vNorm;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying float vLocalY;
+          void main() {
+            vec3 world = aPos * uScale + uOffset;
+            vWorldPos = world;
+            vLocalY = aPos.y;
+            vNorm = aNorm;
+            vUv = aUv;
+            gl_Position = uProjView * vec4(world, 1.0);
+          }
+        `;
+
+        const fsSrc = `
+          precision highp float;
+          varying vec3 vNorm;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying float vLocalY;
+
+          uniform vec3 uTopColor;
+          uniform vec3 uSideColorA;
+          uniform vec3 uSideColorB;
+          uniform vec3 uGrooveColor;
+          uniform float uGlyphKind;
+          uniform float uSweep;
+          uniform float uHeightNorm;
+
+          float sdBox2D(vec2 p, vec2 b) {
+            vec2 d = abs(p) - b;
+            return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+          }
+
+          float glyphMask(vec2 uv, float kind) {
+            vec2 p = (uv - 0.5) * 2.0;
+            float d = 1.0;
+            if (kind < 0.5) {
+              return 0.0;
+            } else if (kind < 1.5) {
+              /* Master R-Matrix / Compass Aperture */
+              float ring = abs(length(p) - 0.48) - 0.09;
+              float core = length(p) - 0.14;
+              d = min(ring, core);
+            } else if (kind < 2.5) {
+              /* Precision Crosshair */
+              d = min(sdBox2D(p, vec2(0.52, 0.10)), sdBox2D(p, vec2(0.10, 0.52)));
+            } else if (kind < 3.5) {
+              /* Architectural Frame */
+              d = abs(sdBox2D(p, vec2(0.46, 0.46))) - 0.085;
+            } else if (kind < 4.5) {
+              /* 45-deg Directional Slash & Corner */
+              vec2 pr = vec2(p.x * 0.7071 - p.y * 0.7071, p.x * 0.7071 + p.y * 0.7071);
+              d = sdBox2D(pr, vec2(0.54, 0.095));
+            } else {
+              /* Four-dot Foundry Matrix */
+              vec2 q = abs(p) - vec2(0.28, 0.28);
+              d = sdBox2D(q, vec2(0.13, 0.13));
+            }
+            return 1.0 - smoothstep(-0.035, 0.035, d);
+          }
+
+          void main() {
+            vec3 n = normalize(vNorm);
+            vec3 col;
+            if (n.y > 0.5) {
+              /* Top face of movable-type slug */
+              col = uTopColor;
+              float g = glyphMask(vUv, uGlyphKind);
+              col = mix(col, uGrooveColor, g * 0.88);
+
+              /* Crisp 1px bevel highlight along top perimeter */
+              vec2 edgeDist = min(vUv, 1.0 - vUv);
+              float rim = 1.0 - smoothstep(0.0, 0.055, min(edgeDist.x, edgeDist.y));
+              col += rim * (0.07 + 0.08 * uHeightNorm);
+
+              /* Diagonal metallic specular sweep during press stroke */
+              float diag = (vWorldPos.x + vWorldPos.z) * 0.24 - uSweep;
+              float sheen = exp(-diag * diag * 18.0) * step(0.05, uHeightNorm);
+              col += vec3(sheen * 0.20);
+            } else if (abs(n.x) > 0.5) {
+              /* Right/Left vertical wall with vertical cavity AO */
+              float ao = smoothstep(0.0, 0.65, vLocalY) * 0.35 + 0.65;
+              col = uSideColorA * ao;
+            } else {
+              /* Front/Back vertical wall with cavity AO */
+              float ao = smoothstep(0.0, 0.65, vLocalY) * 0.38 + 0.62;
+              col = uSideColorB * ao;
+            }
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        const prog = initGLProgram(gl, vsSrc, fsSrc);
+
+        /* Unit cube [x: -0.5..0.5, y: 0..1, z: -0.5..0.5] */
+        const verts = new Float32Array([
+          // Top (y=1)
+          -0.5,1,-0.5,  0,1,0,  0,0,
+           0.5,1,-0.5,  0,1,0,  1,0,
+           0.5,1, 0.5,  0,1,0,  1,1,
+          -0.5,1,-0.5,  0,1,0,  0,0,
+           0.5,1, 0.5,  0,1,0,  1,1,
+          -0.5,1, 0.5,  0,1,0,  0,1,
+          // Right (x=0.5)
+           0.5,0,-0.5,  1,0,0,  0,0,
+           0.5,1,-0.5,  1,0,0,  1,0,
+           0.5,1, 0.5,  1,0,0,  1,1,
+           0.5,0,-0.5,  1,0,0,  0,0,
+           0.5,1, 0.5,  1,0,0,  1,1,
+           0.5,0, 0.5,  1,0,0,  0,1,
+          // Front (z=0.5)
+          -0.5,0, 0.5,  0,0,1,  0,0,
+           0.5,0, 0.5,  0,0,1,  1,0,
+           0.5,1, 0.5,  0,0,1,  1,1,
+          -0.5,0, 0.5,  0,0,1,  0,0,
+           0.5,1, 0.5,  0,0,1,  1,1,
+          -0.5,1, 0.5,  0,0,1,  0,1,
+          // Left (x=-0.5)
+          -0.5,0,-0.5, -1,0,0,  0,0,
+          -0.5,0, 0.5, -1,0,0,  1,0,
+          -0.5,1, 0.5, -1,0,0,  1,1,
+          -0.5,0,-0.5, -1,0,0,  0,0,
+          -0.5,1, 0.5, -1,0,0,  1,1,
+          -0.5,1,-0.5, -1,0,0,  0,1,
+          // Back (z=-0.5)
+          -0.5,0,-0.5,  0,0,-1, 0,0,
+          -0.5,1,-0.5,  0,0,-1, 1,0,
+           0.5,1,-0.5,  0,0,-1, 1,1,
+          -0.5,0,-0.5,  0,0,-1, 0,0,
+           0.5,1,-0.5,  0,0,-1, 1,1,
+           0.5,0,-0.5,  0,0,-1, 0,1
+        ]);
+
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+
+        const loc = {
+          aPos: gl.getAttribLocation(prog, 'aPos'),
+          aNorm: gl.getAttribLocation(prog, 'aNorm'),
+          aUv: gl.getAttribLocation(prog, 'aUv'),
+          uProjView: gl.getUniformLocation(prog, 'uProjView'),
+          uOffset: gl.getUniformLocation(prog, 'uOffset'),
+          uScale: gl.getUniformLocation(prog, 'uScale'),
+          uTopColor: gl.getUniformLocation(prog, 'uTopColor'),
+          uSideColorA: gl.getUniformLocation(prog, 'uSideColorA'),
+          uSideColorB: gl.getUniformLocation(prog, 'uSideColorB'),
+          uGrooveColor: gl.getUniformLocation(prog, 'uGrooveColor'),
+          uGlyphKind: gl.getUniformLocation(prog, 'uGlyphKind'),
+          uSweep: gl.getUniformLocation(prog, 'uSweep'),
+          uHeightNorm: gl.getUniformLocation(prog, 'uHeightNorm')
+        };
+
+        /* Build 9 x 5 matrix of type blocks; leave slot (0,0) open during rail swap for Master Accent Slug */
+        const blocks = [];
+        for (let gz = -2; gz <= 2; gz++) {
+          for (let gx = -4; gx <= 4; gx++) {
+            const dist = Math.abs(gx) + Math.abs(gz);
+            const isAccent = (gx === 1 && gz === 0);
+            const isSliderA = (gx === 0 && gz === 0);
+            const isSliderB = (gx === 0 && gz === -1);
+            let glyph = 0;
+            if (isAccent) glyph = 1;
+            else if ((gx + gz * 3 + 20) % 4 === 0 && dist <= 3) glyph = 2 + ((gx * 7 + gz + 20) % 4);
+            blocks.push({ gx, gz, dist, isAccent, isSliderA, isSliderB, glyph });
+          }
+        }
+
+        function buildOrthoIsometricMatrix(aspect) {
+          /* Asymmetric architectural isometric: yaw = -37 deg, pitch = 34 deg */
+          const yaw = -37 * Math.PI / 180;
+          const pitch = 34 * Math.PI / 180;
+          const cy = Math.cos(yaw), sy = Math.sin(yaw);
+          const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+          const zoomY = 0.37;
+          const zoomX = zoomY / Math.max(aspect, 0.5);
+          const zScale = 0.08;
+
+          /* Exact orthographic depth: gl_Position.z = +zScale * (z1 * cp - wy * sp) */
+          return new Float32Array([
+            cy * zoomX,          sy * sp * zoomY,     sy * cp * zScale, 0,
+            0,                   cp * zoomY,         -sp * zScale,      0,
+           -sy * zoomX,          cy * sp * zoomY,     cy * cp * zScale, 0,
+            0,                  -0.14,                0.0,              1
+          ]);
+        }
+
+        let width = 680, height = 280, currentDpr = 1;
+        function resize(dprCap) {
+          const rect = root.getBoundingClientRect();
+          if (rect.width < 4 || rect.height < 4) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, dprCap || 2);
+          const w = Math.round(rect.width * dpr);
+          const h = Math.round(rect.height * dpr);
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            width = w;
+            height = h;
+            currentDpr = dpr;
+          }
+        }
+
+        function render(t, colors, dprCap) {
+          resize(dprCap);
+          gl.viewport(0, 0, width, height);
+          gl.enable(gl.DEPTH_TEST);
+          const floorC = colors.isDark > 0.5 ? [0.055, 0.070, 0.098] : [colors.lineV[0] * 0.94, colors.lineV[1] * 0.95, colors.lineV[2] * 0.97];
+          gl.clearColor(floorC[0], floorC[1], floorC[2], 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+          const stride = 8 * 4;
+          gl.enableVertexAttribArray(loc.aPos);
+          gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
+          gl.enableVertexAttribArray(loc.aNorm);
+          gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, stride, 12);
+          gl.enableVertexAttribArray(loc.aUv);
+          gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, stride, 24);
+
+          const pv = buildOrthoIsometricMatrix(width / Math.max(height, 1));
+          gl.uniformMatrix4fv(loc.uProjView, false, pv);
+
+          /* Choreography over 7.6s:
+             0.0 - 1.6s: central blocks rise in harmonic tiers
+             1.7 - 3.5s: rail shift — central blocks slide along orthogonal X/Z rails, accent master block locks dead-center
+             3.6 - 4.3s: subtle foundry seating press + diagonal specular light sweep
+             4.3 - 5.7s: sculptural stillness
+             5.7 - 7.1s: reverserail & smooth retraction to flush architectural slab (7.1-7.6s calm rest) */
+          const riseIn = quintInOut(t / 1.55);
+          const riseOut = 1.0 - quintInOut((t - 5.75) / 1.3);
+          const env = riseIn * riseOut;
+
+          const slideIn = quintInOut((t - 1.7) / 1.45);
+          const slideOut = 1.0 - quintInOut((t - 5.55) / 1.05);
+          const rail = slideIn * slideOut;
+
+          const pressBump = Math.sin(clamp((t - 3.65) / 0.55, 0, 1) * Math.PI) * 0.14;
+          const sweepPos = lerp(-2.6, 2.8, clamp((t - 3.55) / 1.1, 0, 1));
+
+          const baseTop = colors.bgV;
+          const sideA = colors.isDark > 0.5
+            ? [colors.wellV[0] * 1.25, colors.wellV[1] * 1.28, colors.wellV[2] * 1.34]
+            : [colors.lineV[0] * 0.96, colors.lineV[1] * 0.97, colors.lineV[2] * 0.99];
+          const sideB = colors.isDark > 0.5
+            ? [colors.subtleV[0] * 0.68, colors.subtleV[1] * 0.72, colors.subtleV[2] * 0.80]
+            : [colors.lineStrongV[0] * 0.88, colors.lineStrongV[1] * 0.91, colors.lineStrongV[2] * 0.96];
+
+          const acc = colors.accentV;
+          const accSideA = [acc[0] * 0.80, acc[1] * 0.82, acc[2] * 0.86];
+          const accSideB = [acc[0] * 0.62, acc[1] * 0.64, acc[2] * 0.70];
+
+          const pitchStep = 1.03;
+          const blockW = 0.935;
+
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            let x = b.gx;
+            let z = b.gz;
+
+            /* Orthogonal rail exchange without overlap */
+            if (b.isSliderA) {
+              z = lerp(0, -1, rail);
+            } else if (b.isSliderB) {
+              x = lerp(0, 1, rail);
+            } else if (b.isAccent) {
+              x = lerp(1, 0, rail);
+            }
+
+            const waveDelay = b.dist * 0.11;
+            const localRise = quintInOut((t - waveDelay) / 1.4) * riseOut;
+            let tierH = 0.32;
+            if (b.isAccent) {
+              tierH += (1.18 - pressBump) * env;
+            } else if (b.dist <= 1) {
+              tierH += (0.86 - pressBump * 0.7) * localRise;
+            } else if (b.dist === 2) {
+              tierH += 0.50 * localRise;
+            } else if (b.dist === 3) {
+              tierH += 0.20 * localRise;
+            }
+
+            const hNorm = clamp((tierH - 0.32) / 1.15, 0, 1);
+
+            gl.uniform3f(loc.uOffset, x * pitchStep, -0.35, z * pitchStep);
+            gl.uniform3f(loc.uScale, blockW, tierH, blockW);
+            gl.uniform1f(loc.uGlyphKind, b.glyph);
+            gl.uniform1f(loc.uSweep, sweepPos);
+            gl.uniform1f(loc.uHeightNorm, hNorm);
+
+            if (b.isAccent) {
+              const blendAcc = clamp(0.35 + 0.65 * env, 0, 1);
+              gl.uniform3f(
+                loc.uTopColor,
+                lerp(baseTop[0], acc[0], blendAcc),
+                lerp(baseTop[1], acc[1], blendAcc),
+                lerp(baseTop[2], acc[2], blendAcc)
+              );
+              gl.uniform3fv(loc.uSideColorA, accSideA);
+              gl.uniform3fv(loc.uSideColorB, accSideB);
+              gl.uniform3f(loc.uGrooveColor, 0.96, 0.98, 1.0);
+            } else {
+              gl.uniform3fv(loc.uTopColor, baseTop);
+              gl.uniform3fv(loc.uSideColorA, sideA);
+              gl.uniform3fv(loc.uSideColorB, sideB);
+              gl.uniform3fv(loc.uGrooveColor, colors.ink3V);
+            }
+
+            gl.drawArrays(gl.TRIANGLES, 0, 30);
+          }
+        }
+
+        return { render, resize };
+      }
+
+      /* ========================================================================
+         7. ENGINE 03 — 《日晷掠影》 (WebGL GLSL Raking Light & Paper Bas-Relief)
+         ======================================================================== */
+      function createEngine03(root) {
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+        if (!gl) return createEngine01(root);
+
+        const vsSrc = `
+          attribute vec2 aPos;
+          varying vec2 vUv;
+          void main() {
+            vUv = aPos * 0.5 + 0.5;
+            gl_Position = vec4(aPos, 0.0, 1.0);
+          }
+        `;
+
+        const fsSrc = `
+          precision highp float;
+          varying vec2 vUv;
+          uniform vec2 uRes;
+          uniform float uTime;
+          uniform vec3 uPaper;
+          uniform vec3 uShadowTint;
+          uniform vec3 uAccent;
+          uniform float uIsDark;
+
+          float sdBox(vec2 p, vec2 b) {
+            vec2 d = abs(p) - b;
+            return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+          }
+
+          float sdEqTriangle(vec2 p, float r) {
+            const float k = 1.7320508;
+            p.x = abs(p.x) - r;
+            p.y = p.y + r / k;
+            if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
+            p.x -= clamp(p.x, -2.0 * r, 0.0);
+            return -length(p) * sign(p.y);
+          }
+
+          /* Continuous architectural bas-relief heightfield carved into cotton/slate sheet */
+          float reliefHeight(vec2 p) {
+            float h = 0.0;
+
+            /* 1. Left Archetype: Stepped Concentric Circle Medallion */
+            vec2 p1 = p - vec2(-0.62, 0.04);
+            float r1 = length(p1);
+            float outerBasin = smoothstep(0.31, 0.285, r1);
+            float innerBoss  = smoothstep(0.175, 0.155, r1);
+            float centerPin  = smoothstep(0.055, 0.042, r1);
+            h -= outerBasin * 0.055;
+            h += innerBoss * 0.082;
+            h -= centerPin * 0.055;
+
+            /* 2. Center Archetype: Swiss Architectural Square & Cross Rib */
+            vec2 p2 = p - vec2(0.0, 0.04);
+            float sqOuter = smoothstep(0.015, -0.012, sdBox(p2, vec2(0.285, 0.285)));
+            float sqInner = smoothstep(0.012, -0.012, sdBox(p2, vec2(0.185, 0.185)));
+            float crossRib = smoothstep(0.010, -0.008, min(sdBox(p2, vec2(0.13, 0.026)), sdBox(p2, vec2(0.026, 0.13))));
+            h += sqOuter * 0.052;
+            h -= sqInner * 0.080;
+            h += crossRib * 0.068;
+
+            /* 3. Right Archetype: Chamfered Directional Prism */
+            vec2 p3 = p - vec2(0.62, -0.01);
+            float triOuter = smoothstep(0.015, -0.012, sdEqTriangle(p3, 0.30));
+            float triCore  = smoothstep(0.012, -0.010, sdEqTriangle(p3 - vec2(0.0, 0.02), 0.14));
+            h += triOuter * 0.064;
+            h -= triCore * 0.072;
+
+            /* Fine architectural datum groove beneath the triptych */
+            float groove = smoothstep(0.007, 0.001, abs(p.y + 0.37)) * step(abs(p.x), 0.94);
+            h -= groove * 0.024;
+
+            return h;
+          }
+
+          void main() {
+            float aspect = uRes.x / max(uRes.y, 1.0);
+            vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) * 1.16;
+
+            /* 8.0s cycle: stationary sculpture, raking sunlight orbits smoothly */
+            float phase = uTime / 8.0;
+            /* Low raking envelope: quiet zenith at start/end, 13 deg grazing light in middle */
+            float raking = smoothstep(0.06, 0.26, phase) * (1.0 - smoothstep(0.70, 0.92, phase));
+            float azim = mix(2.72, 0.42, smoothstep(0.08, 0.88, phase));
+
+            float elev = mix(1.36, 0.23, raking);
+            vec3 L = normalize(vec3(cos(azim) * cos(elev), sin(azim) * cos(elev) * 0.65 + 0.18, sin(elev)));
+
+            float eps = 0.0032;
+            float hc = reliefHeight(p);
+            float hx = reliefHeight(p + vec2(eps, 0.0));
+            float hy = reliefHeight(p + vec2(0.0, eps));
+            vec3 N = normalize(vec3((hc - hx) / eps * 0.34, (hc - hy) / eps * 0.34, 1.0));
+
+            /* Contact-hardening soft penumbra shadow march */
+            float occ = 0.0;
+            vec2 rayDir = L.xy / max(length(L.xy), 0.001);
+            float slopeZ = L.z / max(length(L.xy), 0.001);
+            for (int i = 1; i <= 18; i++) {
+              float fi = float(i) / 18.0;
+              float dist = 0.008 + fi * fi * 0.34;
+              float hs = reliefHeight(p + rayDir * dist);
+              float diff = (hs - (hc + slopeZ * dist)) / (0.006 + dist * 0.20);
+              occ = max(occ, clamp(diff * 1.65, 0.0, 1.0));
+            }
+            float shadow = 1.0 - occ * raking * 0.88;
+
+            float ndl = clamp(dot(N, L), 0.0, 1.0);
+            float zenithNdl = clamp(N.z, 0.0, 1.0);
+            float lit = mix(zenithNdl, ndl, raking);
+
+            /* Subtle accent mineral bounce inside shadow umbra + crisp raking ridge highlight */
+            vec3 base = uPaper;
+            float ridge = clamp((ndl - L.z) * 2.4, 0.0, 1.0) * raking;
+            float umbra = (1.0 - shadow);
+
+            vec3 shadowCol = mix(uShadowTint, uAccent, uIsDark > 0.5 ? 0.30 : 0.22);
+            vec3 col = mix(base, shadowCol, umbra * (uIsDark > 0.5 ? 0.68 : 0.42));
+
+            /* Diffuse slope shading */
+            float slopeDelta = (lit - mix(1.0, L.z, raking));
+            col += slopeDelta * (uIsDark > 0.5 ? 0.34 : 0.26);
+
+            /* Grazing ridge highlight + subtle accent rim kiss at peak sun angle */
+            float accentKiss = ridge * exp(-pow((phase - 0.45) * 5.2, 2.0));
+            col += vec3(ridge * (uIsDark > 0.5 ? 0.20 : 0.14));
+            col = mix(col, uAccent, accentKiss * (uIsDark > 0.5 ? 0.35 : 0.22));
+
+            /* Whisper-fine paper grain to eliminate 8-bit banding */
+            float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+            col += grain * (uIsDark > 0.5 ? 0.012 : 0.009);
+
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+          }
+        `;
+
+        const prog = initGLProgram(gl, vsSrc, fsSrc);
+        const quad = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+        const loc = {
+          aPos: gl.getAttribLocation(prog, 'aPos'),
+          uRes: gl.getUniformLocation(prog, 'uRes'),
+          uTime: gl.getUniformLocation(prog, 'uTime'),
+          uPaper: gl.getUniformLocation(prog, 'uPaper'),
+          uShadowTint: gl.getUniformLocation(prog, 'uShadowTint'),
+          uAccent: gl.getUniformLocation(prog, 'uAccent'),
+          uIsDark: gl.getUniformLocation(prog, 'uIsDark')
+        };
+
+        let width = 680, height = 280;
+        function resize(dprCap) {
+          const rect = root.getBoundingClientRect();
+          if (rect.width < 4 || rect.height < 4) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, Math.min(dprCap || 1.85, 1.85));
+          const w = Math.round(rect.width * dpr);
+          const h = Math.round(rect.height * dpr);
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            width = w;
+            height = h;
+          }
+        }
+
+        function render(t, colors, dprCap) {
+          resize(dprCap);
+          gl.viewport(0, 0, width, height);
+          gl.disable(gl.DEPTH_TEST);
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+          gl.enableVertexAttribArray(loc.aPos);
+          gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 0, 0);
+
+          const paper = colors.isDark > 0.5 ? colors.subtleV : [0.985, 0.988, 0.994];
+          const shadowTint = colors.isDark > 0.5
+            ? [0.04, 0.055, 0.085]
+            : [colors.lineStrongV[0] * 0.88, colors.lineStrongV[1] * 0.90, colors.lineStrongV[2] * 0.95];
+
+          gl.uniform2f(loc.uRes, width, height);
+          gl.uniform1f(loc.uTime, t);
+          gl.uniform3fv(loc.uPaper, paper);
+          gl.uniform3fv(loc.uShadowTint, shadowTint);
+          gl.uniform3fv(loc.uAccent, colors.accentV);
+          gl.uniform1f(loc.uIsDark, colors.isDark);
+
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        return { render, resize };
+      }
+
+      /* ========================================================================
+         8. ENGINE 04 — 《光学游标》 (Canvas 2D Macro/Micro Optical Refraction Loupe)
+         ======================================================================== */
+      function createEngine04(root) {
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        /* 8 x 3 field of crisp geometric icons in 24x24 normalized space */
+        const FIELD_KINDS = [
+          'plus', 'circle', 'grid', 'star', 'nib', 'layers', 'frame', 'slash',
+          'bolt', 'compass', 'heart', 'code', 'bolt', 'ring', 'plus', 'tri',
+          'grid', 'layers', 'slash', 'circle', 'frame', 'star', 'compass', 'nib'
+        ];
+
+        function drawVectorGlyph(c, kind, cx, cy, size, strokeCol, accentCol, detailed, pulse) {
+          const s = size / 24;
+          c.save();
+          c.translate(cx, cy);
+          c.lineWidth = detailed ? 1.75 * (size / 64) : 1.5;
+          c.strokeStyle = strokeCol;
+          c.fillStyle = strokeCol;
+          c.lineCap = 'square';
+          c.lineJoin = 'miter';
+
+          if (kind === 'heart' || kind === 'compass') {
+            c.beginPath();
+            c.arc(0, 0, 8.2 * s, 0, Math.PI * 2);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(0, -6.5 * s);
+            c.lineTo(4.6 * s, 0);
+            c.lineTo(0, 6.5 * s);
+            c.lineTo(-4.6 * s, 0);
+            c.closePath();
+            c.stroke();
+            if (detailed) {
+              /* Curvature comb fanning from top-right arc */
+              c.strokeStyle = accentCol;
+              c.lineWidth = 1.05;
+              const combAmp = (3.4 + 0.5 * pulse) * s;
+              for (let a = -0.95; a <= 0.65; a += 0.13) {
+                const r0 = 8.2 * s;
+                const r1 = r0 + combAmp * (0.65 + 0.35 * Math.cos(a * 2));
+                c.beginPath();
+                c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+                c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+                c.stroke();
+              }
+              /* Outer curvature envelope */
+              c.beginPath();
+              for (let a = -0.95; a <= 0.65; a += 0.06) {
+                const r1 = 8.2 * s + combAmp * (0.65 + 0.35 * Math.cos(a * 2));
+                const px = Math.cos(a) * r1, py = Math.sin(a) * r1;
+                if (a < -0.90) c.moveTo(px, py); else c.lineTo(px, py);
+              }
+              c.stroke();
+            }
+          } else if (kind === 'bolt') {
+            const pts = [[1.8, -8.8], [-5.6, 1.4], [0.4, 1.4], [-1.8, 8.8], [5.6, -1.4], [-0.4, -1.4]];
+            c.beginPath();
+            pts.forEach((pt, idx) => {
+              if (idx === 0) c.moveTo(pt[0] * s, pt[1] * s);
+              else c.lineTo(pt[0] * s, pt[1] * s);
+            });
+            c.closePath();
+            if (detailed) {
+              c.fillStyle = accentCol + '22';
+              c.fill();
+            }
+            c.stroke();
+            if (detailed) {
+              /* Miter angle inspection arcs & anchor squares */
+              c.strokeStyle = accentCol;
+              c.lineWidth = 1.1;
+              c.setLineDash([3, 3]);
+              c.strokeRect(-7.5 * s, -9.2 * s, 15 * s, 18.4 * s);
+              c.setLineDash([]);
+              pts.forEach((pt) => {
+                c.fillStyle = '#ffffff';
+                c.fillRect(pt[0] * s - 2.6, pt[1] * s - 2.6, 5.2, 5.2);
+                c.strokeRect(pt[0] * s - 2.6, pt[1] * s - 2.6, 5.2, 5.2);
+              });
+            }
+          } else if (kind === 'layers') {
+            for (let k = -1; k <= 1; k++) {
+              const oy = k * 3.8 * s;
+              c.beginPath();
+              c.moveTo(0, (-4.2 * s) + oy);
+              c.lineTo(7.8 * s, oy);
+              c.lineTo(0, (4.2 * s) + oy);
+              c.lineTo(-7.8 * s, oy);
+              c.closePath();
+              if (detailed && k === -1) {
+                c.fillStyle = accentCol + '24';
+                c.fill();
+                c.strokeStyle = accentCol;
+              } else {
+                c.strokeStyle = strokeCol;
+              }
+              c.stroke();
+            }
+            if (detailed) {
+              c.strokeStyle = accentCol;
+              c.lineWidth = 1;
+              for (let x = -7.8; x <= 7.8; x += 2.6) {
+                c.beginPath();
+                c.moveTo(x * s, -9.5 * s);
+                c.lineTo(x * s, -7.8 * s);
+                c.stroke();
+              }
+            }
+          } else if (kind === 'plus') {
+            c.beginPath();
+            c.moveTo(-7 * s, 0); c.lineTo(7 * s, 0);
+            c.moveTo(0, -7 * s); c.lineTo(0, 7 * s);
+            c.stroke();
+          } else if (kind === 'circle' || kind === 'ring') {
+            c.beginPath();
+            c.arc(0, 0, 7.2 * s, 0, Math.PI * 2);
+            c.stroke();
+          } else if (kind === 'grid' || kind === 'frame') {
+            c.strokeRect(-6.8 * s, -6.8 * s, 13.6 * s, 13.6 * s);
+            if (kind === 'grid') {
+              c.beginPath();
+              c.moveTo(-6.8 * s, 0); c.lineTo(6.8 * s, 0);
+              c.moveTo(0, -6.8 * s); c.lineTo(0, 6.8 * s);
+              c.stroke();
+            }
+          } else {
+            c.beginPath();
+            c.moveTo(0, -7.5 * s);
+            c.lineTo(6.8 * s, 5.8 * s);
+            c.lineTo(-6.8 * s, 5.8 * s);
+            c.closePath();
+            c.stroke();
+          }
+          c.restore();
+        }
+
+        let cssW = 680, cssH = 280, dpr = 1;
+        function resize(dprCap) {
+          const rect = root.getBoundingClientRect();
+          if (rect.width < 4 || rect.height < 4) return;
+          const nextDpr = Math.min(window.devicePixelRatio || 1, dprCap || 2);
+          const w = Math.round(rect.width * nextDpr);
+          const h = Math.round(rect.height * nextDpr);
+          cssW = rect.width;
+          cssH = rect.height;
+          dpr = nextDpr;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+        }
+
+        function render(t, colors, dprCap) {
+          resize(dprCap);
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.fillStyle = colors.bg;
+          ctx.fillRect(0, 0, cssW, cssH);
+
+          const cols = 8, rows = 3;
+          const padX = cssW * 0.085;
+          const padY = cssH * 0.16;
+          const cellW = (cssW - padX * 2) / cols;
+          const cellH = (cssH - padY * 2) / rows;
+
+          function cellCenter(col, row) {
+            return {
+              x: padX + (col + 0.5) * cellW,
+              y: padY + (row + 0.5) * cellH
+            };
+          }
+
+          /* Loupe waypoints over 7.0s ( >68% calm dwell ):
+             Stop A: (2, 1) compass [0.0 - 1.75s]
+             Glide A->B: [1.75 - 2.55s]
+             Stop B: (4, 1) bolt    [2.55 - 4.45s] (Peak at 3.2s)
+             Glide B->C: [4.45 - 5.20s]
+             Stop C: (5, 0) layers  [5.20 - 6.25s]
+             Glide C->A: [6.25 - 7.00s] */
+          const pA = cellCenter(1, 1);
+          const pB = cellCenter(4, 1);
+          const pC = cellCenter(5, 0);
+
+          let lx = pA.x, ly = pA.y, velocity = 0;
+          if (t < 1.75) {
+            lx = pA.x; ly = pA.y;
+          } else if (t < 2.55) {
+            const u = (t - 1.75) / 0.80;
+            const e = quintInOut(u);
+            lx = lerp(pA.x, pB.x, e); ly = lerp(pA.y, pB.y, e);
+            velocity = Math.sin(u * Math.PI);
+          } else if (t < 4.45) {
+            lx = pB.x; ly = pB.y;
+          } else if (t < 5.20) {
+            const u = (t - 4.45) / 0.75;
+            const e = quintInOut(u);
+            lx = lerp(pB.x, pC.x, e); ly = lerp(pB.y, pC.y, e);
+            velocity = Math.sin(u * Math.PI);
+          } else if (t < 6.25) {
+            lx = pC.x; ly = pC.y;
+          } else {
+            const u = (t - 6.25) / 0.75;
+            const e = quintInOut(u);
+            lx = lerp(pC.x, pA.x, e); ly = lerp(pC.y, pA.y, e);
+            velocity = Math.sin(u * Math.PI);
+          }
+
+          /* 1. Draw quiet macro field with subtle optical refraction near lens bevel */
+          const lensR = Math.min(cssH * 0.34, 82);
+          ctx.strokeStyle = colors.line;
+          ctx.lineWidth = 1;
+
+          function refractPt(px, py) {
+            const dx = px - lx, dy = py - ly;
+            const dist = Math.hypot(dx, dy);
+            if (dist < lensR * 1.28 && dist > 1) {
+              const rimZone = Math.exp(-Math.pow((dist - lensR) / (lensR * 0.22), 2));
+              const push = rimZone * 9.5;
+              return { x: px + (dx / dist) * push, y: py + (dy / dist) * push };
+            }
+            return { x: px, y: py };
+          }
+
+          /* Refracted fine grid lines */
+          ctx.globalAlpha = 0.65;
+          for (let r = 0; r <= rows; r++) {
+            const y0 = padY + r * cellH;
+            ctx.beginPath();
+            for (let sx = padX; sx <= cssW - padX + 1; sx += 10) {
+              const rp = refractPt(sx, y0);
+              if (sx === padX) ctx.moveTo(rp.x, rp.y); else ctx.lineTo(rp.x, rp.y);
+            }
+            ctx.stroke();
+          }
+          for (let c = 0; c <= cols; c++) {
+            const x0 = padX + c * cellW;
+            ctx.beginPath();
+            for (let sy = padY; sy <= cssH - padY + 1; sy += 8) {
+              const rp = refractPt(x0, sy);
+              if (sy === padY) ctx.moveTo(rp.x, rp.y); else ctx.lineTo(rp.x, rp.y);
+            }
+            ctx.stroke();
+          }
+
+          /* Miniature 16px background glyphs */
+          ctx.globalAlpha = 0.34;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const idx = r * cols + c;
+              const ctr = cellCenter(c, r);
+              const rp = refractPt(ctr.x, ctr.y);
+              let kind = FIELD_KINDS[idx % FIELD_KINDS.length];
+              if (c === 1 && r === 1) kind = 'compass';
+              if (c === 4 && r === 1) kind = 'bolt';
+              if (c === 5 && r === 0) kind = 'layers';
+              drawVectorGlyph(ctx, kind, rp.x, rp.y, 16, colors.ink2, colors.accent, false, 0);
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          /* 2. Optical Loupe Interior (4.2x Zoomed Vector Anatomy) */
+          const zoom = 4.0;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx, ly, lensR, 0, Math.PI * 2);
+          ctx.clip();
+
+          /* Tinted optical glass background + 24x24 sub-pixel grid */
+          ctx.fillStyle = colors.isDark ? '#171e2a' : '#fafcff';
+          ctx.fillRect(lx - lensR, ly - lensR, lensR * 2, lensR * 2);
+
+          const subStep = 11;
+          ctx.strokeStyle = colors.accent;
+          ctx.globalAlpha = colors.isDark ? 0.14 : 0.10;
+          ctx.lineWidth = 1;
+          const startGx = Math.floor((lx * zoom - lensR) / subStep) * subStep;
+          const startGy = Math.floor((ly * zoom - lensR) / subStep) * subStep;
+          for (let gx = startGx; gx < lx * zoom + lensR; gx += subStep) {
+            const sx = lx + (gx - lx * zoom);
+            ctx.beginPath(); ctx.moveTo(sx, ly - lensR); ctx.lineTo(sx, ly + lensR); ctx.stroke();
+          }
+          for (let gy = startGy; gy < ly * zoom + lensR; gy += subStep) {
+            const sy = ly + (gy - ly * zoom);
+            ctx.beginPath(); ctx.moveTo(lx - lensR, sy); ctx.lineTo(lx + lensR, sy); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+
+          /* Render magnified glyphs inside the lens */
+          const pulse = Math.sin(t * 2.7);
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const ctr = cellCenter(c, r);
+              const mx = lx + (ctr.x - lx) * zoom;
+              const my = ly + (ctr.y - ly) * zoom;
+              if (Math.hypot(mx - lx, my - ly) < lensR + 70) {
+                let kind = FIELD_KINDS[(r * cols + c) % FIELD_KINDS.length];
+                if (c === 1 && r === 1) kind = 'compass';
+                if (c === 4 && r === 1) kind = 'bolt';
+                if (c === 5 && r === 0) kind = 'layers';
+                drawVectorGlyph(ctx, kind, mx, my, 16 * zoom, colors.ink, colors.accent, true, pulse);
+              }
+            }
+          }
+
+          /* Inner glass bevel gradient & slight chromatic rim */
+          const bevelGrad = ctx.createRadialGradient(lx, ly, lensR * 0.76, lx, ly, lensR);
+          bevelGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          bevelGrad.addColorStop(0.82, colors.isDark ? 'rgba(109,147,212,0.08)' : 'rgba(51,89,154,0.06)');
+          bevelGrad.addColorStop(1, colors.isDark ? 'rgba(0,0,0,0.38)' : 'rgba(23,28,38,0.12)');
+          ctx.fillStyle = bevelGrad;
+          ctx.fillRect(lx - lensR, ly - lensR, lensR * 2, lensR * 2);
+          ctx.restore();
+
+          /* 3. Precision Vernier Reticle Housing around the Loupe */
+          ctx.strokeStyle = colors.ink;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(lx, ly, lensR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          /* Outer Swiss square vernier carriage */
+          const boxHalf = lensR + 8;
+          const cornerLen = 11;
+          ctx.strokeStyle = colors.accent;
+          ctx.lineWidth = 1.2;
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+            ctx.beginPath();
+            ctx.moveTo(lx + sx * boxHalf, ly + sy * (boxHalf - cornerLen));
+            ctx.lineTo(lx + sx * boxHalf, ly + sy * boxHalf);
+            ctx.lineTo(lx + sx * (boxHalf - cornerLen), ly + sy * boxHalf);
+            ctx.stroke();
+          });
+
+          /* Crosshair vernier notches & magnification readout */
+          ctx.globalAlpha = 0.75 - velocity * 0.35;
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.fillStyle = colors.accent;
+          ctx.fillText('4.0× OPTIC', lx - boxHalf, ly - boxHalf - 5);
+          ctx.restore();
+        }
+
+        return { render, resize };
+      }
+
+      /* ========================================================================
+         9. ENGINE 05 — 《字形织机》 (Canvas 2D Vector-to-Font Binary Scanline Loom)
+         ======================================================================== */
+      function createEngine05(root) {
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        const TRACKS = 14;
+        const HEX_CODES = [
+          'E001', 'E002', 'E004', 'E007', 'E00B', 'E010', 'E014',
+          'E018', 'E01C', 'E021', 'E025', 'E029', 'E02D', 'E030'
+        ];
+        const COL_LABELS = ['SVG', 'WOFF2', 'TTF', 'CSS'];
+
+        /* Analytic horizontal slice chords through a compound Swiss master glyph (outer ring + hollow counter + slash) */
+        function sliceGlyphRow(yn) {
+          /* yn in [-1, 1] */
+          const rOut = 0.86;
+          const rIn = 0.44;
+          if (Math.abs(yn) > rOut) return [];
+          const xOut = Math.sqrt(Math.max(0, rOut * rOut - yn * yn));
+          if (Math.abs(yn) > rIn) {
+            return [[-xOut, xOut]];
+          }
+          const xIn = Math.sqrt(Math.max(0, rIn * rIn - yn * yn));
+          /* Diagonal crossbar inside counter */
+          const barCenter = -yn * 0.45;
+          const barHalf = 0.13;
+          return [
+            [-xOut, -xIn],
+            [clamp(barCenter - barHalf, -xIn, xIn), clamp(barCenter + barHalf, -xIn, xIn)],
+            [xIn, xOut]
+          ];
+        }
+
+        const ROW_CHORDS = [];
+        for (let i = 0; i < TRACKS; i++) {
+          const yn = ((i + 0.5) / TRACKS) * 2 - 1;
+          ROW_CHORDS.push(sliceGlyphRow(yn));
+        }
+
+        let cssW = 680, cssH = 280, dpr = 1;
+        function resize(dprCap) {
+          const rect = root.getBoundingClientRect();
+          if (rect.width < 4 || rect.height < 4) return;
+          const nextDpr = Math.min(window.devicePixelRatio || 1, dprCap || 2);
+          const w = Math.round(rect.width * nextDpr);
+          const h = Math.round(rect.height * nextDpr);
+          cssW = rect.width;
+          cssH = rect.height;
+          dpr = nextDpr;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+        }
+
+        function render(t, colors, dprCap) {
+          resize(dprCap);
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.fillStyle = colors.bg;
+          ctx.fillRect(0, 0, cssW, cssH);
+
+          /* Layout zones */
+          const padY = cssH * 0.14;
+          const boxSize = cssH - padY * 2;
+          const boxX = cssW * 0.065;
+          const boxY = padY;
+          const loomX = boxX + boxSize + cssW * 0.055;
+          const loomW = cssW - loomX - cssW * 0.06;
+
+          /* Timeline over 6.8s:
+             0.0 - 2.35s: laser scanline sweeps across master glyph, extruding chord bars & hex tokens onto 14 tracks
+             2.45 - 3.85s: extruded bars quantize & fold into 4 crisp tabular format columns (SVG / WOFF2 / TTF / CSS)
+             3.85 - 5.65s: 1.8s editorial poise
+             5.65 - 6.65s: row-by-row shutter fold reset */
+          const scanP = clamp(t / 2.25, 0, 1);
+          const packP = quintInOut((t - 2.45) / 1.35);
+          const foldOut = quintInOut((t - 5.70) / 0.90);
+          const alive = 1 - foldOut;
+
+          /* 1. Left Master Specimen Frame & Compound Glyph */
+          ctx.strokeStyle = colors.lineStrong;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(boxX, boxY, boxSize, boxSize);
+
+          const gcx = boxX + boxSize * 0.5;
+          const gcy = boxY + boxSize * 0.5;
+          const rOutPx = boxSize * 0.43;
+          const rInPx = boxSize * 0.22;
+
+          /* Subtle blueprint cross inside specimen box */
+          ctx.strokeStyle = colors.line;
+          ctx.beginPath();
+          ctx.moveTo(boxX, gcy); ctx.lineTo(boxX + boxSize, gcy);
+          ctx.moveTo(gcx, boxY); ctx.lineTo(gcx, boxY + boxSize);
+          ctx.stroke();
+
+          /* Master glyph outline */
+          ctx.strokeStyle = colors.ink;
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = 0.25 + 0.65 * alive;
+          ctx.beginPath();
+          ctx.arc(gcx, gcy, rOutPx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(gcx, gcy, rInPx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = colors.accent;
+          ctx.beginPath();
+          ctx.moveTo(gcx + rInPx * 0.62, gcy - rInPx * 0.78);
+          ctx.lineTo(gcx - rInPx * 0.62, gcy + rInPx * 0.78);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          /* Active vertical laser scanline */
+          if (t < 2.45) {
+            const sx = boxX + boxSize * scanP;
+            const wake = ctx.createLinearGradient(sx - 22, 0, sx, 0);
+            wake.addColorStop(0, 'rgba(0,0,0,0)');
+            wake.addColorStop(1, colors.accent + '30');
+            ctx.fillStyle = wake;
+            ctx.fillRect(Math.max(boxX, sx - 22), boxY, Math.min(22, sx - boxX), boxSize);
+
+            ctx.strokeStyle = colors.accent;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, boxY - 6);
+            ctx.lineTo(sx, boxY + boxSize + 6);
+            ctx.stroke();
+          }
+
+          /* 2. Right 14-Track Binary Loom & 4-Column Format Matrix */
+          const trackStep = boxSize / TRACKS;
+          const colGap = 10;
+          const colW = (loomW - colGap * 3) / 4;
+
+          /* Column headers appear as bars quantize */
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          for (let c = 0; c < 4; c++) {
+            const cx = loomX + c * (colW + colGap);
+            ctx.fillStyle = c === 1 ? colors.accent : colors.ink3;
+            ctx.globalAlpha = packP * alive;
+            ctx.fillText(COL_LABELS[c], cx, boxY - 7);
+          }
+          ctx.globalAlpha = 1;
+
+          const scanNormX = scanP * 2 - 1; // [-1, 1]
+
+          for (let i = 0; i < TRACKS; i++) {
+            const ty = boxY + (i + 0.5) * trackStep;
+            const rowFold = 1 - quintInOut((t - 5.65 - i * 0.025) / 0.65);
+
+            /* Faint horizontal track baseline */
+            ctx.strokeStyle = colors.line;
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            ctx.moveTo(loomX, ty);
+            ctx.lineTo(loomX + loomW, ty);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            if (rowFold <= 0.01) continue;
+
+            const chords = ROW_CHORDS[i];
+            const barH = 5.4 * rowFold;
+
+            /* Target 4-column quantized slots */
+            for (let sIdx = 0; sIdx < chords.length; sIdx++) {
+              const [cStart, cEnd] = chords[sIdx];
+              if (scanNormX < cStart) continue;
+              const revealedEnd = Math.min(scanNormX, cEnd);
+
+              /* Raw scanned position mapped across loomW */
+              const rawX = loomX + ((cStart + 1) * 0.5) * (loomW * 0.82);
+              const rawW = Math.max(3, ((revealedEnd - cStart) * 0.5) * (loomW * 0.82));
+
+              /* Quantized column target */
+              const targetCol = (sIdx === 1) ? 1 : (sIdx === 0 ? (i % 2 === 0 ? 0 : 2) : 3);
+              const quantX = loomX + targetCol * (colW + colGap);
+              const quantW = colW * (targetCol === 1 ? 0.92 : (0.64 + ((i * 3 + sIdx) % 4) * 0.08));
+
+              const bx = lerp(rawX, quantX, packP);
+              const bw = lerp(rawW, quantW, packP);
+
+              const isAccentBar = (sIdx === 1) || (targetCol === 1 && packP > 0.5);
+              ctx.fillStyle = isAccentBar ? colors.accent : colors.ink;
+              ctx.globalAlpha = (isAccentBar ? 0.92 : 0.78) * rowFold;
+              ctx.fillRect(bx, ty - barH * 0.5, bw, barH);
+            }
+
+            /* Micro hex codepoint readout on leading edge */
+            if (scanP > 0.12) {
+              ctx.font = '8.5px "JetBrains Mono", monospace';
+              ctx.fillStyle = (i % 4 === 1) ? colors.accent : colors.ink3;
+              ctx.globalAlpha = (1 - packP * 0.35) * 0.85 * rowFold;
+              const labelX = lerp(loomX + loomW * 0.85, loomX + colW + colGap + colW * 0.02, packP * 0.0);
+              ctx.fillText(HEX_CODES[i], labelX, ty + 3);
+            }
+          }
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+
+        return { render, resize };
+      }
+
+      /* ========================================================================
+         10. ENGINE 06 — 《破格磁流体》 (WebGL GLSL SDF Ferro-Ink Escape & Crystal)
+         ======================================================================== */
+      function createEngine06(root) {
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+        if (!gl) return createEngine01(root);
+
+        const vsSrc = `
+          attribute vec2 aPos;
+          varying vec2 vUv;
+          void main() {
+            vUv = aPos * 0.5 + 0.5;
+            gl_Position = vec4(aPos, 0.0, 1.0);
+          }
+        `;
+
+        const fsSrc = `
+          precision highp float;
+          varying vec2 vUv;
+          uniform vec2 uRes;
+          uniform float uTime;
+          uniform vec3 uBg;
+          uniform vec3 uLine;
+          uniform vec3 uInk;
+          uniform vec3 uAccent;
+          uniform float uIsDark;
+
+          float sdBox(vec2 p, vec2 b) {
+            vec2 d = abs(p) - b;
+            return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+          }
+
+          float smin(float a, float b, float k) {
+            if (k <= 0.001) return min(a, b);
+            float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+            return mix(b, a, h) - k * h * (1.0 - h);
+          }
+
+          vec2 rot(vec2 p, float a) {
+            float c = cos(a), s = sin(a);
+            return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+          }
+
+          /* Razor-sharp Swiss 8-point faceted architectural crystal */
+          float sdSwissCrystal(vec2 p) {
+            float sqA = sdBox(p, vec2(0.33, 0.33));
+            float sqB = sdBox(rot(p, 0.785398), vec2(0.31, 0.31));
+            float outer = max(sqA, sqB);
+            float crossSlits = min(sdBox(p, vec2(0.22, 0.032)), sdBox(p, vec2(0.032, 0.22)));
+            float coreDiamond = sdBox(rot(p, 0.785398), vec2(0.095, 0.095));
+            float cutout = min(crossSlits, coreDiamond);
+            return max(outer, -cutout);
+          }
+
+          void main() {
+            float aspect = uRes.x / max(uRes.y, 1.0);
+            vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) * 2.0;
+
+            /* 7.4s Dramatic Choreography:
+               0.0 - 1.0s: 4 crisp Swiss primitives sit in separate rigid grid cells
+               1.0 - 3.95s: Liquefaction! Primitives melt into glossy ferro-ink droplets, breach borders, warp grid lines, stretch viscous tendrils (Peak at 3.1s)
+               3.95 - 4.23s: SNAP CRYSTALLIZATION into razor-sharp 0px faceted Swiss octagon emblem + grid snaps straight
+               4.23 - 5.95s: Crystallized poise (1.72s stillness)
+               5.95 - 7.40s: Orthogonal split back into 4 home cells */
+
+            float t = uTime;
+            float meltIn  = smoothstep(0.95, 1.85, t);
+            float snap    = smoothstep(3.95, 4.22, t);
+            float splitP  = smoothstep(5.95, 7.15, t);
+
+            float liquid = meltIn * (1.0 - snap);
+            float crystal = snap * (1.0 - splitP);
+
+            /* 4 Home cell centers aligned with 0.50 grid pitch */
+            vec2 h0 = vec2(-0.75,  0.25);
+            vec2 h1 = vec2( 0.75,  0.25);
+            vec2 h2 = vec2(-0.25, -0.25);
+            vec2 h3 = vec2( 0.25, -0.25);
+
+            /* Orbiting ferro-ink droplet positions during liquid phase */
+            float gather = smoothstep(1.05, 2.75, t);
+            vec2 o0 = vec2(-0.34 * cos(t * 1.55),  0.21 * sin(t * 1.95));
+            vec2 o1 = vec2( 0.36 * cos(t * 1.35 + 0.8), -0.20 * sin(t * 1.75));
+            vec2 o2 = vec2(-0.18 * sin(t * 2.10), -0.23 * cos(t * 1.60));
+            vec2 o3 = vec2( 0.20 * sin(t * 1.85 + 1.4),  0.19 * cos(t * 2.05));
+
+            vec2 c0 = mix(mix(h0, o0, gather), h0, splitP);
+            vec2 c1 = mix(mix(h1, o1, gather), h1, splitP);
+            vec2 c2 = mix(mix(h2, o2, gather), h2, splitP);
+            vec2 c3 = mix(mix(h3, o3, gather), h3, splitP);
+            if (snap > 0.01 && splitP < 0.99) {
+              c0 = mix(o0, mix(vec2(0.0), h0, splitP), snap);
+              c1 = mix(o1, mix(vec2(0.0), h1, splitP), snap);
+              c2 = mix(o2, mix(vec2(0.0), h2, splitP), snap);
+              c3 = mix(o3, mix(vec2(0.0), h3, splitP), snap);
+            }
+
+            /* 1. Swiss 1px Grid with Magnetic Tension Warping */
+            float rCenter = length(p);
+            float pull = liquid * 0.16 * exp(-rCenter * rCenter * 1.55);
+            vec2 dirToCenter = p / max(rCenter, 0.001);
+            vec2 pg = p + dirToCenter * pull;
+
+            float pitch = 0.50;
+            vec2 gDist = abs(fract(pg / pitch + 0.5) - 0.5) * pitch;
+            float pxSize = 2.0 / max(uRes.y, 1.0);
+            float gridLine = 1.0 - smoothstep(0.0, pxSize * 1.35, min(gDist.x, gDist.y));
+
+            /* Snap shockwave ring when grid rebounds taut at t = 4.1s */
+            float shockT = clamp((t - 4.02) / 0.65, 0.0, 1.0);
+            float ringWave = exp(-pow((rCenter - shockT * 1.85) * 16.0, 2.0)) * (1.0 - shockT) * step(0.001, shockT);
+
+            vec3 col = mix(uBg, uLine, gridLine * 0.92);
+            col = mix(col, uAccent, ringWave * 0.45);
+
+            /* 2. Compute Shape SDF: Primitives <-> Liquid Ferro-Ink <-> Faceted Crystal */
+            float roundR = liquid * 0.085;
+            float d0 = sdBox(p - c0, vec2(0.145 - roundR)) - roundR;
+            float d1 = length(p - c1) - 0.155;
+            float d2 = min(sdBox(p - c2, vec2(0.155, 0.052)), sdBox(p - c2, vec2(0.052, 0.155))) - roundR * 0.4;
+            float d3 = sdBox(rot(p - c3, 0.785398), vec2(0.135 - roundR * 0.7)) - roundR * 0.7;
+
+            float kSmooth = liquid * 0.30;
+            float dCluster = smin(smin(d0, d1, kSmooth), smin(d2, d3, kSmooth), kSmooth);
+            float dCrystal = sdSwissCrystal(p);
+
+            float dFinal = mix(dCluster, dCrystal, crystal);
+
+            /* Soft drop shadow beneath floating ferro-ink */
+            float dShadow = mix(dCluster, dCrystal, crystal);
+            float shMask = (1.0 - smoothstep(-0.02, 0.11, dFinal + 0.02)) * liquid;
+            col = mix(col, uIsDark > 0.5 ? vec3(0.02, 0.03, 0.05) : uLine * 0.82, shMask * 0.45);
+
+            /* Anti-aliased shape fill */
+            float fillMask = 1.0 - smoothstep(-pxSize * 0.85, pxSize * 0.85, dFinal);
+
+            if (fillMask > 0.001) {
+              /* Analytic normal of SDF for glossy ferro-ink meniscus vs flat crystal facets */
+              float e = 0.004;
+              float dx = (smin(smin(sdBox(p + vec2(e,0.0) - c0, vec2(0.145 - roundR)) - roundR, length(p + vec2(e,0.0) - c1) - 0.155, kSmooth),
+                               smin(min(sdBox(p + vec2(e,0.0) - c2, vec2(0.155, 0.052)), sdBox(p + vec2(e,0.0) - c2, vec2(0.052, 0.155))) - roundR * 0.4,
+                                    sdBox(rot(p + vec2(e,0.0) - c3, 0.785398), vec2(0.135 - roundR * 0.7)) - roundR * 0.7, kSmooth), kSmooth) - dCluster) / e;
+              float dy = (smin(smin(sdBox(p + vec2(0.0,e) - c0, vec2(0.145 - roundR)) - roundR, length(p + vec2(0.0,e) - c1) - 0.155, kSmooth),
+                               smin(min(sdBox(p + vec2(0.0,e) - c2, vec2(0.155, 0.052)), sdBox(p + vec2(0.0,e) - c2, vec2(0.052, 0.155))) - roundR * 0.4,
+                                    sdBox(rot(p + vec2(0.0,e) - c3, 0.785398), vec2(0.135 - roundR * 0.7)) - roundR * 0.7, kSmooth), kSmooth) - dCluster) / e;
+
+              float depth = clamp(-dFinal / 0.14, 0.0, 1.0);
+              vec3 nLiquid = normalize(vec3(dx * (1.0 - depth * 0.55), dy * (1.0 - depth * 0.55), 0.55 + depth * 0.85));
+
+              /* Studio specular softbox bands + Fresnel accent rim on liquid ferro-ink */
+              vec3 lightDir = normalize(vec3(-0.45, 0.58, 0.68));
+              float spec = pow(max(dot(nLiquid, lightDir), 0.0), 26.0);
+              float fresnel = pow(1.0 - clamp(nLiquid.z, 0.0, 1.0), 2.4);
+
+              vec3 baseInk = uIsDark > 0.5 ? vec3(0.14, 0.18, 0.26) : uInk;
+              vec3 ferroCol = mix(baseInk, uAccent, fresnel * 0.78 + 0.15);
+              ferroCol += vec3(0.92, 0.96, 1.0) * spec * 0.72;
+
+              /* Flat architectural Swiss shading for primitives & crystallized emblem */
+              float accentPrim = (d1 <= min(d0, min(d2, d3))) ? 1.0 : 0.0;
+              vec3 primCol = mix(uInk, uAccent, accentPrim);
+
+              /* Faceted crystal quadrants */
+              float quadrant = step(0.0, p.x * p.y);
+              float innerRing = 1.0 - smoothstep(0.17, 0.18, length(p));
+              vec3 crysCol = mix(uInk, uAccent, max(innerRing, quadrant * 0.28));
+              /* Crisp 1px internal facet crosshairs on crystal */
+              float facetHair = 1.0 - smoothstep(0.0, pxSize * 1.2, min(abs(p.x - p.y) * 0.707, abs(p.x + p.y) * 0.707));
+              crysCol = mix(crysCol, uBg, facetHair * 0.35);
+
+              vec3 bodyCol = mix(primCol, ferroCol, liquid);
+              bodyCol = mix(bodyCol, crysCol, crystal);
+
+              col = mix(col, bodyCol, fillMask);
+            }
+
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+          }
+        `;
+
+        const prog = initGLProgram(gl, vsSrc, fsSrc);
+        const quad = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+        const loc = {
+          aPos: gl.getAttribLocation(prog, 'aPos'),
+          uRes: gl.getUniformLocation(prog, 'uRes'),
+          uTime: gl.getUniformLocation(prog, 'uTime'),
+          uBg: gl.getUniformLocation(prog, 'uBg'),
+          uLine: gl.getUniformLocation(prog, 'uLine'),
+          uInk: gl.getUniformLocation(prog, 'uInk'),
+          uAccent: gl.getUniformLocation(prog, 'uAccent'),
+          uIsDark: gl.getUniformLocation(prog, 'uIsDark')
+        };
+
+        let width = 680, height = 280;
+        function resize(dprCap) {
+          const rect = root.getBoundingClientRect();
+          if (rect.width < 4 || rect.height < 4) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, Math.min(dprCap || 1.9, 1.9));
+          const w = Math.round(rect.width * dpr);
+          const h = Math.round(rect.height * dpr);
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            width = w;
+            height = h;
+          }
+        }
+
+        function render(t, colors, dprCap) {
+          resize(dprCap);
+          gl.viewport(0, 0, width, height);
+          gl.disable(gl.DEPTH_TEST);
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+          gl.enableVertexAttribArray(loc.aPos);
+          gl.vertexAttribPointer(loc.aPos, 2, gl.FLOAT, false, 0, 0);
+
+          gl.uniform2f(loc.uRes, width, height);
+          gl.uniform1f(loc.uTime, t);
+          gl.uniform3fv(loc.uBg, colors.bgV);
+          gl.uniform3fv(loc.uLine, colors.lineV);
+          gl.uniform3fv(loc.uInk, colors.inkV);
+          gl.uniform3fv(loc.uAccent, colors.accentV);
+          gl.uniform1f(loc.uIsDark, colors.isDark);
+
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        return { render, resize };
+      }
+
+      /* ========================================================================
+         11. BUILD STAGE NODES, OVERVIEW CARDS & HOMEPAGE REFERENCE UI
+         ======================================================================== */
+      const ENGINE_FACTORIES = [
+        createEngine01,
+        createEngine02,
+        createEngine03,
+        createEngine04,
+        createEngine05,
+        createEngine06
+      ];
+
+      const stageNodes = [];
+      const engines = [];
+      const ovSlots = [];
+      const ovFillBars = [];
+      const ovTimeLabels = [];
+      const ovCardEls = [];
+      const ovSoloBtns = [];
+      const ovPauseBtns = [];
+
+      const overviewGrid = document.getElementById('overview-grid');
+      const heroStageMount = document.getElementById('hero-stage-mount');
+      const hpSchemeTabs = document.getElementById('hp-scheme-tabs');
+      const hpCritiqueBar = document.getElementById('hp-critique-bar');
+
+      SCHEMES.forEach((sc, idx) => {
+        /* 1. Persistent Stage DOM wrapper */
+        const stageEl = document.createElement('div');
+        stageEl.className = 'motion-stage-node';
+        stageNodes.push(stageEl);
+
+        /* 2. Overview Card */
+        const card = document.createElement('article');
+        card.className = 'ov-card';
+        const peakPct = ((sc.peakTime / sc.duration) * 100).toFixed(1);
+        const awardHtml = sc.award
+          ? `<span class="ov-award ${sc.awardType === 'everyday' ? 'mint' : ''}">${sc.award}</span>`
+          : '';
+
+        card.innerHTML = `
+          <div class="ov-head">
+            <div class="ov-title-group">
+              <span class="ov-idx mono">${sc.num}</span>
+              <span class="ov-name">${sc.name}</span>
+              <span class="ov-tag">${sc.badge}</span>
+              ${awardHtml}
+            </div>
+            <div class="ov-actions">
+              <button type="button" class="mini-btn js-card-solo" data-idx="${idx}">单独播放</button>
+              <button type="button" class="mini-btn js-card-pause" data-idx="${idx}">暂停</button>
+              <button type="button" class="mini-btn accent-link js-card-home" data-idx="${idx}">放入首页 →</button>
+            </div>
+          </div>
+
+          <div class="ov-stage-slot" id="ov-slot-${idx}"></div>
+
+          <div class="ov-transport">
+            <button type="button" class="mini-btn js-card-peak" data-idx="${idx}" title="定格在该方案最佳瞬间 (${sc.peakTime.toFixed(1)}s)">★ 最佳帧</button>
+            <div class="ov-timeline js-timeline" data-idx="${idx}" title="点击拖动或跳转进度（菱形标记为最佳瞬间 ${sc.peakTime.toFixed(1)}s）">
+              <div class="ov-track">
+                <div class="ov-fill"></div>
+                <span class="ov-peak-pin" style="left:${peakPct}%"></span>
+              </div>
+            </div>
+            <span class="ov-time-readout mono">0.0s / ${sc.duration.toFixed(1)}s</span>
+          </div>
+
+          <div class="ov-notes">
+            <div class="note-row">
+              <span class="note-label">核心创意</span>
+              <span>${sc.concept}</span>
+            </div>
+            <div class="note-row">
+              <span class="note-label highlight">最佳瞬间 ★</span>
+              <span>${sc.bestMoment}</span>
+            </div>
+            <div class="note-row">
+              <span class="note-label">使用代价</span>
+              <span>${sc.cost}</span>
+            </div>
+          </div>
+        `;
+        overviewGrid.appendChild(card);
+
+        const slot = card.querySelector(`#ov-slot-${idx}`);
+        slot.appendChild(stageEl);
+        ovSlots.push(slot);
+        ovFillBars.push(card.querySelector('.ov-fill'));
+        ovTimeLabels.push(card.querySelector('.ov-time-readout'));
+        ovCardEls.push(card);
+        ovSoloBtns.push(card.querySelector('.js-card-solo'));
+        ovPauseBtns.push(card.querySelector('.js-card-pause'));
+
+        /* 3. Homepage External Scheme Tab */
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'scheme-tab' + (idx === state.activeSchemeIdx ? ' active' : '');
+        tab.setAttribute('role', 'tab');
+        tab.dataset.idx = String(idx);
+        const dotBadge = sc.awardType === 'everyday' ? ' ★' : (sc.awardType === 'brand' ? ' ◆' : '');
+        tab.innerHTML = `<span class="st-num">${sc.num}</span><span>${sc.name}${dotBadge}</span>`;
+        tab.addEventListener('click', () => selectHomepageScheme(idx));
+        hpSchemeTabs.appendChild(tab);
+      });
+
+      /* Instantiate all 6 engines once */
+      SCHEMES.forEach((sc, idx) => {
+        engines.push(ENGINE_FACTORIES[idx](stageNodes[idx]));
+      });
+
+      /* ========================================================================
+         12. MOUNTING & VIEW SWITCHING (Zero WebGL Context Recreation)
+         ======================================================================== */
+      function syncStageMounts() {
+        if (state.mode === 'overview') {
+          SCHEMES.forEach((_, idx) => {
+            if (stageNodes[idx].parentElement !== ovSlots[idx]) {
+              ovSlots[idx].appendChild(stageNodes[idx]);
+            }
+            engines[idx].resize(state.soloIdx === idx ? 2.0 : 1.35);
+          });
+        } else {
+          /* Return non-active stages to overview slots, mount ONLY active stage in Hero Right */
+          SCHEMES.forEach((_, idx) => {
+            if (idx === state.activeSchemeIdx) {
+              if (stageNodes[idx].parentElement !== heroStageMount) {
+                heroStageMount.appendChild(stageNodes[idx]);
+              }
+              engines[idx].resize(2.0);
+            } else if (stageNodes[idx].parentElement !== ovSlots[idx]) {
+              ovSlots[idx].appendChild(stageNodes[idx]);
+            }
+          });
+        }
+      }
+
+      function updateHomepageCritique() {
+        const sc = SCHEMES[state.activeSchemeIdx];
+        const awardNote = sc.award
+          ? `<div style="margin-top:4px"><span class="ov-award ${sc.awardType === 'everyday' ? 'mint' : ''}">${sc.award}</span></div>`
+          : '';
+        hpCritiqueBar.innerHTML = `
+          <div class="hec-left">
+            <div class="hec-title">${sc.num} · ${sc.name}</div>
+            <div class="hec-meta mono">${sc.badge} · 周期 ${sc.duration.toFixed(1)}s</div>
+            ${awardNote}
+          </div>
+          <div class="hec-grid">
+            <div class="hec-item">
+              <strong>核心创意</strong>
+              <span>${sc.concept}</span>
+            </div>
+            <div class="hec-item">
+              <strong>最值得看的一个瞬间（${sc.peakTime.toFixed(1)}s）</strong>
+              <span>${sc.bestMoment}</span>
+            </div>
+            <div class="hec-item">
+              <strong>可能的使用代价</strong>
+              <span>${sc.cost}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function selectHomepageScheme(idx) {
+        state.activeSchemeIdx = idx;
+        state.hpLoopCount = 1;
+        state.hpAccumTime = 0;
+        if (!state.freezePeak && !state.reducedMotion) {
+          state.times[idx] = 0;
+        }
+        Array.from(hpSchemeTabs.children).forEach((btn, bIdx) => {
+          btn.classList.toggle('active', bIdx === idx);
+        });
+        updateHomepageCritique();
+        syncStageMounts();
+        updateControlStates();
+      }
+
+      function setMode(nextMode) {
+        state.mode = nextMode;
+        const isOv = nextMode === 'overview';
+        document.getElementById('view-overview').classList.toggle('hidden', !isOv);
+        document.getElementById('view-homepage').classList.toggle('hidden', isOv);
+        const btnOv = document.getElementById('btn-mode-overview');
+        const btnHp = document.getElementById('btn-mode-homepage');
+        btnOv.classList.toggle('active', isOv);
+        btnHp.classList.toggle('active', !isOv);
+        btnOv.setAttribute('aria-selected', String(isOv));
+        btnHp.setAttribute('aria-selected', String(!isOv));
+        syncStageMounts();
+        updateControlStates();
+      }
+
+      /* ========================================================================
+         13. RENDER REFERENCE HOMEPAGE PROJECT CARDS (Interactive Search & Tabs)
+         ======================================================================== */
+      const homeCardsGrid = document.getElementById('home-cards-grid');
+      const homeSearchInput = document.getElementById('home-search-input');
+      const homeSearchClear = document.getElementById('home-search-clear');
+
+      function renderHomepageCards() {
+        const q = state.searchQuery.trim().toLowerCase();
+        homeSearchClear.classList.toggle('hidden', q.length === 0);
+
+        const filtered = REFERENCE_PROJECTS.filter((p) => {
+          if (state.statusFilter === 'active' && p.status !== 'active') return false;
+          if (state.statusFilter === 'archived' && p.status !== 'archived') return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.slug.toLowerCase().includes(q) ||
+            p.desc.toLowerCase().includes(q) ||
+            p.icons.some((ic) => ic.includes(q))
+          );
+        });
+
+        if (filtered.length === 0) {
+          homeCardsGrid.innerHTML = `<div class="rc-empty">未找到匹配「${q}」的图标项目</div>`;
+          return;
+        }
+
+        homeCardsGrid.innerHTML = filtered.map((proj) => {
+          const badgeClass = proj.status === 'archived' ? 'rc-badge archived' : 'rc-badge';
+          const badgeText = proj.status === 'archived' ? '已归档' : '已发布';
+          const tilesHtml = proj.icons.map((ic) => {
+            const isMatch = q ? ic.includes(q) : (ic === proj.highlightDefault);
+            return `
+              <span class="rc-tile ${isMatch ? 'matched' : ''}" title="${ic}">
+                <svg viewBox="0 0 24 24" fill="none">${ICON_SVG_PATHS[ic] || ICON_SVG_PATHS.plus}</svg>
+              </span>
+            `;
+          }).join('');
+
+          return `
+            <article class="rinova-card">
+              <div class="rc-top">
+                <div>
+                  <h2 class="rc-title">${proj.name}</h2>
+                  <div class="rc-sub">
+                    <span class="rc-slug mono">${proj.slug}</span>
+                    <span class="${badgeClass}">${badgeText}</span>
+                  </div>
+                </div>
+                <svg class="rc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="square"/>
+                </svg>
+              </div>
+              <p class="rc-desc">${proj.desc}</p>
+              <div class="rc-icons">${tilesHtml}</div>
+              <div class="rc-foot">
+                <div class="rc-meta">
+                  <span class="mono">${proj.version}</span>
+                  <span><strong class="mono" style="font-weight:600;color:var(--ink)">${proj.count}</strong> 枚图标</span>
+                </div>
+                <span class="rc-zip">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" stroke-linecap="square"/>
+                  </svg>
+                  <span class="mono">ZIP</span>
+                </span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /* ========================================================================
+         14. BIND ALL REVIEW CONTROLS & SHORTCUTS
+         ======================================================================== */
+      function updateControlStates() {
+        const playIcon = document.getElementById('play-icon');
+        const playLabel = document.getElementById('play-label');
+        const effectivelyPaused = !state.playing || state.freezePeak || state.reducedMotion;
+        playIcon.textContent = effectivelyPaused ? '▶' : '⏸';
+        playLabel.textContent = effectivelyPaused ? '继续播放' : '暂停';
+
+        document.getElementById('btn-freeze-peak').classList.toggle('active', state.freezePeak);
+        document.getElementById('btn-reduced-motion').classList.toggle('active', state.reducedMotion);
+        document.getElementById('theme-label').textContent = state.invert ? '☀ 浅色主题' : '☾ 深色主题';
+
+        document.querySelectorAll('.pal-dot').forEach((dot) => {
+          dot.classList.toggle('active', dot.dataset.palette === state.palette);
+        });
+
+        /* Overview cards Solo / Pause states */
+        SCHEMES.forEach((_, idx) => {
+          const isSolo = state.soloIdx === idx;
+          const isDim = state.soloIdx !== -1 && state.soloIdx !== idx;
+          ovCardEls[idx].classList.toggle('soloed', isSolo);
+          ovCardEls[idx].classList.toggle('dimmed', isDim);
+          ovSoloBtns[idx].classList.toggle('active', isSolo);
+          ovSoloBtns[idx].textContent = isSolo ? '取消独奏' : '单独播放';
+
+          const paused = state.cardPaused[idx];
+          ovPauseBtns[idx].textContent = paused ? '播放' : '暂停';
+          ovPauseBtns[idx].classList.toggle('active', paused);
+        });
+
+        /* Overview status banner */
+        const statusEl = document.getElementById('overview-status-text');
+        const perfEl = document.getElementById('perf-indicator');
+        if (state.reducedMotion) {
+          statusEl.innerHTML = '<strong>静态构图模式（prefers-reduced-motion）</strong>：为减少动态效果的用户展示每套方案精心构图的静止画面。';
+          perfEl.textContent = '静态低功耗模式 · 0 帧持续重绘';
+        } else if (state.freezePeak) {
+          statusEl.innerHTML = '<strong>定格代表帧检视</strong>：六套动画已同时停在最具代表性的一帧——可直观对比六种完全不同的图形、材质与空间结构。';
+          perfEl.textContent = '代表帧锁定中 · 点击「继续播放」恢复循环';
+        } else if (state.soloIdx !== -1) {
+          const s = SCHEMES[state.soloIdx];
+          statusEl.innerHTML = `<strong>单独播放中（${s.num} · ${s.name}）</strong>：其余五套已暂停降噪，当前方案已提升至 2.0× 超采样完整画质。`;
+          perfEl.textContent = '独奏完整画质：2.0× DPR 满帧运行';
+        } else {
+          statusEl.innerHTML = '<strong>总览同屏对比</strong>：六套方案按首页右上角真实长宽比（2.41 : 1）等尺寸排列。可点击时间轴跳转进度，或点击「定格代表帧」检验一眼区分度。';
+          perfEl.textContent = '总览智能渲染：1.35× DPR 流畅同步 · 独奏/首页自动切换 2.0× 超采样';
+        }
+      }
+
+      function applyBodyTheme() {
+        document.body.className = `theme-${state.palette}${state.invert ? ' invert' : ''}`;
+        updateControlStates();
+      }
+
+      document.getElementById('btn-mode-overview').addEventListener('click', () => setMode('overview'));
+      document.getElementById('btn-mode-homepage').addEventListener('click', () => setMode('homepage'));
+
+      document.getElementById('btn-play-toggle').addEventListener('click', () => {
+        if (state.freezePeak || state.reducedMotion) {
+          state.freezePeak = false;
+          state.reducedMotion = false;
+          state.playing = true;
+        } else {
+          state.playing = !state.playing;
+        }
+        updateControlStates();
+      });
+
+      document.getElementById('btn-sync-replay').addEventListener('click', () => {
+        state.freezePeak = false;
+        state.reducedMotion = false;
+        state.playing = true;
+        state.cardPaused = [false, false, false, false, false, false];
+        state.times = [0, 0, 0, 0, 0, 0];
+        state.hpLoopCount = 1;
+        state.hpAccumTime = 0;
+        updateControlStates();
+      });
+
+      document.getElementById('btn-freeze-peak').addEventListener('click', () => {
+        state.freezePeak = !state.freezePeak;
+        if (state.freezePeak) {
+          state.reducedMotion = false;
+          SCHEMES.forEach((sc, i) => { state.times[i] = sc.peakTime; });
+        }
+        updateControlStates();
+      });
+
+      document.getElementById('btn-reduced-motion').addEventListener('click', () => {
+        state.reducedMotion = !state.reducedMotion;
+        if (state.reducedMotion) {
+          state.freezePeak = false;
+        }
+        updateControlStates();
+      });
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.invert = !state.invert;
+        applyBodyTheme();
+      });
+
+      document.getElementById('btn-masthead-appearance').addEventListener('click', () => {
+        state.invert = !state.invert;
+        applyBodyTheme();
+      });
+
+      document.querySelectorAll('.pal-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          state.palette = dot.dataset.palette || 'slate';
+          applyBodyTheme();
+        });
+      });
+
+      document.getElementById('btn-hp-peak').addEventListener('click', () => {
+        const idx = state.activeSchemeIdx;
+        state.times[idx] = SCHEMES[idx].peakTime;
+        state.playing = false;
+        updateControlStates();
+      });
+
+      /* Delegated Overview Card buttons & Timeline scrubbing */
+      overviewGrid.addEventListener('click', (e) => {
+        const target = e.target.closest('button, .js-timeline');
+        if (!target) return;
+        const idx = Number(target.dataset.idx);
+        if (Number.isNaN(idx)) return;
+
+        if (target.classList.contains('js-card-solo')) {
+          state.soloIdx = (state.soloIdx === idx) ? -1 : idx;
+          if (state.soloIdx !== -1) {
+            state.cardPaused[idx] = false;
+            state.freezePeak = false;
+            state.reducedMotion = false;
+            state.playing = true;
+          }
+          syncStageMounts();
+          updateControlStates();
+        } else if (target.classList.contains('js-card-pause')) {
+          state.cardPaused[idx] = !state.cardPaused[idx];
+          if (!state.cardPaused[idx]) {
+            state.freezePeak = false;
+            state.reducedMotion = false;
+          }
+          updateControlStates();
+        } else if (target.classList.contains('js-card-peak')) {
+          state.times[idx] = SCHEMES[idx].peakTime;
+          state.cardPaused[idx] = true;
+          updateControlStates();
+        } else if (target.classList.contains('js-card-home')) {
+          state.soloIdx = -1;
+          selectHomepageScheme(idx);
+          setMode('overview');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (target.classList.contains('js-timeline')) {
+          const rect = target.getBoundingClientRect();
+          const ratio = clamp((e.clientX - rect.left) / Math.max(rect.width, 1), 0, 1);
+          state.times[idx] = ratio * SCHEMES[idx].duration;
+          state.freezePeak = false;
+          state.reducedMotion = false;
+          updateControlStates();
+        }
+      });
+
+      /* Verdict Jump-to-Home buttons */
+      document.querySelectorAll('[data-jump-home]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-jump-home'));
+          state.soloIdx = -1;
+          selectHomepageScheme(idx);
+          setMode('overview');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      /* Homepage Search & Tabs */
+      homeSearchInput.addEventListener('input', () => {
+        state.searchQuery = homeSearchInput.value;
+        renderHomepageCards();
+      });
+
+      homeSearchClear.addEventListener('click', () => {
+        homeSearchInput.value = '';
+        state.searchQuery = '';
+        renderHomepageCards();
+        homeSearchInput.focus();
+      });
+
+      document.getElementById('home-filter-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.rinova-tab');
+        if (!btn) return;
+        state.statusFilter = btn.dataset.filter || 'all';
+        document.querySelectorAll('.rinova-tab').forEach((b) => b.classList.toggle('active', b === btn));
+        renderHomepageCards();
+      });
+
+      /* Keyboard shortcuts (outside search box) */
+      window.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          document.getElementById('btn-play-toggle').click();
+        } else if (e.key >= '1' && e.key <= '6' && state.mode === 'homepage') {
+          selectHomepageScheme(Number(e.key) - 1);
+        }
+      });
+
+      window.addEventListener('resize', () => syncStageMounts());
+
+      /* ========================================================================
+         15. MASTER ANIMATION LOOP
+         ======================================================================== */
+      const hpTimeReadout = document.getElementById('hp-time-readout');
+      const hpLoopCounter = document.getElementById('hp-loop-counter');
+
+      function tick(nowMs) {
+        const dt = Math.min((nowMs - state.lastFrameMs) / 1000, 0.08);
+        state.lastFrameMs = nowMs;
+        const colors = getActiveColors();
+
+        if (state.mode === 'homepage') {
+          const idx = state.activeSchemeIdx;
+          const sc = SCHEMES[idx];
+          const shouldAdvance = state.playing && !state.freezePeak && !state.reducedMotion;
+
+          if (shouldAdvance) {
+            state.times[idx] = (state.times[idx] + dt) % sc.duration;
+            state.hpAccumTime += dt;
+            state.hpLoopCount = Math.floor(state.hpAccumTime / sc.duration) + 1;
+          }
+
+          const displayTime = (state.reducedMotion || state.freezePeak) ? sc.peakTime : state.times[idx];
+          engines[idx].render(displayTime, colors, 2.0);
+
+          hpTimeReadout.textContent = `${displayTime.toFixed(1)}s / ${sc.duration.toFixed(1)}s`;
+          if (state.reducedMotion) {
+            hpLoopCounter.textContent = '静态构图已启用';
+            hpLoopCounter.classList.remove('passed');
+          } else {
+            const passed5 = state.hpLoopCount >= 5;
+            hpLoopCounter.textContent = passed5
+              ? `第 ${state.hpLoopCount} 轮 ✓ 已满 5 轮专注测试`
+              : `第 ${state.hpLoopCount} 轮 / 5 轮专注测试`;
+            hpLoopCounter.classList.toggle('passed', passed5);
+          }
+        } else {
+          /* Overview Mode: render visible cards */
+          SCHEMES.forEach((sc, idx) => {
+            const soloMuted = (state.soloIdx !== -1 && state.soloIdx !== idx);
+            const shouldAdvance = state.playing && !state.freezePeak && !state.reducedMotion && !state.cardPaused[idx] && !soloMuted;
+
+            if (shouldAdvance) {
+              state.times[idx] = (state.times[idx] + dt) % sc.duration;
+            }
+
+            const displayTime = (state.reducedMotion || state.freezePeak) ? sc.peakTime : state.times[idx];
+            const dprBudget = (state.soloIdx === idx) ? 2.0 : 1.35;
+            engines[idx].render(displayTime, colors, dprBudget);
+
+            const pct = ((displayTime / sc.duration) * 100).toFixed(1);
+            ovFillBars[idx].style.width = `${pct}%`;
+            ovTimeLabels[idx].textContent = `${displayTime.toFixed(1)}s / ${sc.duration.toFixed(1)}s`;
+          });
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      /* Initialize */
+      renderHomepageCards();
+      updateHomepageCritique();
+      applyBodyTheme();
+      setMode('overview');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

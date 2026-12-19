@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" fill="none">
+  <title>04 三态多选与原地复制到项目操作台规格</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="64" x2="1200" y2="64" stroke="#E1E6EE"/>
+  <text x="36" y="28" class="m" font-size="11" font-weight="700" fill="#33599A">RINOVA WORKSPACE COMPONENT SPEC</text>
+  <text x="36" y="50" class="s" font-size="17" font-weight="700" fill="#171C26">04 · 三态多选与原地复制到项目操作台 (#exportBar / #cartBar)</text>
+  <text x="1164" y="42" text-anchor="end" class="m" font-size="11" fill="#828D9E">TRI-STATE SCOPE · IN-PLACE TARGET COPY &amp; CONFLICT FIX</text>
+  <!-- State 1: Clean Target Selected & Ready -->
+  <text x="36" y="96" class="s" font-size="13.5" font-weight="700" fill="#171C26">状态 1 · 无冲突一步完成（已自动排除当前来源项目与归档只读项目）</text>
+  <rect x="36" y="108" width="1128" height="108" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <line x1="36" y1="108" x2="1164" y2="108" stroke="#33599A" stroke-width="2"/>
+  <rect x="52" y="122" width="104" height="34" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="64" y="131" width="16" height="16" fill="#33599A"/><text x="72" y="143.5" text-anchor="middle" class="s" font-size="12" font-weight="700" fill="#FFFFFF">✓</text>
+  <text x="88" y="144" class="s" font-size="12.5" font-weight="600" fill="#171C26">取消全选</text>
+  <text x="172" y="144" class="s" font-size="13" font-weight="700" fill="#171C26">已选 16 / 当前筛选 16 枚</text>
+  <rect x="892" y="122" width="108" height="34" fill="#FFFFFF" stroke="#E1E6EE"/><g transform="translate(904.0,131.5) scale(0.6250)" opacity="1.0"><path fill-rule="evenodd" d="M11 3H13V13.2L16.6 9.6L18 11L12 17L6 11L7.4 9.6L11 13.2ZM4 18.5H20V20.5H4Z" fill="#171C26"/></g><text x="925" y="143.5" class="s" font-size="12" font-weight="600" fill="#171C26">导出 SVG</text>
+  <rect x="1008" y="122" width="140" height="34" fill="#FFFFFF" stroke="#E1E6EE"/><g transform="translate(1020.0,131.5) scale(0.6250)" opacity="1.0"><path d="M1 3h3l3 13h13M5 6h17l-3 7H7" fill="none" stroke="#171C26" stroke-width="1.9"/><circle cx="9" cy="20" r="1.4" fill="#171C26"/><circle cx="18" cy="20" r="1.4" fill="#171C26"/></g><text x="1041" y="143.5" class="s" font-size="12" font-weight="600" fill="#171C26">加入图标篮</text>
+
+  <rect x="52" y="168" width="168" height="34" fill="#FFFFFF" stroke="#E1E6EE"/><text x="64" y="189" class="s" font-size="12.5" fill="#828D9E">搜索目标项目</text>
+  <rect x="230" y="168" width="600" height="34" fill="#FFFFFF" stroke="#E1E6EE"/><text x="244" y="189" class="s" font-size="12.5" font-weight="600" fill="#171C26">实验图形（studio）</text>
+  <text x="846" y="189" class="m" font-size="12" fill="#535E70">可复制 16 · 待处理 0</text>
+  <rect x="1018" y="168" width="130" height="34" fill="#33599A" stroke="#33599A"/><g transform="translate(1030.0,177.5) scale(0.6250)" opacity="1.0"><path fill-rule="evenodd" d="M4 3H15V5H6V15H4ZM8 7H20V21H8ZM10 9V19H18V9Z" fill="#FFFFFF"/></g><text x="1051" y="189.5" class="s" font-size="12" font-weight="600" fill="#FFFFFF">复制到项目</text>
+
+  <!-- State 2: Conflict & Partial Failure In-Place Expansion -->
+  <text x="36" y="252" class="s" font-size="13.5" font-weight="700" fill="#171C26">状态 2 · 仅在冲突或部分失败时原地展开处理行（成功项自动移出，失败项保留重试）</text>
+  <rect x="36" y="264" width="1128" height="176" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <line x1="36" y1="264" x2="1164" y2="264" stroke="#33599A" stroke-width="2"/>
+  <text x="52" y="294" class="s" font-size="13" font-weight="600" fill="#1F7A4D">快捷操作 · 成功 4 枚，跳过 0 枚，失败 1 枚。未发布。bolt 模拟断网，已保留，可重试。</text>
+  <text x="1044" y="294" class="s" font-size="13" font-weight="700" fill="#33599A">查看目标草稿 →</text>
+  <line x1="52" y1="310" x2="1148" y2="310" stroke="#E1E6EE"/>
+  <g transform="translate(56.0,324.0) scale(0.9167)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#171C26"/></g>
+  <text x="88" y="340" class="m" font-size="12" fill="#535E70">基础界面 · v18 / plus</text>
+  <text x="260" y="340" class="s" font-size="12" font-weight="700" fill="#C53030">目标历史版本已使用该标识</text>
+  <rect x="448" y="320" width="180" height="30" fill="#FFFFFF" stroke="#33599A"/><text x="460" y="340" class="m" font-size="12" fill="#171C26">plus-v2</text>
+  <rect x="636" y="320" width="80" height="30" fill="#FFFFFF" stroke="#E1E6EE"/><text x="676.0" y="339.5" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#171C26">核对改名</text>
+  <rect x="724" y="320" width="56" height="30" fill="none"/><text x="752.0" y="339.5" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#171C26">跳过</text>
+
+  <line x1="52" y1="362" x2="1148" y2="362" stroke="#E1E6EE"/>
+  <g transform="translate(56.0,378.0) scale(0.9167)" opacity="1.0"><path fill-rule="evenodd" d="M12 3L22 8.5L12 14L2 8.5ZM5.6 12.6L12 16.1L18.4 12.6L22 14.5L12 20L2 14.5ZM5.6 16.6L12 20.1L18.4 16.6L22 18.5L12 24L2 18.5Z" fill="#171C26"/></g>
+  <text x="88" y="394" class="m" font-size="12" fill="#535E70">基础界面 · 草稿 / layers</text>
+  <text x="260" y="394" class="s" font-size="12" font-weight="700" fill="#C53030">来源图标已更新，请更新预览后重新确认</text>
+  <rect x="530" y="374" width="84" height="30" fill="#FFFFFF" stroke="#E1E6EE"/><text x="572.0" y="393.5" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#171C26">更新预览</text>
+  <rect x="622" y="374" width="56" height="30" fill="none"/><text x="650.0" y="393.5" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#171C26">跳过</text>
+
+  <text x="36" y="476" class="m" font-size="12" fill="#535E70">· 筛选范围规则（R47）：缩窄搜索词时选择集与可见结果取交集（trimScope）；放宽或清空搜索词时保留原已选并呈现「−」半选态（mixed）。</text>
+  <text x="36" y="504" class="m" font-size="12" fill="#535E70">· 数据隔离铁律（R48）：复制仅向目标草稿追加新条目并分配目标前缀与新码位，绝不修改来源项目，绝不自动触发目标版本发布。</text>
+</svg>

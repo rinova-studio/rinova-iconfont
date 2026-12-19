@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" fill="none">
+  <title>01 顶栏主导航、图标篮与外观菜单规格</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="64" x2="1200" y2="64" stroke="#E1E6EE"/>
+  <text x="36" y="28" class="m" font-size="11" font-weight="700" fill="#33599A">RINOVA WORKSPACE COMPONENT SPEC</text>
+  <text x="36" y="50" class="s" font-size="17" font-weight="700" fill="#171C26">01 · 顶栏主导航（实底选中块）、图标篮入口与 220px 非模态外观菜单</text>
+  <text x="1164" y="42" text-anchor="end" class="m" font-size="11" fill="#828D9E">MASTHEAD · APPEARANCE POPOVER</text>
+  <rect x="36" y="88" width="1128" height="58" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="36" y="88" width="1128" height="3" fill="#33599A"/>
+  <g transform="translate(60.0,104.0) scale(1.0000)"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z" fill="#171C26"/><path d="M20 1H25V18H20Z" fill="#33599A"/></g>
+  <text x="97" y="122" class="s" font-size="14" font-weight="800" fill="#171C26">RINOVA ICONFONT</text>
+  <rect x="242" y="96" width="68" height="42" fill="#33599A"/>
+  <text x="276" y="122" text-anchor="middle" class="s" font-size="13" font-weight="700" fill="#FFFFFF">首页</text>
+  <rect x="314" y="96" width="88" height="42" fill="#EEF3FA"/>
+  <text x="358" y="122" text-anchor="middle" class="s" font-size="13" fill="#33599A">项目管理</text>
+  <text x="448" y="122" text-anchor="middle" class="s" font-size="13" fill="#171C26">平台管理</text>
+  <g transform="translate(844.0,108.0) scale(0.7917)" opacity="1.0"><path d="M1 3h3l3 13h13M5 6h17l-3 7H7" fill="none" stroke="#171C26" stroke-width="1.9"/><circle cx="9" cy="20" r="1.4" fill="#171C26"/><circle cx="18" cy="20" r="1.4" fill="#171C26"/></g>
+  <text x="870" y="122" class="s" font-size="13" fill="#171C26">图标篮</text>
+  <rect x="916" y="107" width="22" height="20" fill="#33599A"/><text x="927" y="121.5" text-anchor="middle" class="m" font-size="11.5" font-weight="700" fill="#FFFFFF">4</text>
+  <rect x="960" y="99" width="76" height="36" fill="#EEF3FA" stroke="#33599A"/>
+  <g transform="translate(972.0,109.0) scale(0.6667)" opacity="1.0"><path fill-rule="evenodd" d="M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 5V19A7 7 0 0 0 12 5Z" fill="#33599A"/></g>
+  <text x="995" y="122" class="s" font-size="13" font-weight="600" fill="#33599A">外观</text>
+  <text x="1062" y="122" class="s" font-size="13" fill="#171C26">Rina · 管理员</text>
+
+  <!-- 220px Non-modal Appearance Menu -->
+  <g filter="url(#popShadow)">
+    <rect x="816" y="150" width="220" height="172" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <rect x="822" y="156" width="208" height="38" fill="#EEF3FA"/>
+    <rect x="834" y="169" width="12" height="12" fill="#33599A"/>
+    <text x="856" y="180" class="s" font-size="13" font-weight="600" fill="#33599A">雾蓝石青</text>
+    <g transform="translate(1004.0,167.0) scale(0.6667)" opacity="1.0"><path fill-rule="evenodd" d="M9.5 16.2L5.3 12L3.9 13.4L9.5 19L20.3 8.2L18.9 6.8Z" fill="#33599A"/></g>
+    <rect x="834" y="209" width="12" height="12" fill="#B5533C"/>
+    <text x="856" y="220" class="s" font-size="13" fill="#171C26">陶土柔砂</text>
+    <rect x="834" y="249" width="12" height="12" fill="#2E6B5B"/>
+    <text x="856" y="260" class="s" font-size="13" fill="#171C26">鼠尾草玉</text>
+    <line x1="822" y1="276" x2="1030" y2="276" stroke="#E1E6EE"/>
+    <rect x="834" y="291" width="12" height="12" fill="#171C26"/>
+    <text x="856" y="302" class="s" font-size="13" fill="#171C26">夜间模式</text>
+  </g>
+
+  <rect x="36" y="176" width="740" height="344" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="58" y="210" class="s" font-size="14" font-weight="700" fill="#171C26">解剖与交互契约（R01–R03 / R21 / R44 / R48）</text>
+  <text x="58" y="242" class="m" font-size="12" fill="#535E70">1. 品牌区：26×26 五块活字模阵 + 11px 间距 + 15px/800 字标；悬停零位移、零倾斜。</text>
+  <text x="58" y="272" class="m" font-size="12" fill="#535E70">2. 主导航层级：当前模块采用 var(--a) 实底 + 反白字（高 42–48px，0px 直角）；非管理员完全隐藏「平台管理」。</text>
+  <text x="58" y="302" class="m" font-size="12" fill="#535E70">3. 模块归属：已发布图标库（/use）高亮「首页」；项目工作台（/workbench）高亮「项目管理」。</text>
+  <text x="58" y="332" class="m" font-size="12" fill="#535E70">4. 图标篮入口：全站固定显示 19×19 购物车描边图标 +「图标篮」+ 等宽计数徽标（同账号跨页面保留）。</text>
+  <text x="58" y="362" class="m" font-size="12" fill="#535E70">5. 220px 非模态外观菜单：距视口边缘 ≥ 4px；点击色系或夜间立即换肤且菜单不自动关闭，保留列表滚动与检视状态；</text>
+  <text x="58" y="388" class="m" font-size="12" fill="#535E70">   点击外部、焦点移出或按 Esc 时收起并将焦点归还「外观」按钮。</text>
+</svg>

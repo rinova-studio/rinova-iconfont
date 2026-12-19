@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" fill="none">
+  <title>03 入点跟随反馈、主次导航与无蒙层就近气泡契约</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="680" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="70" x2="1200" y2="70" stroke="#E1E6EE"/>
+  <rect x="36" y="22" width="8" height="8" fill="#33599A"/>
+  <text x="52" y="30" class="m" font-size="11" font-weight="700" letter-spacing="1" fill="#33599A">RINOVA WORKSPACE FINAL · DESIGN SYSTEM FOUNDATIONS</text>
+  <text x="36" y="55" class="s" font-size="18" font-weight="700" fill="#171C26">03 · 入点跟随反馈、主次导航区分与无蒙层就近气泡契约</text>
+  <text x="1164" y="46" text-anchor="end" class="m" font-size="11" fill="#828D9E">POINTER-ORIGIN WAVE · NON-MODAL POPOVER</text>
+  <!-- Card 1: Pointer-entry wave -->
+  <rect x="36" y="92" width="552" height="266" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="58" y="124" class="s" font-size="15" font-weight="700" fill="#171C26">1. 指针入点径向扩散与框内描边（R45 · --hit / --wave）</text>
+  <text x="58" y="150" class="s" font-size="12.5" fill="#535E70">pointerenter 记录真实进入点坐标 --hit，320ms 沿圆心向四周展开淡色晕与 2px 内框：</text>
+  <g transform="translate(58, 168)">
+    <rect x="0" y="0" width="120" height="84" fill="url(#waveHit)" stroke="#33599A" stroke-width="2"/>
+    <circle cx="22" cy="8" r="4.5" fill="#33599A"/><text x="60" y="50" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">顶部移入</text>
+    <rect x="130" y="0" width="120" height="84" fill="url(#waveHit)" stroke="#33599A" stroke-width="2"/>
+    <circle cx="242" cy="40" r="4.5" fill="#33599A"/><text x="190" y="50" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">右侧移入</text>
+    <rect x="260" y="0" width="120" height="84" fill="url(#waveHit)" stroke="#33599A" stroke-width="2"/>
+    <circle cx="320" cy="76" r="4.5" fill="#33599A"/><text x="320" y="50" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">底部移入</text>
+    <rect x="390" y="0" width="120" height="84" fill="#EEF3FA" stroke="#33599A" stroke-width="2"/>
+    <circle cx="450" cy="42" r="4.5" fill="#33599A"/><text x="450" y="50" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">键盘中心展开</text>
+  </g>
+  <text x="58" y="282" class="m" font-size="11.5" fill="#535E70">· 缓动：0.32s cubic-bezier(0.22, 0.64, 0.23, 1) · 移出立即收起不闪烁</text>
+  <text x="58" y="306" class="m" font-size="11.5" fill="#535E70">· 适用表面：首页项目卡、项目管理行、图标标本格、版本快照格、图标篮单元</text>
+  <text x="58" y="330" class="m" font-size="11.5" fill="#33599A">· prefers-reduced-motion: reduce 下过渡 0s，直接呈现清晰静态框内描边</text>
+
+  <!-- Card 2: Masthead Solid Block vs Subtab Baseline -->
+  <rect x="612" y="92" width="552" height="266" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="634" y="124" class="s" font-size="15" font-weight="700" fill="#171C26">2. 顶栏实底选中块 vs 内容页签滑动基线（R44）</text>
+  <text x="634" y="150" class="s" font-size="12.5" fill="#535E70">主导航不用下划线，避免与下方内容页签双线重叠；页签下划线共底横向滑动 185ms：</text>
+  <rect x="634" y="168" width="508" height="52" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="646" y="174" width="84" height="40" fill="#33599A"/>
+  <text x="688" y="199" text-anchor="middle" class="s" font-size="13" font-weight="700" fill="#FFFFFF">项目管理</text>
+  <rect x="738" y="174" width="84" height="40" fill="#EEF3FA"/>
+  <text x="780" y="199" text-anchor="middle" class="s" font-size="13" fill="#33599A">平台管理(悬停)</text>
+  <text x="980" y="199" class="m" font-size="11.5" fill="#535E70">← 主导航：实底反白块</text>
+
+  <rect x="634" y="236" width="508" height="48" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="676" y="265" text-anchor="middle" class="s" font-size="13" font-weight="700" fill="#33599A">图标草稿</text>
+  <rect x="642" y="281" width="68" height="3" fill="#33599A"/>
+  <text x="756" y="265" text-anchor="middle" class="s" font-size="13" fill="#171C26">版本管理</text>
+  <text x="836" y="265" text-anchor="middle" class="s" font-size="13" fill="#171C26">项目设置</text>
+  <text x="980" y="265" class="m" font-size="11.5" fill="#535E70">← 内容页签：共底滑动线</text>
+
+  <!-- Card 3: Nearby Popovers & Esc Stack -->
+  <rect x="36" y="380" width="1128" height="268" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="58" y="414" class="s" font-size="15" font-weight="700" fill="#171C26">3. 无蒙层就近气泡 (.near) 与 Esc 逐层关闭回焦顺序（R04 / R47）</text>
+  <text x="58" y="442" class="s" font-size="13" fill="#535E70">单图删除、批量删除、批量移除、清空图标篮与「更多」菜单统一采用距触发按钮 6px 的原生 Popover 定位，不遮挡画布、不在底部另加确认行：</text>
+  <rect x="58" y="464" width="336" height="160" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="76" y="494" class="s" font-size="13.5" font-weight="700" fill="#171C26">就近确认契约</text>
+  <text x="76" y="522" class="s" font-size="12.5" fill="#535E70">· 打开时默认焦点落在「取消」按钮，防误触回车</text>
+  <text x="76" y="548" class="s" font-size="12.5" fill="#535E70">· 明确写出操作对象、数量与影响边界（如仅删草稿）</text>
+  <text x="76" y="574" class="s" font-size="12.5" fill="#535E70">· 取消或 Esc 关闭后保留全部已选状态与右侧详情</text>
+  <text x="76" y="600" class="s" font-size="12.5" fill="#C53030">· 写入失败不关闭气泡，在气泡内提示原因并原地重试</text>
+
+  <rect x="418" y="464" width="724" height="160" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="438" y="494" class="s" font-size="13.5" font-weight="700" fill="#171C26">浮层叠放与 Esc 逐层退回触发焦点链</text>
+  <text x="438" y="526" class="m" font-size="12.5" fill="#33599A">优先级 1：.near 就近确认气泡 / 更多菜单 / 外观非模态菜单 (220px)  ──Esc──▶  回焦对应触发按钮</text>
+  <text x="438" y="558" class="m" font-size="12.5" fill="#171C26">优先级 2：dialog 确认弹窗 / 图标篮宽抽屉 / 安装指南抽屉          ──Esc──▶  关闭顶层弹层并回焦</text>
+  <text x="438" y="590" class="m" font-size="12.5" fill="#535E70">优先级 3：#panel 右侧无蒙层图标检视面板                          ──Esc──▶  收起面板、补偿滚动差并回焦当前图标卡</text>
+</svg>

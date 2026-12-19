@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" fill="none">
+  <title>06 项目工作台：内嵌创作区 AI 创作与局部框选修改</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1440" height="920" fill="#FFFFFF"/>
+
+  <!-- Masthead (58px, 3px top accent bar, solid active block) -->
+  <rect x="0" y="0" width="1440" height="58" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="3" fill="#33599A"/>
+  <line x1="0" y1="58" x2="1440" y2="58" stroke="#E1E6EE"/>
+  <g transform="translate(44.0,16.0) scale(1.0000)"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z" fill="#171C26"/><path d="M20 1H25V18H20Z" fill="#33599A"/></g>
+  <text x="81" y="34.5" class="s" font-size="14.5" font-weight="800" letter-spacing="0.6" fill="#171C26">RINOVA ICONFONT</text>
+  <text x="258.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="500" fill="#171C26">首页</text><rect x="292" y="8" width="92" height="42" fill="#33599A"/><text x="338.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="700" fill="#FFFFFF">项目管理</text><text x="430.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="500" fill="#171C26">平台管理</text>
+  <!-- Right Tools: 图标篮 + 外观 + 账号 -->
+  <g transform="translate(1076, 11)">
+    <g transform="translate(10.0,8.5) scale(0.7917)" opacity="1.0"><path d="M1 3h3l3 13h13M5 6h17l-3 7H7" fill="none" stroke="#171C26" stroke-width="1.9"/><circle cx="9" cy="20" r="1.4" fill="#171C26"/><circle cx="18" cy="20" r="1.4" fill="#171C26"/></g>
+    <text x="35" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">图标篮</text>
+    <rect x="80" y="8" width="22" height="20" fill="#EEF3FA"/>
+    <text x="91" y="22.5" text-anchor="middle" class="m" font-size="11.5" font-weight="700" fill="#33599A">0</text>
+  </g>
+  <g transform="translate(1196, 11)">
+    <g transform="translate(10.0,9.0) scale(0.7083)" opacity="1.0"><path fill-rule="evenodd" d="M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 5V19A7 7 0 0 0 12 5Z" fill="#171C26"/></g>
+    <text x="34" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">外观</text>
+  </g>
+  <g transform="translate(1278, 11)">
+    <g transform="translate(10.0,9.0) scale(0.7083)" opacity="1.0"><path fill-rule="evenodd" d="M12 4A4 4 0 1 1 12 12A4 4 0 1 1 12 4ZM4 20C4 16.4 7.6 14 12 14C16.4 14 20 16.4 20 20Z" fill="#171C26"/></g>
+    <text x="34" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">Rina · 管理员</text>
+  </g>
+  <!-- Workbench Header (in creator mode: right button becomes 返回图标草稿) -->
+  <text x="44" y="94" class="s" font-size="13" fill="#535E70">项目管理　/</text>
+  <rect x="132" y="72" width="122" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="146" y="95" class="s" font-size="13.5" font-weight="600" fill="#171C26">基础界面</text>
+  <path d="M234 88L239 93L244 88" stroke="#535E70" stroke-width="1.4"/>
+  <rect x="266" y="79" width="104" height="22" fill="#EEF3FA"/><text x="318.0" y="94" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#33599A">与已发布版本一致</text>
+  <rect x="1288" y="72" width="108" height="36" fill="none"/><text x="1342.0" y="94.5" text-anchor="middle" class="s" font-size="12.5" font-weight="600" fill="#171C26">返回图标草稿</text>
+  <line x1="44" y1="118" x2="1396" y2="118" stroke="#E1E6EE"/>
+
+  <!-- Sub-Tabs -->
+  <text x="78" y="148" text-anchor="middle" class="s" font-size="13.5" font-weight="700" fill="#33599A">图标草稿</text>
+  <rect x="44" y="163" width="70" height="3" fill="#33599A"/>
+  <text x="158" y="148" text-anchor="middle" class="s" font-size="13.5" fill="#171C26">版本管理</text>
+  <text x="238" y="148" text-anchor="middle" class="s" font-size="13.5" fill="#171C26">项目设置</text>
+  <line x1="44" y1="166" x2="1396" y2="166" stroke="#E1E6EE"/>
+
+  <!-- Left Rail (#rail) -->
+  <rect x="44" y="166" width="204" height="730" fill="#F6F8FA"/><line x1="248" y1="166" x2="248" y2="896" stroke="#E1E6EE"/><text x="60" y="196" class="m" font-size="12" fill="#535E70">添加图标</text><rect x="44" y="210" width="204" height="50" fill="#F2EEFA"/><rect x="44" y="210" width="3" height="50" fill="#6133BE"/><line x1="44" y1="260" x2="248" y2="260" stroke="#E1E6EE"/><g transform="translate(60.0,225.0) scale(0.7917)" opacity="1.0"><path fill-rule="evenodd" d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19 5 24 5Q19 5 19 10Q19 5 14 5Q19 5 19 0" fill="#6133BE"/></g><text x="88" y="240" class="s" font-size="13.5" font-weight="700" fill="#6133BE">AI 创作</text><line x1="44" y1="310" x2="248" y2="310" stroke="#E1E6EE"/><g transform="translate(60.0,275.0) scale(0.7917)" opacity="1.0"><path fill-rule="evenodd" d="M11 3H13V13.2L16.6 9.6L18 11L12 17L6 11L7.4 9.6L11 13.2ZM4 18.5H20V20.5H4Z" fill="#171C26"/></g><text x="88" y="290" class="s" font-size="13.5" font-weight="500" fill="#171C26">导入 SVG</text><line x1="44" y1="360" x2="248" y2="360" stroke="#E1E6EE"/><g transform="translate(60.0,325.0) scale(0.7917)" opacity="1.0"><path fill-rule="evenodd" d="M3 3H10.5V10.5H3ZM13.5 3H21V10.5H13.5ZM3 13.5H10.5V21H3ZM13.5 13.5H21V21H13.5Z" fill="#171C26"/></g><text x="88" y="340" class="s" font-size="13.5" font-weight="500" fill="#171C26">外部图标库</text><line x1="44" y1="410" x2="248" y2="410" stroke="#E1E6EE"/><g transform="translate(60.0,375.0) scale(0.7917)" opacity="1.0"><path fill-rule="evenodd" d="M2.5 5H9.5L11.5 7.5H21.5V19.5H2.5Z" fill="#171C26"/></g><text x="88" y="390" class="s" font-size="13.5" font-weight="500" fill="#171C26">从其他项目导入</text>
+
+  <!-- Right Bench (#bench) with Violet AI Skin (.aiBand) -->
+  <clipPath id="aiClip_248_166"><rect x="248" y="166" width="1148" height="56"/></clipPath><g clip-path="url(#aiClip_248_166)"><rect x="248" y="166" width="1148" height="56" fill="url(#aiBandGrad)"/><circle cx="1235.3" cy="241.6" r="28" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="42" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="56" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="70" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="84" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="98" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="112" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="126" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="140" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="154" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="168" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="182" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="196" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="210" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="224" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="238" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="252" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="266" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="280" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="294" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="308" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="322" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/><circle cx="1235.3" cy="241.6" r="336" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="1"/></g><line x1="248" y1="222" x2="1396" y2="222" stroke="#E1E6EE"/><g transform="translate(268.0,183.0) scale(0.9167)" opacity="1.0"><path fill-rule="evenodd" d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19 5 24 5Q19 5 19 10Q19 5 14 5Q19 5 19 0" fill="#6133BE"/></g><text x="300" y="199.0" class="s" font-size="15" font-weight="700" fill="#6133BE">AI 创作　/　画板局部框选与前后对比</text><rect x="1312" y="183.0" width="60" height="22" fill="#F2EEFA"/><text x="1342.0" y="198.0" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#6133BE">离线模拟</text>
+
+  <!-- Mini 4-Candidate Strip Summary at Top of Board -->
+  <rect x="272" y="236" width="1100" height="56" fill="#F2EEFA" stroke="#D2C4F0"/>
+  <text x="288" y="269" class="m" font-size="12" font-weight="700" fill="#6133BE">01-02 已生成四套单色候选：</text>
+  <g transform="translate(484.0,250.0) scale(1.0833)" opacity="1.0"><path fill-rule="evenodd" d="M6 13C1 13 0 6 6 5Q10 -2 16 4Q22 3 22 9Q22 13 18 13ZM11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#6133BE"/></g><text x="516" y="269" class="s" font-size="12.5" font-weight="700" fill="#6133BE">圆润实心（当前）</text>
+  <g transform="translate(642.0,250.0) scale(1.0833)" opacity="1.0"><path fill-rule="evenodd" d="M5 13C0 13 0 6 5 5C8 -1 16 0 18 6C24 6 24 13 19 13ZM5 11H19C21 11 21 8 19 8H16C15 2 9 1 6.5 7C3 7 3 11 5 11ZM11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#171C26"/></g><text x="674" y="269" class="s" font-size="12.5" fill="#535E70">轻量描边</text>
+  <g transform="translate(764.0,250.0) scale(1.0833)" opacity="1.0"><path fill-rule="evenodd" d="M2 13V8L6 5H8L11 2H15L19 6V7H21L23 9V13ZM5 11H20V9H17V7L14 4H12L9 7H7L5 9ZM11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#171C26"/></g><text x="796" y="269" class="s" font-size="12.5" fill="#535E70">几何折面</text>
+  <g transform="translate(886.0,250.0) scale(1.0833)" opacity="1.0"><path fill-rule="evenodd" d="M4 12Q0 9 5 6Q7 1 12 4Q17 1 19 6Q24 9 20 12ZM7 9A1 1 0 1 0 9 9A1 1 0 1 0 7 9M11 9A1 1 0 1 0 13 9A1 1 0 1 0 11 9M15 9A1 1 0 1 0 17 9A1 1 0 1 0 15 9M11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#171C26"/></g><text x="918" y="269" class="s" font-size="12.5" fill="#535E70">节点云端</text>
+  <text x="1352" y="269" text-anchor="end" class="s" font-size="12.5" fill="#6133BE">返回候选 →</text>
+
+  <!-- Split AI Board: Left 24x24 Canvas + Marquee Box | Right Local Edit & Before/After Proofs -->
+  <line x1="816" y1="306" x2="816" y2="836" stroke="#E1E6EE"/>
+  <text x="272" y="332" class="m" font-size="12" font-weight="700" fill="#6133BE">圆润实心　/　24 × 24 矢量画板</text>
+  <rect x="272" y="346" width="86" height="34" fill="#FFFFFF" stroke="#E1E6EE"/><text x="315.0" y="367.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">整体拖动</text>
+  <rect x="366" y="346" width="86" height="34" fill="#F2EEFA" stroke="#6133BE"/>
+  <text x="409" y="367.5" text-anchor="middle" class="s" font-size="12" font-weight="700" fill="#6133BE">框选局部</text>
+  <rect x="460" y="346" width="82" height="34" fill="none"/><text x="501.0" y="367.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#171C26">清空选区</text>
+
+  <!-- 24x24 Vector Canvas with Violet Dashed Marquee around Arrow -->
+  <rect x="272" y="394" width="384" height="384" fill="url(#aiGrid16)" stroke="#D2C4F0"/>
+  <g transform="translate(304.0,412.0) scale(13.3333)" opacity="1.0"><path fill-rule="evenodd" d="M6 13C1 13 0 6 6 5Q10 -2 16 4Q22 3 22 9Q22 13 18 13ZM11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#171C26"/></g>
+  <rect x="372" y="586" width="184" height="168" fill="#6133BE" fill-opacity="0.10" stroke="#6133BE" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="272" y="804" class="m" font-size="12" fill="#535E70">已选局部区域 14.0 × 9.8（完整覆盖下方箭头）</text>
+
+  <!-- Right Pane: 03 Local Edit + Side-by-Side Comparison -->
+  <text x="842" y="332" class="m" font-size="12" font-weight="700" fill="#6133BE">03　/　局部修改 · 离线模拟</text>
+  <text x="842" y="362" class="s" font-size="12.5" fill="#535E70">修改描述</text>
+  <rect x="842" y="372" width="530" height="74" fill="#F2EEFA" stroke="#6133BE"/>
+  <text x="856" y="402" class="s" font-size="13.5" fill="#171C26">将云朵下方的单向箭头改成双向循环同步箭头</text>
+
+  <!-- Before / After Proof Cards -->
+  <text x="842" y="476" class="m" font-size="12" fill="#535E70">修改前</text>
+  <rect x="842" y="486" width="144" height="144" fill="url(#grid16)" stroke="#E1E6EE"/>
+  <g transform="translate(866.0,510.0) scale(4.0000)" opacity="1.0"><path fill-rule="evenodd" d="M6 13C1 13 0 6 6 5Q10 -2 16 4Q22 3 22 9Q22 13 18 13ZM11 14H13V19L16 16L17.5 17.5L12 23L6.5 17.5L8 16L11 19Z" fill="#171C26"/></g>
+
+  <text x="1018" y="476" class="m" font-size="12" font-weight="700" fill="#6133BE">修改后（仅替换选区内箭头路径）</text>
+  <rect x="1018" y="486" width="144" height="144" fill="url(#aiGrid16)" stroke="#6133BE"/>
+  <g transform="translate(1042.0,510.0) scale(4.0000)" opacity="1.0"><path fill-rule="evenodd" d="M6 13C1 13 0 6 6 5Q10 -2 16 4Q22 3 22 9Q22 13 18 13ZM6 18Q7 14 11 15H15V13.8L19 16.2L15 19V17H11Q9 17 8 18ZM18 19Q17 23 13 22H9V23.3L5 21L9 18.3V20H13Q15 20 16 19Z" fill="#171C26"/></g>
+
+  <text x="842" y="658" class="s" font-size="12.5" fill="#535E70">云朵主体与选区外锚点保持不变；接受修改仅更新画板，尚未写入草稿。</text>
+  <rect x="842" y="672" width="108" height="36" fill="#6133BE" stroke="#6133BE"/><g transform="translate(854.0,682.5) scale(0.6250)" opacity="1.0"><path fill-rule="evenodd" d="M9.5 16.2L5.3 12L3.9 13.4L9.5 19L20.3 8.2L18.9 6.8Z" fill="#FFFFFF"/></g><text x="875" y="694.5" class="s" font-size="12.5" font-weight="600" fill="#FFFFFF">接受修改</text>
+  <rect x="958" y="672" width="92" height="36" fill="#FFFFFF" stroke="#E1E6EE"/><text x="1004.0" y="694.5" text-anchor="middle" class="s" font-size="12.5" font-weight="600" fill="#171C26">取消修改</text>
+  <rect x="1058" y="672" width="72" height="36" fill="#FFFFFF" stroke="#E1E6EE"/><text x="1094.0" y="694.5" text-anchor="middle" class="s" font-size="12.5" font-weight="600" fill="#171C26">撤回</text>
+
+  <text x="842" y="738" class="s" font-size="12.5" fill="#535E70">草稿英文标识</text>
+  <rect x="842" y="748" width="530" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="856" y="771" class="m" font-size="13" fill="#171C26">cloud-sync</text>
+
+  <!-- Creator Footer -->
+  <line x1="248" y1="836" x2="1396" y2="836" stroke="#E1E6EE"/>
+  <text x="272" y="870" class="m" font-size="12" fill="#535E70">仅支持内置单色图形 · 不调用真实模型 · 入稿后仍需手动发布版本</text>
+  <rect x="1234" y="848" width="148" height="36" fill="#6133BE" stroke="#6133BE"/><g transform="translate(1246.0,858.5) scale(0.6250)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#FFFFFF"/></g><text x="1267" y="870.5" class="s" font-size="12.5" font-weight="600" fill="#FFFFFF">校验并加入草稿</text>
+</svg>

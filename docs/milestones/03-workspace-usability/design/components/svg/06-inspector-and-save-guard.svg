@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" fill="none">
+  <title>06 无蒙层连续检视面板与草稿四态保存守卫规格</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+
+  <rect width="1200" height="4" fill="#33599A"/>
+  <line x1="0" y1="64" x2="1200" y2="64" stroke="#E1E6EE"/>
+  <text x="36" y="28" class="m" font-size="11" font-weight="700" fill="#33599A">RINOVA WORKSPACE COMPONENT SPEC</text>
+  <text x="36" y="50" class="s" font-size="17" font-weight="700" fill="#171C26">06 · 无蒙层连续检视面板 (#panel) 与草稿四态保存守卫</text>
+  <text x="1164" y="42" text-anchor="end" class="m" font-size="11" fill="#828D9E">32VW (356-480PX) · 4 SAVE STATES · LEAVE GUARD</text>
+  <rect x="36" y="92" width="1128" height="248" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="58" y="124" class="s" font-size="14" font-weight="700" fill="#171C26">草稿编辑四态流转矩阵（R31）</text>
+
+  <rect x="58" y="144" width="256" height="172" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="74" y="158" width="49" height="22" fill="#ECF7F1"/><text x="98.5" y="173" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#1F7A4D">已保存</text>
+  <text x="74" y="206" class="s" font-size="12.5" fill="#171C26">当前图标无未保存输入。</text>
+  <text x="74" y="230" class="s" font-size="12" fill="#535E70">「保存更改」「放弃修改」置灰禁用；</text>
+  <text x="74" y="252" class="s" font-size="12" fill="#535E70">可自由连续点击切换其他图标。</text>
+
+  <rect x="332" y="144" width="256" height="172" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="348" y="158" width="82" height="22" fill="#FBF5EC"/><text x="389.0" y="173" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#A86C1D">有未保存修改</text>
+  <text x="348" y="206" class="s" font-size="12.5" fill="#171C26">修改名称或缩放/偏移/旋转即时预览。</text>
+  <text x="348" y="230" class="s" font-size="12" fill="#535E70">切换图标、收起、离开页面或多选时</text>
+  <text x="348" y="252" class="s" font-size="12" fill="#535E70">弹出三选拦截（保存并继续/放弃/取消）。</text>
+
+  <rect x="606" y="144" width="256" height="172" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <rect x="622" y="158" width="49" height="22" fill="#EEF3FA"/><text x="646.5" y="173" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#33599A">保存中</text>
+  <text x="622" y="206" class="s" font-size="12.5" fill="#171C26">锁定表单与保存按钮防重入。</text>
+  <text x="622" y="230" class="s" font-size="12" fill="#535E70">保持按钮尺寸稳定，等待写入响应。</text>
+
+  <rect x="880" y="144" width="262" height="172" fill="#FDF2F2" stroke="#C53030"/>
+  <rect x="896" y="158" width="60" height="22" fill="#FDF2F2"/><text x="926.0" y="173" text-anchor="middle" class="s" font-size="11.5" font-weight="600" fill="#C53030">保存失败</text>
+  <text x="896" y="206" class="s" font-size="12.5" font-weight="600" fill="#C53030">保留全部输入值与当前检视对象！</text>
+  <text x="896" y="230" class="s" font-size="12" fill="#171C26">支持原地点击「保存更改」重试，</text>
+  <text x="896" y="252" class="s" font-size="12" fill="#171C26">重试成功后自动继续待切换动作。</text>
+
+  <rect x="36" y="362" width="1128" height="164" fill="#F6F8FA" stroke="#E1E6EE"/>
+  <text x="58" y="394" class="s" font-size="14" font-weight="700" fill="#171C26">双入口共用与滚动补偿契约（R24 / R30）</text>
+  <text x="58" y="424" class="m" font-size="12" fill="#535E70">· 同一面板结构：已发布库只读展示尺寸、实景、代码与下载；可编辑草稿在此基础上嵌入「✦ AI 调整」与四轴光学微调控件。</text>
+  <text x="58" y="452" class="m" font-size="12" fill="#535E70">· 零蒙层独立滚动：右侧面板宽 32vw（限制 356–480px），与左侧图标网格各自独立滚动，点击左侧任意图标即刻同步替换详情。</text>
+  <text x="58" y="480" class="m" font-size="12" fill="#535E70">· 收起滚动补偿：点击 × 或按 Esc 收起面板导致网格列数重排时，按当前聚焦卡片视口纵坐标自动补偿 scrollTop 并归还键盘焦点。</text>
+</svg>

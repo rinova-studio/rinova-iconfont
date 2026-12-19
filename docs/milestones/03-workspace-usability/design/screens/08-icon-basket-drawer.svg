@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" fill="none">
+  <title>08 顶栏图标篮抽屉：跨项目收集与原地复制到项目</title>
+  <defs>
+    <pattern id="dot12" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.85" fill="#D5DEE9"/>
+    </pattern>
+    <pattern id="grid24" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#E1E6EE" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="grid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#E1E6EE" stroke-width="0.75"/>
+    </pattern>
+    <pattern id="aiGrid16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#6133BE" stroke-opacity="0.14" stroke-width="0.75"/>
+    </pattern>
+    <radialGradient id="waveHit" cx="0.24" cy="0.32" r="0.78">
+      <stop offset="0%" stop-color="#33599A" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#33599A" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#33599A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aiBandGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F2EEFA"/>
+      <stop offset="75%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="popShadow" x="-12%" y="-12%" width="128%" height="136%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#171C26" flood-opacity="0.15"/>
+    </filter>
+    
+  </defs>
+  <style>
+    .s { font-family: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+    .m { font-family: "JetBrains Mono", "SF Mono", Menlo, "Noto Sans Mono CJK SC", monospace; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="1440" height="920" fill="#FFFFFF"/>
+
+  <!-- Masthead (58px, 3px top accent bar, solid active block) -->
+  <rect x="0" y="0" width="1440" height="58" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="3" fill="#33599A"/>
+  <line x1="0" y1="58" x2="1440" y2="58" stroke="#E1E6EE"/>
+  <g transform="translate(44.0,16.0) scale(1.0000)"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z" fill="#171C26"/><path d="M20 1H25V18H20Z" fill="#33599A"/></g>
+  <text x="81" y="34.5" class="s" font-size="14.5" font-weight="800" letter-spacing="0.6" fill="#171C26">RINOVA ICONFONT</text>
+  <rect x="224" y="8" width="68" height="42" fill="#33599A"/><text x="258.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="700" fill="#FFFFFF">首页</text><text x="338.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="500" fill="#171C26">项目管理</text><text x="430.0" y="34" text-anchor="middle" class="s" font-size="13.5" font-weight="500" fill="#171C26">平台管理</text>
+  <!-- Right Tools: 图标篮 + 外观 + 账号 -->
+  <g transform="translate(1076, 11)">
+    <g transform="translate(10.0,8.5) scale(0.7917)" opacity="1.0"><path d="M1 3h3l3 13h13M5 6h17l-3 7H7" fill="none" stroke="#171C26" stroke-width="1.9"/><circle cx="9" cy="20" r="1.4" fill="#171C26"/><circle cx="18" cy="20" r="1.4" fill="#171C26"/></g>
+    <text x="35" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">图标篮</text>
+    <rect x="80" y="8" width="22" height="20" fill="#33599A"/>
+    <text x="91" y="22.5" text-anchor="middle" class="m" font-size="11.5" font-weight="700" fill="#FFFFFF">5</text>
+  </g>
+  <g transform="translate(1196, 11)">
+    <g transform="translate(10.0,9.0) scale(0.7083)" opacity="1.0"><path fill-rule="evenodd" d="M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 5V19A7 7 0 0 0 12 5Z" fill="#171C26"/></g>
+    <text x="34" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">外观</text>
+  </g>
+  <g transform="translate(1278, 11)">
+    <g transform="translate(10.0,9.0) scale(0.7083)" opacity="1.0"><path fill-rule="evenodd" d="M12 4A4 4 0 1 1 12 12A4 4 0 1 1 12 4ZM4 20C4 16.4 7.6 14 12 14C16.4 14 20 16.4 20 20Z" fill="#171C26"/></g>
+    <text x="34" y="23" class="s" font-size="13" font-weight="500" fill="#171C26">Rina · 管理员</text>
+  </g>
+  <!-- Dimmed Background Context (媒体控制 v4 Library) -->
+  <text x="44" y="94" class="s" font-size="13" fill="#535E70">首页　/</text>
+  <text x="102" y="96" class="s" font-size="21" font-weight="700" fill="#171C26">媒体控制</text>
+  <rect x="200" y="72" width="70" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="218" y="95" class="m" font-size="13" fill="#171C26">v4</text>
+  <rect x="44" y="131" width="310" height="36" fill="#FFFFFF" stroke="#E1E6EE"/><g transform="translate(55.0,140.5) scale(0.7083)" opacity="1.0"><path fill-rule="evenodd" d="M10.5 3.5A7 7 0 1 1 10.5 17.5A7 7 0 1 1 10.5 3.5ZM10.5 5.5A5 5 0 1 0 10.5 15.5A5 5 0 1 0 10.5 5.5ZM15.9 14.5L20.8 19.4L19.4 20.8L14.5 15.9Z" fill="#535E70"/></g><text x="80" y="153.5" class="s" font-size="13" fill="#828D9E">搜索图标</text>
+  <rect x="0" y="0" width="536" height="920" fill="#171C26" fill-opacity="0.26"/>
+
+  <!-- Right Wide Drawer: 图标篮 -->
+  <rect x="536" y="0" width="904" height="920" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="560" y="40" class="s" font-size="20" font-weight="700" fill="#171C26">图标篮</text>
+  <g transform="translate(1398.0,22.0) scale(0.8333)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#171C26"/></g>
+  <line x1="536" y1="62" x2="1440" y2="62" stroke="#E1E6EE"/>
+
+  <!-- Filter & Session Notice -->
+  <rect x="560" y="78" width="240" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="574" y="101" class="s" font-size="13" fill="#828D9E">搜索图标或来源</text>
+  <text x="1416" y="101" text-anchor="end" class="m" font-size="12" fill="#535E70">当前账号 · 刷新清空，移除不影响来源</text>
+  <line x1="536" y1="130" x2="1440" y2="130" stroke="#E1E6EE"/>
+
+  <!-- Group 1: 基础界面 · v18 -->
+  <rect x="536" y="131" width="904" height="42" fill="#F6F8FA"/>
+  <text x="560" y="157" class="s" font-size="13.5" font-weight="700" fill="#171C26">基础界面 · v18</text>
+  <line x1="536" y1="173" x2="1440" y2="173" stroke="#E1E6EE"/><rect x="536" y="173" width="148" height="114" fill="#EEF3FA"/><line x1="684" y1="173" x2="684" y2="287" stroke="#E1E6EE"/><line x1="536" y1="287" x2="684" y2="287" stroke="#E1E6EE"/><text x="548" y="195" class="s" font-size="13" font-weight="700" fill="#33599A">✓</text><g transform="translate(660.0,181.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#535E70"/></g><g transform="translate(594.0,201.0) scale(1.3333)" opacity="1.0"><path fill-rule="evenodd" d="M11 4H13V11H20V13H13V20H11V13H4V11H11Z" fill="#33599A"/></g><text x="610.0" y="265" text-anchor="middle" class="m" font-size="12" fill="#33599A">plus</text><rect x="684" y="173" width="148" height="114" fill="#EEF3FA"/><line x1="832" y1="173" x2="832" y2="287" stroke="#E1E6EE"/><line x1="684" y1="287" x2="832" y2="287" stroke="#E1E6EE"/><text x="696" y="195" class="s" font-size="13" font-weight="700" fill="#33599A">✓</text><g transform="translate(808.0,181.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#535E70"/></g><g transform="translate(742.0,201.0) scale(1.3333)" opacity="1.0"><path fill-rule="evenodd" d="M12 3L22 8.5L12 14L2 8.5ZM5.6 12.6L12 16.1L18.4 12.6L22 14.5L12 20L2 14.5ZM5.6 16.6L12 20.1L18.4 16.6L22 18.5L12 24L2 18.5Z" fill="#33599A"/></g><text x="758.0" y="265" text-anchor="middle" class="m" font-size="12" fill="#33599A">layers</text><rect x="832" y="173" width="148" height="114" fill="#EEF3FA"/><line x1="980" y1="173" x2="980" y2="287" stroke="#E1E6EE"/><line x1="832" y1="287" x2="980" y2="287" stroke="#E1E6EE"/><text x="844" y="195" class="s" font-size="13" font-weight="700" fill="#33599A">✓</text><g transform="translate(956.0,181.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#535E70"/></g><g transform="translate(890.0,201.0) scale(1.3333)" opacity="1.0"><path fill-rule="evenodd" d="M12 3L21 10.5V21H14.5V14.5H9.5V21H3V10.5Z" fill="#33599A"/></g><text x="906.0" y="265" text-anchor="middle" class="m" font-size="12" fill="#33599A">home</text><line x1="536" y1="287" x2="1440" y2="287" stroke="#E1E6EE"/>
+
+  <!-- Group 2: 媒体控制 · v4 -->
+  <rect x="536" y="288" width="904" height="42" fill="#F6F8FA"/>
+  <text x="560" y="314" class="s" font-size="13.5" font-weight="700" fill="#171C26">媒体控制 · v4</text>
+  <line x1="536" y1="330" x2="1440" y2="330" stroke="#E1E6EE"/><rect x="536" y="330" width="148" height="114" fill="#EEF3FA"/><line x1="684" y1="330" x2="684" y2="444" stroke="#E1E6EE"/><line x1="536" y1="444" x2="684" y2="444" stroke="#E1E6EE"/><text x="548" y="352" class="s" font-size="13" font-weight="700" fill="#33599A">✓</text><g transform="translate(660.0,338.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#535E70"/></g><g transform="translate(594.0,358.0) scale(1.3333)" opacity="1.0"><path fill-rule="evenodd" d="M6 4.2L20 12L6 19.8Z" fill="#33599A"/></g><text x="610.0" y="422" text-anchor="middle" class="m" font-size="12" fill="#33599A">play</text><rect x="684" y="330" width="148" height="114" fill="#FFFFFF"/><line x1="832" y1="330" x2="832" y2="444" stroke="#E1E6EE"/><line x1="684" y1="444" x2="832" y2="444" stroke="#E1E6EE"/><g transform="translate(808.0,338.0) scale(0.5833)" opacity="1.0"><path fill-rule="evenodd" d="M6.4 5L12 10.6L17.6 5L19 6.4L13.4 12L19 17.6L17.6 19L12 13.4L6.4 19L5 17.6L10.6 12L5 6.4Z" fill="#535E70"/></g><g transform="translate(742.0,358.0) scale(1.3333)" opacity="1.0"><path fill-rule="evenodd" d="M6 4H10.5V20H6ZM13.5 4H18V20H13.5Z" fill="#171C26"/></g><text x="758.0" y="422" text-anchor="middle" class="m" font-size="12" fill="#171C26">pause</text><line x1="536" y1="444" x2="1440" y2="444" stroke="#E1E6EE"/>
+
+  <!-- Anchored Clear / Batch Remove Nearby Confirmation Popover -->
+  <g filter="url(#popShadow)">
+    <rect x="1152" y="578" width="264" height="106" fill="#FFFFFF" stroke="#E1E6EE"/>
+    <text x="1168" y="604" class="s" font-size="13.5" font-weight="700" fill="#171C26">移除已选 4 枚？</text>
+    <text x="1168" y="626" class="s" font-size="12" fill="#535E70">仅移出图标篮，源项目与历史版本不变</text>
+    <rect x="1264" y="640" width="62" height="32" fill="#EEF3FA" stroke="#33599A"/><text x="1295.0" y="660.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#33599A">取消</text>
+    <rect x="1334" y="640" width="70" height="32" fill="#B72633" stroke="#B72633"/><text x="1369.0" y="660.5" text-anchor="middle" class="s" font-size="12" font-weight="600" fill="#FFFFFF">确认移除</text>
+  </g>
+
+  <!-- Sticky Bottom #cartBar: Tri-State Select + In-Place Target Copy -->
+  <rect x="536" y="694" width="904" height="226" fill="#F6F8FA"/>
+  <line x1="536" y1="694" x2="1440" y2="694" stroke="#33599A" stroke-width="2"/>
+
+  <rect x="560" y="712" width="84" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <rect x="572" y="722" width="16" height="16" fill="#33599A"/>
+  <line x1="576" y1="730" x2="584" y2="730" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="598" y="734" class="s" font-size="13" font-weight="600" fill="#171C26">全选</text>
+  <text x="658" y="735" class="s" font-size="13.5" font-weight="700" fill="#171C26">已选 4 / 当前筛选 5 枚</text>
+
+  <rect x="1222" y="712" width="88" height="36" fill="#EEF3FA" stroke="#33599A"/><text x="1266.0" y="734.5" text-anchor="middle" class="s" font-size="12.5" font-weight="600" fill="#33599A">批量移除</text>
+  <rect x="1318" y="712" width="98" height="36" fill="#FFFFFF" stroke="#E1E6EE"/><text x="1367.0" y="734.5" text-anchor="middle" class="s" font-size="12.5" font-weight="600" fill="#C53030">清空图标篮</text>
+
+  <!-- In-Place RouteLine -->
+  <rect x="560" y="762" width="168" height="36" fill="#FFFFFF" stroke="#E1E6EE"/>
+  <text x="574" y="785" class="s" font-size="13" fill="#828D9E">搜索目标项目</text>
+  <rect x="738" y="762" width="332" height="36" fill="#FFFFFF" stroke="#33599A"/>
+  <text x="752" y="785" class="s" font-size="13" font-weight="600" fill="#171C26">品牌图形（排除了已选来源库与归档库）</text>
+  <path d="M1048 778L1053 783L1058 778" stroke="#535E70" stroke-width="1.4"/>
+  <text x="1084" y="785" class="m" font-size="12" fill="#535E70">可复制 4 · 待处理 0</text>
+  <rect x="1282" y="762" width="134" height="36" fill="#33599A" stroke="#33599A"/><g transform="translate(1294.0,772.5) scale(0.6250)" opacity="1.0"><path fill-rule="evenodd" d="M4 3H15V5H6V15H4ZM8 7H20V21H8ZM10 9V19H18V9Z" fill="#FFFFFF"/></g><text x="1315" y="784.5" class="s" font-size="12.5" font-weight="600" fill="#FFFFFF">复制到项目</text>
+
+  <!-- In-Place Success Outcome -->
+  <line x1="560" y1="814" x2="1416" y2="814" stroke="#E1E6EE"/>
+  <text x="560" y="844" class="s" font-size="13" font-weight="600" fill="#1F7A4D">品牌图形 · 成功复制 4 枚到目标草稿（未发布），成功项自动移出图标篮，失败项保留重试。</text>
+  <text x="1318" y="844" class="s" font-size="13" font-weight="700" fill="#33599A">查看目标草稿 →</text>
+</svg>
