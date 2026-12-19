@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// V1.0 核心回归（M1）——第 2 轮回归测试适配 V1.1 路由与界面（DEF-03）
+// 保留原有回归价值：初始化、登录、路由守卫、成员权限、个人资料、项目/分组/导入/搜索/共享浏览。
+
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
 
 const SVG_HOME =
@@ -9,7 +12,7 @@ const SVG_SEARCH =
 const SVG_CROWN =
   '<svg viewBox="0 0 24 24"><polygon points="2,18 5,6 12,13 19,6 22,18"/></svg>';
 const SVG_UNSAFE =
-  '<svg viewBox="0 0 24 24"><script>alert(1)</script><path d="M0 0h1"/></svg>';
+  '<svg viewBox="0 0 24 24"><script>alert(1)<\/script><path d="M0 0h1"/></svg>';
 
 let linxiPassword = '';
 let chenmoPassword = '';
@@ -19,7 +22,7 @@ async function login(page: Page, username: string, password: string): Promise<vo
   await page.getByLabel('登录名').fill(username);
   await page.getByLabel('密码').fill(password);
   await page.getByRole('button', { name: /登录工作台/ }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(/\/home$/);
 }
 
 async function logout(page: Page): Promise<void> {
@@ -47,6 +50,13 @@ async function createMemberAsAdmin(
   return password;
 }
 
+async function openAddDrawer(page: Page) {
+  await page.getByRole('button', { name: /添加图标/ }).first().click();
+  const drawer = page.getByRole('dialog', { name: '添加图标到当前项目' });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test('A. 初始化、登录与路由守卫', async ({ page }) => {
@@ -61,9 +71,9 @@ test('A. 初始化、登录与路由守卫', async ({ page }) => {
   await page.getByLabel('显示昵称').fill(' 管理员 ');
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: '完成初始化并进入' }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(/\/home$/);
   await expect(page.locator('.mast-nav')).toContainText('平台管理');
-  await expect(page.locator('button[aria-haspopup="menu"]')).toHaveText('管理员');
+  await expect(page.locator('button[aria-haspopup="menu"]')).toContainText('管理员');
 
   await logout(page);
   await page.getByLabel('登录名').fill(ADMIN.username);
@@ -74,7 +84,7 @@ test('A. 初始化、登录与路由守卫', async ({ page }) => {
   await page.getByLabel('登录名').fill(ADMIN.username);
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: /登录工作台/ }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   await logout(page);
   await page.goto('/admin');
@@ -110,7 +120,7 @@ test('C. 管理员创建成员、权限隔离、停用与重置密码', async ({
   await login(memberPage, 'linxi', linxiPassword);
   await expect(memberPage.locator('.mast-nav')).not.toContainText('平台管理');
   await memberPage.goto('/admin');
-  await expect(memberPage).toHaveURL(/\/projects$/);
+  await expect(memberPage).toHaveURL(/\/home$/);
   await memberContext.close();
 
   const chenmoOldPassword = chenmoPassword;
@@ -159,7 +169,7 @@ test('C. 管理员创建成员、权限隔离、停用与重置密码', async ({
   await resetPage.getByLabel('登录名').fill('chenmo');
   await resetPage.getByLabel('密码').fill(chenmoPassword);
   await resetPage.getByRole('button', { name: /登录工作台/ }).click();
-  await expect(resetPage).toHaveURL(/\/projects$/);
+  await expect(resetPage).toHaveURL(/\/home$/);
   await resetContext.close();
 });
 
@@ -177,7 +187,7 @@ test('B. 个人资料、头像与修改密码', async ({ page }) => {
   await expect(page.locator('.toast').filter({ hasText: '昵称已保存' })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('显示昵称')).toHaveValue('林溪溪');
-  await expect(page.locator('button[aria-haspopup="menu"]')).toHaveText('林溪溪');
+  await expect(page.locator('button[aria-haspopup="menu"]')).toContainText('林溪溪');
 
   const png = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -222,8 +232,8 @@ test('B. 个人资料、头像与修改密码', async ({ page }) => {
   await page.getByLabel('登录名').fill('linxi');
   await page.getByLabel('密码').fill(linxiPassword);
   await page.getByRole('button', { name: /登录工作台/ }).click();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.locator('button[aria-haspopup="menu"]')).toHaveText('林溪溪');
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.locator('button[aria-haspopup="menu"]')).toContainText('林溪溪');
   await page.goto('/profile');
   await expect(page.getByLabel('显示昵称')).toHaveValue('林溪溪');
   await expect(page.locator('.avatar img')).toBeVisible();
@@ -231,173 +241,237 @@ test('B. 个人资料、头像与修改密码', async ({ page }) => {
 
 test('D/E/F/G. 项目、分组、导入、搜索与共享浏览', async ({ page, browser }) => {
   await login(page, 'linxi', linxiPassword);
-  await expect(page.getByRole('heading', { name: '全部共享项目' })).toBeVisible();
-  await expect(page.locator('.empty-title')).toHaveText('团队还没有项目');
+  await page.goto('/projects');
+  await expect(page.getByRole('heading', { name: '项目管理' })).toBeVisible();
+  await expect(page.locator('.empty-card')).toContainText('还没有任何项目');
 
   await page.getByRole('button', { name: '+ 新建项目' }).first().click();
-  await page.getByPlaceholder('例如：运营中台').fill('管理后台');
-  await page.getByPlaceholder('例如：ops-console').fill('admin-console');
-  await page.getByRole('button', { name: '创建项目' }).click();
-  await expect(page).toHaveURL(/\/projects\/[0-9A-Z]{26}$/);
-  await expect(page.locator('.ed-h1')).toContainText('管理后台');
-  await expect(page.locator('.ed-kicker')).toContainText('ADMIN-CONSOLE · 共享草稿');
+  await page.getByLabel('项目名称').fill('管理后台');
+  await page.getByLabel('英文标识（选填）').fill('admin-console');
+  await page.getByRole('button', { name: '创建并进入工作台' }).click();
+  await expect(page).toHaveURL(/\/workbench\/[0-9A-Z]{26}\/draft$/);
+  await expect(page.locator('.wb-title')).toContainText('管理后台');
+  await expect(page.locator('.head-title-row')).toContainText('admin-console');
+  await expect(page.locator('.head-title-row')).toContainText('草稿未发布');
   const projectUrl = page.url();
+  const projectId = projectUrl.match(/\/workbench\/([0-9A-Z]{26})\/draft$/)?.[1] ?? '';
 
   for (const name of ['导航', '操作']) {
     await page.getByRole('button', { name: '+ 分组' }).click();
     await page.getByLabel('分组名称').fill(name);
-    await page.getByRole('button', { name: '创建', exact: true }).click();
+    await page.locator('.modal').getByRole('button', { name: '确认', exact: true }).click();
     await expect(page.locator('.modal')).toBeHidden();
   }
-  await expect(page.locator('.ruler-groups')).toContainText('导航 (0)');
-  await expect(page.locator('.ruler-groups')).toContainText('操作 (0)');
+  await expect(page.locator('.group-bar')).toContainText('导航 0');
+  await expect(page.locator('.group-bar')).toContainText('操作 0');
 
-  await page.locator('.ed-actions').getByRole('button', { name: '+ IMPORT SVG' }).click();
-  await expect(page.locator('.modal')).toBeVisible();
-  await page.getByRole('button', { name: '粘贴单枚 SVG 源码' }).click();
-  await page.getByLabel('SVG 源码').fill(SVG_HOME);
-  await page.getByRole('button', { name: '校验并预览' }).click();
-  await expect(page.locator('.import-preview-card')).toBeVisible();
-  await expect(page.locator('.analyze-note')).toContainText('校验通过 · VIEWBOX 0 0 24 24');
-  await page.getByLabel('英文标识（必填，唯一）').fill('home');
-  await page.getByLabel('显示名称（选填）').fill('首页');
-  await page.getByLabel('搜索关键词（选填，逗号分隔）').fill('主页, house, 主页');
-  await page.getByLabel('所属分组').selectOption({ label: '导航' });
-  await page.getByRole('button', { name: '确认导入草稿' }).click();
+  // DEF-07 复验：工作台分组筛选 Tab 语义；新建/重命名/删除按钮位于 tablist 之外
+  const groupTabs = page.locator('.group-tabs[role="tablist"][aria-label="分组筛选"]');
+  await expect(groupTabs).toHaveCount(1);
+  await expect(groupTabs.getByRole('tab')).toHaveCount(4);
+  // 新建分组后视图停留在新建的分组（既有行为），故「操作」为选中态
+  await expect(groupTabs.getByRole('tab', { name: /^操作/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(groupTabs.getByRole('tab', { name: /^全部/ })).toHaveAttribute('aria-selected', 'false');
+  await expect(groupTabs.getByRole('button', { name: '+ 分组' })).toHaveCount(0);
+  await groupTabs.getByRole('tab', { name: /^导航/ }).click();
+  await expect(groupTabs.getByRole('tab', { name: /^导航/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(groupTabs.getByRole('tab', { name: /^全部/ })).toHaveAttribute('aria-selected', 'false');
+  // 重命名分组
+  await page.getByRole('button', { name: '重命名', exact: true }).click();
+  await page.getByLabel('分组名称').fill('导航栏');
+  await page.locator('.modal').getByRole('button', { name: '确认', exact: true }).click();
   await expect(page.locator('.modal')).toBeHidden();
-  await expect(page.locator('.toast').filter({ hasText: '已导入图标 home' })).toBeVisible();
-  await expect(page.locator('.cell')).toHaveCount(1);
-  await expect(page.locator('.cell')).toContainText('首页');
-  await expect(page.locator('.cell')).toContainText('导航');
-  await expect(page.locator('.r-tab').filter({ hasText: '全部 (1)' })).toBeVisible();
-  await expect(page.locator('.r-tab').filter({ hasText: '导航 (1)' })).toBeVisible();
+  await expect(groupTabs.getByRole('tab', { name: /^导航栏/ })).toBeVisible();
+  await page.getByRole('button', { name: '重命名', exact: true }).click();
+  await page.getByLabel('分组名称').fill('导航');
+  await page.locator('.modal').getByRole('button', { name: '确认', exact: true }).click();
+  await expect(page.locator('.modal')).toBeHidden();
+  await expect(groupTabs.getByRole('tab', { name: /^导航 /})).toBeVisible();
+  await groupTabs.getByRole('tab', { name: /^全部/ }).click();
+  await expect(groupTabs.getByRole('tab', { name: /^全部/ })).toHaveAttribute('aria-selected', 'true');
 
-  await page.locator('.ed-actions').getByRole('button', { name: '+ IMPORT SVG' }).click();
-  await page.locator('.modal input[type="file"]').setInputFiles({
+  // 粘贴源码导入 home -> 导航
+  let drawer = await openAddDrawer(page);
+  await drawer.getByRole('tab', { name: '粘贴 SVG 源码' }).click();
+  await drawer.locator('textarea').fill(SVG_HOME);
+  await drawer.getByRole('button', { name: '安全校验并预览' }).click();
+  await expect(drawer.locator('.paste-result')).toBeVisible();
+  await drawer.getByLabel('英文标识').fill('home');
+  await drawer.getByLabel('显示名称').fill('首页');
+  await drawer.getByRole('combobox', { name: '导入分组' }).click();
+  await page.getByRole('listbox').getByRole('option', { name: '导航' }).click();
+  await drawer.getByRole('button', { name: '确认导入', exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('.toast').filter({ hasText: '已导入「首页」' })).toBeVisible();
+  // 新建分组后视图停留在该分组筛选，切回「全部」再核对草稿网格
+  await page.locator('.group-bar .g-tab').first().click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(1);
+  await expect(page.locator('.glyph-cell')).toContainText('首页');
+  await expect(page.locator('.g-tab').filter({ hasText: '全部 1' })).toBeVisible();
+  await expect(page.locator('.g-tab').filter({ hasText: '导航 1' })).toBeVisible();
+
+  // 为关键词检索回归补充关键词（V1.1 粘贴导入不含关键词字段，改在单图抽屉维护）
+  await page.locator('.glyph-cell', { hasText: 'home' }).click();
+  const iconDrawer = page.locator('.drawer', { hasText: '基础属性与代码' });
+  await expect(iconDrawer).toBeVisible();
+  await iconDrawer.getByRole('button', { name: '基础属性与代码' }).click();
+  await iconDrawer.getByLabel('搜索关键词（逗号分隔）').fill('主页, house, 主页');
+  await iconDrawer.getByRole('button', { name: '保存更改' }).click();
+  await expect(page.locator('.toast').filter({ hasText: '已保存更改' })).toBeVisible();
+  await iconDrawer.getByRole('button', { name: '关闭' }).last().click();
+  await expect(iconDrawer).toBeHidden();
+
+  // 上传本地 SVG 导入 search -> 操作
+  drawer = await openAddDrawer(page);
+  await drawer.getByRole('tab', { name: '上传本地 SVG' }).click();
+  await drawer.locator('input[type="file"]').setInputFiles({
     name: 'search.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from(SVG_SEARCH),
   });
-  await expect(page.locator('.import-preview-card')).toBeVisible();
-  await expect(page.getByLabel('英文标识（必填，唯一）')).toHaveValue('search');
-  await page.getByLabel('显示名称（选填）').fill('搜索');
-  await page.getByLabel('搜索关键词（选填，逗号分隔）').fill('查找');
-  await page.getByLabel('所属分组').selectOption({ label: '操作' });
-  await page.getByRole('button', { name: '确认导入草稿' }).click();
-  await expect(page.locator('.modal')).toBeHidden();
-  await expect(page.locator('.cell')).toHaveCount(2);
-  await expect(page.locator('.r-tab').filter({ hasText: '全部 (2)' })).toBeVisible();
-  await expect(page.locator('.r-tab').filter({ hasText: '操作 (1)' })).toBeVisible();
+  await expect(drawer.locator('.import-row')).toHaveCount(1);
+  await expect(drawer.locator('.import-row').getByPlaceholder('英文标识')).toHaveValue('search');
+  await drawer.locator('.import-row').getByPlaceholder('显示名称').fill('搜索');
+  await drawer.getByRole('combobox', { name: '导入分组' }).click();
+  await page.getByRole('listbox').getByRole('option', { name: '操作' }).click();
+  await drawer.getByRole('button', { name: /确认导入 \(1\)/ }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
+  await expect(page.locator('.g-tab').filter({ hasText: '全部 2' })).toBeVisible();
+  await expect(page.locator('.g-tab').filter({ hasText: '操作 1' })).toBeVisible();
 
-  await page.locator('.cell', { hasText: 'search' }).hover();
-  await expect(page.locator('.proj-foot-left')).toHaveText('.icon-search');
-  await expect(page.locator('.proj-top')).toContainText('本地 · search.svg');
-  await page.locator('.cell', { hasText: 'home' }).hover();
-  await expect(page.locator('.proj-foot-left')).toHaveText('.icon-home');
-  await expect(page.locator('.proj-top')).toContainText('粘贴源码');
+  await page.locator('.glyph-cell', { hasText: 'search' }).click();
+  await expect(iconDrawer).toBeVisible();
+  await iconDrawer.getByRole('button', { name: '基础属性与代码' }).click();
+  await iconDrawer.getByLabel('搜索关键词（逗号分隔）').fill('查找');
+  await iconDrawer.getByRole('button', { name: '保存更改' }).click();
+  await expect(page.locator('.toast').filter({ hasText: '已保存更改' }).last()).toBeVisible();
+  await iconDrawer.getByRole('button', { name: '关闭' }).last().click();
+  await expect(iconDrawer).toBeHidden();
 
-  const search = page.locator('.r-search');
+  // 悬停光学放大镜显示来源
+  await page.locator('.glyph-cell', { hasText: 'search' }).hover();
+  await expect(page.locator('.magnifier .mag-code')).toContainText('.icon-search');
+  await expect(page.locator('.magnifier .mag-sub')).toContainText('search.svg');
+  await page.locator('.glyph-cell', { hasText: 'home' }).hover();
+  await expect(page.locator('.magnifier .mag-code')).toContainText('.icon-home');
+  await expect(page.locator('.magnifier .mag-sub')).toContainText('粘贴源码');
+
+  const search = page.locator('.ruler-search');
   await search.fill('house');
-  await expect(page.locator('.cell')).toHaveCount(1);
-  await expect(page.locator('.cell')).toContainText('home');
+  await expect(page.locator('.glyph-cell')).toHaveCount(1);
+  await expect(page.locator('.glyph-cell')).toContainText('home');
   await search.fill('搜索');
-  await expect(page.locator('.cell')).toHaveCount(1);
-  await expect(page.locator('.cell')).toContainText('search');
+  await expect(page.locator('.glyph-cell')).toHaveCount(1);
+  await expect(page.locator('.glyph-cell')).toContainText('search');
   await search.fill('zzz');
-  await expect(page.locator('.matrix-empty')).toContainText('NO MATCHING GLYPHS');
-  await page.getByRole('button', { name: '清空筛选恢复全部' }).click();
-  await expect(page.locator('.cell')).toHaveCount(2);
+  await expect(page.locator('.empty-card')).toContainText('当前筛选条件下没有图标');
+  await page.getByRole('button', { name: '清空筛选', exact: true }).click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
 
-  await page.locator('.r-tab').filter({ hasText: '导航 (1)' }).click();
-  await expect(page.locator('.cell')).toHaveCount(1);
-  await expect(page.locator('.cell')).toContainText('home');
-  await page.locator('.r-tab').filter({ hasText: '未分组 (0)' }).click();
-  await expect(page.locator('.matrix-empty')).toContainText('NO MATCHING GLYPHS');
-  await page.locator('.r-tab').filter({ hasText: '全部 (2)' }).click();
-  await expect(page.locator('.cell')).toHaveCount(2);
+  await page.locator('.g-tab').filter({ hasText: '导航 1' }).click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(1);
+  await expect(page.locator('.glyph-cell')).toContainText('home');
+  await page.locator('.g-tab').filter({ hasText: '未分组 0' }).click();
+  await expect(page.locator('.empty-card')).toContainText('当前筛选条件下没有图标');
+  await page.locator('.g-tab').filter({ hasText: '全部 2' }).click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
 
-  await page.getByRole('button', { name: 'BG:DEFAULT' }).click();
-  await expect(page.getByRole('button', { name: 'BG:WHITE' })).toBeVisible();
-  await expect(page.locator('.cell').first()).toHaveClass(/bg-white/);
-  await page.locator('.swatch').click();
-  await expect(page.locator('.cell').first().locator('svg')).toHaveAttribute('style', /color:#0038FF/);
+  // 预览底色与前景色切换
+  await expect(page.locator('.matrix')).toHaveClass(/bg-white/);
+  await page.getByRole('button', { name: '柔纸底' }).click();
+  await expect(page.locator('.matrix')).toHaveClass(/bg-paper/);
+  await page.getByRole('button', { name: '纯白' }).click();
+  await expect(page.locator('.matrix')).toHaveClass(/bg-white/);
+  const colorBefore = await page.locator('.glyph-cell .cell-stage').first().getAttribute('style');
+  await page.locator('.ruler-tools .btn-sm').filter({ hasText: '墨色' }).click();
+  await expect(page.locator('.ruler-tools')).toContainText('主色');
+  const colorAfter = await page.locator('.glyph-cell .cell-stage').first().getAttribute('style');
+  expect(colorAfter).not.toBe(colorBefore);
 
-  await page.locator('.ed-actions').getByRole('button', { name: '+ IMPORT SVG' }).click();
-  await page.getByRole('button', { name: '粘贴单枚 SVG 源码' }).click();
-  await page.getByLabel('SVG 源码').fill(SVG_UNSAFE);
-  await page.getByRole('button', { name: '校验并预览' }).click();
-  await expect(page.locator('.modal .form-error')).toContainText('SVG 包含不允许的元素 <script>');
-  await expect(page.getByRole('button', { name: '确认导入草稿' })).toBeDisabled();
-  await page.getByRole('button', { name: '取消' }).click();
-  await expect(page.locator('.cell')).toHaveCount(2);
+  // 不安全 SVG 拦截
+  drawer = await openAddDrawer(page);
+  await drawer.getByRole('tab', { name: '粘贴 SVG 源码' }).click();
+  await drawer.locator('textarea').fill(SVG_UNSAFE);
+  await drawer.getByRole('button', { name: '安全校验并预览' }).click();
+  await expect(drawer.locator('.form-error')).toContainText('SVG 包含不允许的元素 <script>');
+  await expect(drawer.getByRole('button', { name: '确认导入', exact: true })).toBeDisabled();
+  await drawer.getByRole('button', { name: '取消' }).click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
 
-  await page.locator('.ed-actions').getByRole('button', { name: '+ IMPORT SVG' }).click();
-  await page.getByRole('button', { name: '粘贴单枚 SVG 源码' }).click();
-  await page.getByLabel('SVG 源码').fill(SVG_CROWN);
-  await page.getByRole('button', { name: '校验并预览' }).click();
-  await expect(page.locator('.import-preview-card')).toBeVisible();
-  await page.getByLabel('英文标识（必填，唯一）').fill('home');
-  await page.getByRole('button', { name: '确认导入草稿' }).click();
-  await expect(page.locator('.modal .field-error').filter({ hasText: '英文标识已存在' })).toBeVisible();
-  await page.getByRole('button', { name: '取消' }).click();
+  // 英文标识冲突提示
+  drawer = await openAddDrawer(page);
+  await drawer.getByRole('tab', { name: '粘贴 SVG 源码' }).click();
+  await drawer.locator('textarea').fill(SVG_CROWN);
+  await drawer.getByRole('button', { name: '安全校验并预览' }).click();
+  await expect(drawer.locator('.paste-result')).toBeVisible();
+  await drawer.getByLabel('英文标识').fill('home');
+  await drawer.getByRole('button', { name: '安全校验并预览' }).click();
+  await expect(drawer.getByText('标识已存在（将覆盖）')).toBeVisible();
+  await drawer.getByRole('button', { name: '取消' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
 
-  await page.locator('.ed-actions').getByRole('button', { name: '+ IMPORT SVG' }).click();
-  await page.getByRole('button', { name: '粘贴单枚 SVG 源码' }).click();
-  await page.getByLabel('SVG 源码').fill(SVG_CROWN);
-  await page.getByRole('button', { name: '校验并预览' }).click();
-  await expect(page.locator('.import-preview-card')).toBeVisible();
-  await page.getByRole('button', { name: '取消' }).click();
-  await expect(page.locator('.cell')).toHaveCount(2);
-
-  await page.locator('.r-tab').filter({ hasText: '导航 (1)' }).click();
-  await page.getByRole('button', { name: '删此组' }).click();
+  // 删除分组：组内图标移至未分组
+  await page.locator('.g-tab').filter({ hasText: '导航 1' }).click();
+  await expect(page.locator('.group-tabs').getByRole('tab', { name: /^导航/ })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: '删除分组' }).click();
-  await expect(page.locator('.toast').filter({ hasText: '已删除分组「导航」' })).toBeVisible();
-  await expect(page.locator('.r-tab').filter({ hasText: '全部 (2)' })).toBeVisible();
-  await expect(page.locator('.r-tab').filter({ hasText: '操作 (1)' })).toBeVisible();
-  await expect(page.locator('.r-tab').filter({ hasText: '未分组 (1)' })).toBeVisible();
-  await page.locator('.r-tab').filter({ hasText: '全部 (2)' }).click();
-  await expect(page.locator('.cell', { hasText: 'home' }).locator('.cell-top')).toContainText('未分组');
+  await page.locator('.modal').getByRole('button', { name: '确认删除' }).click();
+  await expect(page.locator('.toast').filter({ hasText: '已删除分组，组内图标已移至未分组' })).toBeVisible();
+  await expect(page.locator('.g-tab').filter({ hasText: '全部 2' })).toBeVisible();
+  await expect(page.locator('.g-tab').filter({ hasText: '操作 1' })).toBeVisible();
+  await expect(page.locator('.g-tab').filter({ hasText: '未分组 1' })).toBeVisible();
+  await page.locator('.g-tab').filter({ hasText: '全部 2' }).click();
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
 
-  await page.getByRole('link', { name: '项目索引' }).click();
+  // 返回项目管理，改名（V1.1 改名入口在工作台「项目设置」）
+  await page.locator('.crumb-link', { hasText: '项目管理' }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  const row = page.locator('.project-row', { hasText: '管理后台' });
+  const row = page.locator('.proj-row', { hasText: '管理后台' });
   await expect(row).toContainText('admin-console');
-  await expect(row).toContainText('未发布 · 有草稿');
-  await expect(row).toContainText('图标 2');
-  await row.getByRole('button', { name: '改名' }).click();
-  await page.locator('.modal input').fill('新管理后台');
-  await page.getByRole('button', { name: '保存名称' }).click();
-  await expect(page.locator('.project-row .row-title')).toHaveText('新管理后台');
+  await expect(row).toContainText('纯草稿 · 未上架首页');
+  await expect(row.locator('.stat-top')).toContainText('2 枚');
+  await row.getByRole('button', { name: '更多操作' }).click();
+  await row.getByRole('menuitem', { name: '项目设置' }).click();
+  await expect(page).toHaveURL(new RegExp('/workbench/' + projectId + '/settings$'));
+  await page.getByLabel('项目名称').fill('新管理后台');
+  await page.getByRole('button', { name: '保存基础信息' }).click();
+  await expect(page.locator('.toast').filter({ hasText: '已保存项目基础信息' })).toBeVisible();
+  await page.goto('/projects');
+  await expect(page.locator('.proj-row .proj-name')).toHaveText('新管理后台');
   const projectSearch = page.getByLabel('搜索项目');
   await projectSearch.fill('新管理');
-  await expect(page.locator('.project-row')).toHaveCount(1);
+  await expect(page.locator('.proj-row')).toHaveCount(1);
   await projectSearch.fill('不存在的项目');
-  await expect(page.locator('.empty-title')).toHaveText('没有匹配的项目');
-  await page.getByRole('button', { name: '清空搜索' }).click();
-  await expect(page.locator('.project-row')).toHaveCount(1);
+  await expect(page.locator('.empty-card')).toContainText('没有匹配当前筛选条件的项目');
+  await page.getByRole('button', { name: '恢复显示全部' }).click();
+  await expect(page.locator('.proj-row')).toHaveCount(1);
 
-  await page.goto(projectUrl);
-  await expect(page.locator('.cell')).toHaveCount(2);
+  // 旧路由 /projects/:id 兼容重定向到工作台
+  await page.goto('/projects/' + projectId);
+  await expect(page).toHaveURL(new RegExp('/workbench/' + projectId + '/draft$'));
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
   await page.reload();
-  await expect(page.locator('.cell')).toHaveCount(2);
-  await expect(page.locator('.proj-foot-left')).toHaveText('.icon-search');
+  await expect(page.locator('.glyph-cell')).toHaveCount(2);
+  await expect(page.locator('.wb-title')).toHaveText('新管理后台');
 
+  // 其他成员共享浏览
   const origin = new URL(page.url()).origin;
   const otherContext = await browser.newContext({ baseURL: origin });
   const otherPage = await otherContext.newPage();
   await login(otherPage, ADMIN.username, ADMIN.password);
-  await expect(otherPage.locator('.project-row')).toContainText('新管理后台');
-  await expect(otherPage.locator('.project-row')).toContainText('图标 2');
+  await otherPage.goto('/projects');
+  await expect(otherPage.locator('.proj-row')).toContainText('新管理后台');
+  await expect(otherPage.locator('.proj-row .stat-top')).toContainText('2 枚');
   await otherPage
-    .locator('.project-row', { hasText: '新管理后台' })
-    .getByRole('button', { name: '打开 →' })
+    .locator('.proj-row', { hasText: '新管理后台' })
+    .getByRole('button', { name: '进入工作台', exact: true })
     .click();
-  await expect(otherPage).toHaveURL(/\/projects\/[0-9A-Z]{26}$/);
-  await expect(otherPage.locator('.cell')).toHaveCount(2);
-  await otherPage.locator('.r-search').fill('house');
-  await expect(otherPage.locator('.cell')).toHaveCount(1);
-  await otherPage.locator('.cell', { hasText: 'home' }).hover();
-  await expect(otherPage.locator('.proj-foot-left')).toHaveText('.icon-home');
+  await expect(otherPage).toHaveURL(/\/workbench\/[0-9A-Z]{26}\/draft$/);
+  await expect(otherPage.locator('.glyph-cell')).toHaveCount(2);
+  await otherPage.locator('.ruler-search').fill('house');
+  await expect(otherPage.locator('.glyph-cell')).toHaveCount(1);
+  await otherPage.locator('.glyph-cell', { hasText: 'home' }).hover();
+  await expect(otherPage.locator('.magnifier .mag-code')).toContainText('.icon-home');
   await otherContext.close();
 });

@@ -2,10 +2,10 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 const PORT = 3101;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const BASE_URL = 'http://127.0.0.1:' + String(PORT);
 const DATA_DIR = '/tmp/rinova-e2e-offline-data';
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,7 +17,7 @@ const LOCAL_LIBRARY = {
   icons: [
     {
       key: 'offline-icon',
-      name: '离线图标',
+      displayName: '离线图标',
       body: '<path d="M3 3h18v18H3z"/>',
       width: 24,
       height: 24,
@@ -35,7 +35,7 @@ async function waitForHealth(timeoutMs = 20_000): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
-      const response = await fetch(`${BASE_URL}/api/health`);
+      const response = await fetch(BASE_URL + '/api/health');
       if (response.ok) {
         return;
       }
@@ -45,14 +45,6 @@ async function waitForHealth(timeoutMs = 20_000): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   throw new Error('离线模式测试服务启动超时');
-}
-
-async function login(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('登录名').fill(ADMIN.username);
-  await page.getByLabel('密码').fill(ADMIN.password);
-  await page.getByRole('button', { name: /登录工作台/ }).click();
-  await expect(page).toHaveURL(/\/projects$/);
 }
 
 test.beforeAll(async () => {
@@ -91,13 +83,13 @@ test.afterAll(async () => {
   rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
-test('M5 离线模式：顶栏降级横幅、外部源禁用提示与本地库可用', async ({ page }) => {
+test('M5 / V1.1 离线模式：顶栏降级横幅、平台管理离线态与工作台本地库引入', async ({ page }) => {
   await page.goto('/setup');
   await page.getByLabel('登录名').fill(ADMIN.username);
   await page.getByLabel('显示昵称').fill(ADMIN.displayName);
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: '完成初始化并进入' }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL(/\/home$/);
 
   const offlineBanner = page.locator('[data-testid="offline-banner"]');
   await expect(offlineBanner).toBeVisible();
@@ -110,7 +102,7 @@ test('M5 离线模式：顶栏降级横幅、外部源禁用提示与本地库�
   const projectBody = (await projectResponse.json()) as { project: { id: string } };
   const projectId = projectBody.project.id;
 
-  const sourceResponse = await page.request.post('/api/admin/sources/local-json', {
+  const sourceResponse = await page.request.post('/api/sources/local-json', {
     multipart: {
       file: {
         name: 'offline-local.json',
@@ -120,39 +112,33 @@ test('M5 离线模式：顶栏降级横幅、外部源禁用提示与本地库�
     },
   });
   expect(sourceResponse.status()).toBe(201);
-  const sourceBody = (await sourceResponse.json()) as { source: { id: string } };
-  const patchResponse = await page.request.patch(`/api/admin/sources/${sourceBody.source.id}`, {
-    data: { isDefaultScope: true },
-  });
-  expect(patchResponse.status()).toBe(200);
 
-  const catalogResponse = await page.request.get('/api/admin/sources/iconify/catalog');
+  const catalogResponse = await page.request.get('/api/sources/iconify/catalog');
   expect(catalogResponse.status()).toBe(503);
   expect((await catalogResponse.json()) as unknown).toMatchObject({
     error: { code: 'SOURCE_OFFLINE_UNAVAILABLE' },
   });
 
+  // AdminView 离线同步设置 Tab 展示内网离线态
   await page.goto('/admin');
-  await page.getByRole('tab', { name: '图标源与离线同步' }).click();
-  await expect(page.locator('.offline-notice')).toContainText('离线模式不可外网同步');
-  await expect(page.locator('.catalog-section')).toContainText('离线模式不可外网同步');
+  await page.getByRole('tab', { name: '离线同步设置' }).click();
+  await expect(page.getByText('当前运行态：内网离线')).toBeVisible();
 
-  await page.goto(`/library?projectId=${projectId}`);
+  // Workbench AddIconDrawer 外部源 Tab 在断网时仍可使用已上传本地库
+  await page.goto('/workbench/' + projectId + '/draft');
   await expect(page.locator('[data-testid="offline-banner"]')).toBeVisible();
-  await expect(page.locator('.offline-inline-hint')).toContainText('离线模式');
-  await page.getByLabel('搜索跨来源图标').fill('offline');
-  await page.getByRole('button', { name: '跨来源搜索' }).click();
-  const card = page.locator('.icon-card').first();
-  await expect(card).toContainText('离线本地库');
-  await card.getByRole('button', { name: '加入购物车' }).click();
-  await page.getByRole('button', { name: /跨库购物车/ }).click();
-  await page.locator('.drawer').getByRole('button', { name: '导入到目标项目' }).click();
-  await expect(page.locator('.draft-row')).toHaveCount(1);
-  await page.getByRole('button', { name: '确认导入（1 枚）' }).click();
-  await expect(page.locator('.result-card')).toContainText('成功 1（新建 1 / 覆盖 0）');
-
-  await page.goto('/projects');
-  await page.goto(`/projects/${projectId}`);
-  await expect(page.locator('.cell')).toHaveCount(1);
-  await expect(page.locator('.cell')).toContainText('离线图标');
+  await page.getByRole('button', { name: /添加图标/ }).first().click();
+  const drawer = page.locator('.drawer');
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('tab', { name: '引入外部图标' }).click();
+  await drawer.getByPlaceholder(/搜索/).fill('offline');
+  await drawer.getByRole('button', { name: /搜索/ }).click();
+  const extCard = drawer.locator('.ext-cell').first();
+  await expect(extCard).toBeVisible();
+  await extCard.click();
+  await drawer.getByRole('button', { name: /确认引入/ }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('.glyph-cell')).toHaveCount(1);
+  await expect(page.locator('.glyph-cell')).toContainText('离线图标');
 });
+
