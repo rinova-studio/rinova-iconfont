@@ -22,3 +22,19 @@
 
 - `docs/milestones/02-ux-design-optimization/需求文档.md`
 - `docs/milestones/02-ux-design-optimization/logs/product/2026-12-19-jiuzhang-song-rina-v1-1-ux-requirements.md`
+
+## 2026-12-19 21:31 补充需求 U08：基于开源组件库的全站基础与通用组件体系
+
+- 分支：feat/v1.1
+- 状态：已完成｜已在里程碑 02 `需求文档.md` 追加第 7 节（V1.1 补充需求：全站基础与通用组件体系及验收口径 U08）｜注：用户口述组件库名为「rinova-cn-view」，文档暂按 `shadcn-vue` 开源组件体系标注并在交接中提示确认｜下一负责人：设计（基于第 7 节组件清单产出完整设计系统规范、逐组件 SVG 设计稿与可交互 HTML 演示文件）
+
+### 过程
+
+1. 响应用户走查反馈：界面仍存在多处原生下拉框（Select）、复选框（Checkbox）、滑块（Slider）与内联开关，与本站 `0px` 建筑直角、三套低饱和护眼色系和夜间模式存在割裂。
+2. 在 `docs/milestones/02-ux-design-optimization/需求文档.md` 末尾新增第 7 节（补充需求与 `U08` 验收口径），不改动已验收通过的历史 `U01–U07` 口径。
+3. 明确三大类组件清单（基础原语与表单控件 / 容器导航与反馈 / 站点业务通用组件）、交互与无障碍原则，以及设计侧三项交付物（设计系统规范、逐组件 SVG 设计稿、可交互 HTML 演示文件）。
+
+### 改动文件
+
+- `docs/milestones/02-ux-design-optimization/需求文档.md`
+- `docs/milestones/02-ux-design-optimization/logs/product/2026-12-19-jiuzhang-song-rina-v1-1-ux-requirements.md`
