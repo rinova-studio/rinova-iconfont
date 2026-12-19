@@ -232,3 +232,31 @@
 - `apps/web/src/components/base/RDrawer.vue`
 - `apps/web/src/components/base/RModal.vue`
 - `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
+
+## 2026-12-19 23:46 里程碑 2 开发侧收尾归档与根层基线合入
+
+- 分支：feat/v1.1
+- 状态：已完成（归档）｜依据 `测试报告.md` 第 5 轮「通过（最终签收）」（`pnpm build`、`pnpm typecheck`、单元测试 72/72 文件 615/615 用例、Playwright E2E 12/12 全部通过，DEF-01–DEF-08 全部闭环），已完成开发侧根层基线文档合入与里程碑 02 归档｜本步仅文档变更，未改动代码、未执行测试｜待办提醒：产品、设计、测试角色需分别将其根层基线（`需求文档.md`、`设计规范.md`、`测试用例.md`）更新为 V1.1 最终形态并提交各自未跟踪/已修改产物；历史遗留未引用 V1.0 组件（`LibraryView.vue`、`VersionsView.vue`、`AdminSourcesPanel.vue`、`SourceSyncControls.vue`、`SourceCartDrawer.vue`、`SourceImportModal.vue`、`AddSourceModal.vue`）及 `base.css` 死 `.switch-btn` 样式可另开小任务清理
+
+### 过程
+
+1. 核对 `测试报告.md` 第 5 轮最终签收结论（DEF-01–DEF-08 全闭环，无新缺陷）。
+2. 更新 `docs/milestones/02-ux-design-optimization/开发任务.md`（T01–T07 全部标记 `已完成（已验收）`）。
+3. 归档 `docs/milestones/02-ux-design-optimization/README.md`（状态更新为 `已完成`，完成日期 `2026-12-19`，填入结论摘要与完整文档索引）并更新 `docs/milestones/README.md`。
+4. 将 V1.1 最终形态合入开发负责的根层基线文档（不含过程措辞与里程碑回链）：
+   - `docs/README.md`：更新为 V1.1 当前形态（消费态/生产态分离、瑞士精密铸造厂设计系统、`reka-ui` 表单组件底座、三页签平台管理与项目内外部图标源接入）。
+   - `docs/架构设计.md`：同步 `reka-ui` 依赖、前端目录、V1.1 路由映射与旧路由兼容重定向、三套色系与夜间模式、`escape-guard` 逐层 `Esc` 守卫、Pinia Store 清单与成员侧图标源/离线同步总开关 API。
+   - `docs/部署与离线运行.md`：同步离线图标源接入入口、离线同步总开关入口及单项目/整站备份操作路径。
+   - `docs/接口契约.md`：在正文补充成员侧外部图标源目录/接入路由与 `GET/PUT /api/admin/settings/offline-sync` 接口定义。
+5. 未触碰 `.claude/`、`docs/milestones/02-ux-design-optimization/design/`、`设计规范.md`、`设计系统.md`、`测试报告.md`、`测试用例.md` 与 `tests/e2e/*`。
+
+### 改动文件
+
+- `docs/milestones/02-ux-design-optimization/开发任务.md`
+- `docs/milestones/02-ux-design-optimization/README.md`
+- `docs/milestones/README.md`
+- `docs/README.md`
+- `docs/架构设计.md`
+- `docs/部署与离线运行.md`
+- `docs/接口契约.md`
+- `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
