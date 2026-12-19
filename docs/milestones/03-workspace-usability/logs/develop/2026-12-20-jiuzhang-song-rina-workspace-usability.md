@@ -171,3 +171,18 @@
 - `docs/接口契约.md`
 - `apps/web/src/views/ProjectWorkbenchView.vue`
 - `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`
+
+## 2026-12-20 07:28 里程碑 03 开发侧收尾归档与根层基线合入
+
+- 分支：master
+- 状态：已完成（归档）｜依据 `测试报告.md` 第 4 轮「通过（最终签收）」（`pnpm build`、`pnpm typecheck`、单元测试 79/79 文件 629/629 用例、Playwright E2E 14/14 全部通过，DEF-M3-01–DEF-M3-08 全部闭环），已完成开发侧根层基线文档合入、`docs/接口契约.md` 重复 `204` 行清理与里程碑 03 归档｜本步仅文档变更，未改动代码、未执行测试
+
+### 改动文件
+
+- `docs/接口契约.md`（清理 `DELETE /api/profile/tokens/:id` 重复的一行 `204` 成功响应说明）
+- `docs/milestones/03-workspace-usability/开发任务.md`（T3-01–T3-09 全部标记为 `已完成（已验收）`）
+- `docs/milestones/03-workspace-usability/README.md`（状态置为 `已完成`、完成日期 `2026-12-20`、填入第 4 轮结论摘要与文档索引）
+- `docs/milestones/README.md`（当前里程碑置为 `无`，标记 03 已完成）
+- `docs/README.md`（合入最终稳定形态，无里程碑回链）
+- `docs/架构设计.md`（同步后端 `ai`/`tokens`/`mcp`/`home-gallery`/`copy-service` 模块、Bearer PAT 白名单与前端新组件/Store）
+- `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`
