@@ -2907,12 +2907,12 @@
       flex: auto;
       min-width: max-content;
     }
-    .sources button:first-child {
+    :is(.sources, .tabs) button.aiTab:not(.primary) {
       color: var(--violet);
       background: color-mix(in srgb, var(--violet) 9%, var(--bg));
       gap: 6px;
     }
-    .sources button:first-child .indicator {
+    button.aiTab .indicator {
       background: var(--violet);
     }
     @media (max-width: 760px) {
@@ -3121,13 +3121,13 @@
       `<button class="${c}" onclick="${esc(a)}" ${disabled ? "disabled" : ""}>${n ? icon(n) : ""}${t}</button>`;
     const pick = (arr, v, a, label) =>
       `<select aria-label="${label}" onchange="${esc(a)}">${arr.map(([id, t]) => `<option value="${id}" ${String(id) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-    const tabs = (arr, v, a) =>
+    const tabs = (arr, v, a, aiIndex = -1) =>
       arr
         .map((t, j) =>
           btn(
-            t + (v === j ? '<span aria-hidden="true" class="indicator"></span>' : ""),
+            (j === aiIndex ? star : "") + t + (v === j ? '<span aria-hidden="true" class="indicator"></span>' : ""),
             a(j),
-            v === j ? "active" : "",
+            [v === j ? "active" : "", j === aiIndex ? "aiTab" : ""].join(" ").trim(),
           ),
         )
         .join("");
@@ -5301,7 +5301,7 @@
             : `<p>${["模拟选择本地 SVG 文件", "示例 SVG 源码", "离线缓存 · 基础图形"][j]}，点击示例加入草稿。</p>${j === 1 ? "<pre>" + esc(svg(18)) + "</pre>" : ""}<div class="grid">${(j === 1 ? [18] : range(8).map((i) => (j * 8 + i + 3) % 28)).map((k) => btn(keys[k], `appendDraft(${k});closeTop();switchTab(0);say('已加入模拟共享草稿')`, "tile", keys[k])).join("")}</div>`;
       const d = wide(
         "添加图标",
-        `<nav class="sources">${tabs([star + names[4], ...names.slice(0, 4)], (j + 1) % 5, (k) => "addIcon(" + ((k + 4) % 5) + ")")}</nav>${body}`,
+        `<nav class="sources">${tabs([names[4], ...names.slice(0, 4)], (j + 1) % 5, (k) => "addIcon(" + ((k + 4) % 5) + ")", 0)}</nav>${body}`,
       );
       d.querySelector(".active").scrollIntoView({ block: "nearest", inline: "nearest" });
       if (j === 4) {
@@ -5364,7 +5364,7 @@
       ...range(14).map((i) => ["设计成员 " + (i + 1), "designer" + (i + 1), true]),
     ];
     function platform() {
-      return `<div class="tabs">${tabs(["成员账号管理", "备份与恢复", "离线同步设置", "AI 配置"], tab, (j) => "switchTab(" + j + ")")}${!tab ? btn("添加成员", "addMember()", "primary end", "plus") : ""}</div><div class="scroll">${!tab ? memberRows() : tab === 1 ? backups() : tab === 2 ? syncPane() : configView()}</div>`;
+      return `<div class="tabs">${tabs(["成员账号管理", "备份与恢复", "离线同步设置", "AI 配置"], tab, (j) => "switchTab(" + j + ")", 3)}${!tab ? btn("添加成员", "addMember()", "primary end", "plus") : ""}</div><div class="scroll">${!tab ? memberRows() : tab === 1 ? backups() : tab === 2 ? syncPane() : configView()}</div>`;
     }
     function memberRows() {
       return (
