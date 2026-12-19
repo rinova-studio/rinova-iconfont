@@ -24,6 +24,7 @@ import {
   writeSiteRestoreNotice,
 } from '../../utils/site-backup';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RModal from '../base/RModal.vue';
 import RTag from '../base/RTag.vue';
 
@@ -408,17 +409,15 @@ onMounted(() => {
         </div>
 
         <div class="site-restore-confirm">
-          <label class="site-confirm-check">
-            <input
+          <div class="site-confirm-check">
+            <RCheckbox
               v-model="confirmRestoreChecked"
-              class="site-restore-confirm-checkbox"
-              type="checkbox"
               :disabled="restoring || analyzing"
-            />
-            <span>
+              aria-label="确认整站恢复"
+            >
               我已核对备份内容与影响范围，确认将整体替换当前站点内容（账号、项目、图标库与平台设置），并了解恢复后需使用备份中有效的管理员账号重新登录。
-            </span>
-          </label>
+            </RCheckbox>
+          </div>
           <RButton
             class="site-restore-submit-btn"
             variant="danger"

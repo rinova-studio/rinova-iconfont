@@ -162,3 +162,53 @@
 - `apps/web/src/views/ProjectUsageView.vue`
 - `apps/web/src/views/ProjectWorkbenchView.vue`
 - `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
+
+## 2026-12-19 23:08 落地 U08：基于 `reka-ui`（`shadcn-vue` 无头底座）封装基础组件并替换全站原生控件
+
+- 分支：feat/v1.1
+- 状态：待验证｜已完成 T07（U08）：引入 `reka-ui@2.12.0`、补齐 `shadcn-vue` 语义 Token 映射、封装 `RSelect` / `RCheckbox` / `RSwitch` / `RSlider` / `RRadioGroup` / `RTooltip` 与 `select-value` 单元测试，并替换现役页面与弹窗中的全部原生 `<select>`、`type="checkbox"`、`type="range"` 与内联 `.switch-btn`；`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过｜未执行 `pnpm test` 与 `pnpm test:e2e`（交测试角色执行）；注意：原生 `<select>` 改为 `role="combobox"` + Portal `role="listbox"` / `role="option"`，`type="checkbox"` / `type="range"` 改为 `reka-ui` 语义控件，既有 E2E 中调用 `selectOption()` 或依赖原生 `input[type="checkbox"]` 的选择器需测试侧同步适配｜下一负责人：测试（运行 `pnpm test` 核验新增 `select-value.test.ts`，适配并执行 E2E 复验 U08 与既有主链路）
+
+### 过程
+
+1. 按 `design/components/组件设计规范.md` 与 26 份组件设计稿引入 `reka-ui`（`shadcn-vue` v2 底层无头原语，纯 CSS 变量绑定、零 Tailwind 迁移成本、完全离线可用）。
+2. 在 `apps/web/src/assets/tokens.css` 补齐 `shadcn-vue` 语义 CSS 变量绑定（`--background` / `--foreground` / `--card` / `--popover` / `--primary` / `--secondary` / `--muted` / `--destructive` / `--border` / `--input` / `--ring` / `--radius: 0px`）。
+3. 封装通用基础组件（严格 `0px` 建筑直角、`1px` 发丝线、6 态主题联动与 ARIA 契约）：
+   - `RSelect.vue` + `select-value.ts`（含 `select-value.test.ts` 空值哨兵单测）：Portal 挂载至 `body`（`z-index: 120` 穿透抽屉/弹窗）、箭头旋转 `180°`、长文本单行省略、视口边缘防溢出、`--accent-soft` 选中态与 `✓`、空态文案、全键盘导航。
+   - `RCheckbox.vue`：`16×16px` `0px` 方框，支持 `true` / `false` / `'indeterminate'` 三态、错误态与禁用态。
+   - `RSwitch.vue`：`44×24px` `0px` 直角轨道 + `18×18px` 纯白方块滑块、`180ms` 缓动。
+   - `RSlider.vue`：`4px` 凹槽轨道 + 主色范围填充 + `12×12px` 方形滑块 + 可选等宽 `tabular-nums` 读数。
+   - `RRadioGroup.vue`：`16×16px` `0px` 外框 + `8×8px` 主色实心内方块。
+   - `RTooltip.vue`：高对比反显气泡 + 可选快捷键徽标（`z-index: 130` Portal）。
+4. 全站现役页面与弹窗替换（扫描核验零原生 `<select>` / `checkbox` / `radio` / `range` / `.switch-btn` 残留）：
+   - `ProjectUsageView.vue`、`ProjectWorkbenchView.vue`、`AdminView.vue`、`AddIconDrawer.vue`、`IconDrawer.vue`、`WorkbenchSettingsPanel.vue`、`BatchMoveGroupModal.vue`、`BatchDownloadModal.vue`、`BatchMonochromeModal.vue`、`PublishWizardModal.vue`、`FontConfigModal.vue`、`AdminSiteBackupPanel.vue`、`BackupImportModal.vue`、`ImportSvgModal.vue`。
+5. 开发检查：`pnpm typecheck`（全部 6 个 workspace 项目）与 `pnpm build` 均退出码 0 通过。
+
+### 改动文件
+
+- `apps/web/package.json`
+- `pnpm-lock.yaml`
+- `apps/web/src/assets/tokens.css`
+- `apps/web/src/components/base/select-value.ts`
+- `apps/web/src/components/base/select-value.test.ts`
+- `apps/web/src/components/base/RSelect.vue`
+- `apps/web/src/components/base/RCheckbox.vue`
+- `apps/web/src/components/base/RSwitch.vue`
+- `apps/web/src/components/base/RSlider.vue`
+- `apps/web/src/components/base/RRadioGroup.vue`
+- `apps/web/src/components/base/RTooltip.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `apps/web/src/views/AdminView.vue`
+- `apps/web/src/components/workbench/AddIconDrawer.vue`
+- `apps/web/src/components/workbench/IconDrawer.vue`
+- `apps/web/src/components/workbench/WorkbenchSettingsPanel.vue`
+- `apps/web/src/components/workbench/BatchMoveGroupModal.vue`
+- `apps/web/src/components/workbench/BatchDownloadModal.vue`
+- `apps/web/src/components/workbench/BatchMonochromeModal.vue`
+- `apps/web/src/components/workbench/PublishWizardModal.vue`
+- `apps/web/src/components/workbench/FontConfigModal.vue`
+- `apps/web/src/components/workbench/ImportSvgModal.vue`
+- `apps/web/src/components/admin/AdminSiteBackupPanel.vue`
+- `apps/web/src/components/backup/BackupImportModal.vue`
+- `docs/milestones/02-ux-design-optimization/开发任务.md`
+- `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`

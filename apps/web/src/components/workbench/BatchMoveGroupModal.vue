@@ -6,6 +6,7 @@ import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import RButton from '../base/RButton.vue';
 import RModal from '../base/RModal.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -21,6 +22,14 @@ const emit = defineEmits<{
 }>();
 
 const toast = useToastStore();
+
+const groupOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '未分组' },
+  ...props.groups.map((group) => ({
+    value: group.id,
+    label: `${group.name} (${group.iconCount})`,
+  })),
+]);
 
 const targetGroupId = ref('');
 const busy = ref(false);
@@ -114,17 +123,13 @@ async function submit(): Promise<void> {
       </p>
       <div class="field">
         <label class="field-label" for="batch-move-group-target">目标分组</label>
-        <select
+        <RSelect
           id="batch-move-group-target"
           v-model="targetGroupId"
-          class="select"
+          :options="groupOptions"
           :disabled="busy"
-        >
-          <option value="">未分组</option>
-          <option v-for="group in groups" :key="group.id" :value="group.id">
-            {{ group.name }} ({{ group.iconCount }})
-          </option>
-        </select>
+          aria-label="目标分组"
+        />
       </div>
       <div v-if="error" class="form-error" role="alert">{{ error }}</div>
     </form>

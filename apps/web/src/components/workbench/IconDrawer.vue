@@ -24,9 +24,12 @@ import {
 } from '../../utils/preview';
 import { parseKeywordsInput } from '../../utils/svg';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RDrawer from '../base/RDrawer.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
+import RSlider from '../base/RSlider.vue';
 import RTag from '../base/RTag.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
@@ -89,6 +92,11 @@ const replaceError = ref('');
 const downloading = ref<'adjusted' | 'original' | null>(null);
 
 let loadSeq = 0;
+
+const groupOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '未分组' },
+  ...props.groups.map((group) => ({ value: group.id, label: group.name })),
+]);
 
 const editable = computed(() => Boolean(icon.value) && props.project?.status === 'active');
 const prefix = computed(() => props.project?.fontConfig.prefix ?? 'icon-');
@@ -518,10 +526,7 @@ async function confirmDelete(): Promise<void> {
             原始 SVG
           </button>
         </div>
-        <label class="guide-toggle">
-          <input v-model="showGuides" type="checkbox" />
-          <span>基准线</span>
-        </label>
+        <RCheckbox v-model="showGuides">基准线</RCheckbox>
       </div>
 
       <!-- 176px Optical Stage -->
@@ -580,17 +585,18 @@ async function confirmDelete(): Promise<void> {
       <!-- TAB: Transform & Mode -->
       <div v-if="activeTab === 'transform'" class="tab-content">
         <div class="scale-row">
-          <span class="field-label">等比缩放</span>
-          <input
-            v-model.number="draftTransform.scale"
-            type="range"
-            min="60"
-            max="140"
-            step="2"
+          <span class="field-label" style="white-space: nowrap">等比缩放</span>
+          <RSlider
+            v-model="draftTransform.scale"
+            :min="60"
+            :max="140"
+            :step="2"
+            unit="%"
+            show-readout
             :disabled="!editable"
-            style="flex: 1; accent-color: var(--accent)"
+            aria-label="等比缩放"
+            style="flex: 1"
           />
-          <span class="mono scale-num">{{ draftTransform.scale }}%</span>
         </div>
 
         <div class="nudge-grid">
@@ -685,10 +691,11 @@ async function confirmDelete(): Promise<void> {
           :error="fieldErrors.slug"
         />
 
-        <label v-if="historyReuse" class="history-check">
-          <input v-model="confirmHistoryReuse" type="checkbox" />
-          <span>确认复用历史标识「{{ historyReuse.slug }}」（原记录将保留）</span>
-        </label>
+        <div v-if="historyReuse" class="history-check">
+          <RCheckbox v-model="confirmHistoryReuse">
+            确认复用历史标识「{{ historyReuse.slug }}」（原记录将保留）
+          </RCheckbox>
+        </div>
 
         <RInput
           v-model="form.displayName"
@@ -699,12 +706,12 @@ async function confirmDelete(): Promise<void> {
 
         <div class="field">
           <label class="field-label">所属分组</label>
-          <select v-model="form.groupId" class="select" :disabled="!editable">
-            <option value="">未分组</option>
-            <option v-for="group in groups" :key="group.id" :value="group.id">
-              {{ group.name }}
-            </option>
-          </select>
+          <RSelect
+            v-model="form.groupId"
+            :options="groupOptions"
+            :disabled="!editable"
+            aria-label="所属分组"
+          />
         </div>
 
         <RInput

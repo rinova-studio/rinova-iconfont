@@ -17,8 +17,10 @@ import { useToastStore } from '../../stores/toast';
 import { formatUnicode } from '../../utils/format';
 import { parseKeywordsInput } from '../../utils/svg';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
 const props = withDefaults(
@@ -35,6 +37,11 @@ const emit = defineEmits<{
   close: [];
   imported: [icons: IconItem[]];
 }>();
+
+const groupOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '未分组' },
+  ...props.groups.map((group) => ({ value: group.id, label: group.name })),
+]);
 
 const toast = useToastStore();
 
@@ -356,22 +363,22 @@ function onKeywordsInput(item: ImportItemDraft, event: Event): void {
   item.keywordsInput = (event.target as HTMLInputElement).value;
 }
 
-function onReplaceToggle(item: ImportItemDraft, event: Event): void {
-  item.replaceExisting = (event.target as HTMLInputElement).checked;
+function onReplaceToggle(item: ImportItemDraft, checked: boolean | 'indeterminate'): void {
+  item.replaceExisting = checked === true;
   if (item.replaceExisting) {
     item.selected = true;
   }
 }
 
-function onHistoryToggle(item: ImportItemDraft, event: Event): void {
-  item.confirmHistoryReuse = (event.target as HTMLInputElement).checked;
+function onHistoryToggle(item: ImportItemDraft, checked: boolean | 'indeterminate'): void {
+  item.confirmHistoryReuse = checked === true;
   if (item.confirmHistoryReuse) {
     item.selected = true;
   }
 }
 
-function onDuplicateToggle(item: ImportItemDraft, event: Event): void {
-  item.allowDuplicateGraphic = (event.target as HTMLInputElement).checked;
+function onDuplicateToggle(item: ImportItemDraft, checked: boolean | 'indeterminate'): void {
+  item.allowDuplicateGraphic = checked === true;
   if (item.allowDuplicateGraphic) {
     item.selected = true;
   }
@@ -642,15 +649,15 @@ async function commit(): Promise<void> {
         class="card-box import-item import-preview-card"
       >
         <div class="import-item-head">
-          <label class="import-select">
-            <input
+          <div class="import-select">
+            <RCheckbox
               v-model="item.selected"
-              type="checkbox"
               :disabled="!item.analysis || item.analyzing"
               :aria-label="`选择导入 ${item.fileName ?? '粘贴源码'}`"
-            />
-            <span class="mono item-file">{{ item.fileName ?? '粘贴源码' }}</span>
-          </label>
+            >
+              <span class="mono item-file">{{ item.fileName ?? '粘贴源码' }}</span>
+            </RCheckbox>
+          </div>
           <div class="item-tags">
             <span v-if="item.analysis?.isMulticolor" class="tag tag-warn">多色 · 仅 SVG</span>
             <span v-else-if="item.analysis" class="tag tag-blue">字体图标</span>
@@ -747,16 +754,12 @@ async function commit(): Promise<void> {
                 </div>
                 <div class="field">
                   <label class="field-label" :for="`import-group-${item.key}`">所属分组</label>
-                  <select
+                  <RSelect
                     :id="`import-group-${item.key}`"
                     v-model="item.groupId"
-                    class="select"
-                  >
-                    <option value="">未分组</option>
-                    <option v-for="group in groups" :key="group.id" :value="group.id">
-                      {{ group.name }}
-                    </option>
-                  </select>
+                    :options="groupOptions"
+                    aria-label="所属分组"
+                  />
                 </div>
               </div>
 
@@ -773,26 +776,26 @@ async function commit(): Promise<void> {
                   <strong>{{ item.analysis.slugConflict.existingIcon.slug }}</strong>
                   重复：可修改标识，或明确替换已有图标（保留其 id、已有编码与历史）。
                 </p>
-                <label class="check-line">
-                  <input
-                    type="checkbox"
-                    :checked="item.replaceExisting"
-                    @change="onReplaceToggle(item, $event)"
-                  />
-                  明确替换已有图标（保留 id、Unicode 与创建时间，重置微调）
-                </label>
+                <div class="check-line">
+                  <RCheckbox
+                    :model-value="item.replaceExisting"
+                    @update:model-value="onReplaceToggle(item, $event)"
+                  >
+                    明确替换已有图标（保留 id、Unicode 与创建时间，重置微调）
+                  </RCheckbox>
+                </div>
               </div>
 
               <div v-if="item.analysis.historyReuse" class="item-conflict">
                 <p class="field-hint">{{ historyLabel(item.analysis.historyReuse) }}</p>
-                <label class="check-line">
-                  <input
-                    type="checkbox"
-                    :checked="item.confirmHistoryReuse"
-                    @change="onHistoryToggle(item, $event)"
-                  />
-                  确认复用旧标识（不继承旧编码，保留历史记录）
-                </label>
+                <div class="check-line">
+                  <RCheckbox
+                    :model-value="item.confirmHistoryReuse"
+                    @update:model-value="onHistoryToggle(item, $event)"
+                  >
+                    确认复用旧标识（不继承旧编码，保留历史记录）
+                  </RCheckbox>
+                </div>
               </div>
 
               <div v-if="duplicateInfo(item)" class="item-conflict">
@@ -808,14 +811,14 @@ async function commit(): Promise<void> {
                   </template>
                   。可跳过，或继续导入为独立图标。
                 </p>
-                <label class="check-line">
-                  <input
-                    type="checkbox"
-                    :checked="item.allowDuplicateGraphic"
-                    @change="onDuplicateToggle(item, $event)"
-                  />
-                  仍继续导入为独立图标（原图标引用不变）
-                </label>
+                <div class="check-line">
+                  <RCheckbox
+                    :model-value="item.allowDuplicateGraphic"
+                    @update:model-value="onDuplicateToggle(item, $event)"
+                  >
+                    仍继续导入为独立图标（原图标引用不变）
+                  </RCheckbox>
+                </div>
               </div>
 
               <div v-if="item.commitMessage" class="field-error" role="alert">

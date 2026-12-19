@@ -12,6 +12,7 @@ import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { buildFontFaceCss } from '../../utils/preview';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
 
@@ -285,15 +286,15 @@ async function save(): Promise<void> {
       <div class="field">
         <span class="field-label">输出字体格式（含字体图标至少选 1 项）</span>
         <div class="format-row" role="group" aria-label="输出字体格式">
-          <label v-for="format in fontFormats" :key="format" class="format-option">
-            <input
-              type="checkbox"
-              :checked="formatError(format)"
+          <div v-for="format in fontFormats" :key="format" class="format-option">
+            <RCheckbox
+              :model-value="formatError(format)"
               :aria-label="formatLabels[format]"
-              @change="toggleFormat(format)"
-            />
-            <span class="mono">{{ formatLabels[format] }}</span>
-          </label>
+              @update:model-value="toggleFormat(format)"
+            >
+              <span class="mono">{{ formatLabels[format] }}</span>
+            </RCheckbox>
+          </div>
         </div>
         <span v-if="fieldErrors.formats || validationErrors.formats" class="field-error" role="alert">
           {{ fieldErrors.formats ?? validationErrors.formats }}

@@ -15,6 +15,7 @@ import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { formatUnicode } from '../../utils/format';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RModal from '../base/RModal.vue';
 import RTag from '../base/RTag.vue';
 import SvgGlyph from '../SvgGlyph.vue';
@@ -339,18 +340,18 @@ function resultDetail(item: BatchMonochromeConfirmResultItem): string {
           </div>
           <div class="ready-list">
             <div v-for="item in readyItems" :key="item.iconId" class="ready-card">
-              <label class="ready-head">
-                <input
-                  type="checkbox"
-                  :checked="isChecked(item.iconId)"
+              <div class="ready-head">
+                <RCheckbox
+                  :model-value="isChecked(item.iconId)"
                   :disabled="busy"
-                  @change="toggleChecked(item.iconId)"
+                  :aria-label="`选择 ${item.displayName || item.slug}`"
+                  @update:model-value="toggleChecked(item.iconId)"
                 />
                 <span class="row-slug mono">{{ item.slug }}</span>
                 <span class="row-name">{{ item.displayName || item.slug }}</span>
                 <RTag v-if="item.monochromeStale" variant="warn">旧单色已过期，将重新生成</RTag>
                 <RTag v-if="item.hasMonochrome" variant="default">已有单色结果，确认后覆盖</RTag>
-              </label>
+              </div>
               <div class="preview-pair">
                 <div class="preview-item">
                   <div class="preview-box">

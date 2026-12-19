@@ -20,6 +20,7 @@ import {
   matchesDeleteConfirmName,
 } from '../../utils/project-admin';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
 import RTag from '../base/RTag.vue';
@@ -301,20 +302,21 @@ async function confirmPermanentDelete(): Promise<void> {
         <div class="field">
           <span class="field-label">输出字体格式</span>
           <div class="fmt-checks">
-            <label
+            <div
               v-for="fmt in (['woff2', 'woff', 'ttf'] as FontFormat[])"
               :key="fmt"
               class="fmt-chip"
               :class="{ active: fontForm.formats.includes(fmt), disabled: !isActive }"
             >
-              <input
-                type="checkbox"
-                :checked="fontForm.formats.includes(fmt)"
+              <RCheckbox
+                :model-value="fontForm.formats.includes(fmt)"
                 :disabled="!isActive"
-                @change="toggleFormat(fmt)"
-              />
-              <span class="mono">{{ fmt.toUpperCase() }}</span>
-            </label>
+                :aria-label="fmt.toUpperCase()"
+                @update:model-value="toggleFormat(fmt)"
+              >
+                <span class="mono">{{ fmt.toUpperCase() }}</span>
+              </RCheckbox>
+            </div>
           </div>
         </div>
       </div>

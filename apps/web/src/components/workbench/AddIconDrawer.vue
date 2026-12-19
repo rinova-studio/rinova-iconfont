@@ -25,6 +25,7 @@ import {
 import RButton from '../base/RButton.vue';
 import RDrawer from '../base/RDrawer.vue';
 import RInput from '../base/RInput.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import RTag from '../base/RTag.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
@@ -130,6 +131,19 @@ const needsPrivacyNotice = computed(() => {
       : [selectedSourceId.value];
   return pendingExternalSources(visibleSources.value, ids, ackedSourceIds.value).length > 0;
 });
+
+const groupOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '未分组' },
+  ...props.groups.map((group) => ({ value: group.id, label: group.name })),
+]);
+
+const sourceOptions = computed<SelectOption[]>(() => [
+  { value: '__all__', label: `全部可用来源 (${visibleSources.value.length})` },
+  ...visibleSources.value.map((source) => ({
+    value: source.id,
+    label: `${source.name}${isSourceLocal(source) ? ' · 本地' : ' · 在线'}`,
+  })),
+]);
 
 const validLocalItems = computed(() =>
   localItems.value.filter((item) => !item.error && item.slug.trim().length > 0),
@@ -599,15 +613,17 @@ async function onCustomFileUpload(event: Event): Promise<void> {
         </button>
       </div>
 
-      <label class="group-picker">
+      <div class="group-picker">
         <span class="gp-label">导入分组</span>
-        <select v-model="targetGroupId" class="select gp-select">
-          <option value="">未分组</option>
-          <option v-for="group in groups" :key="group.id" :value="group.id">
-            {{ group.name }}
-          </option>
-        </select>
-      </label>
+        <div class="gp-select">
+          <RSelect
+            v-model="targetGroupId"
+            :options="groupOptions"
+            size="sm"
+            aria-label="导入分组"
+          />
+        </div>
+      </div>
     </div>
 
     <!-- TAB 1: Upload Local SVG -->
@@ -705,12 +721,15 @@ async function onCustomFileUpload(event: Event): Promise<void> {
     <div v-else class="tab-pane">
       <!-- Compact single-row toolbar -->
       <div class="ext-bar">
-        <select v-model="selectedSourceId" class="select ext-select" :disabled="sourcesLoading">
-          <option value="__all__">全部可用来源 ({{ visibleSources.length }})</option>
-          <option v-for="source in visibleSources" :key="source.id" :value="source.id">
-            {{ source.name }}{{ isSourceLocal(source) ? ' · 本地' : ' · 在线' }}
-          </option>
-        </select>
+        <div class="ext-select">
+          <RSelect
+            v-model="selectedSourceId"
+            :options="sourceOptions"
+            size="sm"
+            :disabled="sourcesLoading"
+            aria-label="外部图标来源"
+          />
+        </div>
 
         <input
           v-model="extQuery"

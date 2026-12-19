@@ -7,6 +7,7 @@ import { useToastStore } from '../../stores/toast';
 import { saveBlob } from '../../utils/download';
 import RButton from '../base/RButton.vue';
 import RModal from '../base/RModal.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -19,6 +20,11 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const toast = useToastStore();
+
+const variantOptions: SelectOption[] = [
+  { value: 'adjusted', label: '应用已保存的图形调整（默认）' },
+  { value: 'original', label: '原始 SVG（不应用图形调整）' },
+];
 
 const variant = ref<DownloadSvgVariant>('adjusted');
 const busy = ref(false);
@@ -95,15 +101,14 @@ async function submit(): Promise<void> {
       </div>
       <div class="field">
         <label class="field-label" for="batch-download-variant">图形版本</label>
-        <select
+        <RSelect
           id="batch-download-variant"
-          v-model="variant"
-          class="select"
+          :model-value="variant"
+          :options="variantOptions"
           :disabled="busy"
-        >
-          <option value="adjusted">应用已保存的图形调整（默认）</option>
-          <option value="original">原始 SVG（不应用图形调整）</option>
-        </select>
+          aria-label="图形版本"
+          @update:model-value="variant = $event as DownloadSvgVariant"
+        />
         <span v-if="variant === 'adjusted'" class="field-hint">
           应用草稿已保存的缩放、位移、居中、旋转与翻转；未调整的图标与原图效果相同，保留原色与渐变。
         </span>

@@ -13,6 +13,7 @@ import { projectsApi } from '../api/projects';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
+import RSlider from '../components/base/RSlider.vue';
 import RTag from '../components/base/RTag.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
 import AddIconDrawer from '../components/workbench/AddIconDrawer.vue';
@@ -681,10 +682,18 @@ onBeforeUnmount(() => {
               placeholder="搜索标识、名称、关键词、Unicode…"
             />
 
-            <label class="size-control" title="预览字号">
-              <span class="mono size-val">{{ previewSize }}px</span>
-              <input v-model.number="previewSize" type="range" min="20" max="48" step="2" />
-            </label>
+            <div class="size-control" title="预览字号">
+              <RSlider
+                v-model="previewSize"
+                :min="20"
+                :max="48"
+                :step="2"
+                unit="px"
+                show-readout
+                width="72px"
+                aria-label="预览字号"
+              />
+            </div>
 
             <button class="btn btn-sm" type="button" @click="cycleColor">
               <span class="swatch-dot" :style="{ background: currentColor.value }"></span>

@@ -21,6 +21,7 @@ import {
 import RButton from '../base/RButton.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
+import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import RTag from '../base/RTag.vue';
 
 const props = defineProps<{
@@ -35,6 +36,34 @@ const emit = defineEmits<{
 const auth = useAuthStore();
 
 const isAdmin = computed(() => auth.user?.role === 'admin');
+
+const modeOptions = computed<SelectOption[]>(() => {
+  const list: SelectOption[] = [
+    { value: 'new', label: '导入为新项目（保留原草稿与历史版本）' },
+  ];
+  if (isAdmin.value) {
+    list.push({
+      value: 'overwrite',
+      label: '覆盖已有项目（仅管理员：覆盖前自动备份目标项目）',
+    });
+  }
+  return list;
+});
+
+const creatorOptions = computed<SelectOption[]>(() =>
+  activeUsers.value.map((user) => ({
+    value: user.id,
+    label: `${user.displayName}（@${user.username}）${user.id === auth.user?.id ? ' · 当前账号' : ''}`,
+  })),
+);
+
+const targetProjectOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '请选择要覆盖的目标项目' },
+  ...targetProjects.value.map((project) => ({
+    value: project.id,
+    label: `${project.name}（${project.slug}）${project.status === 'archived' ? ' · 已归档' : ''}${project.isPublishing ? ' · 发布中' : ''}`,
+  })),
+]);
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
@@ -462,18 +491,14 @@ watch(
 
       <div class="field">
         <label class="field-label" for="backup-import-mode">导入方式</label>
-        <select
+        <RSelect
           id="backup-import-mode"
-          v-model="mode"
-          class="select"
+          :model-value="mode"
+          :options="modeOptions"
           :disabled="submitting"
-          @change="onModeChange"
-        >
-          <option value="new">导入为新项目（保留原草稿与历史版本）</option>
-          <option v-if="isAdmin" value="overwrite">
-            覆盖已有项目（仅管理员：覆盖前自动备份目标项目）
-          </option>
-        </select>
+          aria-label="导入方式"
+          @update:model-value="mode = $event as BackupImportMode; onModeChange()"
+        />
       </div>
 
       <template v-if="mode === 'new'">
@@ -492,18 +517,13 @@ watch(
         <p v-if="!isAdmin" class="field-hint">导入后你将作为新项目的创建者。</p>
         <div v-if="isAdmin" class="field">
           <label class="field-label" for="backup-creator">指定创建者（管理员）</label>
-          <select
+          <RSelect
             id="backup-creator"
             v-model="creatorId"
-            class="select"
+            :options="creatorOptions"
             :disabled="submitting || usersLoading"
-          >
-            <option v-for="user in activeUsers" :key="user.id" :value="user.id">
-              {{ user.displayName }}（@{{ user.username }}）{{
-                user.id === auth.user?.id ? ' · 当前账号' : ''
-              }}
-            </option>
-          </select>
+            aria-label="指定创建者"
+          />
           <div v-if="usersError" class="form-error users-error" role="alert">
             {{ usersError }}
             <RButton size="sm" :disabled="usersLoading" @click="loadAdminUsers">重试</RButton>
@@ -517,20 +537,14 @@ watch(
       <template v-else>
         <div class="field">
           <label class="field-label" for="backup-target-project">目标项目</label>
-          <select
+          <RSelect
             id="backup-target-project"
             v-model="targetProjectId"
-            class="select"
+            :options="targetProjectOptions"
             :disabled="submitting || targetLoading"
+            aria-label="目标项目"
             @change="onTargetChange"
-          >
-            <option value="">请选择要覆盖的目标项目</option>
-            <option v-for="project in targetProjects" :key="project.id" :value="project.id">
-              {{ project.name }}（{{ project.slug }}）{{
-                project.status === 'archived' ? ' · 已归档' : ''
-              }}{{ project.isPublishing ? ' · 发布中' : '' }}
-            </option>
-          </select>
+          />
           <span v-if="targetLoading" class="field-hint">正在加载项目列表...</span>
         </div>
         <div v-if="targetError" class="form-error users-error" role="alert">

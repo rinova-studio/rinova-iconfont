@@ -12,6 +12,8 @@ import AdminSiteBackupPanel from '../components/admin/AdminSiteBackupPanel.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
+import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
+import RSwitch from '../components/base/RSwitch.vue';
 import RTag from '../components/base/RTag.vue';
 import { useAuthStore } from '../stores/auth';
 import { useRuntimeStore } from '../stores/runtime';
@@ -100,6 +102,19 @@ const createErrors = reactive({ username: '', displayName: '' });
 const confirmAction = ref<ConfirmState | null>(null);
 const confirmBusy = ref(false);
 const resultPassword = ref<PasswordResult | null>(null);
+
+const roleOptions: SelectOption[] = [
+  { value: 'member', label: '普通成员' },
+  { value: 'admin', label: '管理员' },
+];
+
+const autoBackupProjectFilterOptions = computed<SelectOption[]>(() => [
+  { value: '', label: '全部项目' },
+  ...autoBackupProjectOptions.value.map((project) => ({
+    value: project.id,
+    label: `${project.name}${project.slug ? `（${project.slug}）` : ''}`,
+  })),
+]);
 
 const confirmCopy = computed(() => {
   const action = confirmAction.value;
@@ -465,16 +480,12 @@ async function confirmRestore(): Promise<void> {
             <RTag :variant="runtime.offlineMode ? 'amber' : 'mint'">
               {{ runtime.offlineMode ? '当前运行态：内网离线' : '当前运行态：联网在线' }}
             </RTag>
-            <button
-              type="button"
-              class="switch-btn"
-              :class="{ on: offlineSyncEnabled }"
-              role="switch"
-              :aria-checked="offlineSyncEnabled"
+            <RSwitch
+              :model-value="offlineSyncEnabled"
               :disabled="offlineSyncBusy || offlineSyncLoading"
               aria-label="开启离线同步"
-              @click="toggleOfflineSync"
-            ></button>
+              @update:model-value="toggleOfflineSync"
+            />
           </div>
         </div>
         <div v-if="offlineSyncError" class="form-error">{{ offlineSyncError }}</div>
@@ -488,21 +499,15 @@ async function confirmRestore(): Promise<void> {
             <h3 class="backup-heading">单项目自动备份与还原</h3>
           </div>
           <div class="backup-controls">
-            <select
-              v-model="autoBackupProjectFilter"
-              class="select backup-filter"
-              aria-label="按项目过滤自动备份"
-              @change="loadAutoBackups"
-            >
-              <option value="">全部项目</option>
-              <option
-                v-for="project in autoBackupProjectOptions"
-                :key="project.id"
-                :value="project.id"
-              >
-                {{ project.name }}{{ project.slug ? `（${project.slug}）` : '' }}
-              </option>
-            </select>
+            <div class="backup-filter">
+              <RSelect
+                v-model="autoBackupProjectFilter"
+                :options="autoBackupProjectFilterOptions"
+                size="sm"
+                aria-label="按项目过滤自动备份"
+                @change="loadAutoBackups"
+              />
+            </div>
             <RButton size="sm" :disabled="autoBackupLoading" @click="loadAutoBackups">
               {{ autoBackupLoading ? '加载中…' : '刷新' }}
             </RButton>
@@ -586,10 +591,12 @@ async function confirmRestore(): Promise<void> {
         />
         <div class="field">
           <label class="field-label" for="new-user-role">角色</label>
-          <select id="new-user-role" v-model="createForm.role" class="select">
-            <option value="member">普通成员</option>
-            <option value="admin">管理员</option>
-          </select>
+          <RSelect
+            id="new-user-role"
+            v-model="createForm.role"
+            :options="roleOptions"
+            aria-label="角色"
+          />
         </div>
         <p class="field-hint">创建后系统将生成 12 位临时密码，仅显示一次，请交给成员本人。</p>
         <div v-if="createSubmitError" class="form-error" role="alert">{{ createSubmitError }}</div>

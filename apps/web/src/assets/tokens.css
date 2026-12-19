@@ -36,6 +36,25 @@ body.theme-slate {
   --klein: var(--accent);
   --klein-soft: var(--accent-soft);
 
+  /* shadcn-vue semantic token bindings (U08) */
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--bg);
+  --card-foreground: var(--ink);
+  --popover: var(--bg);
+  --popover-foreground: var(--ink);
+  --primary: var(--accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--bg-well);
+  --secondary-foreground: var(--ink);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--ink-2);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--accent);
+  --radius: 0px;
+
   --sans: 'Helvetica Neue', 'Neue Haas Grotesk', 'Inter', -apple-system, BlinkMacSystemFont,
     'PingFang SC', 'Hiragino Sans GB', sans-serif;
   --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;

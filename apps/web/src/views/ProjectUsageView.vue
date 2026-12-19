@@ -11,7 +11,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import { projectsApi } from '../api/projects';
 import RButton from '../components/base/RButton.vue';
+import RCheckbox from '../components/base/RCheckbox.vue';
 import RDrawer from '../components/base/RDrawer.vue';
+import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
+import RSlider from '../components/base/RSlider.vue';
 import RTag from '../components/base/RTag.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
 import BatchBar from '../components/workbench/BatchBar.vue';
@@ -105,6 +108,14 @@ const filteredIcons = computed(() => {
 });
 
 const selectedSet = computed(() => new Set(selectedIds.value));
+
+const releaseOptions = computed<SelectOption[]>(() =>
+  releases.value.map((rel, index) => ({
+    value: rel.id,
+    label: `${formatVersionLabel(rel.version)}${index === 0 ? '（最新）' : ''} · ${rel.iconCount} 枚`,
+    mono: true,
+  })),
+);
 
 const fontConfig = computed(
   () => releaseDetail.value?.fontConfig ?? project.value?.fontConfig ?? null,
@@ -473,15 +484,16 @@ onMounted(() => {
           <div class="head-actions">
             <label class="version-picker">
               <span class="vp-label">版本快照</span>
-              <select
-                class="select vp-select mono"
-                :value="selectedReleaseId"
-                @change="onChangeRelease(($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="(rel, index) in releases" :key="rel.id" :value="rel.id">
-                  {{ formatVersionLabel(rel.version) }}{{ index === 0 ? '（最新）' : '' }} · {{ rel.iconCount }} 枚
-                </option>
-              </select>
+              <div class="vp-select">
+                <RSelect
+                  :model-value="selectedReleaseId"
+                  :options="releaseOptions"
+                  size="sm"
+                  mono
+                  aria-label="版本快照"
+                  @update:model-value="onChangeRelease"
+                />
+              </div>
             </label>
 
             <RButton
@@ -539,10 +551,18 @@ onMounted(() => {
             placeholder="搜索标识、名称、关键词、Unicode…"
           />
 
-          <label class="size-control" title="预览字号">
-            <span class="mono size-val">{{ previewSize }}px</span>
-            <input v-model.number="previewSize" type="range" min="20" max="48" step="2" />
-          </label>
+          <div class="size-control" title="预览字号">
+            <RSlider
+              v-model="previewSize"
+              :min="20"
+              :max="48"
+              :step="2"
+              unit="px"
+              show-readout
+              width="72px"
+              aria-label="预览字号"
+            />
+          </div>
 
           <button class="btn btn-sm" type="button" title="切换前景色" @click="cycleColor">
             <span class="swatch-dot" :style="{ background: currentColor.value }"></span>
@@ -685,10 +705,7 @@ onMounted(() => {
               原始 SVG
             </button>
           </div>
-          <label class="guide-toggle">
-            <input v-model="detailGuides" type="checkbox" />
-            <span>基准线</span>
-          </label>
+          <RCheckbox v-model="detailGuides">基准线</RCheckbox>
         </div>
 
         <div class="optical-stage" :class="{ guides: detailGuides }">

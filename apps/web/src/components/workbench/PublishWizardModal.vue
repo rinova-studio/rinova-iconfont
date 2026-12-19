@@ -20,6 +20,7 @@ import {
   type PublishErrorFailure,
 } from '../../utils/release';
 import RButton from '../base/RButton.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
 import ReleaseChangesPanel from './ReleaseChangesPanel.vue';
@@ -447,10 +448,11 @@ function formatFormats(release: ReleaseDetail): string {
           show-breaking
         />
 
-        <label class="confirm-check">
-          <input v-model="confirmedBreaking" type="checkbox" :disabled="submitting" />
-          <span>我已核对失效引用清单，确认继续发布 {{ versionCheck.version || version }}</span>
-        </label>
+        <div class="confirm-check">
+          <RCheckbox v-model="confirmedBreaking" :disabled="submitting">
+            我已核对失效引用清单，确认继续发布 {{ versionCheck.version || version }}
+          </RCheckbox>
+        </div>
 
         <p class="field-hint">
           取消或返回上一步不会写入任何版本，草稿保持原样，已有历史版本仍可下载。
