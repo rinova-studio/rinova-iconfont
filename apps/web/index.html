@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rinova Iconfont</title>
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem('rinova_theme');
+          if (p !== 'slate' && p !== 'terracotta' && p !== 'sage') p = 'slate';
+          var inv = localStorage.getItem('rinova_invert') === '1';
+          document.addEventListener('DOMContentLoaded', function () {
+            document.body.classList.add('theme-' + p);
+            if (inv) document.body.classList.add('invert');
+          });
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

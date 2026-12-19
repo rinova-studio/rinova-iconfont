@@ -6,6 +6,8 @@ import {
   type CustomSourceImportResponse,
   type CustomUrlSourceRequest,
   type MemberSourcesResponse,
+  type OfflineSyncSettingInput,
+  type OfflineSyncSettingResponse,
   type SourceFetchIconsInput,
   type SourceFetchIconsResponse,
   type SourceSearchInput,
@@ -50,6 +52,44 @@ export const sourcesApi = {
 
   fetchIcons(input: SourceFetchIconsInput): Promise<SourceFetchIconsResponse> {
     return apiPost<SourceFetchIconsResponse>('/api/sources/fetch-icons', input);
+  },
+
+  listCatalog(q: string): Promise<AdminIconifyCatalogResponse> {
+    return apiGet<AdminIconifyCatalogResponse>(
+      `/api/sources/iconify/catalog${buildCatalogQuery(q)}`,
+    );
+  },
+
+  enableIconify(prefix: string): Promise<AdminSourceResponse> {
+    return apiPost<AdminSourceResponse>(
+      `/api/sources/iconify/${encodeURIComponent(prefix)}/enable`,
+    );
+  },
+
+  addCustomUrl(input: CustomUrlSourceRequest): Promise<CustomSourceImportResponse> {
+    return apiPost<CustomSourceImportResponse>('/api/sources/custom-url', input);
+  },
+
+  uploadLocalJson(file: File): Promise<CustomSourceImportResponse> {
+    return apiUploadForm<CustomSourceImportResponse>(
+      '/api/sources/local-json',
+      buildUploadForm(file),
+    );
+  },
+
+  uploadLocalZip(file: File): Promise<CustomSourceImportResponse> {
+    return apiUploadForm<CustomSourceImportResponse>(
+      '/api/sources/local-zip',
+      buildUploadForm(file),
+    );
+  },
+
+  adminGetOfflineSync(): Promise<OfflineSyncSettingResponse> {
+    return apiGet<OfflineSyncSettingResponse>('/api/admin/settings/offline-sync');
+  },
+
+  adminSetOfflineSync(input: OfflineSyncSettingInput): Promise<OfflineSyncSettingResponse> {
+    return apiPut<OfflineSyncSettingResponse>('/api/admin/settings/offline-sync', input);
   },
 
   adminList(): Promise<AdminSourcesResponse> {

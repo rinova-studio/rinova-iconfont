@@ -81,7 +81,7 @@ async function submit(): Promise<void> {
   <RModal :open="open" title="批量下载 SVG" size="sm" @close="requestClose">
     <div class="modal-form">
       <div class="draft-note">
-        <div class="mono draft-kicker">BATCH SVG DOWNLOAD · R25</div>
+        <div class="mono draft-kicker">批量 SVG 下载</div>
         <p class="confirm-text">
           本次将打包下载 {{ selectedCount }} 枚选中图标。来源固定为当前共享草稿（草稿），不触发发布、不生成字体或项目备份，也不改变草稿、图形微调与版本记录。
         </p>

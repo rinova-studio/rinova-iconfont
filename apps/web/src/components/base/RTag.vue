@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'default' | 'blue' | 'mint' | 'warn' | 'danger';
+    variant?: 'default' | 'blue' | 'mint' | 'warn' | 'amber' | 'danger';
   }>(),
   { variant: 'default' },
 );
@@ -13,7 +13,7 @@ withDefaults(
     :class="[
       variant === 'blue' ? 'tag-blue' : '',
       variant === 'mint' ? 'tag-mint' : '',
-      variant === 'warn' ? 'tag-warn' : '',
+      variant === 'warn' || variant === 'amber' ? 'tag-warn' : '',
       variant === 'danger' ? 'tag-danger' : '',
     ]"
   >

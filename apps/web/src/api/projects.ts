@@ -122,6 +122,17 @@ export const projectsApi = {
     return apiPost<{ group: GroupItem }>(`/api/projects/${projectId}/groups`, input);
   },
 
+  renameGroup(
+    projectId: string,
+    groupId: string,
+    input: { name: string },
+  ): Promise<{ group: GroupItem }> {
+    return apiPatch<{ group: GroupItem }>(
+      `/api/projects/${projectId}/groups/${groupId}`,
+      input,
+    );
+  },
+
   deleteGroup(projectId: string, groupId: string): Promise<void> {
     return apiDelete<void>(`/api/projects/${projectId}/groups/${groupId}`);
   },

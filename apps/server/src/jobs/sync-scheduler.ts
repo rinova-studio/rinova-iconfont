@@ -12,6 +12,7 @@ import type { OrmDatabase } from '../db/client.js';
 import { iconSources } from '../db/schema.js';
 import { AppError } from '../errors.js';
 import { parseSourceConfig } from '../modules/sources/mapping.js';
+import { getOfflineSyncEnabled } from '../modules/sources/settings.js';
 
 export const DEFAULT_SYNC_SCHEDULER_INTERVAL_MS = 60_000;
 
@@ -66,6 +67,9 @@ export function createSyncScheduler(options: SyncSchedulerOptions): SyncSchedule
   }
 
   async function runDue(nowOverride?: number): Promise<SyncRunSummary[]> {
+    if (!getOfflineSyncEnabled(orm)) {
+      return [];
+    }
     const baseNow = nowOverride ?? nowProvider();
     const due = syncService.listDueSources(baseNow);
     const summaries: SyncRunSummary[] = [];

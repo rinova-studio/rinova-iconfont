@@ -2,10 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
-import { useThemeStore } from '../../stores/theme';
+import { useRuntimeStore } from '../../stores/runtime';
+import { THEME_OPTIONS, useThemeStore } from '../../stores/theme';
 import { useToastStore } from '../../stores/toast';
+import BrandLogo from '../base/BrandLogo.vue';
 
 const auth = useAuthStore();
+const runtime = useRuntimeStore();
 const theme = useThemeStore();
 const toast = useToastStore();
 const route = useRoute();
@@ -13,18 +16,6 @@ const router = useRouter();
 
 const menuOpen = ref(false);
 const menuRoot = ref<HTMLElement | null>(null);
-
-const versionsLink = computed(() => {
-  const id = route.params.projectId;
-  if (
-    (route.name === 'project' || route.name === 'project-versions') &&
-    typeof id === 'string' &&
-    id
-  ) {
-    return `/projects/${id}/versions`;
-  }
-  return '/versions';
-});
 
 const navItems = computed(() => {
   const items: Array<{
@@ -34,23 +25,21 @@ const navItems = computed(() => {
     match: (name: unknown) => boolean;
   }> = [
     {
-      key: 'specimen',
-      label: '字形标本',
-      to: '/',
-      match: (name: unknown) => name === 'specimen' || name === 'project',
+      key: 'home',
+      label: '首页',
+      to: '/home',
+      match: (name: unknown) => name === 'home' || name === 'project-usage',
     },
     {
       key: 'projects',
-      label: '项目索引',
+      label: '项目管理',
       to: '/projects',
-      match: (name: unknown) => name === 'projects',
-    },
-    { key: 'library', label: '图标库', to: '/library', match: (name: unknown) => name === 'library' },
-    {
-      key: 'versions',
-      label: '版本交付',
-      to: versionsLink.value,
-      match: (name: unknown) => name === 'versions' || name === 'project-versions',
+      match: (name: unknown) =>
+        name === 'projects' ||
+        name === 'workbench' ||
+        name === 'workbench-draft' ||
+        name === 'workbench-versions' ||
+        name === 'workbench-settings',
     },
   ];
   if (auth.isAdmin) {
@@ -76,9 +65,38 @@ function closeMenuOnOutside(event: PointerEvent): void {
   }
 }
 
-function closeMenuOnEscape(event: KeyboardEvent): void {
+function isTypingElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable
+  );
+}
+
+function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     menuOpen.value = false;
+    return;
+  }
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    isTypingElement(event.target)
+  ) {
+    return;
+  }
+  if (event.key === '1') {
+    theme.setPalette('slate');
+  } else if (event.key === '2') {
+    theme.setPalette('terracotta');
+  } else if (event.key === '3') {
+    theme.setPalette('sage');
   }
 }
 
@@ -100,21 +118,21 @@ async function logout(): Promise<void> {
 
 onMounted(() => {
   window.addEventListener('pointerdown', closeMenuOnOutside);
-  window.addEventListener('keydown', closeMenuOnEscape);
+  window.addEventListener('keydown', onGlobalKeydown);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', closeMenuOnOutside);
-  window.removeEventListener('keydown', closeMenuOnEscape);
+  window.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
 
 <template>
   <header class="masthead">
-    <RouterLink class="mast-brand" to="/">
-      <span class="mast-mark"></span>
+    <RouterLink class="mast-brand" to="/home">
+      <BrandLogo :size="26" />
       <span class="mast-name">Rinova Iconfont</span>
-      <span class="mast-index">/ V1.0</span>
+      <span class="mast-palette-tag">{{ theme.currentThemeOption.code }} {{ theme.currentThemeOption.label }}</span>
     </RouterLink>
 
     <nav class="mast-nav" aria-label="主导航">
@@ -129,17 +147,39 @@ onBeforeUnmount(() => {
     </nav>
 
     <div ref="menuRoot" class="mast-right">
-      <button class="btn" type="button" @click="theme.toggle()">
-        {{ theme.invert ? 'LIGHT' : 'INVERT' }}
+      <div class="palette-switcher" role="group" aria-label="切换色系">
+        <button
+          v-for="opt in THEME_OPTIONS"
+          :key="opt.id"
+          type="button"
+          class="palette-btn"
+          :class="{ active: theme.palette === opt.id }"
+          :title="`${opt.code} ${opt.label}`"
+          @click="theme.setPalette(opt.id)"
+        >
+          <span class="palette-swatch" :style="{ background: opt.swatch }"></span>
+          <span class="palette-label">{{ opt.code }} {{ opt.label }}</span>
+        </button>
+      </div>
+
+      <button class="btn btn-sm" type="button" @click="theme.toggle()">
+        {{ theme.invert ? '☀ 日间纯白' : '☾ 夜间模式' }}
       </button>
+
       <button
-        class="btn"
+        class="btn btn-sm"
         type="button"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         @click="menuOpen = !menuOpen"
       >
-        {{ auth.user?.displayName ?? '成员' }}
+        <span
+          class="status-dot"
+          :class="runtime.offlineMode ? 'offline' : 'online'"
+          :title="runtime.offlineMode ? '内网离线模式' : '联网在线'"
+        ></span>
+        <span>{{ auth.user?.displayName ?? '成员' }}</span>
+        <span class="mono" style="font-size: 10px; color: var(--ink-3)">{{ roleLabel }} ▾</span>
       </button>
 
       <div v-if="menuOpen" class="popover" role="menu">
@@ -150,12 +190,12 @@ onBeforeUnmount(() => {
         </div>
         <button class="pop-item" type="button" role="menuitem" @click="goProfile">
           <span>个人资料与密码</span>
-          <span class="mono">R02</span>
+          <span class="mono" style="font-size: 10px; color: var(--ink-3)">→</span>
         </button>
         <div class="pop-sep"></div>
         <button class="pop-item danger" type="button" role="menuitem" @click="logout">
           <span>退出登录</span>
-          <span class="mono">EXIT</span>
+          <span class="mono" style="font-size: 10px">退出</span>
         </button>
       </div>
     </div>

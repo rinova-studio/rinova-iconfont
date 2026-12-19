@@ -10,7 +10,7 @@ import { SOURCE_ADMIN_ERROR_CODES } from './custom-source.js';
 
 const CUSTOM_URL_BASE_MESSAGE = '请输入有效的 http 或 https 图标库地址';
 
-const customUrlSourceRequestSchema = z.object({
+export const customUrlSourceRequestSchema = z.object({
   baseUrl: z
     .string()
     .trim()
@@ -40,7 +40,7 @@ interface UploadedFile {
   buffer: Buffer;
 }
 
-async function readUploadedFile(
+export async function readUploadedFile(
   request: FastifyRequest,
   config: Pick<AppConfig, 'maxUploadMb'>,
   requiredExtension: '.json' | '.zip',

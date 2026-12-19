@@ -300,7 +300,7 @@ function formatFormats(release: ReleaseDetail): string {
 <template>
   <RModal :open="open" :title="`发布新版本（步骤 ${step}/3）`" @close="requestClose">
     <div class="mono publish-kicker">
-      MANUAL RELEASE · R08 / R11 / R12
+      手动发布版本
       <span v-if="project">· {{ project.name }}</span>
     </div>
 

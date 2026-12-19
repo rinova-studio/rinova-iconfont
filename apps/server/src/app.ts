@@ -157,9 +157,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(iconsRoutes, { iconsService });
   app.register(releasesRoutes, { releasesService });
   app.register(backupsRoutes, { config, backupsService, siteBackupService });
-  app.register(sourcesRoutes, { sourcesService });
+  app.register(sourcesRoutes, { sourcesService, adminSourcesService, config });
   app.register(adminSourcesRoutes, { adminService: adminSourcesService, config });
-  app.register(syncRoutes, { syncService });
+  app.register(syncRoutes, { syncService, orm, config });
   syncScheduler.start();
   app.addHook('onClose', async () => {
     syncScheduler.stop();

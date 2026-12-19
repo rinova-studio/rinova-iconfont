@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
   createProjectSchema,
-  updateProjectSchema,
+  type BackupImportResponse,
+  type ProjectPreviewIcon,
   type ProjectSummary,
 } from '@rinova/shared';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { backupsApi, type BackupImportResult } from '../api/backups';
+import { backupsApi } from '../api/backups';
 import { ApiError } from '../api/client';
 import { projectsApi } from '../api/projects';
 import BackupImportModal from '../components/backup/BackupImportModal.vue';
@@ -14,572 +15,755 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RTag from '../components/base/RTag.vue';
+import SvgGlyph from '../components/SvgGlyph.vue';
 import { useAuthStore } from '../stores/auth';
 import { useProjectsStore } from '../stores/projects';
 import { useToastStore } from '../stores/toast';
 import { mapBackupError } from '../utils/backup';
 import { saveBlob } from '../utils/download';
-import { formatDateTime } from '../utils/format';
+import { toFriendlyErrorMessage } from '../utils/error-messages';
+import { formatDate } from '../utils/format';
 import {
-  archiveActionBlockedReason,
-  canExportProjectBackup,
   canManageProjectArchive,
-  canPermanentDeleteProject,
-  mapProjectActionError,
   matchesDeleteConfirmName,
 } from '../utils/project-admin';
 
-const store = useProjectsStore();
+type FilterTab = 'all' | 'draft' | 'published' | 'archived';
+
+const auth = useAuthStore();
+const projectsStore = useProjectsStore();
 const toast = useToastStore();
 const router = useRouter();
-const auth = useAuthStore();
 
-const searchQuery = ref('');
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
-
-watch(searchQuery, (value) => {
-  if (searchTimer) {
-    clearTimeout(searchTimer);
-  }
-  searchTimer = setTimeout(() => {
-    void store.fetchProjects(value);
-  }, 250);
-});
-
-onMounted(() => {
-  void store.fetchProjects(searchQuery.value);
-});
-
-onBeforeUnmount(() => {
-  if (searchTimer) {
-    clearTimeout(searchTimer);
-  }
-});
+const filterTab = ref<FilterTab>('all');
+const search = ref('');
+const openMenuId = ref<string | null>(null);
 
 const createOpen = ref(false);
 const createBusy = ref(false);
-const createName = ref('');
-const createSlug = ref('');
-const createErrors = ref<Record<string, string>>({});
 const createSubmitError = ref('');
+const createForm = reactive({ name: '', slug: '', description: '' });
+const createErrors = reactive({ name: '', slug: '', description: '' });
 
-function openCreate(): void {
-  createName.value = '';
-  createSlug.value = '';
-  createErrors.value = {};
-  createSubmitError.value = '';
-  createOpen.value = true;
-}
-
-async function submitCreate(): Promise<void> {
-  createErrors.value = {};
-  createSubmitError.value = '';
-  const parsed = createProjectSchema.safeParse({
-    name: createName.value,
-    slug: createSlug.value,
-  });
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? '');
-      if (key && !errors[key]) {
-        errors[key] = issue.message;
-      }
-    }
-    createErrors.value = errors;
-    return;
-  }
-  createBusy.value = true;
-  try {
-    const project = await store.createProject(parsed.data);
-    createOpen.value = false;
-    toast.show(`已创建项目「${project.name}」`);
-    void store.fetchProjects(searchQuery.value);
-    await router.push(`/projects/${project.id}`);
-  } catch (caught) {
-    createSubmitError.value = caught instanceof ApiError ? caught.message : '创建项目失败，请稍后重试';
-  } finally {
-    createBusy.value = false;
-  }
-}
-
-const renameOpen = ref(false);
-const renameBusy = ref(false);
-const renameTarget = ref<ProjectSummary | null>(null);
-const renameName = ref('');
-const renameError = ref('');
-const renameSubmitError = ref('');
-
-function openRename(project: ProjectSummary): void {
-  renameTarget.value = project;
-  renameName.value = project.name;
-  renameError.value = '';
-  renameSubmitError.value = '';
-  renameOpen.value = true;
-}
-
-async function submitRename(): Promise<void> {
-  if (!renameTarget.value) {
-    return;
-  }
-  renameError.value = '';
-  renameSubmitError.value = '';
-  const parsed = updateProjectSchema.safeParse({ name: renameName.value });
-  if (!parsed.success) {
-    renameError.value = parsed.error.issues[0]?.message ?? '请检查项目名称';
-    return;
-  }
-  renameBusy.value = true;
-  try {
-    await store.renameProject(renameTarget.value.id, parsed.data);
-    renameOpen.value = false;
-    toast.show('项目名称已更新');
-  } catch (caught) {
-    renameSubmitError.value = caught instanceof ApiError ? caught.message : '改名失败，请稍后重试';
-  } finally {
-    renameBusy.value = false;
-  }
-}
-
-function draftTag(project: ProjectSummary): { variant: 'default' | 'blue' | 'mint' | 'warn'; label: string } {
-  if (project.status === 'archived') {
-    return { variant: 'warn', label: 'ARCHIVED · 只读' };
-  }
-  if (project.isPublishing) {
-    return { variant: 'blue', label: '发布中...' };
-  }
-  if (project.draftStatus === 'empty') {
-    return { variant: 'default', label: '草稿为空' };
-  }
-  if (project.draftStatus === 'unreleased') {
-    return { variant: 'blue', label: '未发布 · 有草稿' };
-  }
-  if (project.draftStatus === 'changed') {
-    return { variant: 'blue', label: '草稿有变更' };
-  }
-  return { variant: 'mint', label: '与最新一致' };
-}
-
-function openProject(project: ProjectSummary): void {
-  void router.push(`/projects/${project.id}`);
-}
-
-function clearSearch(): void {
-  searchQuery.value = '';
-  if (searchTimer) {
-    clearTimeout(searchTimer);
-  }
-  void store.fetchProjects('');
-}
-
-const importOpen = ref(false);
-const archiveBusyId = ref<string | null>(null);
-const exportBusyId = ref<string | null>(null);
-
-async function onBackupImported(result: BackupImportResult): Promise<void> {
-  importOpen.value = false;
-  if (result.mode === 'new') {
-    toast.show(`已导入项目「${result.project.name}」`);
-  } else {
-    toast.show(`已覆盖项目「${result.project.name}」，覆盖前自动备份已留存`);
-  }
-  await store.fetchProjects(searchQuery.value);
-}
-
-async function toggleArchive(project: ProjectSummary): Promise<void> {
-  const blocked = archiveActionBlockedReason(project);
-  if (blocked) {
-    toast.show(blocked, 'danger');
-    return;
-  }
-  if (archiveBusyId.value) {
-    return;
-  }
-  const nextAction = project.status === 'archived' ? 'unarchive' : 'archive';
-  archiveBusyId.value = project.id;
-  try {
-    const response =
-      nextAction === 'unarchive'
-        ? await projectsApi.unarchiveProject(project.id)
-        : await projectsApi.archiveProject(project.id);
-    store.syncProject(response.project);
-    toast.show(
-      nextAction === 'unarchive'
-        ? `已解除归档「${response.project.name}」，恢复可编辑状态`
-        : `已归档「${response.project.name}」，项目切换为只读`,
-    );
-  } catch (caught) {
-    toast.show(
-      mapProjectActionError(
-        caught,
-        nextAction === 'unarchive' ? '解除归档失败，请稍后重试' : '归档失败，请稍后重试',
-      ),
-      'danger',
-    );
-    if (caught instanceof ApiError && (caught.status === 404 || caught.status === 409)) {
-      void store.fetchProjects(searchQuery.value);
-    }
-  } finally {
-    archiveBusyId.value = null;
-  }
-}
-
-async function exportBackup(project: ProjectSummary): Promise<void> {
-  if (exportBusyId.value) {
-    return;
-  }
-  exportBusyId.value = project.id;
-  try {
-    const { blob, filename } = await backupsApi.exportProjectBackup(project.id);
-    const name = filename ?? `${project.slug}-backup.rinova-project.zip`;
-    saveBlob(blob, name);
-    toast.show(`已导出项目备份 ${name}`);
-  } catch (caught) {
-    toast.show(mapBackupError(caught, '导出项目备份失败，请稍后重试'), 'danger');
-  } finally {
-    exportBusyId.value = null;
-  }
-}
+const archiveTarget = ref<ProjectSummary | null>(null);
+const archiveBusy = ref(false);
+const archiveError = ref('');
 
 const deleteTarget = ref<ProjectSummary | null>(null);
 const deleteConfirmName = ref('');
 const deleteBusy = ref(false);
 const deleteError = ref('');
 
-const deleteMatched = computed(() =>
+const backupImportOpen = ref(false);
+const exportingProjectId = ref<string | null>(null);
+
+const deleteNameMatched = computed(() =>
   deleteTarget.value ? matchesDeleteConfirmName(deleteConfirmName.value, deleteTarget.value.name) : false,
 );
 
-function openDelete(project: ProjectSummary): void {
+const allProjects = computed(() => projectsStore.projects);
+
+const filteredProjects = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  return allProjects.value.filter((project) => {
+    if (filterTab.value === 'draft' && (project.status === 'archived' || project.releaseCount > 0)) {
+      return false;
+    }
+    if (
+      filterTab.value === 'published' &&
+      (project.status === 'archived' || project.releaseCount === 0)
+    ) {
+      return false;
+    }
+    if (filterTab.value === 'archived' && project.status !== 'archived') {
+      return false;
+    }
+    if (!q) {
+      return true;
+    }
+    return (
+      project.name.toLowerCase().includes(q) ||
+      project.slug.toLowerCase().includes(q) ||
+      (project.description ?? '').toLowerCase().includes(q)
+    );
+  });
+});
+
+const draftOnlyCount = computed(
+  () => allProjects.value.filter((p) => p.status !== 'archived' && p.releaseCount === 0).length,
+);
+const publishedActiveCount = computed(
+  () => allProjects.value.filter((p) => p.status !== 'archived' && p.releaseCount > 0).length,
+);
+const archivedCount = computed(
+  () => allProjects.value.filter((p) => p.status === 'archived').length,
+);
+
+function statusBadge(project: ProjectSummary): {
+  label: string;
+  variant: 'default' | 'blue' | 'mint' | 'amber';
+} {
+  if (project.status === 'archived') {
+    return { label: '已归档 · 只读', variant: 'amber' };
+  }
+  if (project.releaseCount === 0) {
+    return { label: '纯草稿 · 未上架首页', variant: 'default' };
+  }
+  if (project.draftStatus === 'changed') {
+    return { label: '草稿有未发布变更', variant: 'blue' };
+  }
+  const ver = project.latestReleaseVersion ? `v${project.latestReleaseVersion}` : '最新';
+  return { label: `与 ${ver} 一致`, variant: 'mint' };
+}
+
+function miniPreview(project: ProjectSummary): Array<ProjectPreviewIcon | null> {
+  const list: Array<ProjectPreviewIcon | null> = [];
+  const source = project.previewIcons ?? [];
+  for (let idx = 0; idx < 5; idx += 1) {
+    list.push(source[idx] ?? null);
+  }
+  return list;
+}
+
+function openWorkbench(projectId: string): void {
+  void router.push(`/workbench/${projectId}/draft`);
+}
+
+function openSettings(projectId: string): void {
+  openMenuId.value = null;
+  void router.push(`/workbench/${projectId}/settings`);
+}
+
+function openHomeUsage(projectId: string): void {
+  openMenuId.value = null;
+  void router.push(`/use/${projectId}`);
+}
+
+function openCreate(): void {
+  createForm.name = '';
+  createForm.slug = '';
+  createForm.description = '';
+  createErrors.name = '';
+  createErrors.slug = '';
+  createErrors.description = '';
+  createSubmitError.value = '';
+  createOpen.value = true;
+}
+
+async function submitCreate(): Promise<void> {
+  createErrors.name = '';
+  createErrors.slug = '';
+  createErrors.description = '';
+  createSubmitError.value = '';
+
+  const parsed = createProjectSchema.safeParse({
+    name: createForm.name,
+    slug: createForm.slug || undefined,
+    description: createForm.description || undefined,
+  });
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const field = String(issue.path[0] ?? '');
+      if (field === 'name' || field === 'slug' || field === 'description') {
+        createErrors[field] = issue.message;
+      }
+    }
+    return;
+  }
+
+  createBusy.value = true;
+  try {
+    const response = await projectsApi.create(parsed.data);
+    createOpen.value = false;
+    toast.show(`已创建项目「${response.project.name}」`);
+    await router.push(`/workbench/${response.project.id}/draft`);
+  } catch (error) {
+    createSubmitError.value =
+      error instanceof ApiError
+        ? toFriendlyErrorMessage(error.code, error.message, '创建项目失败')
+        : '创建项目失败';
+  } finally {
+    createBusy.value = false;
+  }
+}
+
+async function exportBackup(project: ProjectSummary): Promise<void> {
+  openMenuId.value = null;
+  exportingProjectId.value = project.id;
+  try {
+    const result = await backupsApi.exportProjectBackup(project.id);
+    saveBlob(result.blob, result.filename ?? `${project.slug}-backup.zip`);
+    toast.show(`已导出项目「${project.name}」备份`);
+  } catch (error) {
+    toast.show(mapBackupError(error, '导出项目备份失败'), 'danger');
+  } finally {
+    exportingProjectId.value = null;
+  }
+}
+
+function openBackupImport(): void {
+  backupImportOpen.value = true;
+}
+
+async function onBackupImported(result: BackupImportResponse): Promise<void> {
+  backupImportOpen.value = false;
+  await projectsStore.fetchProjects('');
+  await router.push(`/workbench/${result.project.id}/draft`);
+}
+
+function openArchiveConfirm(project: ProjectSummary): void {
+  openMenuId.value = null;
+  archiveTarget.value = project;
+  archiveError.value = '';
+}
+
+async function submitArchiveToggle(): Promise<void> {
+  const target = archiveTarget.value;
+  if (!target) {
+    return;
+  }
+  archiveBusy.value = true;
+  archiveError.value = '';
+  try {
+    const response =
+      target.status === 'archived'
+        ? await projectsApi.unarchiveProject(target.id)
+        : await projectsApi.archiveProject(target.id);
+    toast.show(
+      response.project.status === 'archived'
+        ? `已归档项目「${response.project.name}」`
+        : `已解除归档「${response.project.name}」`,
+    );
+    archiveTarget.value = null;
+    await projectsStore.fetchProjects('');
+  } catch (error) {
+    archiveError.value =
+      error instanceof ApiError
+        ? toFriendlyErrorMessage(error.code, error.message, '操作失败')
+        : '操作失败';
+  } finally {
+    archiveBusy.value = false;
+  }
+}
+
+function openDeleteModal(project: ProjectSummary): void {
+  openMenuId.value = null;
   deleteTarget.value = project;
   deleteConfirmName.value = '';
   deleteError.value = '';
 }
 
-function closeDelete(): void {
-  if (deleteBusy.value) {
-    return;
-  }
-  deleteTarget.value = null;
-  deleteError.value = '';
-}
-
-async function confirmDelete(): Promise<void> {
+async function submitDelete(): Promise<void> {
   const target = deleteTarget.value;
-  if (!target || deleteBusy.value || !deleteMatched.value) {
+  if (!target || !deleteNameMatched.value) {
     return;
   }
   deleteBusy.value = true;
   deleteError.value = '';
   try {
     await projectsApi.deleteProject(target.id, { confirmName: deleteConfirmName.value.trim() });
-    deleteTarget.value = null;
     toast.show(`已永久删除项目「${target.name}」`);
-    await store.fetchProjects(searchQuery.value);
-  } catch (caught) {
-    deleteError.value = mapProjectActionError(caught, '永久删除失败，请稍后重试');
-    if (caught instanceof ApiError && caught.status === 404) {
-      deleteTarget.value = null;
-      toast.show(deleteError.value, 'danger');
-      void store.fetchProjects(searchQuery.value);
-      return;
-    }
-    if (caught instanceof ApiError && (caught.status === 409 || caught.status === 400)) {
-      void store.fetchProjects(searchQuery.value);
-    }
+    deleteTarget.value = null;
+    await projectsStore.fetchProjects('');
+  } catch (error) {
+    deleteError.value =
+      error instanceof ApiError
+        ? toFriendlyErrorMessage(error.code, error.message, '永久删除失败')
+        : '永久删除失败';
   } finally {
     deleteBusy.value = false;
   }
 }
+
+function closeMenuOutside(): void {
+  openMenuId.value = null;
+}
+
+onMounted(() => {
+  void projectsStore.fetchProjects('');
+  window.addEventListener('pointerdown', closeMenuOutside);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', closeMenuOutside);
+});
 </script>
 
 <template>
   <div class="page-pad">
     <div class="page-head">
       <div>
-        <div class="page-kicker">SHARED PROJECTS · R03</div>
-        <h1 class="page-title">全部共享项目</h1>
+        <div class="page-kicker">团队共享项目总控</div>
+        <h1 class="page-title">项目管理</h1>
+        <p class="page-desc">
+          所有团队成员共享维护项目草稿与版本发布。发布正式版本后，项目会自动上架至首页广场。
+        </p>
       </div>
-      <div class="head-actions">
-        <input
-          v-model="searchQuery"
-          class="input project-search"
-          placeholder="搜索项目名称或标识..."
-          aria-label="搜索项目"
-        />
-        <RButton @click="importOpen = true">导入项目备份</RButton>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <RButton @click="openBackupImport">导入项目备份</RButton>
         <RButton variant="primary" @click="openCreate">+ 新建项目</RButton>
       </div>
     </div>
 
-    <div v-if="store.error" class="form-error list-error" role="alert">
-      {{ store.error }}
-      <RButton size="sm" @click="store.fetchProjects(searchQuery)">重试</RButton>
-    </div>
-    <div v-else-if="store.loading && !store.loaded" class="empty-box mono">LOADING PROJECTS...</div>
-    <div v-else-if="store.projects.length === 0" class="card-box empty-box">
-      <template v-if="searchQuery.trim()">
-        <div class="mono empty-kicker">NO MATCHING PROJECTS</div>
-        <div class="empty-title">没有匹配的项目</div>
-        <p class="field-hint">尝试更换关键词，或清空搜索查看全部共享项目。</p>
-        <RButton @click="clearSearch">清空搜索</RButton>
-      </template>
-      <template v-else>
-        <div class="mono empty-kicker">NO PROJECTS YET</div>
-        <div class="empty-title">团队还没有项目</div>
-        <p class="field-hint">新建首个图标项目，所有成员即可共同维护和发布。</p>
-        <RButton variant="primary" @click="openCreate">+ 新建项目</RButton>
-      </template>
+    <div class="filter-bar">
+      <div class="seg-filter" role="tablist" aria-label="项目状态筛选">
+        <button
+          type="button"
+          class="seg-btn"
+          :class="{ active: filterTab === 'all' }"
+          @click="filterTab = 'all'"
+        >
+          全部项目 <span class="mono">({{ allProjects.length }})</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          :class="{ active: filterTab === 'draft' }"
+          @click="filterTab = 'draft'"
+        >
+          草稿未发布 <span class="mono">({{ draftOnlyCount }})</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          :class="{ active: filterTab === 'published' }"
+          @click="filterTab = 'published'"
+        >
+          已发布活跃 <span class="mono">({{ publishedActiveCount }})</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          :class="{ active: filterTab === 'archived' }"
+          @click="filterTab = 'archived'"
+        >
+          已归档 <span class="mono">({{ archivedCount }})</span>
+        </button>
+      </div>
+
+      <input
+        v-model="search"
+        type="search"
+        class="input search-input"
+        placeholder="搜索项目名称、标识或简介…"
+        aria-label="搜索项目"
+      />
     </div>
 
-    <ul v-else class="project-list">
-      <li v-for="(project, index) in store.projects" :key="project.id" class="row-line project-row">
-        <div class="project-main" @click="openProject(project)">
-          <span class="mono project-index">{{ String(index + 1).padStart(2, '0') }}</span>
-          <span class="row-title">{{ project.name }}</span>
-          <span class="mono project-slug">{{ project.slug }}</span>
-          <RTag :variant="draftTag(project).variant">{{ draftTag(project).label }}</RTag>
-        </div>
-        <div class="project-side">
-          <span class="mono project-meta">
-            图标 {{ project.iconCount }} · 最新
-            {{ project.latestReleaseId ? `已发布 ${project.releaseCount} 版` : '未发布' }} · 创建者
-            {{ project.creatorName }} · 更新于 {{ formatDateTime(project.updatedAt) }}
+    <div v-if="projectsStore.error" class="form-error" style="margin-bottom: 16px">
+      {{ projectsStore.error }}
+    </div>
+
+    <div v-if="projectsStore.loading && allProjects.length === 0" class="state-box">
+      <span class="mono" style="color: var(--ink-3)">加载中…</span>
+    </div>
+
+    <div v-else-if="filteredProjects.length === 0" class="state-box empty-card">
+      <p style="color: var(--ink-2)">
+        {{ allProjects.length === 0 ? '还没有任何项目，点击右上角创建第一个图标项目。' : '没有匹配当前筛选条件的项目。' }}
+      </p>
+      <RButton v-if="allProjects.length === 0" variant="primary" @click="openCreate">
+        + 新建项目
+      </RButton>
+      <RButton v-else @click="filterTab = 'all'; search = ''">恢复显示全部</RButton>
+    </div>
+
+    <!-- 5-Column Architectural Row List -->
+    <div v-else class="proj-list">
+      <div
+        v-for="(project, idx) in filteredProjects"
+        :key="project.id"
+        class="proj-row"
+      >
+        <div class="proj-idx mono">{{ String(idx + 1).padStart(2, '0') }}</div>
+
+        <button type="button" class="proj-main" @click="openWorkbench(project.id)">
+          <div class="proj-title-line">
+            <span class="proj-name">{{ project.name }}</span>
+            <span class="mono proj-slug">{{ project.slug }}</span>
+            <RTag :variant="statusBadge(project).variant">{{ statusBadge(project).label }}</RTag>
+          </div>
+          <p class="proj-desc">
+            {{ project.description || '点击进入工作台管理本地图标、外部引入与版本发布。' }}
+          </p>
+        </button>
+
+        <div class="mini-strip" aria-hidden="true">
+          <span
+            v-for="(icon, cellIdx) in miniPreview(project)"
+            :key="icon ? `${project.id}-${icon.slug}` : `${project.id}-e-${cellIdx}`"
+            class="mini-cell"
+          >
+            <span v-if="icon" class="mini-ico">
+              <SvgGlyph :svg="icon.svg" :preserve-color="icon.preserveColor" />
+            </span>
           </span>
-          <RButton
-            v-if="canExportProjectBackup(project, auth.user)"
-            size="sm"
-            :disabled="exportBusyId === project.id"
-            @click="exportBackup(project)"
-          >
-            {{ exportBusyId === project.id ? 'EXPORTING...' : '导出备份' }}
-          </RButton>
-          <RButton
-            v-if="canManageProjectArchive(project, auth.user)"
-            size="sm"
-            :disabled="archiveBusyId === project.id || Boolean(archiveActionBlockedReason(project))"
-            :title="
-              archiveActionBlockedReason(project) ||
-              (project.status === 'archived' ? '解除归档后恢复编辑与发布' : '归档后项目切换为只读')
-            "
-            @click="toggleArchive(project)"
-          >
-            {{
-              archiveBusyId === project.id
-                ? 'PROCESSING...'
-                : project.status === 'archived'
-                  ? '解除归档'
-                  : '归档'
-            }}
-          </RButton>
-          <RButton
-            v-if="canPermanentDeleteProject(project, auth.user)"
-            size="sm"
-            variant="danger"
-            @click="openDelete(project)"
-          >
-            永久删除
-          </RButton>
-          <RButton size="sm" @click="openRename(project)">改名</RButton>
-          <RButton size="sm" variant="primary" @click="openProject(project)">打开 →</RButton>
         </div>
-      </li>
-    </ul>
 
-    <RModal :open="createOpen" title="新建共享项目" size="sm" @close="createOpen = false">
-      <form class="modal-form" novalidate @submit.prevent="submitCreate">
+        <div class="proj-stats mono">
+          <div class="stat-top">
+            <strong>{{ project.iconCount }}</strong> 枚 ·
+            {{ project.latestReleaseVersion ? `v${project.latestReleaseVersion}` : '未发布' }}
+          </div>
+          <div class="stat-sub">
+            {{ project.creatorName || '成员' }} · {{ formatDate(project.updatedAt) }}
+          </div>
+        </div>
+
+        <div class="proj-actions" @pointerdown.stop>
+          <RButton
+            v-if="project.releaseCount > 0"
+            size="sm"
+            @click="openHomeUsage(project.id)"
+          >
+            在首页查看
+          </RButton>
+          <RButton
+            size="sm"
+            variant="primary"
+            @click="openWorkbench(project.id)"
+          >
+            进入工作台
+          </RButton>
+          <div class="menu-wrap">
+            <button
+              type="button"
+              class="btn btn-sm"
+              aria-label="更多操作"
+              @click="openMenuId = openMenuId === project.id ? null : project.id"
+            >
+              ⋯
+            </button>
+            <div v-if="openMenuId === project.id" class="popover row-menu" role="menu">
+              <button type="button" class="pop-item" role="menuitem" @click="openSettings(project.id)">
+                项目设置
+              </button>
+              <button
+                type="button"
+                class="pop-item"
+                role="menuitem"
+                :disabled="exportingProjectId === project.id"
+                @click="exportBackup(project)"
+              >
+                {{ exportingProjectId === project.id ? '导出中…' : '导出项目备份' }}
+              </button>
+              <button
+                v-if="canManageProjectArchive(project, auth.user)"
+                type="button"
+                class="pop-item"
+                role="menuitem"
+                :disabled="project.isPublishing"
+                @click="openArchiveConfirm(project)"
+              >
+                {{ project.status === 'archived' ? '解除归档' : '归档项目' }}
+              </button>
+              <template v-if="auth.isAdmin && project.status === 'archived'">
+                <div class="pop-sep"></div>
+                <button
+                  type="button"
+                  class="pop-item danger"
+                  role="menuitem"
+                  @click="openDeleteModal(project)"
+                >
+                  永久删除项目
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Project Modal -->
+    <RModal :open="createOpen" title="新建项目" size="sm" @close="createOpen = false">
+      <form id="create-project-form" class="form-stack" @submit.prevent="submitCreate">
+        <div v-if="createSubmitError" class="form-error">{{ createSubmitError }}</div>
         <RInput
-          v-model="createName"
+          v-model="createForm.name"
           label="项目名称"
-          placeholder="例如：运营中台"
-          autocomplete="off"
-          autofocus
+          placeholder="例如：管理后台图标库"
           :error="createErrors.name"
+          required
         />
         <RInput
-          v-model="createSlug"
-          label="项目标识（用于 ZIP 包名，选填）"
-          placeholder="例如：ops-console"
-          mono
-          autocomplete="off"
-          hint="仅支持小写字母、数字和单个连字符；留空将根据项目名称自动生成。"
+          v-model="createForm.slug"
+          label="英文标识（选填）"
+          placeholder="例如：admin-console（留空自动生成）"
           :error="createErrors.slug"
         />
-        <p class="field-hint">
-          新项目默认字体名和基础 Class 为 <span class="mono">iconfont</span>，前缀为
-          <span class="mono">icon-</span>，全体成员立即可见并协作。
-        </p>
-        <div v-if="createSubmitError" class="form-error" role="alert">{{ createSubmitError }}</div>
+        <div class="field">
+          <label class="field-label">项目简介（选填）</label>
+          <textarea
+            v-model="createForm.description"
+            class="textarea"
+            style="min-height: 72px; font-family: var(--sans)"
+            placeholder="简短描述该项目服务的业务系统或设计风格…"
+          ></textarea>
+          <span v-if="createErrors.description" class="field-error">{{ createErrors.description }}</span>
+        </div>
       </form>
       <template #footer>
-        <RButton :disabled="createBusy" @click="createOpen = false">取消</RButton>
-        <RButton variant="primary" :disabled="createBusy" @click="submitCreate">
-          {{ createBusy ? 'CREATING...' : '创建项目' }}
+        <RButton @click="createOpen = false">取消</RButton>
+        <RButton
+          type="submit"
+          form="create-project-form"
+          variant="primary"
+          :disabled="createBusy"
+        >
+          {{ createBusy ? '创建中…' : '创建并进入工作台' }}
         </RButton>
       </template>
     </RModal>
 
-    <RModal :open="renameOpen" title="修改项目名称" size="sm" @close="renameOpen = false">
-      <form class="modal-form" novalidate @submit.prevent="submitRename">
-        <RInput
-          v-model="renameName"
-          label="项目名称"
-          placeholder="输入新的项目名称"
-          autocomplete="off"
-          autofocus
-          :error="renameError"
-        />
-        <p class="field-hint">仅修改项目显示名称，项目标识与图标内容保持不变。</p>
-        <div v-if="renameSubmitError" class="form-error" role="alert">{{ renameSubmitError }}</div>
-      </form>
+    <!-- Archive / Unarchive Modal -->
+    <RModal
+      :open="Boolean(archiveTarget)"
+      :title="archiveTarget?.status === 'archived' ? '解除归档' : '归档项目'"
+      size="sm"
+      @close="archiveTarget = null"
+    >
+      <div v-if="archiveError" class="form-error">{{ archiveError }}</div>
+      <p v-if="archiveTarget" style="color: var(--ink-2); line-height: 1.6">
+        <template v-if="archiveTarget.status === 'archived'">
+          确定解除归档「<strong>{{ archiveTarget.name }}</strong>」？恢复后全体成员可继续编辑草稿与发布新版本。
+        </template>
+        <template v-else>
+          确定归档「<strong>{{ archiveTarget.name }}</strong>」？归档后项目进入只读状态，不可编辑或发布，已发布版本仍可在首页正常浏览与下载。
+        </template>
+      </p>
       <template #footer>
-        <RButton :disabled="renameBusy" @click="renameOpen = false">取消</RButton>
-        <RButton variant="primary" :disabled="renameBusy" @click="submitRename">
-          {{ renameBusy ? 'SAVING...' : '保存名称' }}
+        <RButton @click="archiveTarget = null">取消</RButton>
+        <RButton
+          :variant="archiveTarget?.status === 'archived' ? 'primary' : 'danger'"
+          :disabled="archiveBusy"
+          @click="submitArchiveToggle"
+        >
+          {{ archiveBusy ? '处理中…' : archiveTarget?.status === 'archived' ? '确认解除' : '确认归档' }}
         </RButton>
       </template>
     </RModal>
 
+    <!-- Permanent Delete Modal (Admin only) -->
     <RModal
       :open="Boolean(deleteTarget)"
       title="永久删除已归档项目"
       size="sm"
-      @close="closeDelete"
+      @close="deleteTarget = null"
     >
-      <template v-if="deleteTarget">
-        <div class="mono delete-kicker">PERMANENT DELETE · R22</div>
-        <div class="card-box danger-card">
-          此操作<strong>无法撤销</strong>。将永久清除「<strong>{{ deleteTarget.name }}</strong>」的全部图标、配置、草稿、历史版本与资源包（不影响其他项目与共享图库）。
+      <div v-if="deleteError" class="form-error">{{ deleteError }}</div>
+      <div v-if="deleteTarget" class="form-stack">
+        <div class="danger-note">
+          此操作不可撤销，将永久删除项目「<strong>{{ deleteTarget.name }}</strong>」的全部草稿图标、历史版本、ZIP 文件与编码记录。
         </div>
-        <form class="modal-form" novalidate @submit.prevent="confirmDelete">
-          <RInput
-            v-model="deleteConfirmName"
-            :label="`请输入项目名称「${deleteTarget.name}」以确认删除`"
-            :placeholder="deleteTarget.name"
-            autocomplete="off"
-            autofocus
-            mono
-          />
-          <p class="field-hint">名称必须与项目名称完全一致（忽略首尾空格）后，删除按钮才会启用。</p>
-          <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
-        </form>
-      </template>
+        <RInput
+          v-model="deleteConfirmName"
+          :label="`请输入完整项目名称「${deleteTarget.name}」以确认`"
+          :placeholder="deleteTarget.name"
+        />
+      </div>
       <template #footer>
-        <RButton :disabled="deleteBusy" @click="closeDelete">取消</RButton>
-        <RButton variant="danger" :disabled="deleteBusy || !deleteMatched" @click="confirmDelete">
-          {{ deleteBusy ? 'DELETING...' : '永久删除' }}
+        <RButton @click="deleteTarget = null">取消</RButton>
+        <RButton
+          variant="danger"
+          :disabled="!deleteNameMatched || deleteBusy"
+          @click="submitDelete"
+        >
+          {{ deleteBusy ? '删除中…' : '永久删除' }}
         </RButton>
       </template>
     </RModal>
 
+    <!-- Backup Import Modal -->
     <BackupImportModal
-      :open="importOpen"
-      @close="importOpen = false"
+      :open="backupImportOpen"
+      @close="backupImportOpen = false"
       @imported="onBackupImported"
     />
   </div>
 </template>
 
 <style scoped>
-.head-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.project-search {
-  width: 220px;
-}
-
-.project-row {
-  align-items: center;
-}
-
-.project-main {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.project-main:hover .row-title {
-  color: var(--klein);
-}
-
-.project-main .row-title {
-  transition: color 0.12s var(--ease);
-}
-
-.project-index {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.project-slug {
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
-.project-side {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.project-meta {
-  font-size: 11px;
-  color: var(--ink-3);
-  margin-right: 6px;
-}
-
-.empty-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 40px 20px;
-  text-align: center;
-}
-
-.empty-kicker {
-  font-size: 11px;
-  color: var(--ink-3);
-  letter-spacing: 0.04em;
-}
-
-.empty-title {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.list-error {
+.filter-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
-.modal-form {
+.search-input {
+  width: 260px;
+}
+
+.proj-list {
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.proj-row {
+  display: grid;
+  grid-template-columns: 46px minmax(260px, 1.5fr) 168px 180px auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.12s var(--ease);
+}
+
+.proj-row:hover {
+  background: var(--bg-subtle);
+}
+
+.proj-idx {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.proj-main {
+  text-align: left;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.proj-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.proj-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.proj-main:hover .proj-name {
+  color: var(--accent);
+}
+
+.proj-slug {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.proj-desc {
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.mini-cell {
+  width: 32px;
+  height: 32px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+
+.mini-ico {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+}
+
+.proj-stats {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.stat-top strong {
+  color: var(--ink);
+}
+
+.stat-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.proj-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.menu-wrap {
+  position: relative;
+}
+
+.row-menu {
+  width: 170px;
+}
+
+.form-stack {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.delete-kicker {
-  font-size: 10.5px;
+.danger-note {
+  background: var(--danger-soft);
+  border: 1px solid rgba(197, 48, 48, 0.3);
+  border-left: 4px solid var(--danger);
+  padding: 10px 12px;
+  font-size: 12px;
   color: var(--danger);
-  letter-spacing: 0.04em;
+  line-height: 1.55;
 }
 
-.danger-card {
-  border-left: 4px solid var(--danger);
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--ink-2);
+.state-box {
+  padding: 52px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.empty-card {
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+
+@media (max-width: 1080px) {
+  .proj-row {
+    grid-template-columns: 36px 1fr;
+    gap: 10px;
+  }
+
+  .mini-strip {
+    display: none;
+  }
+
+  .proj-stats {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .proj-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 </style>

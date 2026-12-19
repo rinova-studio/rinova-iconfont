@@ -1,15 +1,23 @@
 <script setup lang="ts">
 import RButton from '../base/RButton.vue';
 
-defineProps<{
-  selectedCount: number;
-  totalCount: number;
-  editable: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    selectedCount: number;
+    totalCount: number;
+    editable?: boolean;
+    downloadLabel?: string;
+  }>(),
+  {
+    editable: false,
+    downloadLabel: '打包导出 SVG',
+  },
+);
 
 const emit = defineEmits<{
   selectAll: [];
   invert: [];
+  clear: [];
   download: [];
   move: [];
   monochrome: [];
@@ -21,64 +29,72 @@ const emit = defineEmits<{
 
 <template>
   <div class="batch-bar" role="toolbar" aria-label="批量操作">
-    <span class="batch-count mono">已选 {{ selectedCount }} 项（跨分页）</span>
+    <span class="batch-count mono">
+      已选 <strong class="batch-num">{{ selectedCount }}</strong> 项
+    </span>
+    <span class="batch-sep" aria-hidden="true"></span>
     <RButton size="sm" @click="emit('selectAll')">全选当前筛选 ({{ totalCount }})</RButton>
     <RButton size="sm" @click="emit('invert')">反选</RButton>
-    <RButton size="sm" @click="emit('download')">下载 SVG</RButton>
+    <RButton
+      v-if="selectedCount > 0"
+      size="sm"
+      @click="emit('clear')"
+    >
+      清空
+    </RButton>
+    <span class="batch-sep" aria-hidden="true"></span>
+    <RButton
+      size="sm"
+      variant="primary"
+      :disabled="selectedCount === 0"
+      @click="emit('download')"
+    >
+      {{ downloadLabel }}
+    </RButton>
     <template v-if="editable">
-      <RButton size="sm" @click="emit('move')">移动分组</RButton>
-      <RButton size="sm" @click="emit('monochrome')">转单色</RButton>
-      <RButton size="sm" @click="emit('keywords')">加关键词</RButton>
-      <RButton size="sm" variant="danger" @click="emit('delete')">删除</RButton>
+      <RButton size="sm" :disabled="selectedCount === 0" @click="emit('move')">移动分组</RButton>
+      <RButton size="sm" :disabled="selectedCount === 0" @click="emit('monochrome')">转单色字体</RButton>
+      <RButton size="sm" :disabled="selectedCount === 0" @click="emit('keywords')">添加关键词</RButton>
+      <RButton size="sm" variant="danger" :disabled="selectedCount === 0" @click="emit('delete')">删除</RButton>
     </template>
-    <RButton size="sm" @click="emit('exit')">退出</RButton>
+    <RButton size="sm" @click="emit('exit')">退出多选</RButton>
   </div>
 </template>
 
 <style scoped>
 .batch-bar {
   position: fixed;
-  bottom: 20px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 50;
-  background: var(--ink);
-  color: var(--bg);
-  border: 1px solid var(--klein);
+  z-index: 55;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--accent);
+  box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.14);
   padding: 10px 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   max-width: calc(100vw - 32px);
-  border-radius: 0;
 }
 
 .batch-count {
-  font-size: 11.5px;
+  font-size: 12px;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
-.batch-bar :deep(.btn) {
-  border-color: rgba(244, 244, 241, 0.35);
-  color: var(--bg);
+.batch-num {
+  color: var(--accent);
+  font-weight: 700;
 }
 
-.batch-bar :deep(.btn:hover:not(:disabled)) {
-  background: var(--klein);
-  border-color: var(--klein);
-  color: #ffffff;
-}
-
-.batch-bar :deep(.btn-danger) {
-  border-color: var(--danger);
-  color: #fca5a5;
-}
-
-.batch-bar :deep(.btn-danger:hover:not(:disabled)) {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #ffffff;
+.batch-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
 }
 </style>

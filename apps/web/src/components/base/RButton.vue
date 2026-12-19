@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'default' | 'primary' | 'danger';
+    variant?: 'default' | 'primary' | 'ink' | 'danger';
     size?: 'md' | 'sm';
     type?: 'button' | 'submit';
     disabled?: boolean;
@@ -22,7 +22,8 @@ withDefaults(
     :type="type"
     class="btn"
     :class="[
-      variant === 'primary' ? 'btn-blue' : '',
+      variant === 'primary' ? 'btn-klein' : '',
+      variant === 'ink' ? 'btn-ink' : '',
       variant === 'danger' ? 'btn-danger' : '',
       size === 'sm' ? 'btn-sm' : '',
       block ? 'btn-block' : '',

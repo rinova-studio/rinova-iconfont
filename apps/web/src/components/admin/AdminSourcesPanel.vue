@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
   <section class="admin-sources">
     <div class="section-bar">
       <div>
-        <div class="mono mast-index">ICON SOURCES · R16 / R17 / R18</div>
+        <div class="mono mast-index">外部图标源管理</div>
         <h3 class="section-heading">已接入图标源</h3>
       </div>
       <div class="section-actions">
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
     <section class="catalog-section">
       <div class="section-bar">
         <div>
-          <div class="mono mast-index">ICONIFY CATALOG · R05</div>
+          <div class="mono mast-index">Iconify 目录</div>
           <h3 class="section-heading">Iconify 图标集目录</h3>
         </div>
       </div>

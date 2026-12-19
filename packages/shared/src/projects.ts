@@ -28,6 +28,7 @@ export const createProjectSchema = z.object({
 
 export const updateProjectSchema = z.object({
   name: projectNameSchema,
+  description: z.string().trim().max(300, '项目描述不能超过 300 个字符').optional(),
 });
 
 export const deleteProjectSchema = z.object({
@@ -181,6 +182,13 @@ export const DEFAULT_FONT_CONFIG: FontConfig = {
   formats: ['woff2', 'woff', 'ttf'],
 };
 
+export interface ProjectPreviewIcon {
+  slug: string;
+  displayName: string;
+  svg: string;
+  preserveColor: boolean;
+}
+
 export interface ProjectSummary {
   id: string;
   name: string;
@@ -193,6 +201,9 @@ export interface ProjectSummary {
   draftRevision: number;
   iconCount: number;
   latestReleaseId: string | null;
+  latestReleaseVersion?: string | null;
+  latestReleasePublishedAt?: number | null;
+  previewIcons?: ProjectPreviewIcon[];
   releaseCount: number;
   draftStatus: DraftStatus;
   fontConfig: FontConfig;

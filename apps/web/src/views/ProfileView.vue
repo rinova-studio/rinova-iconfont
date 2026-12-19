@@ -154,7 +154,7 @@ async function savePassword(): Promise<void> {
   <div class="page-pad profile-page">
     <div class="page-head">
       <div>
-        <div class="page-kicker">ACCOUNT PROFILE · R02</div>
+        <div class="page-kicker">个人账号设置</div>
         <h2 class="page-title">个人资料与密码</h2>
       </div>
       <RTag :variant="auth.user?.role === 'admin' ? 'blue' : 'default'">

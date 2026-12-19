@@ -532,7 +532,7 @@ function formatIndex(index: number): string {
   <div v-if="isEntry" class="page-pad">
     <div class="page-head">
       <div>
-        <div class="page-kicker">RELEASE ARCHIVE · R09 / R11 / R12</div>
+        <div class="page-kicker">版本交付记录</div>
         <h1 class="page-title">版本交付历史</h1>
       </div>
       <RButton @click="router.push('/projects')">返回项目索引</RButton>
@@ -595,7 +595,7 @@ function formatIndex(index: number): string {
     <template v-else-if="project">
       <div class="page-head">
         <div>
-          <div class="page-kicker">RELEASE ARCHIVE · R09 / R11 / R12</div>
+          <div class="page-kicker">版本交付记录</div>
           <h1 class="page-title">{{ project.name }} · 版本交付历史</h1>
           <div class="page-meta mono">
             {{ project.slug }} ·
@@ -959,7 +959,7 @@ function formatIndex(index: number): string {
     <RModal :open="exportOpen" title="下载版本 SVG" size="sm" @close="requestExportClose">
       <div class="modal-form">
         <div class="export-note">
-          <div class="mono col-label">RELEASE SVG EXPORT · R09 / R25</div>
+          <div class="mono col-label">按需导出 SVG</div>
           <p class="confirm-text">
             将从版本 <span class="mono">{{ detail?.release.version }}</span> 打包下载
             {{ selectedIconCount }} 枚图标，并附带 THIRD_PARTY_LICENSES.txt；不修改已发布版本包与当前草稿。

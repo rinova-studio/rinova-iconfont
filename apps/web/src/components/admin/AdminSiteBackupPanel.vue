@@ -279,7 +279,7 @@ onMounted(() => {
   <section class="backup-section site-backup-section">
     <div class="backup-bar">
       <div>
-        <div class="mono mast-index">SITE BACKUP &amp; RESTORE · R24</div>
+        <div class="mono mast-index">整站备份与恢复</div>
         <h3 class="backup-heading">整站备份与恢复</h3>
       </div>
       <div class="backup-controls">
@@ -475,7 +475,7 @@ onMounted(() => {
   <section class="backup-section site-auto-backup-section">
     <div class="backup-bar">
       <div>
-        <div class="mono mast-index">SITE AUTO BACKUPS · R24</div>
+        <div class="mono mast-index">整站自动备份</div>
         <h3 class="backup-heading">整站自动备份</h3>
       </div>
       <div class="backup-controls">

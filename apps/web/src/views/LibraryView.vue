@@ -571,7 +571,7 @@ onBeforeUnmount(() => {
   <div class="page-pad library-page">
     <div class="page-head">
       <div>
-        <div class="page-kicker">MULTI-SOURCE LIBRARY · R05 / R17 / R18</div>
+        <div class="page-kicker">多来源图标库</div>
         <h1 class="page-title">多来源图标库</h1>
       </div>
       <div class="head-actions">
@@ -767,7 +767,7 @@ onBeforeUnmount(() => {
         <li v-for="item in sourceErrors" :key="item.sourceId" class="source-error-row">
           <div class="source-error-main">
             <strong>{{ item.sourceName }}</strong>
-            <span class="mono mast-index">{{ item.sourceCode }} · {{ item.code }}</span>
+            <span class="mono mast-index">{{ item.sourceCode }}</span>
             <span class="source-error-message">{{ item.message }}</span>
           </div>
           <RButton

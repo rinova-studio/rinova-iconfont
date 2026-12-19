@@ -239,7 +239,7 @@ async function save(): Promise<void> {
 <template>
   <RModal :open="open" title="字体生成配置" size="lg" @close="emit('close')">
     <div class="mono font-kicker">
-      FONT GENERATION CONFIG · R07
+      字体编译配置
       <span v-if="iconsLoading">· 读取图标中…</span>
       <span v-else-if="hasFontIcons">· 字体图标 {{ fontIconCount }} 枚</span>
       <span v-else>· 当前全部为仅 SVG 图标</span>

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { IconLibrarySourceKind, IconSourceItem, SourceSyncStatus, UpdateSourceScheduleInput } from './sources.js';
 import { updateSourceScheduleSchema } from './sources.js';
 
@@ -71,4 +72,15 @@ export interface SyncRunSummary {
   error: string | null;
   nextSyncAt: number | null;
   skipped: boolean;
+}
+
+export const offlineSyncSettingSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type OfflineSyncSettingInput = z.infer<typeof offlineSyncSettingSchema>;
+
+export interface OfflineSyncSettingResponse {
+  enabled: boolean;
+  offlineMode: boolean;
 }

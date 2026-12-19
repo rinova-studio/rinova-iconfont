@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import AppLayout from '../components/layout/AppLayout.vue';
 import AdminView from '../views/AdminView.vue';
-import LibraryView from '../views/LibraryView.vue';
+import HomeGalleryView from '../views/HomeGalleryView.vue';
 import LoginView from '../views/LoginView.vue';
+import ProfileView from '../views/ProfileView.vue';
+import ProjectUsageView from '../views/ProjectUsageView.vue';
 import ProjectWorkbenchView from '../views/ProjectWorkbenchView.vue';
 import ProjectsView from '../views/ProjectsView.vue';
-import ProfileView from '../views/ProfileView.vue';
 import SetupView from '../views/SetupView.vue';
-import VersionsView from '../views/VersionsView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const routes: RouteRecordRaw[] = [
@@ -30,7 +30,17 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: '',
-        redirect: '/projects',
+        redirect: '/home',
+      },
+      {
+        path: 'home',
+        name: 'home',
+        component: HomeGalleryView,
+      },
+      {
+        path: 'use/:projectId',
+        name: 'project-usage',
+        component: ProjectUsageView,
       },
       {
         path: 'projects',
@@ -38,24 +48,24 @@ const routes: RouteRecordRaw[] = [
         component: ProjectsView,
       },
       {
-        path: 'projects/:projectId',
-        name: 'project',
+        path: 'workbench/:projectId',
+        name: 'workbench',
+        redirect: (to) => `/workbench/${String(to.params.projectId)}/draft`,
+      },
+      {
+        path: 'workbench/:projectId/draft',
+        name: 'workbench-draft',
         component: ProjectWorkbenchView,
       },
       {
-        path: 'projects/:projectId/versions',
-        name: 'project-versions',
-        component: VersionsView,
+        path: 'workbench/:projectId/versions',
+        name: 'workbench-versions',
+        component: ProjectWorkbenchView,
       },
       {
-        path: 'library',
-        name: 'library',
-        component: LibraryView,
-      },
-      {
-        path: 'versions',
-        name: 'versions',
-        component: VersionsView,
+        path: 'workbench/:projectId/settings',
+        name: 'workbench-settings',
+        component: ProjectWorkbenchView,
       },
       {
         path: 'profile',
@@ -68,11 +78,28 @@ const routes: RouteRecordRaw[] = [
         component: AdminView,
         meta: { requiresAdmin: true },
       },
+      /* Legacy route redirects for bookmark compatibility */
+      {
+        path: 'projects/:projectId',
+        redirect: (to) => `/workbench/${String(to.params.projectId)}/draft`,
+      },
+      {
+        path: 'projects/:projectId/versions',
+        redirect: (to) => `/workbench/${String(to.params.projectId)}/versions`,
+      },
+      {
+        path: 'library',
+        redirect: '/projects',
+      },
+      {
+        path: 'versions',
+        redirect: '/projects',
+      },
     ],
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/',
+    redirect: '/home',
   },
 ];
 
@@ -94,7 +121,7 @@ router.beforeEach(async (to) => {
       return { name: 'login' };
     }
     if (to.name === 'login' && auth.user) {
-      return { path: '/' };
+      return { path: '/home' };
     }
     return true;
   }
@@ -105,7 +132,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.matched.some((record) => record.meta.requiresAdmin) && auth.user?.role !== 'admin') {
-    return { path: '/' };
+    return { path: '/home' };
   }
 
   return true;

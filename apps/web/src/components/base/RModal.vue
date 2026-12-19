@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
       >
         <header class="modal-head">
           <h3>{{ title }}</h3>
-          <button class="btn btn-sm" type="button" @click="emit('close')">ESC</button>
+          <button class="btn btn-sm" type="button" @click="emit('close')">关闭</button>
         </header>
         <div class="modal-body">
           <slot />

@@ -39,17 +39,17 @@ watch(
       role="alert"
       data-testid="maintenance-banner"
     >
-      <span class="runtime-banner-text mono">站点正在恢复备份，部分请求暂不可用</span>
+      <span class="runtime-banner-text">站点正在恢复备份，部分请求暂不可用</span>
       <RButton size="sm" @click="reloadPage">刷新重试</RButton>
     </div>
     <div
       v-else-if="runtime.offlineMode"
-      class="runtime-banner offline-banner"
+      class="runtime-banner banner-warn"
       role="status"
       data-testid="offline-banner"
     >
       <span class="runtime-banner-text">
-        离线模式：未同步的在线图标源不可用，本地库与已同步副本仍可搜索、导入、发布
+        内网离线模式：本地 SVG 上传、中文词典转标识、已缓存外部图标库、字体编译发布与历史 ZIP 下载均正常可用；未缓存的外部在线库已自动隐藏。
       </span>
     </div>
     <main class="app-main">
@@ -75,24 +75,20 @@ watch(
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 9px 32px;
-  background: var(--bg-3);
-  border-left: 4px solid var(--warn);
-  border-bottom: 1px solid var(--line);
+  padding: 9px 28px;
   font-size: 12px;
-  color: var(--ink-2);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .runtime-banner-text {
   line-height: 1.5;
 }
 
-.offline-banner {
-  border-left-color: var(--warn);
-}
-
 .maintenance-banner {
-  border-left-color: var(--danger);
+  background: var(--danger-soft);
+  border-left: 4px solid var(--danger);
+  color: var(--danger);
 }
 
 @media (max-width: 640px) {

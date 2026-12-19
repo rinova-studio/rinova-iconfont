@@ -5,8 +5,13 @@ const props = withDefaults(
   defineProps<{
     open: boolean;
     title: string;
+    width?: string;
+    closeLabel?: string;
   }>(),
-  {},
+  {
+    width: '460px',
+    closeLabel: '关闭',
+  },
 );
 
 const emit = defineEmits<{ close: [] }>();
@@ -48,10 +53,19 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div v-if="open" class="drawer-mask" @mousedown.self="emit('close')">
-      <aside class="drawer" role="dialog" aria-modal="true" :aria-label="title">
+      <aside
+        class="drawer"
+        :style="{ width: props.width }"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="title"
+      >
         <header class="drawer-head">
-          <h3>{{ title }}</h3>
-          <button class="btn btn-sm" type="button" @click="emit('close')">ESC</button>
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+            <h3 style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ title }}</h3>
+            <slot name="title-extra" />
+          </div>
+          <button class="btn btn-sm" type="button" @click="emit('close')">{{ closeLabel }}</button>
         </header>
         <div class="drawer-body">
           <slot />

@@ -9,13 +9,14 @@ import {
   type DeleteProjectInput,
   type FontConfig,
   type FontConfigInput,
+  type ProjectPreviewIcon,
   type ProjectStatus,
   type ProjectSummary,
   type UpdateProjectInput,
 } from '@rinova/shared';
-import { and, desc, eq, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
-import { projectIcons, projects } from '../../db/schema.js';
+import { projectIcons, projects, releaseIcons, releases } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { isProjectDraftChanged } from '../releases/draft-status.js';
@@ -71,10 +72,134 @@ export function parseFontConfig(json: string): FontConfig {
   }
 }
 
+interface ProjectEnrichment {
+  latestReleaseVersion: string | null;
+  latestReleasePublishedAt: number | null;
+  previewIcons: ProjectPreviewIcon[];
+}
+
+function buildProjectEnrichments(
+  orm: OrmDatabase,
+  rows: ProjectRow[],
+): Map<string, ProjectEnrichment> {
+  const result = new Map<string, ProjectEnrichment>();
+  if (rows.length === 0) {
+    return result;
+  }
+
+  const releaseIds = rows
+    .map((row) => row.latestReleaseId)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  const releaseMetaById = new Map<string, { version: string; publishedAt: number }>();
+  const releaseIconsByReleaseId = new Map<string, ProjectPreviewIcon[]>();
+
+  if (releaseIds.length > 0) {
+    const releaseRows = orm
+      .select({
+        id: releases.id,
+        version: releases.version,
+        publishedAt: releases.publishedAt,
+      })
+      .from(releases)
+      .where(inArray(releases.id, releaseIds))
+      .all();
+    for (const rel of releaseRows) {
+      releaseMetaById.set(rel.id, { version: rel.version, publishedAt: rel.publishedAt });
+    }
+
+    const relIconRows = orm
+      .select({
+        releaseId: releaseIcons.releaseId,
+        slug: releaseIcons.slug,
+        displayName: releaseIcons.displayName,
+        mode: releaseIcons.mode,
+        isMulticolor: releaseIcons.isMulticolor,
+        originalSvg: releaseIcons.originalSvg,
+        monochromeSvg: releaseIcons.monochromeSvg,
+      })
+      .from(releaseIcons)
+      .where(inArray(releaseIcons.releaseId, releaseIds))
+      .orderBy(asc(releaseIcons.slug))
+      .all();
+    for (const item of relIconRows) {
+      const list = releaseIconsByReleaseId.get(item.releaseId) ?? [];
+      if (list.length >= 12) {
+        continue;
+      }
+      const useMono = Boolean(item.monochromeSvg) && item.mode === 'font';
+      list.push({
+        slug: item.slug,
+        displayName: item.displayName || item.slug,
+        svg: useMono ? item.monochromeSvg! : item.originalSvg,
+        preserveColor: item.isMulticolor && !useMono,
+      });
+      releaseIconsByReleaseId.set(item.releaseId, list);
+    }
+  }
+
+  const unreleasedProjectIds = rows
+    .filter((row) => !row.latestReleaseId)
+    .map((row) => row.id);
+  const draftIconsByProjectId = new Map<string, ProjectPreviewIcon[]>();
+
+  if (unreleasedProjectIds.length > 0) {
+    const draftRows = orm
+      .select({
+        projectId: projectIcons.projectId,
+        slug: projectIcons.slug,
+        displayName: projectIcons.displayName,
+        mode: projectIcons.mode,
+        isMulticolor: projectIcons.isMulticolor,
+        monochromeStale: projectIcons.monochromeStale,
+        originalSvg: projectIcons.originalSvg,
+        monochromeSvg: projectIcons.monochromeSvg,
+      })
+      .from(projectIcons)
+      .where(inArray(projectIcons.projectId, unreleasedProjectIds))
+      .orderBy(asc(projectIcons.slug))
+      .all();
+    for (const item of draftRows) {
+      const list = draftIconsByProjectId.get(item.projectId) ?? [];
+      if (list.length >= 5) {
+        continue;
+      }
+      const useMono =
+        Boolean(item.monochromeSvg) && !item.monochromeStale && item.mode === 'font';
+      list.push({
+        slug: item.slug,
+        displayName: item.displayName || item.slug,
+        svg: useMono ? item.monochromeSvg! : item.originalSvg,
+        preserveColor: item.isMulticolor && !useMono,
+      });
+      draftIconsByProjectId.set(item.projectId, list);
+    }
+  }
+
+  for (const row of rows) {
+    if (row.latestReleaseId) {
+      const meta = releaseMetaById.get(row.latestReleaseId);
+      result.set(row.id, {
+        latestReleaseVersion: meta?.version ?? null,
+        latestReleasePublishedAt: meta?.publishedAt ?? null,
+        previewIcons: releaseIconsByReleaseId.get(row.latestReleaseId) ?? [],
+      });
+    } else {
+      result.set(row.id, {
+        latestReleaseVersion: null,
+        latestReleasePublishedAt: null,
+        previewIcons: draftIconsByProjectId.get(row.id) ?? [],
+      });
+    }
+  }
+
+  return result;
+}
+
 function toProjectSummary(
   row: ProjectRow,
   iconCount: number,
   draftChanged = false,
+  enrichment?: ProjectEnrichment,
 ): ProjectSummary {
   const draftStatus =
     row.latestReleaseId === null
@@ -96,6 +221,9 @@ function toProjectSummary(
     draftRevision: row.draftRevision,
     iconCount,
     latestReleaseId: row.latestReleaseId ?? null,
+    latestReleaseVersion: enrichment?.latestReleaseVersion ?? null,
+    latestReleasePublishedAt: enrichment?.latestReleasePublishedAt ?? null,
+    previewIcons: enrichment?.previewIcons ?? [],
     releaseCount: row.releaseCount,
     draftStatus,
     fontConfig: parseFontConfig(row.fontConfigJson),
@@ -170,9 +298,15 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
         .groupBy(projectIcons.projectId)
         .all();
       const counts = new Map(countRows.map((row) => [row.projectId, row.count]));
+      const enrichments = buildProjectEnrichments(orm, rows);
 
       return rows.map((row) =>
-        toProjectSummary(row, counts.get(row.id) ?? 0, isProjectDraftChanged(orm, row)),
+        toProjectSummary(
+          row,
+          counts.get(row.id) ?? 0,
+          isProjectDraftChanged(orm, row),
+          enrichments.get(row.id),
+        ),
       );
     },
 
@@ -203,10 +337,12 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
 
     getProject(projectId: string): ProjectSummary {
       const row = requireProjectRow(orm, projectId);
+      const enrichments = buildProjectEnrichments(orm, [row]);
       return toProjectSummary(
         row,
         countIcons(orm, projectId),
         isProjectDraftChanged(orm, row),
+        enrichments.get(row.id),
       );
     },
 
@@ -215,12 +351,21 @@ export function createProjectsService(deps: ProjectsServiceDeps): ProjectsServic
         const row = requireProjectRow(orm, projectId);
         assertProjectActive(row);
         const now = Date.now();
+        const nextDescription =
+          input.description !== undefined ? input.description : row.description;
         orm
           .update(projects)
-          .set({ name: input.name, updatedAt: now })
+          .set({ name: input.name, description: nextDescription, updatedAt: now })
           .where(eq(projects.id, projectId))
           .run();
-        return toProjectSummary({ ...row, name: input.name, updatedAt: now }, countIcons(orm, projectId));
+        const updatedRow = { ...row, name: input.name, description: nextDescription, updatedAt: now };
+        const enrichments = buildProjectEnrichments(orm, [updatedRow]);
+        return toProjectSummary(
+          updatedRow,
+          countIcons(orm, projectId),
+          isProjectDraftChanged(orm, updatedRow),
+          enrichments.get(updatedRow.id),
+        );
       });
     },
 

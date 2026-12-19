@@ -7,13 +7,14 @@ import {
 import { computed, onMounted, reactive, ref } from 'vue';
 import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
+import { sourcesApi } from '../api/sources';
 import AdminSiteBackupPanel from '../components/admin/AdminSiteBackupPanel.vue';
-import AdminSourcesPanel from '../components/admin/AdminSourcesPanel.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RTag from '../components/base/RTag.vue';
 import { useAuthStore } from '../stores/auth';
+import { useRuntimeStore } from '../stores/runtime';
 import { useToastStore } from '../stores/toast';
 import {
   autoBackupReasonLabel,
@@ -23,7 +24,7 @@ import {
 } from '../utils/backup';
 import { formatFileSize } from '../utils/release';
 
-type AdminTab = 'sources' | 'members' | 'backup';
+type AdminTab = 'members' | 'backup' | 'offline-sync';
 type ConfirmType = 'reset' | 'disable' | 'enable';
 
 interface ConfirmState {
@@ -39,9 +40,49 @@ interface PasswordResult {
 }
 
 const auth = useAuthStore();
+const runtime = useRuntimeStore();
 const toast = useToastStore();
 
 const activeTab = ref<AdminTab>('members');
+const offlineSyncEnabled = ref(true);
+const offlineSyncLoading = ref(false);
+const offlineSyncBusy = ref(false);
+const offlineSyncError = ref('');
+
+async function loadOfflineSyncSetting(): Promise<void> {
+  offlineSyncLoading.value = true;
+  offlineSyncError.value = '';
+  try {
+    const res = await sourcesApi.adminGetOfflineSync();
+    offlineSyncEnabled.value = res.enabled;
+    runtime.setOffline(res.offlineMode);
+  } catch (error) {
+    offlineSyncError.value = error instanceof ApiError ? error.message : '加载离线同步设置失败';
+  } finally {
+    offlineSyncLoading.value = false;
+  }
+}
+
+function openOfflineSyncTab(): void {
+  activeTab.value = 'offline-sync';
+  void loadOfflineSyncSetting();
+}
+
+async function toggleOfflineSync(): Promise<void> {
+  const next = !offlineSyncEnabled.value;
+  offlineSyncBusy.value = true;
+  offlineSyncError.value = '';
+  try {
+    const res = await sourcesApi.adminSetOfflineSync({ enabled: next });
+    offlineSyncEnabled.value = res.enabled;
+    runtime.setOffline(res.offlineMode);
+    toast.show(res.enabled ? '已开启平台离线同步能力' : '已关闭平台离线同步能力');
+  } catch (error) {
+    offlineSyncError.value = error instanceof ApiError ? error.message : '更新离线同步设置失败';
+  } finally {
+    offlineSyncBusy.value = false;
+  }
+}
 const users = ref<AdminUser[]>([]);
 const loading = ref(false);
 const loadError = ref('');
@@ -313,22 +354,13 @@ async function confirmRestore(): Promise<void> {
   <div class="page-pad">
     <div class="page-head">
       <div>
-        <div class="page-kicker">ADMINISTRATION · R02</div>
+        <div class="page-kicker">平台运维中心</div>
         <h2 class="page-title">平台管理</h2>
+        <p class="page-desc">管理团队成员账号、整站备份恢复及平台级离线同步开关。</p>
       </div>
     </div>
 
     <div class="subtabs" role="tablist">
-      <button
-        class="subtab"
-        :class="{ active: activeTab === 'sources' }"
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === 'sources'"
-        @click="activeTab = 'sources'"
-      >
-        图标源与离线同步
-      </button>
       <button
         class="subtab"
         :class="{ active: activeTab === 'members' }"
@@ -347,7 +379,17 @@ async function confirmRestore(): Promise<void> {
         :aria-selected="activeTab === 'backup'"
         @click="openBackupTab"
       >
-        整站备份与恢复
+        备份与恢复
+      </button>
+      <button
+        class="subtab"
+        :class="{ active: activeTab === 'offline-sync' }"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'offline-sync'"
+        @click="openOfflineSyncTab"
+      >
+        离线同步设置
       </button>
     </div>
 
@@ -361,7 +403,7 @@ async function confirmRestore(): Promise<void> {
         {{ loadError }}
         <RButton size="sm" @click="loadUsers">重试</RButton>
       </div>
-      <div v-else-if="loading && users.length === 0" class="empty-box mono">LOADING MEMBERS...</div>
+      <div v-else-if="loading && users.length === 0" class="empty-box mono">加载中…</div>
       <div v-else-if="users.length === 0" class="empty-box">暂无成员账号</div>
       <ul v-else class="member-list">
         <li v-for="user in users" :key="user.id" class="row-line">
@@ -406,15 +448,43 @@ async function confirmRestore(): Promise<void> {
       </ul>
     </template>
 
-    <template v-else-if="activeTab === 'sources'">
-      <AdminSourcesPanel />
+    <template v-else-if="activeTab === 'offline-sync'">
+      <section class="card-box" style="max-width: 780px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px">开启离线同步能力</h3>
+            <p style="font-size: 12.5px; color: var(--ink-2); line-height: 1.6">
+              {{
+                offlineSyncEnabled
+                  ? '已开启：允许服务器为项目内使用的外部图标集提供本地离线缓存与按需定时更新，确保断网环境下已缓存图标集可持续检索与导入。'
+                  : '已关闭：项目内引入外部在线图标集仅通过在线请求实时获取，不占用服务器额外同步任务与存储空间。'
+              }}
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <RTag :variant="runtime.offlineMode ? 'amber' : 'mint'">
+              {{ runtime.offlineMode ? '当前运行态：内网离线' : '当前运行态：联网在线' }}
+            </RTag>
+            <button
+              type="button"
+              class="switch-btn"
+              :class="{ on: offlineSyncEnabled }"
+              role="switch"
+              :aria-checked="offlineSyncEnabled"
+              :disabled="offlineSyncBusy || offlineSyncLoading"
+              aria-label="开启离线同步"
+              @click="toggleOfflineSync"
+            ></button>
+          </div>
+        </div>
+        <div v-if="offlineSyncError" class="form-error">{{ offlineSyncError }}</div>
+      </section>
     </template>
 
     <template v-else-if="activeTab === 'backup'">
       <section class="backup-section">
         <div class="backup-bar">
           <div>
-            <div class="mono mast-index">PROJECT AUTO BACKUPS · R23</div>
             <h3 class="backup-heading">单项目自动备份与还原</h3>
           </div>
           <div class="backup-controls">
@@ -434,7 +504,7 @@ async function confirmRestore(): Promise<void> {
               </option>
             </select>
             <RButton size="sm" :disabled="autoBackupLoading" @click="loadAutoBackups">
-              {{ autoBackupLoading ? 'LOADING...' : '刷新' }}
+              {{ autoBackupLoading ? '加载中…' : '刷新' }}
             </RButton>
           </div>
         </div>
