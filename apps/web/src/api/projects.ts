@@ -6,12 +6,17 @@ import type {
   BatchMonochromePreviewResult,
   BatchMoveGroupInput,
   BatchMoveResult,
+  CopyAnalyzeInput,
+  CopyAnalyzeResponse,
+  CopyCommitInput,
+  CopyCommitResponse,
   CreateGroupInput,
   CreateProjectInput,
   DownloadSvgVariant,
   FontConfigInput,
   GroupItem,
   GroupsResponse,
+  HomeGalleryResponse,
   IconItem,
   IconListResponse,
   IconSelection,
@@ -85,6 +90,26 @@ function buildQuery(params: IconListParams): string {
 }
 
 export const projectsApi = {
+  homeGallery(params: { q?: string; status?: 'all' | 'active' | 'archived' } = {}): Promise<HomeGalleryResponse> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) {
+      search.set('q', params.q.trim());
+    }
+    if (params.status && params.status !== 'all') {
+      search.set('status', params.status);
+    }
+    const qs = search.toString();
+    return apiGet<HomeGalleryResponse>(`/api/home/gallery${qs ? `?${qs}` : ''}`);
+  },
+
+  analyzeCopy(targetProjectId: string, input: CopyAnalyzeInput): Promise<CopyAnalyzeResponse> {
+    return apiPost<CopyAnalyzeResponse>(`/api/projects/${targetProjectId}/copy/analyze`, input);
+  },
+
+  commitCopy(targetProjectId: string, input: CopyCommitInput): Promise<CopyCommitResponse> {
+    return apiPost<CopyCommitResponse>(`/api/projects/${targetProjectId}/copy/commit`, input);
+  },
+
   list(q: string): Promise<{ projects: ProjectSummary[] }> {
     const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
     return apiGet<{ projects: ProjectSummary[] }>(`/api/projects${query}`);

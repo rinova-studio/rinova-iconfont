@@ -28,7 +28,13 @@ body.theme-slate {
   --warn-soft: #fdf5e8;
   --danger: #c53030;
   --danger-soft: #fdf2f2;
+  --violet: #6133be;
+  --violet-hover: #4e26a0;
+  --violet-soft: #f3eefc;
+  --violet-rgb: 97, 51, 190;
   --mask: rgba(23, 28, 38, 0.34);
+  --ctrl-h: 36px;
+  --mast-h: 58px;
 
   /* Legacy aliases for smooth compatibility */
   --bg-2: var(--bg);
@@ -137,6 +143,10 @@ body.theme-slate.invert {
   --warn-soft: rgba(245, 158, 11, 0.16);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.16);
+  --violet: #c3abff;
+  --violet-hover: #d3c2ff;
+  --violet-soft: rgba(195, 171, 255, 0.16);
+  --violet-rgb: 195, 171, 255;
   --mask: rgba(0, 0, 0, 0.62);
 }
 

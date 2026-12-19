@@ -41,10 +41,10 @@ export const importAnalyzeSchema = z.object({
 });
 
 export const importSourceMetaSchema = z.object({
-  kind: z.enum(['iconify', 'custom_url', 'local_json', 'local_zip']),
+  kind: z.enum(['iconify', 'custom_url', 'local_json', 'local_zip', 'ai']),
   sourceName: z.string().trim().min(1, '来源名称不能为空').max(120, '来源名称不能超过 120 个字符'),
   collectionName: z.string().trim().max(120, '图标集名称不能超过 120 个字符').optional(),
-  originalId: z.string().trim().min(1, '原始标识不能为空').max(200, '原始标识不能超过 200 个字符'),
+  originalId: z.string().trim().min(1, '原始标识不能为空').max(200, '原始标识不能超过 200 个字符').optional(),
   author: z.string().trim().max(120, '作者不能超过 120 个字符').optional(),
   license: z.string().trim().min(1, '许可信息不能为空').max(120, '许可信息不能超过 120 个字符'),
   licenseUrl: z.string().trim().max(500, '许可地址过长').optional(),
@@ -155,7 +155,7 @@ export const listIconsQuerySchema = iconFilterSchema.extend({
   ),
   pageSize: z.preprocess(
     emptyToUndefined,
-    z.coerce.number().int().min(1, '每页数量必须大于 0').max(100, '每页数量不能超过 100').default(24),
+    z.coerce.number().int().min(1, '每页数量必须大于 0').max(500, '每页数量不能超过 500').default(24),
   ),
 });
 
@@ -369,7 +369,8 @@ export type IconSourceKind =
   | 'iconify'
   | 'custom_url'
   | 'local_json'
-  | 'local_zip';
+  | 'local_zip'
+  | 'ai';
 
 export interface IconTransform {
   scale: number;

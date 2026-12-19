@@ -78,7 +78,7 @@ const fontConfigSchema = z.object({
   formats: z.array(fontFormatSchema).max(3),
 });
 const sourceMetaSchema = z.object({
-  kind: z.enum(['local_file', 'paste', 'iconify', 'custom_url', 'local_json', 'local_zip']),
+  kind: z.enum(['local_file', 'paste', 'iconify', 'custom_url', 'local_json', 'local_zip', 'ai']),
   sourceName: z.string().max(500),
   collectionName: z.string().max(500).optional(),
   originalId: z.string().max(500).optional(),

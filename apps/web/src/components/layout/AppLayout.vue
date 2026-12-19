@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue';
 import { useAuthStore } from '../../stores/auth';
+import { useBasketStore } from '../../stores/basket';
 import { useRuntimeStore } from '../../stores/runtime';
 import RButton from '../base/RButton.vue';
+import IconBasketDrawer from '../workbench/IconBasketDrawer.vue';
 import Masthead from './Masthead.vue';
 
 const auth = useAuthStore();
+const basket = useBasketStore();
 const runtime = useRuntimeStore();
 
 function reloadPage(): void {
@@ -16,11 +19,13 @@ function reloadPage(): void {
 
 onMounted(() => {
   void runtime.refreshOfflineStatus();
+  basket.bindUser(auth.user?.id ?? null);
 });
 
 watch(
   () => auth.user?.id,
   (id, previous) => {
+    basket.bindUser(id ?? null);
     if (id && id !== previous) {
       void runtime.refreshOfflineStatus();
     } else if (!id) {
@@ -55,21 +60,40 @@ watch(
     <main class="app-main">
       <RouterView />
     </main>
+    <IconBasketDrawer />
   </div>
 </template>
 
 <style scoped>
 .app-layout {
-  min-height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .app-main {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* R04 low-height viewport fallback: revert to natural page scrolling */
+@media (max-height: 540px), (max-height: 600px) and (max-width: 720px) {
+  .app-layout {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-main {
+    overflow: visible;
+  }
 }
 
 .runtime-banner {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

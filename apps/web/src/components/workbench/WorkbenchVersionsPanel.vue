@@ -6,16 +6,15 @@ import type {
   ReleaseSummary,
 } from '@rinova/shared';
 import { computed, ref, watch } from 'vue';
-import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { saveBlob } from '../../utils/download';
-import { toFriendlyErrorMessage } from '../../utils/error-messages';
+import { formatErrorMessage } from '../../utils/error-messages';
 import { formatDateTime, formatUnicode, formatVersionLabel } from '../../utils/format';
 import { formatFileSize } from '../../utils/release';
-import RButton from '../base/RButton.vue';
-import RTag from '../base/RTag.vue';
+import AppIcon from '../base/AppIcon.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+import InstallGuideDrawer from './InstallGuideDrawer.vue';
 import ReleaseChangesPanel from './ReleaseChangesPanel.vue';
 
 const props = defineProps<{
@@ -36,30 +35,11 @@ const detailLoading = ref(false);
 const detailError = ref('');
 const downloadingZip = ref(false);
 const exportingAll = ref(false);
+const guideOpen = ref(false);
 
 const activeIndex = computed(() =>
   props.releases.findIndex((item) => item.id === selectedReleaseId.value),
 );
-
-const zipTreeLines = computed(() => {
-  if (!detail.value) {
-    return [];
-  }
-  const cfg = detail.value.fontConfig;
-  const lines = [`${props.project.slug}-${detail.value.version}/`];
-  if (detail.value.fontIconCount > 0) {
-    const dir = cfg.fontDir ? `${cfg.fontDir}` : '';
-    for (const fmt of cfg.formats) {
-      lines.push(`├── ${dir}${cfg.fileName}.${fmt}`);
-    }
-    lines.push(`├── ${cfg.fileName}.css`);
-  }
-  lines.push('├── demo.html');
-  lines.push('├── manifest.json');
-  lines.push('├── THIRD_PARTY_LICENSES.txt');
-  lines.push(`└── svg/ (${detail.value.iconCount} 个独立 SVG)`);
-  return lines;
-});
 
 async function loadDetail(releaseId: string): Promise<void> {
   if (!releaseId) {
@@ -72,15 +52,12 @@ async function loadDetail(releaseId: string): Promise<void> {
   try {
     const res = await projectsApi.getRelease(props.project.id, releaseId, {
       page: 1,
-      pageSize: 100,
+      pageSize: 500,
     });
     detail.value = res.release;
     icons.value = res.icons;
   } catch (error) {
-    detailError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '加载版本详情失败')
-        : '加载版本详情失败';
+    detailError.value = formatErrorMessage(error, '加载版本详情失败');
   } finally {
     detailLoading.value = false;
   }
@@ -108,15 +85,6 @@ function selectRelease(releaseId: string): void {
   void loadDetail(releaseId);
 }
 
-async function copyCode(text: string, label: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.show(`已复制 ${label}`);
-  } catch {
-    toast.show('复制失败，请手动复制', 'danger');
-  }
-}
-
 async function downloadZip(): Promise<void> {
   if (!detail.value) {
     return;
@@ -127,18 +95,13 @@ async function downloadZip(): Promise<void> {
     saveBlob(result.blob, result.filename ?? `${props.project.slug}-${detail.value.version}.zip`);
     toast.show(`已下载 ${formatVersionLabel(detail.value.version)} ZIP`);
   } catch (error) {
-    toast.show(
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '下载失败')
-        : '下载失败',
-      'danger',
-    );
+    toast.show(formatErrorMessage(error, '下载版本包失败'), 'danger');
   } finally {
     downloadingZip.value = false;
   }
 }
 
-async function exportAllSvgs(): Promise<void> {
+async function exportAllSvg(): Promise<void> {
   if (!detail.value) {
     return;
   }
@@ -152,446 +115,441 @@ async function exportAllSvgs(): Promise<void> {
     );
     saveBlob(
       result.blob,
-      result.filename ?? `${props.project.slug}-${detail.value.version}-svgs.zip`,
+      result.filename ?? `${props.project.slug}-${detail.value.version}-svg.zip`,
     );
-    toast.show(`已打包导出 ${formatVersionLabel(detail.value.version)} 全部 SVG`);
+    toast.show('已导出当前版本全部 SVG');
   } catch (error) {
-    toast.show(
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '导出失败')
-        : '导出失败',
-      'danger',
-    );
+    toast.show(formatErrorMessage(error, '导出 SVG 失败'), 'danger');
   } finally {
     exportingAll.value = false;
   }
 }
-
-function previewFor(icon: ReleaseIconItem): { svg: string; preserveColor: boolean } {
-  const useMono = Boolean(icon.monochromeSvg) && icon.mode === 'font';
-  return {
-    svg: useMono ? icon.monochromeSvg! : icon.originalSvg,
-    preserveColor: icon.isMulticolor && !useMono,
-  };
-}
 </script>
 
 <template>
-  <div v-if="releases.length === 0" class="empty-versions">
-    <div class="eyebrow">尚未发布版本</div>
-    <h3>还没有任何不可变发布快照</h3>
-    <p>完成草稿图标导入与检查后，点击「发布新版本」即可生成离线 ZIP 并自动上架首页广场。</p>
-    <RButton
-      variant="primary"
-      :disabled="project.status === 'archived' || project.iconCount === 0"
-      @click="emit('publish')"
-    >
-      + 发布首个版本
-    </RButton>
-  </div>
+  <div class="versions-layout">
+    <div v-if="releases.length === 0" class="versions-empty">
+      <strong>尚未发布任何版本</strong>
+      <p class="field-hint">发布首个版本后，系统将冻结当前草稿快照、编译字体并生成离线 ZIP 产物。</p>
+      <button
+        v-if="project.status === 'active'"
+        type="button"
+        class="btn btn-blue"
+        @click="emit('publish')"
+      >
+        发布首个版本
+      </button>
+    </div>
 
-  <!-- Master-Detail Split: 320px + 1fr -->
-  <div v-else class="versions-split">
-    <aside class="timeline" aria-label="版本时间轴">
-      <div class="tl-head">
-        <span class="tl-title">历史版本 ({{ releases.length }})</span>
-        <RButton
-          size="sm"
-          variant="primary"
-          :disabled="project.status === 'archived'"
-          @click="emit('publish')"
-        >
-          + 发布
-        </RButton>
-      </div>
-      <div class="tl-list">
-        <button
-          v-for="(rel, index) in releases"
-          :key="rel.id"
-          type="button"
-          class="tl-item"
-          :class="{ active: rel.id === selectedReleaseId }"
-          @click="selectRelease(rel.id)"
-        >
-          <div class="tl-row">
-            <span class="mono tl-ver">{{ formatVersionLabel(rel.version) }}</span>
-            <RTag v-if="index === 0" variant="mint">最新</RTag>
-          </div>
-          <p class="tl-note">{{ rel.notes || '未填写更新说明' }}</p>
-          <div class="tl-meta mono">
-            <span>{{ rel.iconCount }} 枚 · {{ rel.publisherName }}</span>
-            <span>{{ formatDateTime(rel.publishedAt) }}</span>
-          </div>
-        </button>
-      </div>
-    </aside>
-
-    <section class="version-detail">
-      <div v-if="detailLoading" class="state-inline mono">加载版本详情中…</div>
-      <div v-else-if="detailError" class="form-error">{{ detailError }}</div>
-
-      <template v-else-if="detail">
-        <!-- Detail Header -->
-        <div class="vd-head">
-          <div>
-            <div class="vd-title-line">
-              <h2 class="mono vd-ver">{{ formatVersionLabel(detail.version) }}</h2>
-              <RTag v-if="activeIndex === 0" variant="mint">当前最新</RTag>
-              <RTag v-for="fmt in detail.fontFormats" :key="fmt">{{ fmt.toUpperCase() }}</RTag>
-              <RTag>{{ formatFileSize(detail.zipSize) }}</RTag>
-            </div>
-            <div class="vd-meta mono">
-              发布人：{{ detail.publisherName }} · {{ formatDateTime(detail.publishedAt) }} ·
-              字体 {{ detail.fontIconCount }} 枚 / 仅 SVG {{ detail.svgOnlyCount }} 枚
-            </div>
-          </div>
-
-          <div class="vd-actions">
-            <RButton
-              @click="
-                copyCode(
-                  `<link rel=&quot;stylesheet&quot; href=&quot;./${detail.fontConfig.fileName}.css&quot; />`,
-                  '样式引用',
-                )
-              "
-            >
-              复制引用代码
-            </RButton>
-            <RButton variant="primary" :disabled="downloadingZip" @click="downloadZip">
-              {{ downloadingZip ? '下载中…' : '↓ 下载版本 ZIP' }}
-            </RButton>
-          </div>
+    <template v-else>
+      <!-- Continuous full-height left rail (22vw, 240–300px) per R10 -->
+      <aside class="rail-nav" aria-label="历史版本列表">
+        <div class="rail-head">
+          <span class="mono">RELEASES · {{ releases.length }}</span>
         </div>
-
-        <!-- Middle 2-Column Cards -->
-        <div class="vd-grid">
-          <div class="vd-card">
-            <h4 class="vd-card-title">更新说明与变更明细</h4>
-            <p class="vd-notes">{{ detail.notes || '本次发布未填写更新说明。' }}</p>
-            <div class="vd-changes">
-              <ReleaseChangesPanel
-                :changes="detail.changes"
-                :config-changes="detail.configChanges"
-                empty-text="该版本为初始快照或无明细差异记录。"
-              />
+        <div class="rail-list">
+          <button
+            v-for="(rel, idx) in releases"
+            :key="rel.id"
+            type="button"
+            class="rail-item"
+            :class="{ active: rel.id === selectedReleaseId }"
+            @click="selectRelease(rel.id)"
+          >
+            <div class="rail-item-top">
+              <strong class="mono">{{ formatVersionLabel(rel.version) }}</strong>
+              <span v-if="idx === 0" class="tag tag-accent">最新</span>
             </div>
-          </div>
-
-          <div class="vd-card">
-            <h4 class="vd-card-title">ZIP 交付包目录结构</h4>
-            <pre class="code">{{ zipTreeLines.join('\n') }}</pre>
-            <div class="vd-hash mono">SHA-256: {{ detail.zipSha256.slice(0, 24) }}…</div>
-          </div>
+            <div class="rail-item-meta mono">
+              <span>{{ rel.iconCount }} 图标</span>
+              <span>·</span>
+              <span>{{ formatFileSize(rel.zipSize) }}</span>
+            </div>
+            <div class="rail-item-time mono">{{ formatDateTime(rel.publishedAt) }}</div>
+          </button>
         </div>
+      </aside>
 
-        <!-- Snapshot Glyph Matrix -->
-        <div class="vd-card">
-          <div class="vd-matrix-head">
-            <h4 class="vd-card-title">版本快照字形 ({{ detail.iconCount }} 枚)</h4>
-            <RButton size="sm" :disabled="exportingAll" @click="exportAllSvgs">
-              {{ exportingAll ? '打包中…' : '导出全部 SVG' }}
-            </RButton>
-          </div>
+      <!-- Right scrollable version detail -->
+      <div class="versions-main">
+        <div v-if="detailLoading" class="versions-empty">
+          <span class="field-hint">正在加载版本详情...</span>
+        </div>
+        <div v-else-if="detailError" class="versions-empty">
+          <div class="form-error" role="alert">{{ detailError }}</div>
+          <button type="button" class="btn btn-blue" @click="loadDetail(selectedReleaseId)">
+            重试
+          </button>
+        </div>
+        <template v-else-if="detail">
+          <header class="ver-hero">
+            <div class="ver-hero-left">
+              <div class="ver-title-row">
+                <h2 class="ver-heading mono">{{ formatVersionLabel(detail.version) }}</h2>
+                <span v-if="activeIndex === 0" class="tag tag-accent">当前最新</span>
+                <span class="tag">{{ detail.fontIconCount > 0 ? '字体 + SVG' : '纯 SVG' }}</span>
+              </div>
+              <p class="ver-notes">{{ detail.notes || '无版本说明' }}</p>
+              <div class="ver-meta-strip mono">
+                <span>发布于 {{ formatDateTime(detail.publishedAt) }}</span>
+                <span>·</span>
+                <span>总计 {{ detail.iconCount }} 图标</span>
+                <span>·</span>
+                <span>ZIP {{ formatFileSize(detail.zipSize) }}</span>
+              </div>
+            </div>
 
-          <div class="snap-grid">
-            <button
-              v-for="icon in icons"
-              :key="icon.id"
-              type="button"
-              class="snap-cell"
-              :title="`点击复制 ${icon.mode === 'font' ? `.${detail.fontConfig.prefix}${icon.slug}` : icon.slug}`"
-              @click="
-                copyCode(
-                  icon.mode === 'font'
-                    ? `<i class=&quot;${detail.fontConfig.baseClass} ${detail.fontConfig.prefix}${icon.slug}&quot;></i>`
-                    : `svg/${icon.slug}.svg`,
-                  icon.mode === 'font' ? 'Class' : 'SVG 路径',
-                )
-              "
-            >
-              <span class="snap-ico">
-                <SvgGlyph
-                  :svg="previewFor(icon).svg"
-                  :preserve-color="previewFor(icon).preserveColor"
-                />
+            <div class="ver-hero-actions">
+              <button type="button" class="btn" @click="guideOpen = true">
+                <AppIcon name="book" :size="14" />
+                <span>接入指南</span>
+              </button>
+              <button
+                type="button"
+                class="btn"
+                :disabled="exportingAll"
+                @click="exportAllSvg"
+              >
+                <AppIcon name="download" :size="14" />
+                <span>{{ exportingAll ? '导出中...' : '导出 SVG' }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn-blue"
+                :disabled="downloadingZip"
+                @click="downloadZip"
+              >
+                <AppIcon name="download" :size="14" />
+                <span>{{ downloadingZip ? '下载中...' : '下载 ZIP' }}</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Semantic change diff summary (R11) -->
+          <section
+            v-if="detail.changes.length > 0 || detail.configChanges.length > 0 || detail.breakingChanges.length > 0"
+            class="ver-section"
+          >
+            <div class="ver-diff-pills">
+              <span class="diff-pill diff-add mono">
+                + 新增 {{ detail.changes.filter((c) => c.category === 'added').length }}
               </span>
-              <span class="snap-name">{{ icon.displayName || icon.slug }}</span>
-              <span class="mono snap-code">
-                {{ icon.mode === 'font' ? formatUnicode(icon.unicode) : 'SVG' }}
+              <span class="diff-pill diff-mod mono">
+                ~ 修改 {{ detail.changes.filter((c) => c.category !== 'added' && c.category !== 'deleted').length }}
               </span>
-            </button>
-          </div>
-        </div>
-      </template>
-    </section>
+              <span class="diff-pill diff-del mono">
+                - 删除 {{ detail.changes.filter((c) => c.category === 'deleted').length }}
+              </span>
+            </div>
+            <ReleaseChangesPanel
+              :changes="detail.changes"
+              :config-changes="detail.configChanges"
+              :breaking-changes="detail.breakingChanges"
+              :show-breaking="true"
+            />
+          </section>
+
+          <!-- Independent closed border snapshot tiles (R11 / R24) -->
+          <section class="ver-section">
+            <div class="ver-section-head">
+              <h3>版本冻结图标快照 ({{ icons.length }})</h3>
+              <RouterLink
+                class="btn btn-sm"
+                :to="{ path: `/use/${project.id}`, query: { release: detail.id } }"
+              >
+                <AppIcon name="external" :size="13" />
+                <span>在首页使用视图中打开</span>
+              </RouterLink>
+            </div>
+
+            <div class="snapshot-tiles">
+              <div
+                v-for="icon in icons"
+                :key="icon.id"
+                class="snapshot-tile"
+                :title="`${icon.displayName} (${icon.slug})`"
+              >
+                <span class="tile-code mono">{{ formatUnicode(icon.unicode) }}</span>
+                <div class="tile-glyph">
+                  <SvgGlyph
+                    :svg="icon.monochromeSvg && icon.mode === 'font' ? icon.monochromeSvg : icon.originalSvg"
+                    :size="24"
+                    :preserve-color="icon.isMulticolor && icon.mode === 'svg-only'"
+                    :scale="icon.transform.scale"
+                    :offset-x="icon.transform.offsetX"
+                    :offset-y="icon.transform.offsetY"
+                  />
+                </div>
+                <span class="tile-name">{{ icon.displayName }}</span>
+                <span class="tile-slug mono">{{ icon.slug }}</span>
+              </div>
+            </div>
+          </section>
+        </template>
+      </div>
+    </template>
+
+    <InstallGuideDrawer
+      v-if="detail"
+      :open="guideOpen"
+      :project-name="project.name"
+      :project-slug="project.slug"
+      :version="formatVersionLabel(detail.version)"
+      :icon-count="detail.iconCount"
+      :font-count="detail.fontIconCount"
+      :svg-count="detail.svgOnlyCount"
+      :font-config="detail.fontConfig"
+      :downloading="downloadingZip"
+      @close="guideOpen = false"
+      @download="downloadZip"
+    />
   </div>
 </template>
 
 <style scoped>
-.empty-versions {
-  max-width: 520px;
-  margin: 48px auto;
-  border: 1px solid var(--line);
-  background: var(--bg-subtle);
-  padding: 40px 32px;
-  text-align: center;
+.versions-layout {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+}
+
+.versions-empty {
+  flex: 1;
+  padding: 56px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
 }
 
-.empty-versions h3 {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.empty-versions p {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
-
-.versions-split {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  min-height: calc(100vh - 280px);
-}
-
-.timeline {
+.rail-nav {
+  width: clamp(240px, 22vw, 300px);
+  flex-shrink: 0;
   border-right: 1px solid var(--line);
   background: var(--bg-subtle);
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
-.tl-head {
-  padding: 14px 16px;
+.rail-head {
+  padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg);
-}
-
-.tl-title {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
 }
 
-.tl-list {
-  display: flex;
-  flex-direction: column;
+.rail-list {
+  flex: 1;
   overflow-y: auto;
 }
 
-.tl-item {
-  position: relative;
-  text-align: left;
-  padding: 14px 16px;
+.rail-item {
+  width: 100%;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--line);
-  background: transparent;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  transition: background 0.12s;
+  gap: 4px;
+  color: var(--ink-2);
+  background: transparent;
+  transition: background 0.12s, color 0.12s;
 }
 
-.tl-item:hover {
+.rail-item:hover {
   background: var(--bg);
-}
-
-.tl-item.active {
-  background: var(--bg);
-  box-shadow: inset 4px 0 0 var(--accent);
-}
-
-.tl-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.tl-ver {
-  font-size: 16px;
-  font-weight: 700;
   color: var(--ink);
 }
 
-.tl-item.active .tl-ver {
-  color: var(--accent);
+.rail-item.active {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.tl-note {
-  font-size: 12px;
-  color: var(--ink-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.tl-meta {
+.rail-item-top {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 10.5px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rail-item-meta,
+.rail-item-time {
+  font-size: 11px;
   color: var(--ink-3);
+  display: flex;
+  gap: 6px;
 }
 
-.version-detail {
-  padding: 24px 28px 80px;
+.versions-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px 28px 64px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  min-width: 0;
+  gap: 24px;
 }
 
-.vd-head {
+.ver-hero {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
 }
 
-.vd-title-line {
+.ver-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.vd-ver {
-  font-size: 26px;
+.ver-heading {
+  font-size: 40px;
   font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
   color: var(--ink);
 }
 
-.vd-meta {
-  margin-top: 6px;
+.ver-notes {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ver-meta-strip {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
   font-size: 11.5px;
   color: var(--ink-3);
 }
 
-.vd-actions {
+.ver-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ver-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ver-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ver-section-head h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ver-diff-pills {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.vd-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 16px;
+.diff-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
 }
 
-.vd-card {
+.diff-add {
+  background: var(--mint-soft);
+  color: var(--mint);
+  border-color: rgba(31, 122, 77, 0.3);
+}
+
+.diff-mod {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+
+.diff-del {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: rgba(197, 48, 48, 0.3);
+}
+
+/* Independent closed-border snapshot tiles (R11) */
+.snapshot-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 10px;
+}
+
+.snapshot-tile {
   border: 1px solid var(--line);
   background: var(--bg);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.vd-card-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.vd-notes {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  white-space: pre-wrap;
-  background: var(--bg-subtle);
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-}
-
-.vd-changes {
-  max-height: 360px;
-  overflow-y: auto;
-}
-
-.vd-hash {
-  font-size: 10.5px;
-  color: var(--ink-3);
-}
-
-.vd-matrix-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.snap-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-}
-
-.snap-cell {
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 12px 8px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  background: var(--bg);
-  transition: all 0.12s;
 }
 
-.snap-cell:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+.tile-code {
+  align-self: flex-start;
+  font-size: 9.5px;
+  color: var(--ink-3);
 }
 
-.snap-ico {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  color: inherit;
+.tile-glyph {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
 }
 
-.snap-name {
-  font-size: 11px;
+.tile-name {
+  font-size: 11.5px;
+  font-weight: 600;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.snap-code {
-  font-size: 9.5px;
+.tile-slug {
+  font-size: 10px;
   color: var(--ink-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.state-inline {
-  padding: 40px;
-  text-align: center;
-  color: var(--ink-3);
-}
-
-@media (max-width: 1080px) {
-  .vd-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 920px) {
-  .versions-split {
-    grid-template-columns: 1fr;
+@media (max-width: 860px) {
+  .versions-layout {
+    flex-direction: column;
   }
 
-  .timeline {
+  .rail-nav {
+    width: 100%;
+    max-height: 200px;
     border-right: none;
     border-bottom: 1px solid var(--line);
   }

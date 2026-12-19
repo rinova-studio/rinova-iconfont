@@ -14,6 +14,9 @@ import type { AppConfig } from './config.js';
 import type { SqliteDatabase } from './db/client.js';
 import { createDatabaseConnectionHolder } from './db/connection-holder.js';
 import { AppError, errorBody } from './errors.js';
+import { aiRoutes } from './modules/ai/routes.js';
+import { createAiService } from './modules/ai/service.js';
+import type { AiFetchFn } from './modules/ai/provider.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import { backupsRoutes } from './modules/backups/routes.js';
@@ -21,12 +24,18 @@ import { createBackupsService } from './modules/backups/service.js';
 import { createSiteBackupService, type SiteBackupHooks } from './modules/backups/site-backup.js';
 import { groupsRoutes } from './modules/groups/routes.js';
 import { createGroupsService } from './modules/groups/service.js';
+import { createCopyIconsService } from './modules/icons/copy-service.js';
 import { iconsRoutes } from './modules/icons/routes.js';
 import { createIconsService } from './modules/icons/service.js';
+import { mcpRoutes } from './modules/mcp/routes.js';
+import { createMcpService } from './modules/mcp/service.js';
+import { createHomeGalleryService } from './modules/projects/home-gallery.js';
 import { projectsRoutes } from './modules/projects/routes.js';
 import { releasesRoutes } from './modules/releases/routes.js';
 import { createReleasesService } from './modules/releases/service.js';
 import { createProjectsService } from './modules/projects/service.js';
+import { tokensRoutes } from './modules/tokens/routes.js';
+import { createTokensService } from './modules/tokens/service.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { createUsersService } from './modules/users/service.js';
 import { registerAuthGuard } from './plugins/auth-guard.js';
@@ -39,6 +48,7 @@ import { syncRoutes } from './modules/sources/sync-routes.js';
 import { createSyncService } from './modules/sources/sync-service.js';
 import { createSyncScheduler } from './jobs/sync-scheduler.js';
 import { getDataPaths } from './storage/paths.js';
+import { resolveSessionSecret } from './storage/secret.js';
 import { healthRoutes } from './routes/health.js';
 
 export interface BuildAppOptions {
@@ -46,6 +56,7 @@ export interface BuildAppOptions {
   sqlite: SqliteDatabase;
   logger?: boolean;
   siteBackupHooks?: SiteBackupHooks;
+  aiFetchFn?: AiFetchFn;
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
@@ -61,16 +72,31 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const orm = databaseHolder.orm;
   app.decorate('databaseHolder', databaseHolder);
   const authService = createAuthService({ sqlite, orm, config });
+  const tokensService = createTokensService({ sqlite, orm });
   const usersService = createUsersService({ sqlite, orm, config });
   const dataPaths = getDataPaths(config.dataDir);
+  const appSecret = resolveSessionSecret(config.dataDir, config.sessionSecret);
   const projectsService = createProjectsService({
     sqlite,
     orm,
     releasesDir: dataPaths.releasesDir,
   });
+  const homeGalleryService = createHomeGalleryService({ orm });
   const groupsService = createGroupsService({ sqlite, orm });
   const iconsService = createIconsService({ sqlite, orm });
+  const copyIconsService = createCopyIconsService({ sqlite, orm });
   const releasesService = createReleasesService({ sqlite, orm, paths: dataPaths });
+  const aiService = createAiService({
+    sqlite,
+    orm,
+    secret: appSecret,
+    fetchFn: options.aiFetchFn,
+  });
+  const mcpService = createMcpService({
+    orm,
+    paths: dataPaths,
+    publicOrigin: config.publicOrigin,
+  });
   const backupsService = createBackupsService({ sqlite, orm, paths: dataPaths });
   const sourcesService = createSourcesService({ sqlite, orm, config });
   const adminSourcesService = createAdminSourcesService({ sqlite, orm, config });
@@ -147,15 +173,18 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
 
   registerMaintenanceGuard(app);
-  registerAuthGuard(app, { authService });
+  registerAuthGuard(app, { authService, tokensService });
 
   app.register(healthRoutes, { sqlite });
   app.register(authRoutes, { config, authService });
+  app.register(tokensRoutes, { tokensService });
   app.register(usersRoutes, { config, usersService });
-  app.register(projectsRoutes, { projectsService });
+  app.register(projectsRoutes, { projectsService, homeGalleryService });
   app.register(groupsRoutes, { groupsService });
-  app.register(iconsRoutes, { iconsService });
+  app.register(iconsRoutes, { iconsService, copyIconsService });
   app.register(releasesRoutes, { releasesService });
+  app.register(aiRoutes, { aiService });
+  app.register(mcpRoutes, { mcpService });
   app.register(backupsRoutes, { config, backupsService, siteBackupService });
   app.register(sourcesRoutes, { sourcesService, adminSourcesService, config });
   app.register(adminSourcesRoutes, { adminService: adminSourcesService, config });

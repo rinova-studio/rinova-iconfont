@@ -1,3 +1,5 @@
+import { ApiError } from '../api/client';
+
 export const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   ALL_SELECTED_SOURCES_DISABLED: '所选外部图标库已不可用，请重新选择来源后再检索',
   SOURCE_OFFLINE_UNAVAILABLE: '当前处于离线模式，无法访问外部在线图标库',
@@ -21,6 +23,17 @@ export const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: '当前账号没有执行该操作的权限',
   UNAUTHENTICATED: '登录状态已失效，请重新登录',
   ACCOUNT_DISABLED: '该账号已被停用，请联系管理员',
+  COPY_SOURCE_NOT_FOUND: '来源图标已删除或不可访问',
+  COPY_SOURCE_CHANGED: '来源图标已发生变化，请刷新预览后再复制',
+  COPY_SAME_PROJECT: '来源与目标为同一项目，无需跨项目复制',
+  AI_DISABLED: 'AI 图标创作服务未启用，请联系管理员配置后开启',
+  AI_NOT_TESTED: 'AI 服务尚未通过连接与 SVG 合规测试',
+  AI_INVALID_CONFIG: 'AI 服务配置不完整，请核对后重试',
+  AI_INVALID_REQUEST: 'AI 创作仅支持单色图标生成与局部修改',
+  AI_PROVIDER_ERROR: '上游 AI 服务暂时不可用，请稍后重试',
+  AI_SVG_INVALID: '生成的 SVG 未通过安全或单色规范校验',
+  AI_REGION_VIOLATION: '检测到选区外图形被越界修改，已保留原稿，请重新框选',
+  API_TOKEN_NOT_FOUND: '访问令牌不存在或已撤销',
 };
 
 export function toFriendlyErrorMessage(
@@ -34,6 +47,16 @@ export function toFriendlyErrorMessage(
   }
   if (code && FRIENDLY_ERROR_MESSAGES[code]) {
     return FRIENDLY_ERROR_MESSAGES[code]!;
+  }
+  return fallback;
+}
+
+export function formatErrorMessage(error: unknown, fallback = '操作失败，请稍后重试'): string {
+  if (error instanceof ApiError) {
+    return toFriendlyErrorMessage(error.code, error.message, fallback);
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
   }
   return fallback;
 }

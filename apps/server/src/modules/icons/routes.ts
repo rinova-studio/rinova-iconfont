@@ -5,6 +5,8 @@ import {
   batchMonochromeConfirmSchema,
   batchMonochromePreviewSchema,
   batchMoveGroupSchema,
+  copyAnalyzeSchema,
+  copyCommitSchema,
   deleteIconQuerySchema,
   downloadSvgQuerySchema,
   draftSvgExportSchema,
@@ -22,10 +24,12 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { parseInput } from '../../validation.js';
+import type { CopyIconsService } from './copy-service.js';
 import type { IconsService } from './service.js';
 
 export interface IconsRoutesOptions {
   iconsService: IconsService;
+  copyIconsService?: CopyIconsService;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,7 +40,26 @@ export async function iconsRoutes(
   app: FastifyInstance,
   options: IconsRoutesOptions,
 ): Promise<void> {
-  const { iconsService } = options;
+  const { iconsService, copyIconsService } = options;
+
+  if (copyIconsService) {
+    app.post<{ Params: { id: string } }>(
+      '/api/projects/:id/copy/analyze',
+      async (request) => {
+        const input = parseInput(copyAnalyzeSchema, request.body);
+        return copyIconsService.analyzeCopy(request.params.id, input);
+      },
+    );
+
+    app.post<{ Params: { id: string } }>(
+      '/api/projects/:id/copy/commit',
+      async (request) => {
+        const actor = requireAuthUser(request);
+        const input = parseInput(copyCommitSchema, request.body);
+        return copyIconsService.commitCopy(request.params.id, actor, input);
+      },
+    );
+  }
 
   app.post<{ Params: { id: string } }>(
     '/api/projects/:id/imports/analyze',

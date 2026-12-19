@@ -8,22 +8,19 @@ import {
 import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { backupsApi } from '../../api/backups';
-import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
 import { mapBackupError } from '../../utils/backup';
 import { saveBlob } from '../../utils/download';
-import { toFriendlyErrorMessage } from '../../utils/error-messages';
-import {
-  canManageProjectArchive,
-  matchesDeleteConfirmName,
-} from '../../utils/project-admin';
+import { formatErrorMessage } from '../../utils/error-messages';
+import { canManageProjectArchive, matchesDeleteConfirmName } from '../../utils/project-admin';
+import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
-import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
 import RModal from '../base/RModal.vue';
-import RTag from '../base/RTag.vue';
+
+type SettingsSection = 'basic' | 'font' | 'backup' | 'danger';
 
 const props = defineProps<{
   project: ProjectSummary;
@@ -31,11 +28,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   updated: [project: ProjectSummary];
+  dirtyChange: [dirty: boolean];
 }>();
 
 const auth = useAuthStore();
 const router = useRouter();
 const toast = useToastStore();
+
+const activeSection = ref<SettingsSection>('basic');
 
 const basicForm = reactive({
   name: '',
@@ -87,10 +87,37 @@ watch(
   { immediate: true },
 );
 
+const basicDirty = computed(
+  () =>
+    basicForm.name !== props.project.name ||
+    basicForm.description !== (props.project.description ?? ''),
+);
+
+const fontDirty = computed(
+  () =>
+    fontForm.fontName !== props.project.fontConfig.fontName ||
+    fontForm.baseClass !== props.project.fontConfig.baseClass ||
+    fontForm.prefix !== props.project.fontConfig.prefix ||
+    fontForm.fontDir !== props.project.fontConfig.fontDir ||
+    fontForm.fileName !== props.project.fontConfig.fileName ||
+    fontForm.formats.join(',') !== props.project.fontConfig.formats.join(','),
+);
+
+const hasUnsaved = computed(() => basicDirty.value || fontDirty.value);
+
+watch(hasUnsaved, (val) => {
+  emit('dirtyChange', val);
+});
+
+const sections = computed<Array<{ id: SettingsSection; label: string; dirty?: boolean }>>(() => [
+  { id: 'basic', label: '基础信息', dirty: basicDirty.value },
+  { id: 'font', label: '字体与导出配置', dirty: fontDirty.value },
+  { id: 'backup', label: '项目备份导出' },
+  { id: 'danger', label: '归档与危险操作' },
+]);
+
 const cssPreview = computed(() => {
-  const dir = fontForm.fontDir.trim()
-    ? `${fontForm.fontDir.trim().replace(/\/+$/, '')}/`
-    : '';
+  const dir = fontForm.fontDir.trim() ? `${fontForm.fontDir.trim().replace(/\/+$/, '')}/` : '';
   const name = fontForm.fileName.trim() || 'iconfont';
   const family = fontForm.fontName.trim() || 'iconfont';
   const srcParts = fontForm.formats.map(
@@ -98,7 +125,7 @@ const cssPreview = computed(() => {
   );
   return `@font-face {
   font-family: "${family}";
-  src: ${srcParts.length > 0 ? srcParts.join(',\n       ') : '/* 未选择字体格式 */'};
+  src: ${srcParts.length > 0 ? srcParts.join(',\n       ') : '/* 请至少选择一种字体格式 */'};
 }
 
 .${fontForm.baseClass || 'iconfont'} { font-family: "${family}" !important; }
@@ -118,66 +145,86 @@ function toggleFormat(format: FontFormat): void {
   }
 }
 
-async function saveBasic(): Promise<void> {
+async function saveBasic(): Promise<boolean> {
   basicError.value = '';
   const parsed = updateProjectSchema.safeParse({
-    name: basicForm.name,
-    description: basicForm.description,
+    name: basicForm.name.trim(),
+    description: basicForm.description.trim(),
   });
   if (!parsed.success) {
     basicError.value = parsed.error.issues[0]?.message ?? '请检查输入';
-    return;
+    return false;
   }
   basicBusy.value = true;
   try {
     const res = await projectsApi.rename(props.project.id, parsed.data);
     emit('updated', res.project);
     toast.show('已保存项目基础信息');
+    return true;
   } catch (error) {
-    basicError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '保存失败')
-        : '保存失败';
+    basicError.value = formatErrorMessage(error, '保存基础信息失败');
+    return false;
   } finally {
     basicBusy.value = false;
   }
 }
 
-async function saveFontConfig(): Promise<void> {
+async function saveFontConfig(): Promise<boolean> {
   fontError.value = '';
   const parsed = fontConfigSchema.safeParse({
-    fontName: fontForm.fontName,
-    baseClass: fontForm.baseClass,
-    prefix: fontForm.prefix,
-    fontDir: fontForm.fontDir,
-    fileName: fontForm.fileName,
+    fontName: fontForm.fontName.trim(),
+    baseClass: fontForm.baseClass.trim(),
+    prefix: fontForm.prefix.trim(),
+    fontDir: fontForm.fontDir.trim(),
+    fileName: fontForm.fileName.trim(),
     formats: fontForm.formats,
   });
   if (!parsed.success) {
-    fontError.value = parsed.error.issues[0]?.message ?? '字体配置有误';
-    return;
+    fontError.value = parsed.error.issues[0]?.message ?? '请检查字体配置';
+    return false;
   }
   fontBusy.value = true;
   try {
     const res = await projectsApi.updateFontConfig(props.project.id, parsed.data);
     emit('updated', res.project);
-    toast.show('已保存字体编译配置');
+    toast.show('已保存字体与导出配置');
+    return true;
   } catch (error) {
-    fontError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '保存字体配置失败')
-        : '保存字体配置失败';
+    fontError.value = formatErrorMessage(error, '保存字体配置失败');
+    return false;
   } finally {
     fontBusy.value = false;
   }
 }
 
+async function saveAllPending(): Promise<boolean> {
+  if (basicDirty.value) {
+    const ok = await saveBasic();
+    if (!ok) {
+      return false;
+    }
+  }
+  if (fontDirty.value) {
+    const ok = await saveFontConfig();
+    if (!ok) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function discardAllPending(): void {
+  syncFromProject(props.project);
+  basicError.value = '';
+  fontError.value = '';
+}
+
 async function exportProjectBackup(): Promise<void> {
   exporting.value = true;
   try {
-    const result = await backupsApi.exportProjectBackup(props.project.id);
-    saveBlob(result.blob, result.filename ?? `${props.project.slug}-backup.zip`);
-    toast.show(`已导出项目「${props.project.name}」备份`);
+    const res = await backupsApi.exportProjectBackup(props.project.id);
+    saveBlob(res.blob, res.filename ?? `${props.project.slug}-backup.zip`);
+    toast.show('已导出当前项目完整备份');
   } catch (error) {
     toast.show(mapBackupError(error, '导出项目备份失败'), 'danger');
   } finally {
@@ -188,26 +235,20 @@ async function exportProjectBackup(): Promise<void> {
 async function toggleArchive(): Promise<void> {
   archiveBusy.value = true;
   try {
-    const res =
-      props.project.status === 'archived'
-        ? await projectsApi.unarchiveProject(props.project.id)
-        : await projectsApi.archiveProject(props.project.id);
-    emit('updated', res.project);
+    const res = isActive.value
+      ? await projectsApi.archiveProject(props.project.id)
+      : await projectsApi.unarchiveProject(props.project.id);
     archiveOpen.value = false;
-    toast.show(res.project.status === 'archived' ? '项目已归档' : '项目已解除归档');
+    emit('updated', res.project);
+    toast.show(isActive.value ? '项目已归档' : '项目已解除归档');
   } catch (error) {
-    toast.show(
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '操作失败')
-        : '操作失败',
-      'danger',
-    );
+    toast.show(formatErrorMessage(error, '操作失败'), 'danger');
   } finally {
     archiveBusy.value = false;
   }
 }
 
-async function confirmPermanentDelete(): Promise<void> {
+async function confirmDelete(): Promise<void> {
   if (!deleteMatched.value) {
     return;
   }
@@ -217,241 +258,303 @@ async function confirmPermanentDelete(): Promise<void> {
     await projectsApi.deleteProject(props.project.id, {
       confirmName: deleteConfirmName.value.trim(),
     });
-    toast.show(`已永久删除项目「${props.project.name}」`);
     deleteOpen.value = false;
+    toast.show(`已永久删除项目「${props.project.name}」`);
     await router.push('/projects');
   } catch (error) {
-    deleteError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '永久删除失败')
-        : '永久删除失败';
+    deleteError.value = formatErrorMessage(error, '删除项目失败');
   } finally {
     deleteBusy.value = false;
   }
 }
+
+defineExpose({
+  hasUnsaved,
+  saveAllPending,
+  discardAllPending,
+});
 </script>
 
 <template>
-  <div class="settings-wrap">
-    <!-- 1. Basic Info -->
-    <section class="settings-card">
-      <div class="sc-head">
-        <div>
-          <h3 class="sc-title">基础信息</h3>
-          <p class="sc-desc">项目标识用于生成下载压缩包文件名，创建后保持只读。</p>
-        </div>
-        <RTag>{{ project.creatorName || '成员' }} 创建</RTag>
-      </div>
-
-      <div v-if="basicError" class="form-error">{{ basicError }}</div>
-
-      <div class="grid-2">
-        <RInput
-          v-model="basicForm.name"
-          label="项目名称"
-          :disabled="!isActive"
-        />
-        <RInput
-          :model-value="project.slug"
-          label="项目英文标识（只读）"
-          disabled
-        />
-      </div>
-
-      <div class="field">
-        <label class="field-label">项目简介</label>
-        <textarea
-          v-model="basicForm.description"
-          class="textarea"
-          style="min-height: 76px; font-family: var(--sans)"
-          :disabled="!isActive"
-          placeholder="简要描述项目的业务用途与图标风格…"
-        ></textarea>
-      </div>
-
-      <div class="sc-foot">
-        <RButton
-          variant="primary"
-          :disabled="!isActive || basicBusy"
-          @click="saveBasic"
+  <div class="settings-layout">
+    <!-- Continuous 4-category left rail preserving unsaved edits across switches (R10 / R35) -->
+    <aside class="settings-rail" aria-label="项目设置分类">
+      <div class="rail-head mono">PROJECT SETTINGS</div>
+      <nav class="rail-menu">
+        <button
+          v-for="item in sections"
+          :key="item.id"
+          type="button"
+          class="rail-item"
+          :class="{ active: activeSection === item.id }"
+          @click="activeSection = item.id"
         >
-          {{ basicBusy ? '保存中…' : '保存基础信息' }}
-        </RButton>
-      </div>
-    </section>
+          <span>{{ item.label }}</span>
+          <span v-if="item.dirty" class="unsaved-dot" title="有未保存修改"></span>
+        </button>
+      </nav>
+    </aside>
 
-    <!-- 2. Font Compilation Config -->
-    <section class="settings-card">
-      <div class="sc-head">
-        <div>
-          <h3 class="sc-title">字体编译与样式配置</h3>
-          <p class="sc-desc">
-            修改基础 Class 或图标前缀会影响已有字体引用，下次发布时将在失效引用确认步骤中提示。
-          </p>
-        </div>
-      </div>
+    <div class="settings-main">
+      <!-- 1. Basic Info -->
+      <section v-show="activeSection === 'basic'" class="settings-panel">
+        <header class="panel-head">
+          <div>
+            <h2>基础信息</h2>
+            <p class="field-hint">修改项目名称与简介；英文标识 slug 在创建时固定以确保导出路径与 MCP 引用稳定。</p>
+          </div>
+          <span v-if="basicDirty" class="tag tag-warn">有未保存修改</span>
+        </header>
 
-      <div v-if="fontError" class="form-error">{{ fontError }}</div>
+        <div v-if="basicError" class="form-error" role="alert">{{ basicError }}</div>
 
-      <div class="grid-2">
-        <RInput v-model="fontForm.fontName" label="字体名称（font-family）" :disabled="!isActive" />
-        <RInput v-model="fontForm.baseClass" label="基础样式类（Base Class）" :disabled="!isActive" />
-        <RInput v-model="fontForm.prefix" label="图标类名前缀（Prefix）" :disabled="!isActive" />
-        <RInput v-model="fontForm.fontDir" label="包内字体相对目录" placeholder="fonts/" :disabled="!isActive" />
-        <RInput v-model="fontForm.fileName" label="输出文件名主体" :disabled="!isActive" />
-        <div class="field">
-          <span class="field-label">输出字体格式</span>
-          <div class="fmt-checks">
-            <div
-              v-for="fmt in (['woff2', 'woff', 'ttf'] as FontFormat[])"
-              :key="fmt"
-              class="fmt-chip"
-              :class="{ active: fontForm.formats.includes(fmt), disabled: !isActive }"
+        <div class="settings-form">
+          <div class="field">
+            <label class="field-label">项目英文标识 (slug)</label>
+            <input :value="project.slug" type="text" class="input mono" disabled />
+          </div>
+          <div class="field">
+            <label class="field-label">项目名称</label>
+            <input v-model="basicForm.name" type="text" class="input" :disabled="!isActive" />
+          </div>
+          <div class="field">
+            <label class="field-label">项目说明</label>
+            <textarea
+              v-model="basicForm.description"
+              class="textarea"
+              rows="3"
+              :disabled="!isActive"
+            />
+          </div>
+          <div class="panel-foot">
+            <button
+              type="button"
+              class="btn"
+              :disabled="!basicDirty"
+              @click="
+                basicForm.name = project.name;
+                basicForm.description = project.description ?? '';
+              "
             >
-              <RCheckbox
-                :model-value="fontForm.formats.includes(fmt)"
-                :disabled="!isActive"
-                :aria-label="fmt.toUpperCase()"
-                @update:model-value="toggleFormat(fmt)"
-              >
-                <span class="mono">{{ fmt.toUpperCase() }}</span>
-              </RCheckbox>
+              还原
+            </button>
+            <button
+              type="button"
+              class="btn btn-blue"
+              :disabled="!isActive || !basicDirty || basicBusy"
+              @click="saveBasic"
+            >
+              {{ basicBusy ? '保存中...' : '保存基础信息' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Font & Export Config -->
+      <section v-show="activeSection === 'font'" class="settings-panel">
+        <header class="panel-head">
+          <div>
+            <h2>字体与导出配置</h2>
+            <p class="field-hint">配置发布 ZIP 中的字体族名称、CSS 类名前缀与产物格式，下次发布时生效。</p>
+          </div>
+          <span v-if="fontDirty" class="tag tag-warn">有未保存修改</span>
+        </header>
+
+        <div v-if="fontError" class="form-error" role="alert">{{ fontError }}</div>
+
+        <div class="settings-form">
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">Font Family 名称</label>
+              <input v-model="fontForm.fontName" type="text" class="input mono" :disabled="!isActive" />
+            </div>
+            <div class="field">
+              <label class="field-label">基础类名 (baseClass)</label>
+              <input v-model="fontForm.baseClass" type="text" class="input mono" :disabled="!isActive" />
+            </div>
+            <div class="field">
+              <label class="field-label">图标类名前缀 (prefix)</label>
+              <input v-model="fontForm.prefix" type="text" class="input mono" :disabled="!isActive" />
+            </div>
+            <div class="field">
+              <label class="field-label">产物文件名 (fileName)</label>
+              <input v-model="fontForm.fileName" type="text" class="input mono" :disabled="!isActive" />
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="field">
-        <span class="field-label">实时生成的 CSS 预览</span>
-        <pre class="code">{{ cssPreview }}</pre>
-      </div>
-
-      <div class="sc-foot">
-        <RButton
-          variant="primary"
-          :disabled="!isActive || fontBusy"
-          @click="saveFontConfig"
-        >
-          {{ fontBusy ? '保存中…' : '保存字体配置' }}
-        </RButton>
-      </div>
-    </section>
-
-    <!-- 3. Backup & Archive -->
-    <section class="settings-card">
-      <div class="sc-head">
-        <div>
-          <h3 class="sc-title">备份与归档管理</h3>
-          <p class="sc-desc">归档后的项目进入只读状态，已发布的历史版本仍可在首页正常浏览与下载。</p>
-        </div>
-      </div>
-
-      <div class="action-rows">
-        <div class="action-row">
-          <div>
-            <strong>导出单项目完整备份</strong>
-            <p class="sc-desc">包含全部草稿图标、分组、编码映射与历史发布包。</p>
+          <div class="field">
+            <label class="field-label">字体子目录 (fontDir，可选)</label>
+            <input
+              v-model="fontForm.fontDir"
+              type="text"
+              class="input mono"
+              placeholder="如 fonts/，留空则与 CSS 同级"
+              :disabled="!isActive"
+            />
           </div>
-          <RButton :disabled="exporting" @click="exportProjectBackup">
-            {{ exporting ? '导出中…' : '导出备份 ZIP' }}
-          </RButton>
-        </div>
 
-        <div class="action-row">
+          <div class="field">
+            <label class="field-label">编译字体格式</label>
+            <div class="format-checks">
+              <label v-for="fmt in (['woff2', 'woff', 'ttf'] as FontFormat[])" :key="fmt" class="fmt-opt">
+                <input
+                  type="checkbox"
+                  :checked="fontForm.formats.includes(fmt)"
+                  :disabled="!isActive"
+                  @change="toggleFormat(fmt)"
+                />
+                <span class="mono">{{ fmt.toUpperCase() }}</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">生成 CSS 预览</label>
+            <pre class="code">{{ cssPreview }}</pre>
+          </div>
+
+          <div class="panel-foot">
+            <button type="button" class="btn" :disabled="!fontDirty" @click="syncFromProject(project)">
+              还原
+            </button>
+            <button
+              type="button"
+              class="btn btn-blue"
+              :disabled="!isActive || !fontDirty || fontBusy"
+              @click="saveFontConfig"
+            >
+              {{ fontBusy ? '保存中...' : '保存字体配置' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Project Backup -->
+      <section v-show="activeSection === 'backup'" class="settings-panel">
+        <header class="panel-head">
           <div>
-            <strong>{{ project.status === 'archived' ? '解除项目归档' : '归档此项目' }}</strong>
-            <p class="sc-desc">
-              {{ canArchive ? '创建者与管理员可操作；发布进行中暂不可归档。' : '仅项目创建者或管理员可操作。' }}
+            <h2>项目备份导出</h2>
+            <p class="field-hint">
+              导出单项目独立备份包（包含全部草稿图标、分组、光学参数、字体配置与历史发布记录），可在任意实例的「项目管理」或「平台管理」中还原为新项目。
             </p>
           </div>
-          <RButton
-            :disabled="!canArchive || project.isPublishing"
-            @click="archiveOpen = true"
-          >
-            {{ project.status === 'archived' ? '解除归档' : '归档项目' }}
-          </RButton>
-        </div>
-      </div>
-    </section>
+        </header>
 
-    <!-- 4. Danger Zone (Admin only) -->
-    <section v-if="canDelete" class="settings-card danger-card">
-      <div class="sc-head">
-        <div>
-          <h3 class="sc-title" style="color: var(--danger)">危险操作区</h3>
-          <p class="sc-desc">仅已归档的项目可永久删除。删除后不可撤销，请提前导出备份。</p>
+        <div class="card-box">
+          <div class="row-line" style="padding: 0; border: none">
+            <div>
+              <strong>导出「{{ project.name }}」完整项目备份 ZIP</strong>
+              <p class="field-hint">不包含其他项目或成员账号信息，适合单项目迁移与长期归档。</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-blue"
+              :disabled="exporting"
+              @click="exportProjectBackup"
+            >
+              <AppIcon name="download" :size="14" />
+              <span>{{ exporting ? '打包中...' : '导出项目备份' }}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="action-row">
-        <div>
-          <strong>永久删除项目</strong>
-          <p class="sc-desc">
-            {{ project.status === 'archived' ? '须输入完整项目名称二次确认。' : '请先将项目归档后再执行永久删除。' }}
-          </p>
+      <!-- 4. Archive & Danger Zone -->
+      <section v-show="activeSection === 'danger'" class="settings-panel">
+        <header class="panel-head">
+          <div>
+            <h2>归档与危险操作</h2>
+            <p class="field-hint">归档后项目切换为只读；永久删除仅面向已归档项目且需管理员二次核对名称。</p>
+          </div>
+        </header>
+
+        <div class="card-box danger-stack">
+          <div class="danger-row">
+            <div>
+              <strong>{{ isActive ? '归档项目' : '解除项目归档' }}</strong>
+              <p class="field-hint">
+                {{
+                  isActive
+                    ? '归档后项目停止编辑与新版本发布，已发布的图标库仍可被首页与 MCP 正常读取。'
+                    : '解除归档后可重新向草稿添加图标并发布新版本。'
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn"
+              :disabled="!canArchive"
+              @click="archiveOpen = true"
+            >
+              {{ isActive ? '归档项目' : '解除归档' }}
+            </button>
+          </div>
+
+          <div class="danger-row danger-row-sep">
+            <div>
+              <strong style="color: var(--danger)">永久删除项目</strong>
+              <p class="field-hint">
+                {{
+                  isActive
+                    ? '请先归档该项目，再由管理员执行永久删除。'
+                    : '永久移除项目草稿、所有历史版本记录与磁盘产物，操作不可撤销。'
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="isActive || !canDelete"
+              @click="
+                deleteConfirmName = '';
+                deleteError = '';
+                deleteOpen = true;
+              "
+            >
+              永久删除
+            </button>
+          </div>
         </div>
-        <RButton
-          variant="danger"
-          :disabled="project.status !== 'archived'"
-          @click="deleteConfirmName = ''; deleteError = ''; deleteOpen = true"
-        >
-          永久删除
-        </RButton>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <!-- Archive Modal -->
     <RModal
       :open="archiveOpen"
-      :title="project.status === 'archived' ? '解除归档' : '归档项目'"
+      :title="isActive ? '确认归档项目' : '确认解除归档'"
       size="sm"
       @close="archiveOpen = false"
     >
-      <p style="color: var(--ink-2); line-height: 1.6">
+      <p class="field-hint">
         {{
-          project.status === 'archived'
-            ? `确定解除归档「${project.name}」？恢复后全员可继续维护草稿。`
-            : `确定归档「${project.name}」？归档后该项目变为只读状态。`
+          isActive
+            ? `确认将项目「${project.name}」归档为只读状态？`
+            : `确认将项目「${project.name}」恢复为可编辑状态？`
         }}
       </p>
       <template #footer>
         <RButton @click="archiveOpen = false">取消</RButton>
-        <RButton
-          :variant="project.status === 'archived' ? 'primary' : 'danger'"
-          :disabled="archiveBusy"
-          @click="toggleArchive"
-        >
-          {{ archiveBusy ? '处理中…' : '确认' }}
+        <RButton variant="primary" :disabled="archiveBusy" @click="toggleArchive">
+          {{ archiveBusy ? '处理中...' : '确认' }}
         </RButton>
       </template>
     </RModal>
 
-    <!-- Permanent Delete Modal -->
-    <RModal
-      :open="deleteOpen"
-      title="永久删除项目"
-      size="sm"
-      @close="deleteOpen = false"
-    >
-      <div v-if="deleteError" class="form-error">{{ deleteError }}</div>
-      <div style="display: flex; flex-direction: column; gap: 12px">
-        <div class="banner-warn" style="padding: 10px 12px; border: 1px solid var(--line)">
-          删除后将无法恢复该项目的所有图标、编码与历史版本包。
-        </div>
-        <RInput
-          v-model="deleteConfirmName"
-          :label="`请输入完整项目名称「${project.name}」确认`"
-          :placeholder="project.name"
-        />
+    <RModal :open="deleteOpen" title="永久删除项目" size="sm" @close="deleteOpen = false">
+      <div class="settings-form">
+        <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
+        <p class="field-hint">
+          请输入项目名称 <strong>{{ project.name }}</strong> 以确认永久删除。
+        </p>
+        <RInput v-model="deleteConfirmName" :placeholder="project.name" />
       </div>
       <template #footer>
         <RButton @click="deleteOpen = false">取消</RButton>
         <RButton
           variant="danger"
           :disabled="!deleteMatched || deleteBusy"
-          @click="confirmPermanentDelete"
+          @click="confirmDelete"
         >
-          {{ deleteBusy ? '删除中…' : '确认永久删除' }}
+          {{ deleteBusy ? '删除中...' : '永久删除' }}
         </RButton>
       </template>
     </RModal>
@@ -459,102 +562,151 @@ async function confirmPermanentDelete(): Promise<void> {
 </template>
 
 <style scoped>
-.settings-wrap {
-  max-width: 940px;
-  margin: 0 auto;
-  padding: 28px 24px 80px;
+.settings-layout {
+  height: 100%;
+  min-height: 0;
   display: flex;
-  flex-direction: column;
-  gap: 20px;
 }
 
-.settings-card {
-  border: 1px solid var(--line);
+.settings-rail {
+  width: clamp(220px, 22vw, 280px);
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+
+.rail-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-item {
+  width: 100%;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+
+.rail-item:hover {
   background: var(--bg);
-  padding: 22px 24px;
+  color: var(--ink);
+}
+
+.rail-item.active {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.unsaved-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--warn);
+  border-radius: 50%;
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px 32px 64px;
+}
+
+.settings-panel {
+  max-width: 720px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-.danger-card {
-  background: var(--danger-soft);
-  border-color: rgba(197, 48, 48, 0.32);
-}
-
-.sc-head {
+.panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
 }
 
-.sc-title {
-  font-size: 16px;
+.panel-head h2 {
+  font-size: 18px;
   font-weight: 700;
-  color: var(--ink);
+  margin-bottom: 4px;
 }
 
-.sc-desc {
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.sc-foot {
+.settings-form {
   display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.fmt-checks {
+.format-checks {
   display: flex;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.fmt-chip {
+.fmt-opt {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  cursor: pointer;
   font-size: 12px;
+  cursor: pointer;
 }
 
-.fmt-chip.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
+.panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
 }
 
-.fmt-chip.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.action-rows {
+.danger-stack {
   display: flex;
   flex-direction: column;
+  gap: 16px;
 }
 
-.action-row {
+.danger-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
 
-.action-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+.danger-row-sep {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 820px) {
+  .settings-layout {
+    flex-direction: column;
+  }
+
+  .settings-rail {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
 }
 </style>

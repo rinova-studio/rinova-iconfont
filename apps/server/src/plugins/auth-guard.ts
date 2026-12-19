@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '../errors.js';
 import { SESSION_COOKIE_NAME } from '../modules/auth/session.js';
 import type { AuthService } from '../modules/auth/service.js';
+import type { TokensService } from '../modules/tokens/service.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -12,11 +13,13 @@ declare module 'fastify' {
   interface FastifyRequest {
     authUser: AuthUser | null;
     sessionId: string | null;
+    authKind: 'session' | 'token' | null;
   }
 }
 
 export interface AuthGuardOptions {
   authService: AuthService;
+  tokensService?: TokensService;
 }
 
 export function requireAuthUser(request: FastifyRequest): AuthUser {
@@ -48,9 +51,31 @@ function readCookie(cookieHeader: string | undefined, name: string): string | un
   return undefined;
 }
 
+function readBearerToken(authorization: string | undefined): string | undefined {
+  if (!authorization) {
+    return undefined;
+  }
+  const match = /^Bearer\s+(.+)$/i.exec(authorization.trim());
+  return match?.[1]?.trim() || undefined;
+}
+
+function isReadOnlyTokenRoute(method: string, pathname: string): boolean {
+  if (pathname === '/api/mcp' && (method === 'POST' || method === 'GET')) {
+    return true;
+  }
+  if (
+    method === 'GET' &&
+    /^\/api\/projects\/[^/]+\/releases\/[^/]+\/download$/.test(pathname)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOptions): void {
   app.decorateRequest('authUser', null);
   app.decorateRequest('sessionId', null);
+  app.decorateRequest('authKind', null);
 
   app.addHook('onRequest', async (request: FastifyRequest, _reply: FastifyReply) => {
     if (request.routeOptions.config?.public === true) {
@@ -61,6 +86,28 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
     }
     const pathname = request.url.split('?')[0] ?? '';
     if (!pathname.startsWith('/api/')) {
+      return;
+    }
+
+    const bearer = readBearerToken(request.headers.authorization);
+    if (bearer && options.tokensService) {
+      const resolvedToken = options.tokensService.resolveToken(bearer);
+      if (!resolvedToken) {
+        throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '访问令牌无效或已失效，请重新认证');
+      }
+      if (!resolvedToken.isActive) {
+        throw new AppError(401, ERROR_CODES.ACCOUNT_DISABLED, '账号已停用，无法访问');
+      }
+      if (!isReadOnlyTokenRoute(request.method.toUpperCase(), pathname)) {
+        throw new AppError(
+          403,
+          ERROR_CODES.FORBIDDEN,
+          'MCP 只读令牌仅允许访问只读图标服务与版本包下载',
+        );
+      }
+      request.authUser = resolvedToken.user;
+      request.sessionId = null;
+      request.authKind = 'token';
       return;
     }
 
@@ -86,5 +133,6 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
 
     request.authUser = resolved.user;
     request.sessionId = resolved.sessionId;
+    request.authKind = 'session';
   });
 }

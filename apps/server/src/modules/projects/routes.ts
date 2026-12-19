@@ -2,23 +2,33 @@ import {
   createProjectSchema,
   deleteProjectSchema,
   fontConfigSchema,
+  homeGalleryQuerySchema,
   listProjectsQuerySchema,
   updateProjectSchema,
 } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { parseInput } from '../../validation.js';
+import type { HomeGalleryService } from './home-gallery.js';
 import type { ProjectsService } from './service.js';
 
 export interface ProjectsRoutesOptions {
   projectsService: ProjectsService;
+  homeGalleryService?: HomeGalleryService;
 }
 
 export async function projectsRoutes(
   app: FastifyInstance,
   options: ProjectsRoutesOptions,
 ): Promise<void> {
-  const { projectsService } = options;
+  const { projectsService, homeGalleryService } = options;
+
+  if (homeGalleryService) {
+    app.get('/api/home/gallery', async (request) => {
+      const query = parseInput(homeGalleryQuerySchema, request.query);
+      return homeGalleryService.queryGallery(query);
+    });
+  }
 
   app.get('/api/projects', async (request) => {
     const query = parseInput(listProjectsQuerySchema, request.query);

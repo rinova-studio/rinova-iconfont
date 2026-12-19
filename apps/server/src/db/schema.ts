@@ -311,3 +311,20 @@ export const userSearchScopes = sqliteTable('user_search_scopes', {
   sourceIdsJson: text('source_ids_json').notNull().default('[]'),
   updatedAt: integer('updated_at').notNull(),
 });
+
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenPrefix: text('token_prefix').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: integer('created_at').notNull(),
+    lastUsedAt: integer('last_used_at'),
+    expiresAt: integer('expires_at'),
+  },
+  (table) => [index('idx_api_tokens_user_id').on(table.userId)],
+);

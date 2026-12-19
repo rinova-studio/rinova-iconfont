@@ -5,28 +5,25 @@ import {
   type ProjectPreviewIcon,
   type ProjectSummary,
 } from '@rinova/shared';
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { backupsApi } from '../api/backups';
-import { ApiError } from '../api/client';
 import { projectsApi } from '../api/projects';
 import BackupImportModal from '../components/backup/BackupImportModal.vue';
+import AppIcon from '../components/base/AppIcon.vue';
+import NearPopover from '../components/base/NearPopover.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
-import RTag from '../components/base/RTag.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
 import { useAuthStore } from '../stores/auth';
 import { useProjectsStore } from '../stores/projects';
 import { useToastStore } from '../stores/toast';
 import { mapBackupError } from '../utils/backup';
 import { saveBlob } from '../utils/download';
-import { toFriendlyErrorMessage } from '../utils/error-messages';
+import { formatErrorMessage } from '../utils/error-messages';
 import { formatDate, formatVersionLabel } from '../utils/format';
-import {
-  canManageProjectArchive,
-  matchesDeleteConfirmName,
-} from '../utils/project-admin';
+import { canManageProjectArchive, matchesDeleteConfirmName } from '../utils/project-admin';
 
 type FilterTab = 'all' | 'draft' | 'published' | 'archived';
 
@@ -37,7 +34,9 @@ const router = useRouter();
 
 const filterTab = ref<FilterTab>('all');
 const search = ref('');
-const openMenuId = ref<string | null>(null);
+
+const moreProject = ref<ProjectSummary | null>(null);
+const moreAnchor = ref<HTMLElement | null>(null);
 
 const createOpen = ref(false);
 const createBusy = ref(false);
@@ -56,9 +55,12 @@ const deleteError = ref('');
 
 const backupImportOpen = ref(false);
 const exportingProjectId = ref<string | null>(null);
+const downloadingProjectId = ref<string | null>(null);
 
 const deleteNameMatched = computed(() =>
-  deleteTarget.value ? matchesDeleteConfirmName(deleteConfirmName.value, deleteTarget.value.name) : false,
+  deleteTarget.value
+    ? matchesDeleteConfirmName(deleteConfirmName.value, deleteTarget.value.name)
+    : false,
 );
 
 const allProjects = computed(() => projectsStore.projects);
@@ -101,19 +103,21 @@ const archivedCount = computed(
 
 function statusBadge(project: ProjectSummary): {
   label: string;
-  variant: 'default' | 'blue' | 'mint' | 'amber';
+  cls: string;
 } {
   if (project.status === 'archived') {
-    return { label: '已归档 · 只读', variant: 'amber' };
+    return { label: '已归档 · 只读', cls: 'tag-warn' };
   }
   if (project.releaseCount === 0) {
-    return { label: '纯草稿 · 未上架首页', variant: 'default' };
+    return { label: '纯草稿 · 未发布', cls: '' };
   }
   if (project.draftStatus === 'changed') {
-    return { label: '草稿有未发布变更', variant: 'blue' };
+    return { label: '有未发布修改', cls: 'tag-accent' };
   }
-  const ver = project.latestReleaseVersion ? formatVersionLabel(project.latestReleaseVersion) : '最新';
-  return { label: `与 ${ver} 一致`, variant: 'mint' };
+  const ver = project.latestReleaseVersion
+    ? formatVersionLabel(project.latestReleaseVersion)
+    : '最新';
+  return { label: `与 ${ver} 一致`, cls: 'tag-mint' };
 }
 
 function miniPreview(project: ProjectSummary): Array<ProjectPreviewIcon | null> {
@@ -125,18 +129,52 @@ function miniPreview(project: ProjectSummary): Array<ProjectPreviewIcon | null> 
   return list;
 }
 
-function openWorkbench(projectId: string): void {
-  void router.push(`/workbench/${projectId}/draft`);
+function openWorkbench(projectId: string, iconSlug?: string): void {
+  void router.push({
+    path: `/workbench/${projectId}/draft`,
+    query: iconSlug ? { icon: iconSlug } : undefined,
+  });
 }
 
-function openSettings(projectId: string): void {
-  openMenuId.value = null;
+function openSettings(projectId: string, event: MouseEvent): void {
+  event.stopPropagation();
+  moreProject.value = null;
   void router.push(`/workbench/${projectId}/settings`);
 }
 
-function openHomeUsage(projectId: string): void {
-  openMenuId.value = null;
+function openMore(project: ProjectSummary, event: MouseEvent): void {
+  event.stopPropagation();
+  if (moreProject.value?.id === project.id) {
+    moreProject.value = null;
+    return;
+  }
+  moreProject.value = project;
+  moreAnchor.value = event.currentTarget as HTMLElement;
+}
+
+function openPublishedUsage(projectId: string): void {
+  moreProject.value = null;
   void router.push(`/use/${projectId}`);
+}
+
+async function downloadLatestRelease(project: ProjectSummary): Promise<void> {
+  moreProject.value = null;
+  downloadingProjectId.value = project.id;
+  try {
+    const { releases } = await projectsApi.listReleases(project.id);
+    const latest = releases[0];
+    if (!latest) {
+      toast.show('该项目暂无可下载的已发布版本', 'danger');
+      return;
+    }
+    const result = await projectsApi.downloadReleaseZip(project.id, latest.id);
+    saveBlob(result.blob, result.filename ?? `${project.slug}-${latest.version}.zip`);
+    toast.show(`已下载 ${project.name} ${formatVersionLabel(latest.version)}`);
+  } catch (error) {
+    toast.show(formatErrorMessage(error, '下载最新版本失败'), 'danger');
+  } finally {
+    downloadingProjectId.value = null;
+  }
 }
 
 function openCreate(): void {
@@ -157,15 +195,15 @@ async function submitCreate(): Promise<void> {
   createSubmitError.value = '';
 
   const parsed = createProjectSchema.safeParse({
-    name: createForm.name,
-    slug: createForm.slug || undefined,
-    description: createForm.description || undefined,
+    name: createForm.name.trim(),
+    slug: createForm.slug.trim(),
+    description: createForm.description.trim() || undefined,
   });
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
-      const field = String(issue.path[0] ?? '');
-      if (field === 'name' || field === 'slug' || field === 'description') {
-        createErrors[field] = issue.message;
+      const key = issue.path[0];
+      if (key === 'name' || key === 'slug' || key === 'description') {
+        createErrors[key] = issue.message;
       }
     }
     return;
@@ -173,360 +211,380 @@ async function submitCreate(): Promise<void> {
 
   createBusy.value = true;
   try {
-    const response = await projectsApi.create(parsed.data);
+    const project = await projectsStore.createProject(parsed.data);
     createOpen.value = false;
-    toast.show(`已创建项目「${response.project.name}」`);
-    await router.push(`/workbench/${response.project.id}/draft`);
+    toast.show(`已创建项目「${project.name}」`);
+    await router.push(`/workbench/${project.id}/draft`);
   } catch (error) {
-    createSubmitError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '创建项目失败')
-        : '创建项目失败';
+    createSubmitError.value = formatErrorMessage(error, '创建项目失败');
   } finally {
     createBusy.value = false;
   }
 }
 
 async function exportBackup(project: ProjectSummary): Promise<void> {
-  openMenuId.value = null;
+  moreProject.value = null;
   exportingProjectId.value = project.id;
   try {
     const result = await backupsApi.exportProjectBackup(project.id);
     saveBlob(result.blob, result.filename ?? `${project.slug}-backup.zip`);
     toast.show(`已导出项目「${project.name}」备份`);
   } catch (error) {
-    toast.show(mapBackupError(error, '导出项目备份失败'), 'danger');
+    toast.show(mapBackupError(error, '导出备份失败'), 'danger');
   } finally {
     exportingProjectId.value = null;
   }
 }
 
-function openBackupImport(): void {
-  backupImportOpen.value = true;
-}
-
-async function onBackupImported(result: BackupImportResponse): Promise<void> {
-  backupImportOpen.value = false;
-  await projectsStore.fetchProjects('');
-  await router.push(`/workbench/${result.project.id}/draft`);
-}
-
 function openArchiveConfirm(project: ProjectSummary): void {
-  openMenuId.value = null;
-  archiveTarget.value = project;
+  moreProject.value = null;
   archiveError.value = '';
+  archiveTarget.value = project;
 }
 
-async function submitArchiveToggle(): Promise<void> {
-  const target = archiveTarget.value;
-  if (!target) {
+async function confirmArchiveToggle(): Promise<void> {
+  if (!archiveTarget.value) {
     return;
   }
   archiveBusy.value = true;
   archiveError.value = '';
   try {
-    const response =
-      target.status === 'archived'
-        ? await projectsApi.unarchiveProject(target.id)
-        : await projectsApi.archiveProject(target.id);
-    toast.show(
-      response.project.status === 'archived'
-        ? `已归档项目「${response.project.name}」`
-        : `已解除归档「${response.project.name}」`,
-    );
+    if (archiveTarget.value.status === 'active') {
+      await projectsApi.archiveProject(archiveTarget.value.id);
+      toast.show(`项目「${archiveTarget.value.name}」已归档`);
+    } else {
+      await projectsApi.unarchiveProject(archiveTarget.value.id);
+      toast.show(`项目「${archiveTarget.value.name}」已解除归档`);
+    }
     archiveTarget.value = null;
     await projectsStore.fetchProjects('');
   } catch (error) {
-    archiveError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '操作失败')
-        : '操作失败';
+    archiveError.value = formatErrorMessage(error, '更新归档状态失败');
   } finally {
     archiveBusy.value = false;
   }
 }
 
-function openDeleteModal(project: ProjectSummary): void {
-  openMenuId.value = null;
-  deleteTarget.value = project;
+function openDeleteConfirm(project: ProjectSummary): void {
+  moreProject.value = null;
   deleteConfirmName.value = '';
   deleteError.value = '';
+  deleteTarget.value = project;
 }
 
-async function submitDelete(): Promise<void> {
-  const target = deleteTarget.value;
-  if (!target || !deleteNameMatched.value) {
+async function confirmDelete(): Promise<void> {
+  if (!deleteTarget.value || !deleteNameMatched.value) {
     return;
   }
   deleteBusy.value = true;
   deleteError.value = '';
   try {
-    await projectsApi.deleteProject(target.id, { confirmName: deleteConfirmName.value.trim() });
-    toast.show(`已永久删除项目「${target.name}」`);
+    await projectsApi.deleteProject(deleteTarget.value.id, {
+      confirmName: deleteConfirmName.value.trim(),
+    });
+    toast.show(`已永久删除项目「${deleteTarget.value.name}」`);
     deleteTarget.value = null;
     await projectsStore.fetchProjects('');
   } catch (error) {
-    deleteError.value =
-      error instanceof ApiError
-        ? toFriendlyErrorMessage(error.code, error.message, '永久删除失败')
-        : '永久删除失败';
+    deleteError.value = formatErrorMessage(error, '删除项目失败');
   } finally {
     deleteBusy.value = false;
   }
 }
 
-function closeMenuOutside(): void {
-  openMenuId.value = null;
-}
-
-function closeMenuOnEscape(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && openMenuId.value) {
-    openMenuId.value = null;
-  }
+function onBackupImported(result: BackupImportResponse): void {
+  backupImportOpen.value = false;
+  toast.show(`已从备份恢复项目「${result.project.name}」`);
+  void projectsStore.fetchProjects('');
 }
 
 onMounted(() => {
   void projectsStore.fetchProjects('');
-  window.addEventListener('pointerdown', closeMenuOutside);
-  window.addEventListener('keydown', closeMenuOnEscape);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('pointerdown', closeMenuOutside);
-  window.removeEventListener('keydown', closeMenuOnEscape);
 });
 </script>
 
 <template>
-  <div class="page-pad">
-    <div class="page-head">
-      <div>
-        <div class="page-kicker">团队共享项目总控</div>
-        <h1 class="page-title">项目管理</h1>
-        <p class="page-desc">
-          所有团队成员共享维护项目草稿与版本发布。发布正式版本后，项目会自动上架至首页广场。
-        </p>
-      </div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <RButton @click="openBackupImport">导入项目备份</RButton>
-        <RButton variant="primary" @click="openCreate">+ 新建项目</RButton>
-      </div>
-    </div>
-
-    <div class="filter-bar">
-      <div class="seg-filter" role="tablist" aria-label="项目状态筛选">
+  <div class="projects-page">
+    <!-- Streamlined toolbar without redundant decorative heading (R08) -->
+    <div class="projects-bar">
+      <div class="subtabs projects-tabs">
         <button
           type="button"
-          role="tab"
-          :aria-selected="filterTab === 'all'"
-          class="seg-btn"
+          class="subtab"
           :class="{ active: filterTab === 'all' }"
           @click="filterTab = 'all'"
         >
-          全部项目 <span class="mono">({{ allProjects.length }})</span>
+          全部 ({{ allProjects.length }})
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="filterTab === 'draft'"
-          class="seg-btn"
+          class="subtab"
           :class="{ active: filterTab === 'draft' }"
           @click="filterTab = 'draft'"
         >
-          草稿未发布 <span class="mono">({{ draftOnlyCount }})</span>
+          纯草稿 ({{ draftOnlyCount }})
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="filterTab === 'published'"
-          class="seg-btn"
+          class="subtab"
           :class="{ active: filterTab === 'published' }"
           @click="filterTab = 'published'"
         >
-          已发布活跃 <span class="mono">({{ publishedActiveCount }})</span>
+          已发布 ({{ publishedActiveCount }})
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="filterTab === 'archived'"
-          class="seg-btn"
+          class="subtab"
           :class="{ active: filterTab === 'archived' }"
           @click="filterTab = 'archived'"
         >
-          已归档 <span class="mono">({{ archivedCount }})</span>
+          已归档 ({{ archivedCount }})
         </button>
       </div>
 
-      <input
-        v-model="search"
-        type="search"
-        class="input search-input"
-        placeholder="搜索项目名称、标识或简介…"
-        aria-label="搜索项目"
-      />
+      <div class="projects-actions">
+        <div class="search-box projects-search">
+          <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
+          <input
+            v-model="search"
+            type="text"
+            class="input"
+            placeholder="搜索项目名称或标识..."
+          />
+          <button
+            v-if="search"
+            type="button"
+            class="search-box-clear"
+            aria-label="清空"
+            @click="search = ''"
+          >
+            <AppIcon name="close" :size="13" />
+          </button>
+        </div>
+
+        <button type="button" class="btn" @click="backupImportOpen = true">
+          <AppIcon name="upload" :size="14" />
+          <span>从备份恢复</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-blue"
+          data-testid="create-project-btn"
+          @click="openCreate"
+        >
+          <AppIcon name="plus" :size="14" />
+          <span>新建项目</span>
+        </button>
+      </div>
     </div>
 
-    <div v-if="projectsStore.error" class="form-error" style="margin-bottom: 16px">
-      {{ projectsStore.error }}
+    <div v-if="projectsStore.loading && allProjects.length === 0" class="projects-empty">
+      <span class="field-hint">正在加载项目列表...</span>
     </div>
 
-    <div v-if="projectsStore.loading && allProjects.length === 0" class="state-box">
-      <span class="mono" style="color: var(--ink-3)">加载中…</span>
-    </div>
-
-    <div v-else-if="filteredProjects.length === 0" class="state-box empty-card">
-      <p style="color: var(--ink-2)">
-        {{ allProjects.length === 0 ? '还没有任何项目，点击右上角创建第一个图标项目。' : '没有匹配当前筛选条件的项目。' }}
+    <div v-else-if="filteredProjects.length === 0" class="projects-empty">
+      <strong>{{ search || filterTab !== 'all' ? '未找到匹配的项目' : '还没有任何图标项目' }}</strong>
+      <p class="field-hint">
+        {{
+          search || filterTab !== 'all'
+            ? '尝试修改筛选或搜索词。'
+            : '新建一个图标项目后，即可开始 AI 创作、上传 SVG、管理草稿与发布字体包。'
+        }}
       </p>
-      <RButton v-if="allProjects.length === 0" variant="primary" @click="openCreate">
-        + 新建项目
-      </RButton>
-      <RButton v-else @click="filterTab = 'all'; search = ''">恢复显示全部</RButton>
+      <button type="button" class="btn btn-blue" @click="openCreate">
+        <AppIcon name="plus" :size="14" />
+        <span>新建项目</span>
+      </button>
     </div>
 
-    <!-- 5-Column Architectural Row List -->
-    <div v-else class="proj-list">
+    <!-- Full-row click to workbench, no redundant "进入工作台" button (R08) -->
+    <div v-else class="project-list" data-testid="projects-list">
       <div
-        v-for="(project, idx) in filteredProjects"
+        v-for="project in filteredProjects"
         :key="project.id"
-        class="proj-row"
+        class="project-row wave-surface"
+        role="button"
+        tabindex="0"
+        :data-project-slug="project.slug"
+        @click="openWorkbench(project.id)"
+        @keydown.enter.prevent="openWorkbench(project.id)"
       >
-        <div class="proj-idx mono">{{ String(idx + 1).padStart(2, '0') }}</div>
-
-        <button type="button" class="proj-main" @click="openWorkbench(project.id)">
+        <div class="proj-main">
           <div class="proj-title-line">
-            <span class="proj-name">{{ project.name }}</span>
+            <strong class="proj-name">{{ project.name }}</strong>
             <span class="mono proj-slug">{{ project.slug }}</span>
-            <RTag :variant="statusBadge(project).variant">{{ statusBadge(project).label }}</RTag>
-          </div>
-          <p class="proj-desc">
-            {{ project.description || '点击进入工作台管理本地图标、外部引入与版本发布。' }}
-          </p>
-        </button>
-
-        <div class="mini-strip" aria-hidden="true">
-          <span
-            v-for="(icon, cellIdx) in miniPreview(project)"
-            :key="icon ? `${project.id}-${icon.slug}` : `${project.id}-e-${cellIdx}`"
-            class="mini-cell"
-          >
-            <span v-if="icon" class="mini-ico">
-              <SvgGlyph :svg="icon.svg" :preserve-color="icon.preserveColor" />
+            <span class="tag" :class="statusBadge(project).cls">
+              {{ statusBadge(project).label }}
             </span>
-          </span>
+          </div>
+          <p class="proj-desc">{{ project.description || '暂无项目说明' }}</p>
+          <div class="proj-meta mono">
+            <span>草稿 {{ project.iconCount }} 图标</span>
+            <span>·</span>
+            <span>
+              {{
+                project.releaseCount > 0
+                  ? `最新 ${formatVersionLabel(project.latestReleaseVersion)}（共 ${project.releaseCount} 版）`
+                  : '尚未发布版本'
+              }}
+            </span>
+            <span>·</span>
+            <span>更新于 {{ formatDate(project.updatedAt) }}</span>
+          </div>
         </div>
 
-        <div class="proj-stats mono">
-          <div class="stat-top">
-            <strong>{{ project.iconCount }}</strong> 枚 ·
-            {{ project.latestReleaseVersion ? formatVersionLabel(project.latestReleaseVersion) : '未发布' }}
-          </div>
-          <div class="stat-sub">
-            {{ project.creatorName || '成员' }} · {{ formatDate(project.updatedAt) }}
-          </div>
+        <!-- 5 mini previews jumping directly to draft icon inspector -->
+        <div class="proj-thumbs">
+          <button
+            v-for="(icon, idx) in miniPreview(project)"
+            :key="icon?.slug ?? `empty-${idx}`"
+            type="button"
+            class="mini-tile"
+            :disabled="!icon"
+            :title="icon ? `${icon.displayName} (${icon.slug}) — 直达草稿检查器` : '空位'"
+            @click.stop="icon && openWorkbench(project.id, icon.slug)"
+          >
+            <SvgGlyph
+              v-if="icon"
+              :svg="icon.svg"
+              :size="18"
+              :preserve-color="icon.preserveColor"
+            />
+          </button>
         </div>
 
-        <div class="proj-actions" @pointerdown.stop>
-          <RButton
-            v-if="project.releaseCount > 0"
-            size="sm"
-            @click="openHomeUsage(project.id)"
+        <!-- Row tail: Settings + nearby More menu only (R08) -->
+        <div class="proj-ops" @click.stop>
+          <button
+            type="button"
+            class="btn btn-sm"
+            title="项目设置"
+            @click="openSettings(project.id, $event)"
           >
-            在首页查看
-          </RButton>
-          <RButton
-            size="sm"
-            variant="primary"
-            @click="openWorkbench(project.id)"
+            <AppIcon name="settings" :size="13" />
+            <span>设置</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-icon"
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            :aria-expanded="moreProject?.id === project.id"
+            @click="openMore(project, $event)"
           >
-            进入工作台
-          </RButton>
-          <div class="menu-wrap">
-            <button
-              type="button"
-              class="btn btn-sm"
-              aria-label="更多操作"
-              @click="openMenuId = openMenuId === project.id ? null : project.id"
-            >
-              ⋯
-            </button>
-            <div v-if="openMenuId === project.id" class="popover row-menu" role="menu">
-              <button type="button" class="pop-item" role="menuitem" @click="openSettings(project.id)">
-                项目设置
-              </button>
-              <button
-                type="button"
-                class="pop-item"
-                role="menuitem"
-                :disabled="exportingProjectId === project.id"
-                @click="exportBackup(project)"
-              >
-                {{ exportingProjectId === project.id ? '导出中…' : '导出项目备份' }}
-              </button>
-              <button
-                v-if="canManageProjectArchive(project, auth.user)"
-                type="button"
-                class="pop-item"
-                role="menuitem"
-                :disabled="project.isPublishing"
-                @click="openArchiveConfirm(project)"
-              >
-                {{ project.status === 'archived' ? '解除归档' : '归档项目' }}
-              </button>
-              <template v-if="auth.isAdmin && project.status === 'archived'">
-                <div class="pop-sep"></div>
-                <button
-                  type="button"
-                  class="pop-item danger"
-                  role="menuitem"
-                  @click="openDeleteModal(project)"
-                >
-                  永久删除项目
-                </button>
-              </template>
-            </div>
-          </div>
+            <AppIcon name="more" :size="14" />
+          </button>
         </div>
       </div>
     </div>
+
+    <!-- Nearby non-modal More menu -->
+    <NearPopover
+      :open="Boolean(moreProject)"
+      :anchor-el="moreAnchor"
+      :width="216"
+      role="menu"
+      aria-label="项目更多操作"
+      @close="moreProject = null"
+    >
+      <template v-if="moreProject">
+        <button
+          v-if="moreProject.releaseCount > 0"
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          @click="openPublishedUsage(moreProject.id)"
+        >
+          <span>查看已发布版本</span>
+          <AppIcon name="external" :size="13" />
+        </button>
+
+        <button
+          v-if="moreProject.releaseCount > 0"
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          :disabled="downloadingProjectId === moreProject.id"
+          @click="downloadLatestRelease(moreProject)"
+        >
+          <span>{{ downloadingProjectId === moreProject.id ? '下载中...' : '下载最新 ZIP' }}</span>
+          <AppIcon name="download" :size="13" />
+        </button>
+
+        <button
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          :disabled="exportingProjectId === moreProject.id"
+          @click="exportBackup(moreProject)"
+        >
+          <span>{{ exportingProjectId === moreProject.id ? '导出中...' : '导出项目备份' }}</span>
+          <AppIcon name="archive" :size="13" />
+        </button>
+
+        <template v-if="canManageProjectArchive(moreProject, auth.user)">
+          <div class="pop-sep"></div>
+          <button
+            type="button"
+            class="pop-item"
+            role="menuitem"
+            @click="openArchiveConfirm(moreProject)"
+          >
+            <span>{{ moreProject.status === 'active' ? '归档项目' : '解除归档' }}</span>
+            <AppIcon name="archive" :size="13" />
+          </button>
+        </template>
+
+        <template v-if="moreProject.status === 'archived' && auth.isAdmin">
+          <button
+            type="button"
+            class="pop-item danger"
+            role="menuitem"
+            @click="openDeleteConfirm(moreProject)"
+          >
+            <span>永久删除项目</span>
+            <AppIcon name="trash" :size="13" />
+          </button>
+        </template>
+      </template>
+    </NearPopover>
 
     <!-- Create Project Modal -->
-    <RModal :open="createOpen" title="新建项目" size="sm" @close="createOpen = false">
-      <form id="create-project-form" class="form-stack" @submit.prevent="submitCreate">
-        <div v-if="createSubmitError" class="form-error">{{ createSubmitError }}</div>
+    <RModal :open="createOpen" title="新建图标项目" size="sm" @close="createOpen = false">
+      <div class="modal-form">
+        <div v-if="createSubmitError" class="form-error" role="alert">{{ createSubmitError }}</div>
         <RInput
           v-model="createForm.name"
           label="项目名称"
-          placeholder="例如：管理后台图标库"
+          placeholder="例如：移动端通用图标"
           :error="createErrors.name"
           required
         />
         <RInput
           v-model="createForm.slug"
-          label="英文标识（选填）"
-          placeholder="例如：admin-console（留空自动生成）"
+          label="英文标识 (slug)"
+          placeholder="例如：mobile-core"
+          hint="用于字体文件名、CSS 前缀与 MCP 检索标识，创建后不可修改"
           :error="createErrors.slug"
+          mono
+          required
         />
         <div class="field">
-          <label class="field-label">项目简介（选填）</label>
+          <label class="field-label">项目说明（可选）</label>
           <textarea
             v-model="createForm.description"
             class="textarea"
-            style="min-height: 72px; font-family: var(--sans)"
-            placeholder="简短描述该项目服务的业务系统或设计风格…"
-          ></textarea>
+            rows="3"
+            placeholder="简要说明这套图标库的使用场景..."
+          />
           <span v-if="createErrors.description" class="field-error">{{ createErrors.description }}</span>
         </div>
-      </form>
+      </div>
       <template #footer>
         <RButton @click="createOpen = false">取消</RButton>
-        <RButton
-          type="submit"
-          form="create-project-form"
-          variant="primary"
-          :disabled="createBusy"
-        >
-          {{ createBusy ? '创建中…' : '创建并进入工作台' }}
+        <RButton variant="primary" :disabled="createBusy" @click="submitCreate">
+          {{ createBusy ? '创建中...' : '创建并进入工作台' }}
         </RButton>
       </template>
     </RModal>
@@ -534,47 +592,44 @@ onBeforeUnmount(() => {
     <!-- Archive / Unarchive Modal -->
     <RModal
       :open="Boolean(archiveTarget)"
-      :title="archiveTarget?.status === 'archived' ? '解除归档' : '归档项目'"
+      :title="archiveTarget?.status === 'active' ? '确认归档项目' : '确认解除归档'"
       size="sm"
       @close="archiveTarget = null"
     >
-      <div v-if="archiveError" class="form-error">{{ archiveError }}</div>
-      <p v-if="archiveTarget" style="color: var(--ink-2); line-height: 1.6">
-        <template v-if="archiveTarget.status === 'archived'">
-          确定解除归档「<strong>{{ archiveTarget.name }}</strong>」？恢复后全体成员可继续编辑草稿与发布新版本。
-        </template>
-        <template v-else>
-          确定归档「<strong>{{ archiveTarget.name }}</strong>」？归档后项目进入只读状态，不可编辑或发布，已发布版本仍可在首页正常浏览与下载。
-        </template>
-      </p>
+      <div class="modal-form">
+        <div v-if="archiveError" class="form-error" role="alert">{{ archiveError }}</div>
+        <p class="confirm-desc">
+          {{
+            archiveTarget?.status === 'active'
+              ? `归档后，项目「${archiveTarget?.name}」将变为只读状态（仍可查阅、导出及在首页下载已发布版本，无法修改草稿或发布新版本）。`
+              : `解除归档后，项目「${archiveTarget?.name}」将恢复可编辑状态。`
+          }}
+        </p>
+      </div>
       <template #footer>
         <RButton @click="archiveTarget = null">取消</RButton>
-        <RButton
-          :variant="archiveTarget?.status === 'archived' ? 'primary' : 'danger'"
-          :disabled="archiveBusy"
-          @click="submitArchiveToggle"
-        >
-          {{ archiveBusy ? '处理中…' : archiveTarget?.status === 'archived' ? '确认解除' : '确认归档' }}
+        <RButton variant="primary" :disabled="archiveBusy" @click="confirmArchiveToggle">
+          {{ archiveBusy ? '处理中...' : archiveTarget?.status === 'active' ? '确认归档' : '确认解除归档' }}
         </RButton>
       </template>
     </RModal>
 
-    <!-- Permanent Delete Modal (Admin only) -->
+    <!-- Permanent Delete Modal -->
     <RModal
       :open="Boolean(deleteTarget)"
-      title="永久删除已归档项目"
+      title="永久删除项目"
       size="sm"
       @close="deleteTarget = null"
     >
-      <div v-if="deleteError" class="form-error">{{ deleteError }}</div>
-      <div v-if="deleteTarget" class="form-stack">
-        <div class="danger-note">
-          此操作不可撤销，将永久删除项目「<strong>{{ deleteTarget.name }}</strong>」的全部草稿图标、历史版本、ZIP 文件与编码记录。
-        </div>
+      <div class="modal-form">
+        <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
+        <p class="confirm-desc">
+          此操作将永久删除已归档项目 <strong>{{ deleteTarget?.name }}</strong> 及其所有草稿、历史版本与 ZIP 文件，且无法恢复。
+        </p>
         <RInput
           v-model="deleteConfirmName"
-          :label="`请输入完整项目名称「${deleteTarget.name}」以确认`"
-          :placeholder="deleteTarget.name"
+          :label="`请输入项目名称「${deleteTarget?.name ?? ''}」确认删除`"
+          :placeholder="deleteTarget?.name ?? ''"
         />
       </div>
       <template #footer>
@@ -582,14 +637,13 @@ onBeforeUnmount(() => {
         <RButton
           variant="danger"
           :disabled="!deleteNameMatched || deleteBusy"
-          @click="submitDelete"
+          @click="confirmDelete"
         >
-          {{ deleteBusy ? '删除中…' : '永久删除' }}
+          {{ deleteBusy ? '删除中...' : '永久删除' }}
         </RButton>
       </template>
     </RModal>
 
-    <!-- Backup Import Modal -->
     <BackupImportModal
       :open="backupImportOpen"
       @close="backupImportOpen = false"
@@ -599,52 +653,72 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.filter-bar {
+.projects-page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 32px 72px;
+}
+
+.projects-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.projects-tabs {
+  border-bottom: none;
+  margin-bottom: -1px;
+}
+
+.projects-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 8px;
 }
 
-.search-input {
-  width: 260px;
+.projects-search {
+  width: 240px;
 }
 
-.proj-list {
+.projects-empty {
+  border: 1px solid var(--line);
+  padding: 56px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.project-list {
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
-  background: var(--bg);
 }
 
-.proj-row {
-  display: grid;
-  grid-template-columns: 46px minmax(260px, 1.5fr) 168px 180px auto;
-  align-items: center;
-  gap: 18px;
-  padding: 16px 20px;
+.project-row {
   border-bottom: 1px solid var(--line);
-  transition: background 0.12s var(--ease);
-}
-
-.proj-row:hover {
-  background: var(--bg-subtle);
-}
-
-.proj-idx {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
+  background-color: var(--bg);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
 }
 
 .proj-main {
-  text-align: left;
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .proj-title-line {
@@ -655,131 +729,98 @@ onBeforeUnmount(() => {
 }
 
 .proj-name {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 700;
-  color: var(--ink);
-}
-
-.proj-main:hover .proj-name {
-  color: var(--accent);
 }
 
 .proj-slug {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
 .proj-desc {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mini-strip {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.mini-cell {
-  width: 32px;
-  height: 32px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  display: grid;
-  place-items: center;
-  color: var(--ink-2);
-}
-
-.mini-ico {
-  width: 15px;
-  height: 15px;
-  display: inline-flex;
-}
-
-.proj-stats {
-  font-size: 11.5px;
-  color: var(--ink-2);
-  text-align: right;
-}
-
-.stat-top strong {
-  color: var(--ink);
-}
-
-.stat-sub {
-  margin-top: 2px;
-  font-size: 10.5px;
+.proj-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 11px;
   color: var(--ink-3);
 }
 
-.proj-actions {
+.proj-thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, 36px);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.mini-tile {
+  width: 36px;
+  height: 36px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-tile:not(:disabled):hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mini-tile:disabled {
+  background: var(--bg-subtle);
+  cursor: default;
+}
+
+.proj-ops {
   display: flex;
   align-items: center;
   gap: 6px;
-  justify-content: flex-end;
+  flex-shrink: 0;
 }
 
-.menu-wrap {
-  position: relative;
-}
-
-.row-menu {
-  width: 170px;
-}
-
-.form-stack {
+.modal-form {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.danger-note {
-  background: var(--danger-soft);
-  border: 1px solid rgba(197, 48, 48, 0.3);
-  border-left: 4px solid var(--danger);
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--danger);
-  line-height: 1.55;
+.confirm-desc {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.6;
 }
 
-.state-box {
-  padding: 52px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  text-align: center;
+@media (max-width: 900px) {
+  .project-row {
+    flex-wrap: wrap;
+  }
+
+  .proj-thumbs {
+    order: 3;
+  }
 }
 
-.empty-card {
-  border: 1px solid var(--line);
-  background: var(--bg-subtle);
-}
-
-@media (max-width: 1080px) {
-  .proj-row {
-    grid-template-columns: 36px 1fr;
-    gap: 10px;
+@media (max-width: 640px) {
+  .projects-page {
+    padding: 16px 16px 64px;
   }
 
-  .mini-strip {
-    display: none;
-  }
-
-  .proj-stats {
-    grid-column: 2;
-    text-align: left;
-  }
-
-  .proj-actions {
-    grid-column: 2;
-    justify-content: flex-start;
+  .projects-search {
+    width: 100%;
   }
 }
 </style>

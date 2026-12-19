@@ -2,20 +2,25 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
+import { useBasketStore } from '../../stores/basket';
 import { useRuntimeStore } from '../../stores/runtime';
 import { THEME_OPTIONS, useThemeStore } from '../../stores/theme';
 import { useToastStore } from '../../stores/toast';
+import AppIcon from '../base/AppIcon.vue';
 import BrandLogo from '../base/BrandLogo.vue';
 
 const auth = useAuthStore();
+const basket = useBasketStore();
 const runtime = useRuntimeStore();
 const theme = useThemeStore();
 const toast = useToastStore();
 const route = useRoute();
 const router = useRouter();
 
-const menuOpen = ref(false);
-const menuRoot = ref<HTMLElement | null>(null);
+const appearanceOpen = ref(false);
+const userMenuOpen = ref(false);
+const appearanceRoot = ref<HTMLElement | null>(null);
+const userMenuRoot = ref<HTMLElement | null>(null);
 
 const navItems = computed(() => {
   const items: Array<{
@@ -55,13 +60,16 @@ const navItems = computed(() => {
 
 const roleLabel = computed(() => (auth.user?.role === 'admin' ? '管理员' : '普通成员'));
 
-function closeMenuOnOutside(event: PointerEvent): void {
-  if (!menuOpen.value) {
+function closeMenusOnOutside(event: PointerEvent): void {
+  const target = event.target as Node | null;
+  if (!target) {
     return;
   }
-  const target = event.target as Node | null;
-  if (target && menuRoot.value && !menuRoot.value.contains(target)) {
-    menuOpen.value = false;
+  if (appearanceOpen.value && appearanceRoot.value && !appearanceRoot.value.contains(target)) {
+    appearanceOpen.value = false;
+  }
+  if (userMenuOpen.value && userMenuRoot.value && !userMenuRoot.value.contains(target)) {
+    userMenuOpen.value = false;
   }
 }
 
@@ -70,25 +78,16 @@ function isTypingElement(target: EventTarget | null): boolean {
     return false;
   }
   const tag = target.tagName;
-  return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    target.isContentEditable
-  );
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
 function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
-    menuOpen.value = false;
+    appearanceOpen.value = false;
+    userMenuOpen.value = false;
     return;
   }
-  if (
-    event.metaKey ||
-    event.ctrlKey ||
-    event.altKey ||
-    isTypingElement(event.target)
-  ) {
+  if (event.metaKey || event.ctrlKey || event.altKey || isTypingElement(event.target)) {
     return;
   }
   if (event.key === '1') {
@@ -100,13 +99,23 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   }
 }
 
+function toggleAppearance(): void {
+  userMenuOpen.value = false;
+  appearanceOpen.value = !appearanceOpen.value;
+}
+
+function toggleUserMenu(): void {
+  appearanceOpen.value = false;
+  userMenuOpen.value = !userMenuOpen.value;
+}
+
 function goProfile(): void {
-  menuOpen.value = false;
+  userMenuOpen.value = false;
   void router.push('/profile');
 }
 
 async function logout(): Promise<void> {
-  menuOpen.value = false;
+  userMenuOpen.value = false;
   try {
     await auth.logout();
   } catch {
@@ -117,12 +126,12 @@ async function logout(): Promise<void> {
 }
 
 onMounted(() => {
-  window.addEventListener('pointerdown', closeMenuOnOutside);
+  window.addEventListener('pointerdown', closeMenusOnOutside);
   window.addEventListener('keydown', onGlobalKeydown);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('pointerdown', closeMenuOnOutside);
+  window.removeEventListener('pointerdown', closeMenusOnOutside);
   window.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
@@ -132,7 +141,6 @@ onBeforeUnmount(() => {
     <RouterLink class="mast-brand" to="/home">
       <BrandLogo :size="26" />
       <span class="mast-name">Rinova Iconfont</span>
-      <span class="mast-palette-tag">{{ theme.currentThemeOption.code }} {{ theme.currentThemeOption.label }}</span>
     </RouterLink>
 
     <nav class="mast-nav" aria-label="主导航">
@@ -146,58 +154,183 @@ onBeforeUnmount(() => {
       </RouterLink>
     </nav>
 
-    <div ref="menuRoot" class="mast-right">
-      <div class="palette-switcher" role="group" aria-label="切换色系">
+    <div class="mast-right">
+      <button
+        type="button"
+        class="btn mast-basket-btn"
+        :class="{ 'has-items': basket.count > 0 }"
+        aria-label="打开图标篮"
+        data-testid="basket-trigger"
+        @click="basket.openDrawer()"
+      >
+        <AppIcon name="cart" :size="15" />
+        <span class="mast-btn-text">图标篮</span>
+        <span v-if="basket.count > 0" class="basket-badge mono">{{ basket.count }}</span>
+      </button>
+
+      <div ref="appearanceRoot" class="mast-dropdown">
         <button
-          v-for="opt in THEME_OPTIONS"
-          :key="opt.id"
           type="button"
-          class="palette-btn"
-          :class="{ active: theme.palette === opt.id }"
-          :title="`${opt.code} ${opt.label}`"
-          @click="theme.setPalette(opt.id)"
+          class="btn"
+          aria-haspopup="menu"
+          :aria-expanded="appearanceOpen"
+          data-testid="appearance-trigger"
+          @click="toggleAppearance"
         >
-          <span class="palette-swatch" :style="{ background: opt.swatch }"></span>
-          <span class="palette-label">{{ opt.code }} {{ opt.label }}</span>
+          <span
+            class="appearance-swatch"
+            :style="{ background: theme.currentThemeOption.swatch }"
+          ></span>
+          <AppIcon name="palette" :size="14" />
+          <span class="mast-btn-text">外观</span>
         </button>
+
+        <div
+          v-if="appearanceOpen"
+          class="popover popover-appearance"
+          role="menu"
+          aria-label="外观设置"
+          data-testid="appearance-menu"
+        >
+          <div class="pop-head">色系</div>
+          <button
+            v-for="opt in THEME_OPTIONS"
+            :key="opt.id"
+            type="button"
+            class="pop-item"
+            :class="{ active: theme.palette === opt.id }"
+            role="menuitemradio"
+            :aria-checked="theme.palette === opt.id"
+            @click="theme.setPalette(opt.id)"
+          >
+            <span class="pop-option-label">
+              <span class="appearance-swatch" :style="{ background: opt.swatch }"></span>
+              <span>{{ opt.code }} {{ opt.label }}</span>
+            </span>
+            <AppIcon v-if="theme.palette === opt.id" name="check" :size="13" />
+          </button>
+
+          <div class="pop-sep"></div>
+          <div class="pop-head">明暗模式</div>
+          <button
+            type="button"
+            class="pop-item"
+            :class="{ active: !theme.invert }"
+            role="menuitemradio"
+            :aria-checked="!theme.invert"
+            @click="theme.invert && theme.toggle()"
+          >
+            <span class="pop-option-label">
+              <AppIcon name="sun" :size="13" />
+              <span>浅色纯白</span>
+            </span>
+            <AppIcon v-if="!theme.invert" name="check" :size="13" />
+          </button>
+          <button
+            type="button"
+            class="pop-item"
+            :class="{ active: theme.invert }"
+            role="menuitemradio"
+            :aria-checked="theme.invert"
+            @click="!theme.invert && theme.toggle()"
+          >
+            <span class="pop-option-label">
+              <AppIcon name="moon" :size="13" />
+              <span>深色夜间</span>
+            </span>
+            <AppIcon v-if="theme.invert" name="check" :size="13" />
+          </button>
+        </div>
       </div>
 
-      <button class="btn btn-sm" type="button" @click="theme.toggle()">
-        {{ theme.invert ? '☀ 日间纯白' : '☾ 夜间模式' }}
-      </button>
+      <div ref="userMenuRoot" class="mast-dropdown">
+        <button
+          class="btn"
+          type="button"
+          aria-haspopup="menu"
+          :aria-expanded="userMenuOpen"
+          @click="toggleUserMenu"
+        >
+          <span
+            class="status-dot"
+            :class="runtime.offlineMode ? 'offline' : 'online'"
+            :title="runtime.offlineMode ? '内网离线模式' : '联网在线'"
+          ></span>
+          <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }}</span>
+          <AppIcon name="chevron-down" :size="13" />
+        </button>
 
-      <button
-        class="btn btn-sm"
-        type="button"
-        aria-haspopup="menu"
-        :aria-expanded="menuOpen"
-        @click="menuOpen = !menuOpen"
-      >
-        <span
-          class="status-dot"
-          :class="runtime.offlineMode ? 'offline' : 'online'"
-          :title="runtime.offlineMode ? '内网离线模式' : '联网在线'"
-        ></span>
-        <span>{{ auth.user?.displayName ?? '成员' }}</span>
-        <span class="mono" style="font-size: 10px; color: var(--ink-3)">{{ roleLabel }} ▾</span>
-      </button>
-
-      <div v-if="menuOpen" class="popover" role="menu">
-        <div class="pop-head">当前成员</div>
-        <div class="pop-identity">
-          <strong>{{ auth.user?.displayName }}</strong>
-          <span class="mono mast-index">@{{ auth.user?.username }} · {{ roleLabel }}</span>
+        <div v-if="userMenuOpen" class="popover" role="menu">
+          <div class="pop-head">当前成员</div>
+          <div class="pop-identity">
+            <strong>{{ auth.user?.displayName }}</strong>
+            <span class="mono mast-index">@{{ auth.user?.username }} · {{ roleLabel }}</span>
+          </div>
+          <button class="pop-item" type="button" role="menuitem" @click="goProfile">
+            <span class="pop-option-label">
+              <AppIcon name="user" :size="13" />
+              <span>个人资料、密码与 MCP 令牌</span>
+            </span>
+          </button>
+          <div class="pop-sep"></div>
+          <button class="pop-item danger" type="button" role="menuitem" @click="logout">
+            <span class="pop-option-label">
+              <AppIcon name="logout" :size="13" />
+              <span>退出登录</span>
+            </span>
+          </button>
         </div>
-        <button class="pop-item" type="button" role="menuitem" @click="goProfile">
-          <span>个人资料与密码</span>
-          <span class="mono" style="font-size: 10px; color: var(--ink-3)">→</span>
-        </button>
-        <div class="pop-sep"></div>
-        <button class="pop-item danger" type="button" role="menuitem" @click="logout">
-          <span>退出登录</span>
-          <span class="mono" style="font-size: 10px">退出</span>
-        </button>
       </div>
     </div>
   </header>
 </template>
+
+<style scoped>
+.mast-dropdown {
+  position: relative;
+}
+
+.appearance-swatch {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pop-option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mast-basket-btn.has-items {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.basket-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.mast-user-name {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 860px) {
+  .mast-btn-text {
+    display: none;
+  }
+}
+</style>

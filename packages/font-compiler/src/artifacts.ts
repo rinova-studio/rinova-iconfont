@@ -14,6 +14,7 @@ const SOURCE_KIND_LABEL: Record<IconSourceKind, string> = {
   custom_url: '自定义在线图标库',
   local_json: '本地 JSON 图标库',
   local_zip: '本地 ZIP 图标库',
+  ai: 'AI 创作',
 };
 
 export function escapeHtml(value: string): string {

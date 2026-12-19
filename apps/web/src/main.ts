@@ -9,6 +9,7 @@ import { useAuthStore } from './stores/auth';
 import { useRuntimeStore } from './stores/runtime';
 import { useThemeStore } from './stores/theme';
 import { useToastStore } from './stores/toast';
+import { installPointerWaveTracker } from './utils/pointer-wave';
 
 const pinia = createPinia();
 const app = createApp(App);
@@ -16,6 +17,7 @@ app.use(pinia);
 app.use(router);
 
 useThemeStore(pinia).init();
+installPointerWaveTracker();
 
 setMaintenanceHandler((active) => {
   useRuntimeStore(pinia).setMaintenance(active);
