@@ -119,7 +119,7 @@ async function submit(): Promise<void> {
     <template #footer>
       <RButton :disabled="busy" @click="requestClose">取消</RButton>
       <RButton variant="primary" :disabled="busy" @click="submit">
-        {{ busy ? 'PACKING...' : '下载 ZIP' }}
+        {{ busy ? '打包中…' : '下载 ZIP' }}
       </RButton>
     </template>
   </RModal>

@@ -332,7 +332,7 @@ async function save(): Promise<void> {
       <span class="mono font-foot-note">修改配置将随共享草稿保存并递增草稿修订号</span>
       <RButton :disabled="saving" @click="emit('close')">取消</RButton>
       <RButton variant="primary" :disabled="!canSave" @click="save">
-        {{ saving ? 'SAVING...' : '保存配置' }}
+        {{ saving ? '保存中…' : '保存配置' }}
       </RButton>
     </template>
   </RModal>

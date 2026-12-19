@@ -127,3 +127,38 @@
 - `apps/web/src/components/backup/BackupImportModal.vue`
 - `apps/server/src/modules/sources/v11-enhancements.test.ts`
 - `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`
+
+## 2026-12-19 20:48 修复第 2 轮测试建议项（DEF-06、DEF-07）
+
+- 分支：feat/v1.1
+- 状态：待验证｜已修复 DEF-06（现役页面与弹窗英文全大写加载态文案统一中文化）与 DEF-07（项目使用页与工作台草稿分组筛选 Tab 无障碍语义补齐），`pnpm typecheck` 与 `pnpm build` 均退出码 0 通过｜未执行 `pnpm test` 与 `pnpm test:e2e`（交测试角色按需回归）｜下一负责人：测试（可快速复验 DEF-06/DEF-07，或直接收尾归档里程碑 2）
+
+### 过程
+
+1. **DEF-06（建议 · 英文全大写加载态文案残留）**：
+   - 将现役视图与弹窗中的 `SIGNING IN...`、`INITIALIZING...`、`UPLOADING...`、`SAVING...`、`UPDATING...`、`LOADING AUTO BACKUPS...`、`CREATING...`、`PROCESSING...`、`RESTORING...`、`LOADING...`、`LOADING SITE AUTO BACKUPS...`、`LOADING RELEASE PREVIEW...`、`DOWNLOADING...`、`LOADING DELETE PREVIEW...`、`DELETING...`、`CHECKING...`、`CHECKING SVG...`、`IMPORTING...`、`ADDING...`、`MOVING...`、`PACKING...`、`LOADING MONOCHROME PREVIEW...`、`CONVERTING...`、`ANALYZING BACKUP...`、`ANALYZING...`、`OVERWRITING...` 统一改为简洁简体中文加载态文案（`…`）。
+   - 静态扫描核验现役页面与弹窗无全大写英文加载态残留（旧未挂载路由组件保持不动）。
+2. **DEF-07（建议 · 分组筛选 Tab 无障碍语义）**：
+   - `ProjectUsageView.vue` 的 `.group-tabs` 按钮补齐 `role="tab"` 与 `:aria-selected`。
+   - `ProjectWorkbenchView.vue` 将草稿分组筛选按钮包裹于独立的 `<div class="group-tabs" role="tablist" aria-label="分组筛选">` 并补齐 `role="tab"` 与 `:aria-selected`，保留 `+ 分组` / `重命名` / `删除分组` 动作按钮在 `tablist` 之外。
+3. 开发检查：`pnpm typecheck` 与 `pnpm build` 均通过（退出码 0）。
+
+### 改动文件
+
+- `apps/web/src/views/LoginView.vue`
+- `apps/web/src/views/SetupView.vue`
+- `apps/web/src/views/ProfileView.vue`
+- `apps/web/src/views/AdminView.vue`
+- `apps/web/src/components/admin/AdminSiteBackupPanel.vue`
+- `apps/web/src/components/workbench/PublishWizardModal.vue`
+- `apps/web/src/components/workbench/FontConfigModal.vue`
+- `apps/web/src/components/workbench/BatchDeleteModal.vue`
+- `apps/web/src/components/workbench/BatchAddKeywordsModal.vue`
+- `apps/web/src/components/workbench/BatchMoveGroupModal.vue`
+- `apps/web/src/components/workbench/BatchDownloadModal.vue`
+- `apps/web/src/components/workbench/BatchMonochromeModal.vue`
+- `apps/web/src/components/workbench/ImportSvgModal.vue`
+- `apps/web/src/components/backup/BackupImportModal.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `docs/milestones/02-ux-design-optimization/logs/develop/2026-12-19-rina-v1-1-implementation.md`

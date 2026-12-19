@@ -631,32 +631,40 @@ onBeforeUnmount(() => {
       <template v-if="activeTab === 'draft'">
         <div class="ruler">
           <div class="group-bar">
-            <button
-              type="button"
-              class="g-tab"
-              :class="{ active: activeGroupId === '__all__' }"
-              @click="activeGroupId = '__all__'"
-            >
-              全部 <span class="mono g-count">{{ project.iconCount }}</span>
-            </button>
-            <button
-              type="button"
-              class="g-tab"
-              :class="{ active: activeGroupId === 'ungrouped' }"
-              @click="activeGroupId = 'ungrouped'"
-            >
-              未分组 <span class="mono g-count">{{ ungroupedCount }}</span>
-            </button>
-            <button
-              v-for="group in groups"
-              :key="group.id"
-              type="button"
-              class="g-tab"
-              :class="{ active: activeGroupId === group.id }"
-              @click="activeGroupId = group.id"
-            >
-              {{ group.name }} <span class="mono g-count">{{ group.iconCount }}</span>
-            </button>
+            <div class="group-tabs" role="tablist" aria-label="分组筛选">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="activeGroupId === '__all__'"
+                class="g-tab"
+                :class="{ active: activeGroupId === '__all__' }"
+                @click="activeGroupId = '__all__'"
+              >
+                全部 <span class="mono g-count">{{ project.iconCount }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="activeGroupId === 'ungrouped'"
+                class="g-tab"
+                :class="{ active: activeGroupId === 'ungrouped' }"
+                @click="activeGroupId = 'ungrouped'"
+              >
+                未分组 <span class="mono g-count">{{ ungroupedCount }}</span>
+              </button>
+              <button
+                v-for="group in groups"
+                :key="group.id"
+                type="button"
+                role="tab"
+                :aria-selected="activeGroupId === group.id"
+                class="g-tab"
+                :class="{ active: activeGroupId === group.id }"
+                @click="activeGroupId = group.id"
+              >
+                {{ group.name }} <span class="mono g-count">{{ group.iconCount }}</span>
+              </button>
+            </div>
 
             <RButton v-if="editable" size="sm" @click="openCreateGroup">+ 分组</RButton>
             <template v-if="editable && activeCustomGroup">
@@ -1104,7 +1112,14 @@ onBeforeUnmount(() => {
 .group-bar {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.group-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   flex-wrap: wrap;
 }
 

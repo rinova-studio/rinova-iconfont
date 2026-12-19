@@ -172,7 +172,7 @@ async function submit(): Promise<void> {
       <template v-else>
         <RButton :disabled="busy" @click="requestClose">取消</RButton>
         <RButton variant="primary" :disabled="busy" @click="submit">
-          {{ busy ? 'ADDING...' : '确认添加' }}
+          {{ busy ? '添加中…' : '确认添加' }}
         </RButton>
       </template>
     </template>

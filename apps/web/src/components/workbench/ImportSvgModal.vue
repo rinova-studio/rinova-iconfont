@@ -606,7 +606,7 @@ async function commit(): Promise<void> {
           拖拽一个或多个 .svg 文件到此处，或在断网环境下使用本地词典与拼音生成英文标识。
         </p>
         <RButton size="sm" :disabled="anyAnalyzing" @click="pickFile">
-          {{ anyAnalyzing ? 'CHECKING...' : '选择 SVG 文件' }}
+          {{ anyAnalyzing ? '校验中…' : '选择 SVG 文件' }}
         </RButton>
       </div>
     </template>
@@ -623,7 +623,7 @@ async function commit(): Promise<void> {
       </div>
       <div class="paste-actions">
         <RButton :disabled="anyAnalyzing || !pasteRaw.trim()" @click="checkPaste">
-          {{ anyAnalyzing ? 'CHECKING...' : '校验并预览' }}
+          {{ anyAnalyzing ? '校验中…' : '校验并预览' }}
         </RButton>
         <span class="field-hint">每次仅接受一枚完整的 SVG，粘贴多枚时请分次导入。</span>
       </div>
@@ -667,7 +667,7 @@ async function commit(): Promise<void> {
           {{ item.itemError.message }}
         </div>
 
-        <div v-if="item.analyzing && !item.analysis" class="field-hint mono">CHECKING SVG...</div>
+        <div v-if="item.analyzing && !item.analysis" class="field-hint mono">校验 SVG 中…</div>
 
         <template v-if="item.analysis">
           <div class="import-item-body">
@@ -840,7 +840,7 @@ async function commit(): Promise<void> {
       <span class="mono import-count">已选 {{ selectedCount }} / {{ items.length }} 项</span>
       <RButton :disabled="committing" @click="emit('close')">取消</RButton>
       <RButton variant="primary" :disabled="!canCommit" @click="commit">
-        {{ committing ? 'IMPORTING...' : '确认导入草稿' }}
+        {{ committing ? '导入中…' : '确认导入草稿' }}
       </RButton>
     </template>
   </RModal>

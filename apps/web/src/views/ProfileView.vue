@@ -181,7 +181,7 @@ async function savePassword(): Promise<void> {
             @change="onAvatarSelected"
           />
           <RButton size="sm" :disabled="avatarBusy" @click="pickAvatar">
-            {{ avatarBusy ? 'UPLOADING...' : '更换头像' }}
+            {{ avatarBusy ? '上传中…' : '更换头像' }}
           </RButton>
           <span class="field-hint">PNG / JPEG / WebP，不超过 2 MB</span>
         </div>
@@ -206,7 +206,7 @@ async function savePassword(): Promise<void> {
       </div>
       <div class="section-actions">
         <RButton :disabled="!nicknameChanged || nicknameBusy" @click="saveNickname">
-          {{ nicknameBusy ? 'SAVING...' : '保存昵称' }}
+          {{ nicknameBusy ? '保存中…' : '保存昵称' }}
         </RButton>
       </div>
 
@@ -237,7 +237,7 @@ async function savePassword(): Promise<void> {
       <div v-if="passwordError" class="form-error" role="alert">{{ passwordError }}</div>
       <div class="section-actions">
         <RButton variant="primary" :disabled="passwordBusy" @click="savePassword">
-          {{ passwordBusy ? 'UPDATING...' : '保存密码修改' }}
+          {{ passwordBusy ? '更新中…' : '保存密码修改' }}
         </RButton>
       </div>
     </section>

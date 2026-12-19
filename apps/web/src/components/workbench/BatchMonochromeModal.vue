@@ -316,7 +316,7 @@ function resultDetail(item: BatchMonochromeConfirmResultItem): string {
       <p class="confirm-text">
         先为 {{ selectedCount }} 枚选中图标生成无副作用的单色预览；仅提交勾选确认的成功项，原始 SVG 保留，预览与取消不会写入改动或占用编码。
       </p>
-      <div v-if="loading" class="mono loading-line">LOADING MONOCHROME PREVIEW...</div>
+      <div v-if="loading" class="mono loading-line">加载单色转换预览中…</div>
       <template v-else-if="loadError">
         <div class="form-error" role="alert">{{ loadError }}</div>
         <div class="error-actions">
@@ -427,7 +427,7 @@ function resultDetail(item: BatchMonochromeConfirmResultItem): string {
           :disabled="busy || loading || !preview || checkedReadyCount === 0"
           @click="submit"
         >
-          {{ busy ? 'CONVERTING...' : `确认转单色 (${checkedReadyCount})` }}
+          {{ busy ? '转换中…' : `确认转单色 (${checkedReadyCount})` }}
         </RButton>
       </template>
     </template>

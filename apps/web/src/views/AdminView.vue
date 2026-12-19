@@ -520,7 +520,7 @@ async function confirmRestore(): Promise<void> {
           v-else-if="autoBackupLoading && autoBackups.length === 0"
           class="empty-box mono"
         >
-          LOADING AUTO BACKUPS...
+          加载自动备份中…
         </div>
         <div v-else-if="autoBackups.length === 0" class="empty-box">
           {{
@@ -597,7 +597,7 @@ async function confirmRestore(): Promise<void> {
       <template #footer>
         <RButton :disabled="createBusy" @click="createOpen = false">取消</RButton>
         <RButton variant="primary" :disabled="createBusy" @click="submitCreate">
-          {{ createBusy ? 'CREATING...' : '创建账号' }}
+          {{ createBusy ? '创建中…' : '创建账号' }}
         </RButton>
       </template>
     </RModal>
@@ -616,7 +616,7 @@ async function confirmRestore(): Promise<void> {
           :disabled="confirmBusy"
           @click="runConfirm"
         >
-          {{ confirmBusy ? 'PROCESSING...' : confirmCopy?.button }}
+          {{ confirmBusy ? '处理中…' : confirmCopy?.button }}
         </RButton>
       </template>
     </RModal>
@@ -663,7 +663,7 @@ async function confirmRestore(): Promise<void> {
       <template #footer>
         <RButton :disabled="restoreBusy" @click="closeRestore">取消</RButton>
         <RButton variant="primary" :disabled="restoreBusy" @click="confirmRestore">
-          {{ restoreBusy ? 'RESTORING...' : '确认还原' }}
+          {{ restoreBusy ? '还原中…' : '确认还原' }}
         </RButton>
       </template>
     </RModal>

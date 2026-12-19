@@ -126,7 +126,7 @@ async function confirmDelete(): Promise<void> {
       <p class="confirm-text">
         确认前请核对将删除的图标与将失效的字体引用。取消或失败不会写入任何改动，未选中的图标与已发布版本保持不变。
       </p>
-      <div v-if="loading" class="mono loading-line">LOADING DELETE PREVIEW...</div>
+      <div v-if="loading" class="mono loading-line">加载删除预览中…</div>
       <template v-else-if="loadError">
         <div class="form-error" role="alert">{{ loadError }}</div>
         <div class="error-actions">
@@ -206,7 +206,7 @@ async function confirmDelete(): Promise<void> {
           :disabled="busy || loading || !preview"
           @click="confirmDelete"
         >
-          {{ busy ? 'DELETING...' : `确认删除 ${preview?.total ?? selectedCount} 枚` }}
+          {{ busy ? '删除中…' : `确认删除 ${preview?.total ?? selectedCount} 枚` }}
         </RButton>
       </template>
     </template>

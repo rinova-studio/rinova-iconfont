@@ -311,7 +311,7 @@ function formatFormats(release: ReleaseDetail): string {
       项目正在发布中，请等待当前发布结束后再发起新发布。
     </div>
 
-    <div v-if="loadingPreview" class="mono loading-line">LOADING RELEASE PREVIEW...</div>
+    <div v-if="loadingPreview" class="mono loading-line">加载发布预览中…</div>
 
     <template v-else-if="previewError">
       <div class="form-error" role="alert">{{ previewError }}</div>
@@ -513,7 +513,7 @@ function formatFormats(release: ReleaseDetail): string {
           </div>
           <div class="success-actions">
             <RButton variant="primary" :disabled="downloadBusy" @click="downloadZip">
-              {{ downloadBusy ? 'DOWNLOADING...' : '下载版本 ZIP' }}
+              {{ downloadBusy ? '下载中…' : '下载版本 ZIP' }}
             </RButton>
             <span class="field-hint">
               开发者可直接下载完整 ZIP 离线部署，或在版本历史页复制引用代码与按需导出 SVG。

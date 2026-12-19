@@ -99,7 +99,7 @@ async function submit(): Promise<void> {
       />
       <div v-if="submitError" class="form-error" role="alert">{{ submitError }}</div>
       <RButton variant="primary" type="submit" block :disabled="busy">
-        {{ busy ? 'INITIALIZING...' : '完成初始化并进入' }}
+        {{ busy ? '初始化中…' : '完成初始化并进入' }}
       </RButton>
     </form>
   </AuthShell>

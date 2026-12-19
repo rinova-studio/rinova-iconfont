@@ -425,7 +425,7 @@ onMounted(() => {
             :disabled="!canRestore"
             @click="submitRestore"
           >
-            {{ restoring ? 'RESTORING...' : '确认恢复整站（整体替换）' }}
+            {{ restoring ? '恢复中…' : '确认恢复整站（整体替换）' }}
           </RButton>
         </div>
       </div>
@@ -485,7 +485,7 @@ onMounted(() => {
           :disabled="autoBackupsLoading"
           @click="loadSiteAutoBackups"
         >
-          {{ autoBackupsLoading ? 'LOADING...' : '刷新' }}
+          {{ autoBackupsLoading ? '加载中…' : '刷新' }}
         </RButton>
       </div>
     </div>
@@ -501,7 +501,7 @@ onMounted(() => {
       v-else-if="autoBackupsLoading && siteAutoBackups.length === 0"
       class="empty-box mono"
     >
-      LOADING SITE AUTO BACKUPS...
+      加载整站自动备份中…
     </div>
     <div v-else-if="siteAutoBackups.length === 0" class="empty-box">
       暂无整站自动备份。执行整站恢复前，系统会自动将当前站点完整备份保存在这里。
@@ -589,7 +589,7 @@ onMounted(() => {
         :disabled="autoRestoreBusy"
         @click="confirmAutoRestore"
       >
-        {{ autoRestoreBusy ? 'RESTORING...' : '确认还原整站' }}
+        {{ autoRestoreBusy ? '还原中…' : '确认还原整站' }}
       </RButton>
     </template>
   </RModal>

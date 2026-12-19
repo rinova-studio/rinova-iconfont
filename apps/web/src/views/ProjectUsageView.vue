@@ -520,6 +520,8 @@ onMounted(() => {
             v-for="tab in groupTabs"
             :key="tab.key"
             type="button"
+            role="tab"
+            :aria-selected="activeGroup === tab.key"
             class="g-tab"
             :class="{ active: activeGroup === tab.key }"
             @click="activeGroup = tab.key"

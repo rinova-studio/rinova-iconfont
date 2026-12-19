@@ -394,7 +394,7 @@ watch(
       不能作为项目备份导入。
     </p>
 
-    <div v-if="analyzing" class="mono analyzing-line">ANALYZING BACKUP...</div>
+    <div v-if="analyzing" class="mono analyzing-line">分析备份包中…</div>
     <div v-if="analyzeError" class="form-error" role="alert">{{ analyzeError }}</div>
 
     <template v-if="analysis">
@@ -598,7 +598,7 @@ watch(
       <div v-if="staleConflict && submitError" class="form-error stale-error" role="alert">
         <span>{{ submitError }}</span>
         <RButton size="sm" :disabled="analyzing || submitting" @click="refreshAfterStale">
-          {{ analyzing ? 'ANALYZING...' : '重新分析并刷新' }}
+          {{ analyzing ? '分析中…' : '重新分析并刷新' }}
         </RButton>
       </div>
       <div v-else-if="submitError" class="form-error" role="alert">{{ submitError }}</div>
@@ -617,8 +617,8 @@ watch(
         {{
           submitting
             ? mode === 'overwrite'
-              ? 'OVERWRITING...'
-              : 'IMPORTING...'
+              ? '覆盖中…'
+              : '导入中…'
             : mode === 'overwrite'
               ? '确认覆盖'
               : '确认导入'
