@@ -2154,7 +2154,7 @@
     .inner {
       padding: 20px;
     }
-    .wide footer {
+    #creator footer, .wide footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3041,6 +3041,118 @@
         padding: 3px;
       }
     }
+    #creator {
+      display: grid;
+      grid-template-columns: clamp(156px, 17vw, 228px) minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+    #rail {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      overflow: auto;
+      border-right: 1px solid var(--l);
+      background: var(--s);
+    }
+    #rail button {
+      flex: none;
+      height: 50px;
+      border: 0;
+      border-bottom: 1px solid var(--l);
+      justify-content: flex-start;
+      padding: 0 16px;
+      gap: 8px;
+      background: transparent;
+    }
+    #rail button:is(:hover, [aria-current]) {
+      color: var(--a);
+      background: var(--soft);
+    }
+    #rail button[aria-current] {
+      box-shadow: inset 3px 0 var(--a);
+      font-weight: 650;
+    }
+    #rail .aiSkin {
+      color: var(--a);
+    }
+    #rail small {
+      padding: 20px 16px 10px;
+    }
+    #bench {
+      min-width: 0;
+      overflow: auto;
+    }
+    #bench .tools {
+      flex-wrap: wrap;
+    }
+    #bench .workList {
+      border-top: 1px solid var(--l);
+    }
+    #bench .pickTile.selected {
+      box-shadow: inset 0 0 0 2px var(--a);
+    }
+    #bench textarea {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+    }
+    #dropSVG {
+      padding: 32px 12px;
+      display: grid;
+      place-items: center;
+      gap: 12px;
+      border: 1px dashed var(--a);
+      background: var(--soft);
+    }
+    #dropSVG.over {
+      box-shadow: inset 0 0 0 2px var(--a);
+    }
+    #bench .specboard {
+      max-width: 420px;
+      margin: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #bench .proofs svg {
+      max-width: 140px;
+    }
+    #bench .aiBand {
+      flex-wrap: wrap;
+    }
+    #bench .editPreview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    #bench .editPreview svg {
+      max-width: 150px;
+    }
+    #bench [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 650px) {
+      #creator {
+        grid-template-columns: 102px minmax(0, 1fr);
+      }
+      #rail button {
+        white-space: normal;
+        padding: 6px;
+        height: auto;
+        min-height: 46px;
+      }
+      #bench .inner {
+        padding: 10px;
+      }
+      #bench input,
+      #bench select {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #bench .splitAI {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
   <header></header>
   <main></main>
@@ -3116,6 +3228,7 @@
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#39;");
     const icon = (n, size = 18) =>
+      n?.startsWith("local-asset-") ? `<i aria-hidden="true" style="display:inline-flex;width:${size}px;height:${size}px"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="${paths[n]}"/></svg></i>` :
       `<i aria-hidden="true" style="font-size:${size}px">${String.fromCharCode(57344 + (n === "trash" ? 40 : keys.indexOf(n)))}</i>`;
     const btn = (t, a, c = "", n = "", disabled = false) =>
       `<button class="${c}" onclick="${esc(a)}" ${disabled ? "disabled" : ""}>${n ? icon(n) : ""}${t}</button>`;
@@ -3410,22 +3523,6 @@
       target.focus({ preventScroll: true });
       say("已从模拟草稿删除 " + ids.size + " 枚，历史版本未变");
     }
-    function appendDraft(k) {
-      if (page !== 3 || p.arch) return;
-      const names = range(p.draft.length).map((i) => slug(draft(), i));
-      let name = keys[k],
-        i = 1;
-      while (names.includes(name)) name = keys[k] + "-" + i++;
-      insertCopy(p, {
-        name,
-        k,
-        art: defaultShape,
-        origin: p.name,
-        license: "团队示例",
-        vector: p.svg || k === 15,
-      });
-    }
-
     /* 共享草稿、面板编辑副本和发布快照各自独立 */
     let work = null;
     const defaultShape = { title: "", scale: 100, x: 0, y: 0, angle: 0 };
@@ -3879,6 +3976,7 @@
       countBasket();
       if (cart) {
         if (page === 3 && tab === 0 && p === to) {
+          if (desk) { $("#draftStatus").textContent = draftLabel(); return redraw(cart); }
           $("#total").textContent = "共 " + p.draft.length + " 枚";
           $("#draftStatus").textContent = draftLabel();
           refreshBatch();
@@ -3929,7 +4027,7 @@
       return [...selected].map((j) => makeEntry(p, z, j));
     }
     function sourceLabel(r) {
-      return r.x ? r.x.name + " · " + (r.version ? "v" + r.version : "草稿") : "AI 创作 · 本地模拟";
+      return r.x ? r.x.name + " · " + (r.version ? "v" + r.version : "草稿") : r.origin || "AI 创作 · 本地模拟";
     }
     function currentEntry(r) {
       if (!r.x) return r;
@@ -4011,11 +4109,9 @@
     function beginTransfer(items, to, kind) {
       if (!items.length) return;
       transfer = { items, to, kind, sources: new Set(items.map((r) => r.x)), results: [], query: "", problem: "" };
-      const d = wide(
-        kind === "ai" ? "确认加入草稿" : "从其他项目导入",
-        '<div id="route"></div><div id="review"></div>',
-      );
-      transfer.dialog = d;
+      $("#surface").hidden = true;
+      $("#checklist").hidden = false;
+      $("#bench").scrollTop = 0;
       $("#route").innerHTML =
         `<div class="inner stack"><div class="between"><strong>${items.length} 枚 · ${esc([...new Set(items.map(sourceLabel))].join("、"))}</strong><em>目标 · ${esc(to.name)}</em></div><p>仅写入目标草稿，不覆盖已有图标，不自动发布。复制后两端独立维护。</p></div>`;
       paintReview();
@@ -4078,7 +4174,7 @@
  <div class="tools">${btn(r.skip ? "恢复" : "跳过", `transfer.items[${i}].skip=!transfer.items[${i}].skip;paintReview()`, "flat")}${btn("移除", `transfer.items.splice(${i},1);paintReview()`, "flat")}</div></div>`;
    })
    .join("")}
- <footer><div class="tools">${btn("返回", "closeTop()")}${done ? btn("查看目标草稿", "viewTarget()", "", "arrow") : ""}</div>
+ <footer><div class="tools">${btn("返回", "exitReview()")}${done ? btn("查看目标草稿", "viewTarget()", "", "arrow") : ""}</div>
  <div class="tools">${
    items.length
      ? pick(
@@ -4160,7 +4256,7 @@
       if (left.length)
         tr.problem = `本次成功 ${ok.length} 枚，跳过 ${skipped} 枚，失败 ${left.length - skipped} 枚。${sim === "partial" ? "模拟写入中断，可重试未成功项。" : "请处理下方提示。"}`;
       if (ok.length && to === p && $("#draftStatus")) $("#draftStatus").textContent = draftLabel();
-      if (ok.length && to === p && page === 3 && !tab) {
+      if (!desk && ok.length && to === p && page === 3 && !tab) {
         focused = -1;
         work = null;
         batch = false;
@@ -4168,8 +4264,13 @@
         q = "";
         render();
       }
+      if (desk && ok.length && ["external","svg"].includes(kind)) {
+        desk.queue = desk.queue.filter(r => !ok.includes(r));
+        if (kind==="external") paintLibrary();
+        paintQueue();
+      }
       if (kind === "import" && ok.length) {
-        sourceChoice.ids.clear();
+        for (const item of ok) sourceChoice.ids.delete(item.index);
         sourceIcons();
       }
       if (ok.length && kind === "ai") {
@@ -4180,6 +4281,7 @@
     }
     function viewTarget() {
       const target = transfer.lastTarget;
+      if (desk) return backDraft(true);
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
       go(3, projects.indexOf(target));
       const first = transfer.results[0];
@@ -4205,7 +4307,7 @@
     function configView() {
       if (!admin) return "";
       return `<div class="config stack aiSkin">
- <div class="aiBand">${star}<h2>AI 图标服务</h2><em>${service.enabled ? "已启用" : "已关闭"}</em></div>
+ <div class="aiBand">${star}<h2>AI 图标服务</h2>${resumeDesk ? btn(resumeDesk.desk.mode===5?"返回 AI 调整":"返回 AI 创作","resumeCreation()","end") : ""}<em>${service.enabled ? "已启用" : "已关闭"}</em></div>
  <div class="notice">离线模拟 · 不连接供应商，不采集密钥。外部服务仅应收到必要描述、选区和你允许的参考图形，不发送整个项目库。</div>
  <label class="field">服务类型${pick(
    serviceKinds.map((t, i) => [i, t]),
@@ -4313,7 +4415,7 @@
     }
     function studioBody() {
       if (!service.enabled)
-        return `<div class="inner stack">${studioNotice()}<h3>AI 服务已关闭</h3><p>${admin ? "请先在平台管理中测试连接并启用服务。" : "请联系管理员启用。"}本地 SVG 和粘贴源码仍可使用，已有草稿不受影响。</p><div class="tools">${admin ? btn("前往 AI 配置", "closeTop();go(2,0,3)", "primary", "arrow") : ""}${btn("本地导入", "addIcon(0)")}</div></div>`;
+        return `<div class="inner stack">${studioNotice()}<h3>AI 服务已关闭</h3><p>${admin ? "请先在平台管理中测试连接并启用服务。" : "请联系管理员启用。"}本地 SVG 和粘贴源码仍可使用，已有草稿不受影响。</p><div class="tools">${admin ? btn("前往 AI 配置", "configureDesk()", "primary", "arrow") : ""}${btn("本地导入", "addIcon(0)")}</div></div>`;
       const s = studio;
       if (s.phase === "board") return boardBody();
       const z = draft();
@@ -4679,7 +4781,7 @@
       if (editableDraft()) startWork(source, j);
       pane.innerHTML = `<div class="stack"><div class="between sticky"><div class="metaLine"><h3 aria-live="polite" title="${name}">${name}</h3>${work ? '<span id="editState" role="status"></span>' : ""}</div><button class="flat" aria-label="收起详情" onclick="collapse()">${icon("close")}</button></div>
  <div class="stage pop ${paper}">${glyph(source, j, 116)}<small>${s ? "SVG" : "U+" + codeOf(source, j)}</small></div>
- ${work ? controls() : ""}<div class="box ${paper} between">${[16, 20, 24, 32].map((size) => `<div>${glyph(source, j, size)} ${size}</div>`).join("")}</div>
+ ${work ? '<div class="aiSkin">' + btn(star + "AI 调整", "addIcon(5)", "primary") + '</div>' + controls() : ""}<div class="box ${paper} between">${[16, 20, 24, 32].map((size) => `<div>${glyph(source, j, size)} ${size}</div>`).join("")}</div>
  <div class="box tools ${paper}"><span class="tools box" style="padding:6px 12px">${glyph(source, j, 18)} 示例操作</span>${glyph(source, j, 18)} 列表项目</div>
  ${source.meta?.[name] ? `<small class="inner">原始来源 · ${esc(source.meta[name].origin)}<br>${esc(source.meta[name].license)}</small>` : ""}${snippet(" HTML", html(source, j))}${s ? snippet(" SVG 路径", path(source, j)) : snippet("类名", source.prefix + name)}
  ${btn("下载 SVG", "downloadPanel()", "end", "download")}
@@ -4828,6 +4930,7 @@
         : `<i class="${cls(x, j)}"></i>`;
     const badge = (x) => `<code>${esc(x.id)}</code>　${status(x)}`;
     function go(n, index = 0, t = 0, changeRole = false) {
+      if (desk && !leaveDesk()) return;
       if (dirty()) {
         const picker = $('select[aria-label="切换项目"]');
         if (picker) picker.value = projects.indexOf(p);
@@ -4838,6 +4941,7 @@
         if (picker) picker.value = projects.indexOf(p);
         return;
       }
+      resumeDesk=null;
       if (changeRole) {
         admin = !admin;
         studio = null;
@@ -4867,6 +4971,7 @@
         `<button class="brand" onclick="go(0)"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V6H9ZM9 13H18V18H9ZM12 20H20L25 25H17Z"/><path fill="var(--a)" d="M20 1H25V18H20Z"/></svg>RINOVA ICONFONT</button><nav aria-label="主导航">${nav.map((label, j) => btn(label, "go(" + j + ")", (page === 3 ? 1 : page === 4 ? 0 : page) === j ? "active" : "")).join("")}</nav><div class="end tools"><button class="flat" id="basketButton" onclick="openBasket()">${cartIcon}图标篮 <span id="basketBadge">${basket().size}</span></button>${btn("外观", "appearance()", "flat look", "theme")}${btn("演示 · " + (admin ? "管理员" : "成员"), "demo()", "flat", "user")}</div>`;
       main.setAttribute("aria-label", nav[page] || p.name);
       main.innerHTML = page < 2 ? catalog() : page === 2 ? platform() : workspace();
+      if (desk) paintDesk();
       if (page < 2) results();
       countBasket();
       slide(prev);
@@ -5197,6 +5302,11 @@
       download(p.id + "-svg.zip", zip(Object.fromEntries([...selected].map((j) => [path(x, j), vector(x, j)]))));
     }
     function switchTab(j) {
+      if (desk) {
+        if (!j) return backDraft();
+        if (!leaveDesk()) return;
+      }
+      if (page===2 && j!==3) resumeDesk=null;
       if (guard(() => switchTab(j))) return;
       focused = -1;
       main.scrollTop = 0;
@@ -5227,9 +5337,9 @@
               "切换项目",
             )
       }${p.arch ? status(p) : use ? "" : `<em id="draftStatus">${draftLabel()}</em>`}
- <div class="tools end">${use ? btn("管理此项目", "go(3," + i + ")", "flat") + btn("使用与安装指南", "guide()") + zipButton() : btn("更多", "more(this," + i + ")", "flat") + btn("添加图标", "addIcon(4)", "", "plus", p.arch) + btn("发布版本", "publish()", "primary", "send", p.arch || !p.draft.length)}</div></div>
+ <div class="tools end">${use ? btn("管理此项目", "go(3," + i + ")", "flat") + btn("使用与安装指南", "guide()") + zipButton() : desk ? btn("返回图标草稿", "backDraft()", "flat") : btn("更多", "more(this," + i + ")", "flat") + btn("添加图标", "addIcon(4)", "", "plus", p.arch) + btn("发布版本", "publish()", "primary", "send", p.arch || !p.draft.length)}</div></div>
  ${use ? "" : `<div class="tabs">${tabs(["图标草稿", "版本管理", "项目设置"], tab, (j) => "switchTab(" + j + ")")}${p.edit ? "<em>设置未保存</em>" : ""}</div>`}
- ${!tab ? inspection() : tab === 1 ? historyView() : settings()}`;
+ ${desk ? '<section id="creator"><div id="rail"></div><div id="bench"></div></section>' : !tab ? inspection() : tab === 1 ? historyView() : settings()}`;
     }
     function historyView() {
       return `<div class="split"><aside><h4>历史版本　${p.versions.length}</h4>${p.versions
@@ -5286,29 +5396,402 @@
       closeTop();
       go(3, projects.length - 1);
     }
-    function addIcon(j) {
-      if (guard(() => addIcon(j))) return;
-      if (page !== 3 || p.arch) return;
-      if (tab !== 0) switchTab(0);
-      closeTop();
-      const names = ["本地 SVG", "粘贴源码", "外部图标库", "从其他项目导入", "AI 创作"];
-      if (j === 4) newStudio();
-      const body =
-        j === 4
-          ? '<section class="aiSkin"><div class="aiBand"><strong>AI 创作　/　描述与构图</strong><em>离线模拟</em></div><div id="aiStudio"></div></section>'
-          : j === 3
-            ? pickSource()
-            : `<p>${["模拟选择本地 SVG 文件", "示例 SVG 源码", "离线缓存 · 基础图形"][j]}，点击示例加入草稿。</p>${j === 1 ? "<pre>" + esc(svg(18)) + "</pre>" : ""}<div class="grid">${(j === 1 ? [18] : range(8).map((i) => (j * 8 + i + 3) % 28)).map((k) => btn(keys[k], `appendDraft(${k});closeTop();switchTab(0);say('已加入模拟共享草稿')`, "tile", keys[k])).join("")}</div>`;
-      const d = wide(
-        "添加图标",
-        `<nav class="sources">${tabs([names[4], ...names.slice(0, 4)], (j + 1) % 5, (k) => "addIcon(" + ((k + 4) % 5) + ")", 0)}</nav>${body}`,
-      );
-      d.querySelector(".active").scrollIntoView({ block: "nearest", inline: "nearest" });
-      if (j === 4) {
-        paintStudio();
-        d.querySelector("#promptAI")?.select();
+    let desk = null,
+      resumeDesk = null;
+    function configureDesk() {
+      const previous = { project: p, desk, q };
+      go(2, 0, 3);
+      if (page === 2) {
+        resumeDesk = previous;
+        render();
       }
-      if (j === 3 && sourceChoice.x) sourceIcons();
+    }
+    function resumeCreation() {
+      const saved = resumeDesk;
+      if (!saved || !writable(saved.project)) return say("项目不可写");
+      go(3, projects.indexOf(saved.project));
+      q = saved.q;
+      desk = saved.desk;
+      render();
+    }
+    function leaveDesk(force = false) {
+      if (
+        !force &&
+        (desk.changed ||
+          desk.pending ||
+          desk.queue.length ||
+          (desk.mode === 4 && studio?.design && !studio.saved)) &&
+        !confirm("放弃尚未写入草稿的操作？")
+      )
+        return false;
+      desk = null;
+      return true;
+    }
+    function backDraft(force = false) {
+      const top = desk.top;
+      if (!leaveDesk(force)) return;
+      render();
+      $("#tiles").scrollTop = top;
+    }
+    function exitReview() {
+      if (transfer.results.length && !transfer.items.length) return backDraft(true);
+      $("#checklist").hidden = true;
+      $("#surface").hidden = false;
+    }
+    function addIcon(mode) {
+      if (guard(() => addIcon(mode)) || page !== 3 || p.arch || p.blocked) return;
+      if (desk?.mode === mode) {
+        if (!$("#checklist").hidden) exitReview();
+        return;
+      }
+      if (desk?.mode >= 5 && mode >= 5) {
+        if (desk.pending) return say("请先接受或放弃预览");
+        if (!$("#checklist").hidden) return say("请先返回编辑区");
+        desk.lastKey = null;
+        desk.mode = mode;
+        paintDesk();
+        return;
+      }
+      const top = desk?.top ?? $("#tiles")?.scrollTop ?? 0;
+      if (desk && !leaveDesk()) return;
+      const j = focused;
+      if (tab) switchTab(0);
+      closeTop();
+      desk = { mode, top, queue: [], undo: [], j, query: "", lib: 0 };
+      if (mode === 4) newStudio();
+      if (mode >= 5) {
+        desk.name = slug(draft(), j);
+        desk.art = { ...shape(draft(), j) };
+        desk.k = p.draft[j];
+        desk.text = "整体缩小一点";
+      }
+      focused = -1;
+      batch = false;
+      selected.clear();
+      render();
+    }
+    function paintDesk() {
+      const m = desk.mode;
+      const links =
+        m >= 5
+          ? [
+              [5, "AI 调整"],
+              [6, "手动微调"],
+            ]
+          : [
+              [4, "AI 创作"],
+              [0, "导入 SVG"],
+              [2, "外部图标库"],
+              [3, "从其他项目导入"],
+            ];
+      $("#rail").innerHTML =
+        "<small>" +
+        (m >= 5 ? "编辑图标" : "添加图标") +
+        "</small>" +
+        links
+          .map(
+            ([id, label]) =>
+              `<button class="${id === 4 || id === 5 ? "aiSkin" : ""}" ${id === m ? 'aria-current="page"' : ""} onclick="addIcon(${id})">${id === 6 ? icon("grid") : id >= 4 ? star : icon(["download", "", "grid", "folder"][id])}${label}</button>`,
+          )
+          .join("");
+      $("#bench").innerHTML =
+        '<div id="surface"></div><div id="checklist" hidden><div id="route"></div><div id="review"></div></div>';
+      const el = $("#surface");
+      if (m === 6) {
+        el.innerHTML = `<div class="splitAI"><div class="inner"><svg class="specboard" viewBox="0 0 24 24"><g id="manualPose"><path fill="currentColor" fill-rule="evenodd" d="${paths[keys[desk.k]]}"/></g></svg></div>
+            <div class="stack inner"><h3>手动微调 · ${esc(desk.name)}</h3>
+            ${field("显示名称", "manualName", desk.art.title, "tuneDraft('title',this.value)")}
+            ${[
+              ["scale", "缩放", 60, 130],
+              ["x", "水平", -4, 4],
+              ["y", "垂直", -4, 4],
+              ["angle", "旋转", -180, 180],
+            ]
+              .map(
+                ([k, label, min, max]) =>
+                  `<label class="tuning">${label}<input type="range" min="${min}" max="${max}" value="${desk.art[k]}" oninput="tuneDraft('${k}',+this.value);this.nextElementSibling.value=this.value"><output>${desk.art[k]}</output></label>`,
+              )
+              .join("")}
+            </div></div><footer>${btn("取消", "backDraft()")}<div class="tools">${btn("另存为新图标", "saveAdjust(true)")}${btn("保存更改", "saveAdjust(false)", "primary")}</div></footer>`;
+        tuneDraft();
+      } else if (m >= 4) {
+        el.innerHTML = `<section class="aiSkin"><div class="aiBand">${star}<strong>${m === 5 ? "AI 调整　/　" + esc(desk.name) : "AI 创作　/　描述与构图"}</strong><em>离线模拟</em></div><div id="aiStudio"></div></section>`;
+        if (m === 5) paintAdjust();
+        else {
+          paintStudio();
+          $("#promptAI")?.select();
+        }
+      } else if (m === 3) {
+        el.innerHTML = pickSource();
+        if (sourceChoice.x) sourceIcons();
+      } else {
+        el.innerHTML = (m === 0 ? importSVG() : externalView()) + '<footer id="queue"></footer>';
+        if (m === 2) paintLibrary();
+        paintQueue();
+      }
+    }
+    function tuneDraft(key, value) {
+      if (key) {
+        if (desk.lastKey !== key) desk.undo.push({ art: desk.art, k: desk.k });
+        desk.lastKey = key;
+        desk.changed = true;
+        desk.art = { ...desk.art, [key]: value };
+      }
+      const a = desk.art;
+      $("#manualPose").setAttribute(
+        "transform",
+        `translate(${12 + a.x} ${12 + a.y}) rotate(${a.angle}) scale(${a.scale / 100}) translate(-12 -12)`,
+      );
+    }
+    function asset(d) {
+      const id = "local-asset-" + keys.length;
+      paths[id] = d;
+      keys.push(id);
+      words.push("");
+      return keys.length - 1;
+    }
+    function enqueue(k, name, origin) {
+      desk.queue.push({
+        x: null,
+        k,
+        name,
+        original: name,
+        art: { ...defaultShape },
+        vector: true,
+        origin,
+        license: "仅演示 · 使用前确认授权",
+      });
+      paintQueue();
+    }
+    function paintQueue() {
+      $("#queue").innerHTML =
+        `<strong>待导入 ${desk.queue.length} 枚</strong><div class="tools">${desk.queue.map((r, i) => btn(picture(r, 18) + esc(r.name) + " ×", "dropItem(" + i + ")", "flat")).join("")}</div>` +
+        btn(
+          "核对清单",
+          "beginTransfer([...desk.queue],p,desk.mode===0?'svg':'external')",
+          "primary",
+          "arrow",
+          !desk.queue.length,
+        );
+    }
+    function dropItem(i) {
+      desk.queue.splice(i, 1);
+      if (desk.mode === 2) paintLibrary();
+      paintQueue();
+    }
+    function importSVG() {
+      return `<div class="inner stack"><h3>导入 SVG</h3><div id="dropSVG" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');readSVG(event.dataTransfer.files)">
+          ${icon("download", 32)}<strong>拖拽 SVG 文件到这里</strong><input id="localFiles" type="file" multiple accept=".svg,image/svg+xml" hidden onchange="readSVG(this.files);this.value=''">
+          ${btn("选择文件", "$('#localFiles').click()", "primary")}</div>
+          <small>仅在本页读取，支持 24 × 24 单色填充路径，每份 ≤ 64 KB。不会上传。</small>
+          <label class="field">粘贴 SVG 源码<textarea id="sourceSVG" placeholder="&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;…&lt;/svg&gt;"></textarea></label>
+          <div class="tools"><input id="sourceId" aria-label="图标标识" placeholder="英文标识，例如 mark">${btn("加入清单", "pasteSVG()")}</div><small class="danger" role="alert" id="svgError"></small></div>`;
+    }
+    function parseSVG(text, name) {
+      if (text.length > 65536 || /<!DOCTYPE/i.test(text)) throw Error();
+      const root = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+      if (
+        root.localName !== "svg" ||
+        (root.getAttribute("viewBox") || "0 0 24 24").trim().replace(/[ ,]+/g, " ") !== "0 0 24 24" ||
+        root.querySelector("*:not(path):not(g):not(title)") ||
+        root.querySelector("[transform],[stroke],[style],[fill=none]") ||
+        root.matches("[transform],[stroke],[style],[fill=none]")
+      )
+        throw Error();
+      const d = [...root.querySelectorAll("path")]
+        .map((el) => el.getAttribute("d") || "")
+        .join(" ")
+        .trim();
+      if (!/^[Mm][MmZzLlHhVvCcSsQqTtAaEe0-9 ,.\s-]+$/.test(d) || d.length >= 3000) throw Error();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 48;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(2, 2);
+      ctx.fill(new Path2D(d), "evenodd");
+      if (!ctx.getImageData(0, 0, 48, 48).data.some((v) => v)) throw Error();
+      enqueue(
+        asset(d.replace(/\s+/g, " ")),
+        name.toLowerCase().replace(/[^a-z0-9-]/g, "-") || "new-icon",
+        "本地 SVG",
+      );
+    }
+    async function readSVG(files) {
+      const target = desk,
+        errors = [];
+      for (const f of Array.from(files)) {
+        try {
+          if (f.size > 65536) throw Error();
+          const text = await f.text();
+          if (desk !== target) return;
+          parseSVG(text, f.name.replace(/\.svg$/i, ""));
+        } catch {
+          errors.push(f.name);
+        }
+      }
+      if (desk === target) $("#svgError").textContent = errors.length ? "格式不支持：" + errors.join("、") : "";
+    }
+    function pasteSVG() {
+      try {
+        parseSVG($("#sourceSVG").value, $("#sourceId").value.trim());
+        $("#sourceSVG").value = $("#sourceId").value = $("#svgError").textContent = "";
+      } catch {
+        $("#svgError").textContent = "请检查 SVG 源码，仅支持 24 × 24 单色填充路径。";
+      }
+    }
+    const libraries = ["基础界面", "媒体控制", "常用操作"];
+    function externalView() {
+      return `<div class="inner stack"><div class="tools">${pick(
+        libraries.map((l, i) => [i, l]),
+        desk.lib,
+        "desk.lib=+this.value;paintLibrary()",
+        "外部图标来源",
+      )}<input type="search" placeholder="搜索图标" aria-label="搜索外部图标" oninput="desk.query=this.value;paintLibrary()">${btn("自定义图库", "$('#customLib').hidden=!$('#customLib').hidden", "", "plus")}</div>
+          <div hidden id="customLib" class="stack"><small>离线模拟 · 添加集合或选择本地图库后预览示例，不访问网络或解析压缩包。</small><div class="tools"><input id="libName" aria-label="集合或地址" placeholder="Iconify 集合或在线地址">${btn("添加图库", "customLib($('#libName').value)")}<input type="file" accept=".json,.zip" aria-label="本地 JSON 或 ZIP 图库" onchange="customLib(this.files[0]?.name)"></div></div>
+          <small>离线样例 · 切换图库保留已选图标，点击下方清单中的图标可移除。</small></div><div class="workList" id="library"></div>`;
+    }
+    function customLib(name) {
+      if (!name?.trim()) return say("请填写图库名称");
+      desk.query = "";
+      desk.lib = libraries.push(name.trim().slice(0, 60)) - 1;
+      paintDesk();
+    }
+    function paintLibrary() {
+      const lib = desk.lib;
+      $("#library").innerHTML =
+        range(12)
+          .map((i) => {
+            const k = (i + [0, 6, 16, 4][lib % 4]) % 28;
+            if (!(keys[k] + " " + words[k]).toLowerCase().includes(desk.query.trim().toLowerCase())) return "";
+            const on = desk.queue.some((r) => r.lib === lib && r.source === k);
+            return `<button class="pickTile ${on ? "selected" : ""}" aria-pressed="${on}" onclick="toggleExternal(${k})">${icon(keys[k], 32)}<span>${keys[k]}</span><small>${on ? "已选" : "选择"}</small></button>`;
+          })
+          .join("") || '<p class="inner">没有匹配图标</p>';
+    }
+    function toggleExternal(k) {
+      const lib = desk.lib;
+      const i = desk.queue.findIndex((r) => r.lib === lib && r.source === k);
+      if (i >= 0) return dropItem(i);
+      enqueue(k, "lib" + (lib + 1) + "-" + keys[k], libraries[lib]);
+      Object.assign(desk.queue.at(-1), { lib, source: k, art: { ...defaultShape, scale: 88 - (lib % 8) } });
+      paintQueue();
+      paintLibrary();
+    }
+    function paintAdjust() {
+      const s = desk;
+      const pic = (a, id = "") =>
+        `<svg class="specboard" id="${id}" viewBox="0 0 24 24"><g transform="translate(${12 + a.art.x} ${12 + a.art.y}) rotate(${a.art.angle}) scale(${a.art.scale / 100}) translate(-12 -12)"><path fill="currentColor" fill-rule="evenodd" d="${paths[keys[a.k]]}"/></g><rect id="${id}Sel" fill="var(--a)" fill-opacity=".12" stroke="var(--a)" stroke-width=".15"/></svg>`;
+      $("#aiStudio").innerHTML =
+        `<div class="splitAI"><div class="inner stack"><div class="tools">${btn("整体拖动", "desk.local=false;desk.text='整体缩小一点';paintAdjust()", !s.local ? "selected" : "")}${btn("框选局部", "desk.local=true;desk.text='添加一个圆点';paintAdjust()", s.local ? "selected" : "")}</div>${pic(s, "editBoard")}<small>${s.local ? "框选区域后，可模拟添加圆点或方块" : "拖动调整位置，或描述整体缩放、旋转"}</small></div>
+            <div class="inner stack">${!service.enabled ? "<strong>AI 服务已关闭</strong>" + (admin ? btn("前往 AI 配置", "configureDesk()") : "请联系管理员") : ""}
+            <label class="field">修改描述<textarea maxlength="220" oninput="desk.text=this.value">${esc(s.text)}</textarea></label>
+            ${btn("生成调整预览", "proposeEdit()", "primary", "", !service.enabled || !!s.pending)}
+            ${s.pending ? `<div class="editPreview"><div>修改前${pic(s, "before")}</div><div>修改后${pic(s.pending, "after")}</div></div><div class="tools">${btn("接受修改", "acceptEdit(desk.pending)", "primary")}${btn("放弃预览", "desk.pending=null;paintAdjust()")}</div>` : ""}
+            ${btn("撤回", "Object.assign(desk,desk.undo.pop());desk.changed=!!desk.undo.length;paintAdjust()", "", "", !s.undo.length || !!s.pending)}
+            <small>仅模拟调整，保存前不影响共享草稿。另存会创建独立图标。</small></div></div>
+            <footer>${btn("取消", "backDraft()")}<div class="tools">${btn("另存为新图标", "saveAdjust(true)", "", "", !!s.pending || !s.changed)}${btn("保存更改", "saveAdjust(false)", "primary", "", !!s.pending || !s.changed)}</div></footer>`;
+      s.box = null;
+      const board = $("#editBoard");
+      if (s.pending) return;
+      let start;
+      board.onpointerdown = (e) => {
+        const r = board.getBoundingClientRect();
+        const point = (ev) =>
+          [ev.clientX - r.left, ev.clientY - r.top].map((v) => Math.max(0, Math.min(24, (v * 24) / r.width)));
+        start = point(e);
+        board.setPointerCapture(e.pointerId);
+        board.onpointermove = (ev) => {
+          const [x, y] = point(ev),
+            [u, v] = start;
+          if (s.local) {
+            s.box = [Math.min(x, u), Math.min(y, v), Math.abs(x - u), Math.abs(y - v)];
+            ["x", "y", "width", "height"].forEach((n, i) => $("#editBoardSel").setAttribute(n, s.box[i]));
+          } else {
+            const clamp = (v) => Math.min(4, Math.max(-4, Math.round(v)));
+            s.move = { ...s.art, x: clamp(s.art.x + x - u), y: clamp(s.art.y + y - v) };
+            board.querySelector("g").style.translate = s.move.x - s.art.x + "px " + (s.move.y - s.art.y) + "px";
+          }
+        };
+        board.onpointerup = () => {
+          board.onpointermove = null;
+          if (!s.local && s.move) acceptEdit({ k: s.k, art: s.move });
+          s.move = null;
+        };
+        board.onpointercancel = () => paintAdjust();
+      };
+    }
+    function proposeEdit() {
+      const s = desk,
+        text = s.text.trim(),
+        art = { ...s.art };
+      if (!service.enabled || !text) return say("请启用 AI 并填写修改描述");
+      let k = s.k;
+      if (
+        /文章|写作|写诗|聊天|作文|代码|天气|网页|script|</i.test(text) ||
+        !(s.local ? /圆|方/ : /放大|缩小|大一|小一|旋转|转动/).test(text)
+      )
+        return say(s.local ? "请描述添加圆点或方块" : "请描述缩小、放大或旋转图标");
+      if (s.local) {
+        if (!s.box || Math.min(...s.box.slice(2)) < 1) return say("请先在画板上框选区域");
+        const [x, y, w, h] = s.box,
+          angle = (-art.angle * Math.PI) / 180;
+        const u = ((x + w / 2 - 12 - art.x) * 100) / art.scale,
+          v = ((y + h / 2 - 12 - art.y) * 100) / art.scale;
+        const a = 12 + u * Math.cos(angle) - v * Math.sin(angle),
+          b = 12 + u * Math.sin(angle) + v * Math.cos(angle),
+          r = (Math.min(w, h) * 30) / art.scale;
+        const d =
+          paths[keys[k]] +
+          (/方/.test(text)
+            ? `M${a - r} ${b - r}h${2 * r}v${2 * r}h-${2 * r}Z`
+            : `M${a - r} ${b}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 -${2 * r} 0Z`);
+        if (d.length >= 3000) return say("图形过于复杂，请缩减路径");
+        k = asset(d);
+      } else if (/旋转|转动/.test(text)) art.angle = ((art.angle + 90 + 540) % 360) - 180;
+      else art.scale = Math.max(60, Math.min(130, art.scale + (/放大|大一/.test(text) ? 10 : -10)));
+      s.pending = { k, art };
+      paintAdjust();
+    }
+    function acceptEdit(next) {
+      desk.undo.push({ art: desk.art, k: desk.k });
+      Object.assign(desk, next, { pending: null, changed: true });
+      paintAdjust();
+    }
+    function saveAdjust(copy) {
+      const s = desk;
+      if (!editableDraft() || !writable(p) || s.pending || slug(draft(), s.j) !== s.name || !safeItem(s))
+        return say("无法保存，请检查草稿");
+      if (copy)
+        return beginTransfer(
+          [
+            {
+              x: null,
+              k: s.k,
+              art: s.art,
+              name: s.name + "-edit",
+              original: s.name,
+              origin: p.meta?.[s.name]?.origin || p.name + " / " + s.name,
+              license: p.meta?.[s.name]?.license || "团队示例",
+              vector: true,
+            },
+          ],
+          p,
+          "edit",
+        );
+      if (fails("保存草稿")) return say("模拟保存失败，修改已保留");
+      p.aliases = p.draft.map((_, j) => slug(draft(), j));
+      p.draft[s.j] = s.k;
+      (p.art ??= {})[s.name] = { ...s.art };
+      if (keys[s.k].startsWith("local-asset-")) {
+        p.meta ??= {};
+        p.meta[s.name] = {
+          ...p.meta[s.name],
+          vector: true,
+          origin: p.meta[s.name]?.origin || p.name,
+          license: p.meta[s.name]?.license || "团队示例",
+        };
+      }
+      backDraft(true);
+      say("已保存到共享草稿");
     }
     function publish() {
       if (guard(() => publish())) return;
