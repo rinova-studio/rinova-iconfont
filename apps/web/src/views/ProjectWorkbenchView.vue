@@ -75,11 +75,6 @@ const loadError = ref('');
 const aiEnabled = ref(false);
 const downloadingLatest = ref(false);
 
-// Subtabs sliding indicator
-const wbTabsRef = ref<HTMLElement | null>(null);
-const activeTabKey = computed(() => `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}`);
-const { indicatorStyle: wbTabsIndicatorStyle } = useSlidingTabBar(wbTabsRef, activeTabKey);
-
 // Header switcher & More popover
 const switcherOpen = ref(false);
 const switcherAnchor = ref<HTMLElement | null>(null);
@@ -109,6 +104,14 @@ const inspectorDirty = ref(false);
 const settingsDirty = ref(false);
 const saveState = ref<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 const saveError = ref('');
+
+// Subtabs sliding indicator (declared after refs it depends on)
+const wbTabsRef = ref<HTMLElement | null>(null);
+const activeTabKey = computed(
+  () =>
+    `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}:${creatorOpen.value ? 1 : 0}`,
+);
+const { indicatorStyle: wbTabsIndicatorStyle } = useSlidingTabBar(wbTabsRef, activeTabKey);
 
 // 3-branch unsaved leave guard
 const unsavedGuardOpen = ref(false);

@@ -54,6 +54,18 @@ export function useSlidingTabBar(
 
   const onResize = () => sync(false);
 
+  watch(containerRef, (el) => {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => sync(false));
+      resizeObserver.observe(el);
+    }
+    if (el) {
+      void nextTick(() => sync(false));
+    }
+  });
+
   onMounted(() => {
     void nextTick(() => sync(false));
     if (typeof ResizeObserver !== 'undefined' && containerRef.value) {

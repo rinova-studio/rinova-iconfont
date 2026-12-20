@@ -78,3 +78,20 @@
 - `apps/web/src/components/admin/AdminAiConfigPanel.vue`
 - `apps/web/src/views/ProfileView.vue`
 - `docs/logs/develop/2026-12-20-rina-design-fidelity-alignment.md`
+
+## 2026-12-20 10:01 修复工作台初始化 TDZ 报错与滑动指示条重挂载监听
+
+- 分支：master
+- 状态：已完成｜`pnpm typecheck` 与 `pnpm build` 全量通过｜无阻塞｜交接给测试角色继续回归
+
+### 过程
+
+- 排查 `ProjectWorkbenchView.vue` 进入工作台时抛出 `ReferenceError: Cannot access 'settingsDirty' before initialization`：`activeTabKey` 声明在 `settingsDirty` 与 `creatorOpen` 之前，导致 `useSlidingTabBar` 内部 `watch(activeKey, ...)` 同步求值触发 TDZ。
+- 将 `wbTabsRef`、`activeTabKey`、`useSlidingTabBar` 移至 `settingsDirty` 与 `creatorOpen` 声明之后，并在 `activeTabKey` 中纳入 `creatorOpen` 状态变化；同时在 `useSlidingTabBar.ts` 中增加 `watch(containerRef, ...)`，确保内联创作返回草稿后页签栏重新挂载时指示条与 `ResizeObserver` 正常恢复同步。
+- 核对全站所有 `useSlidingTabBar` 调用点（`HomeGalleryView`、`ProjectsView`、`ProjectWorkbenchView`、`AdminView`），确认无其余 TDZ 问题。
+
+### 改动文件
+
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `apps/web/src/composables/useSlidingTabBar.ts`
+- `docs/logs/develop/2026-12-20-rina-design-fidelity-alignment.md`
