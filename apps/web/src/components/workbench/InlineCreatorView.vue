@@ -14,8 +14,8 @@ import type {
   ReleaseSummary,
   SourceIconItem,
 } from '@rinova/shared';
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { aiApi } from '../../api/ai';
 import { projectsApi } from '../../api/projects';
 import { sourcesApi } from '../../api/sources';
@@ -27,6 +27,32 @@ import AppIcon from '../base/AppIcon.vue';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+
+export type CreatorAddTab = 'ai' | 'svg' | 'external' | 'project';
+export type CreatorEditTab = 'ai-adjust' | 'manual';
+
+interface CanvasSnapshot {
+  svg: string;
+  scale: number;
+  offsetXPx: number;
+  offsetYPx: number;
+  rotate: 0 | 90 | 180 | 270;
+}
+
+interface StagedIconDraft {
+  clientKey: string;
+  displayName: string;
+  slug: string;
+  svg: string;
+  sourceKind: 'ai' | 'local-upload' | IconLibrarySourceKind;
+  sourceName: string;
+  originalId?: string;
+  license?: string;
+  analysis?: ImportBatchAnalysisItem;
+  action: 'create' | 'overwrite' | 'skip';
+  confirmHistorySlug?: boolean;
+  confirmDuplicateGraphic?: boolean;
+}
 
 const CHECKLIST_CONFLICT_OPTIONS: SelectOption[] = [
   { value: 'create', label: '改名新增' },
@@ -44,22 +70,19 @@ function copyConflictOptions(status: CopyAnalyzeItemResult['status']): SelectOpt
   return options;
 }
 
-export type CreatorAddTab = 'ai' | 'svg' | 'external' | 'project';
-export type CreatorEditTab = 'ai-adjust' | 'manual';
+function pctToPx(pct: number): number {
+  return Math.round(((pct / 100) * 24) * 4) / 4;
+}
 
-interface StagedIconDraft {
-  clientKey: string;
-  displayName: string;
-  slug: string;
-  svg: string;
-  sourceKind: 'ai' | 'local-upload' | IconLibrarySourceKind;
-  sourceName: string;
-  originalId?: string;
-  license?: string;
-  analysis?: ImportBatchAnalysisItem;
-  action: 'create' | 'overwrite' | 'skip';
-  confirmHistorySlug?: boolean;
-  confirmDuplicateGraphic?: boolean;
+function pxToPct(px: number): number {
+  return Number(((px / 24) * 100).toFixed(2));
+}
+
+function normalizeRotate(val?: number): 0 | 90 | 180 | 270 {
+  if (val === 90 || val === 180 || val === 270) {
+    return val;
+  }
+  return 0;
 }
 
 const props = withDefaults(
@@ -85,11 +108,10 @@ const emit = defineEmits<{
 }>();
 
 const auth = useAuthStore();
-const route = useRoute();
 const router = useRouter();
 const toast = useToastStore();
 
-// Active tab
+// Active rail tab
 const activeAddTab = ref<CreatorAddTab>(
   props.mode === 'add' &&
     (props.initialTab === 'ai' ||
@@ -116,48 +138,59 @@ const aiStatus = ref<AiStatusResponse>({
   provider: 'openai',
   model: '',
 });
-const aiStatusLoading = ref(false);
+const aiStatusLoading = ref(true);
 const aiPrompt = ref('');
+const promptTextareaRef = ref<HTMLTextAreaElement | null>(null);
 const aiStyleHint = ref('线性 1.75px 极简几何，统一 24×24 网格');
 const referenceIconId = ref('');
 const aiGenerating = ref(false);
 const aiError = ref('');
 const candidates = ref<AiCandidate[]>([]);
 const activeCandidateId = ref<string | null>(null);
-const candidatePreviewSize = ref<16 | 24 | 32>(24);
 
-// 24x24 interactive canvas state (for AI candidate or existing icon edit)
+// 24x24 interactive canvas state (in 24px units for X/Y, mapped to % on save)
 const canvasSvg = ref('');
 const canvasOriginSvg = ref('');
-const canvasHistory = ref<string[]>([]);
+const canvasHistory = ref<CanvasSnapshot[]>([]);
 const compareBefore = ref(false);
-const canvasOffsetX = ref(0);
-const canvasOffsetY = ref(0);
+const canvasOffsetXPx = ref(0);
+const canvasOffsetYPx = ref(0);
 const canvasScale = ref(100);
+const canvasRotate = ref<0 | 90 | 180 | 270>(0);
+const editDisplayName = ref('');
 const draggingCanvas = ref(false);
-const dragStart = ref<{ x: number; y: number; ox: number; oy: number } | null>(null);
+const dragStart = ref<{
+  x: number;
+  y: number;
+  ox: number;
+  oy: number;
+  pushed: boolean;
+} | null>(null);
 
-// Region selection on 24x24 grid
+// Region selection & before/after proposal on 24x24 grid
 const regionMode = ref(false);
 const regionRect = ref<{ x: number; y: number; width: number; height: number } | null>(null);
 const regionStart = ref<{ x: number; y: number } | null>(null);
 const regionInstruction = ref('');
 const regionBusy = ref(false);
 const regionError = ref('');
+const pendingRegionSvg = ref<string | null>(null);
 const canvasEl = ref<HTMLElement | null>(null);
 
 // Edit mode save
 const savingEdit = ref(false);
+const savingAsNew = ref(false);
 const editSaveError = ref('');
 
-// Local SVG import
+// Local SVG import (with real drag & drop)
 const svgPasteCode = ref('');
 const svgPasteName = ref('');
+const svgDragOver = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
-// External library import
+// External library import + inline custom library
 const externalSources = ref<IconSourceItem[]>([]);
-const selectedSourceIds = ref<string[]>([]);
+const selectedSourceFilter = ref<string>('__all__');
 const externalQuery = ref('');
 const externalSearching = ref(false);
 const externalResults = ref<SourceIconItem[]>([]);
@@ -165,13 +198,22 @@ const externalSelectedKeys = ref<string[]>([]);
 const externalFetching = ref(false);
 const externalError = ref('');
 
+const customSourceOpen = ref(false);
+const customSourceMode = ref<'url' | 'json' | 'zip'>('url');
+const customSourceUrl = ref('');
+const customSourceBusy = ref(false);
+const customSourceError = ref('');
+const customFileInputRef = ref<HTMLInputElement | null>(null);
+
 // Cross-project import
 const otherProjects = ref<ProjectSummary[]>([]);
 const otherProjectQuery = ref('');
 const sourceProjectId = ref('');
 const sourceScope = ref<'draft' | string>('draft');
 const sourceReleases = ref<ReleaseSummary[]>([]);
-const sourceIcons = ref<Array<{ id: string; slug: string; displayName: string; svg: string; updatedAt?: number }>>([]);
+const sourceIcons = ref<
+  Array<{ id: string; slug: string; displayName: string; svg: string; updatedAt?: number }>
+>([]);
 const sourceIconsLoading = ref(false);
 const sourceIconSearch = ref('');
 const pickedSourceIconIds = ref<string[]>([]);
@@ -196,6 +238,14 @@ const referenceIconOptions = computed<SelectOption[]>(() => [
   })),
 ]);
 
+const externalSourceFilterOptions = computed<SelectOption[]>(() => [
+  { value: '__all__', label: `全部已启用图库 (${externalSources.value.length})` },
+  ...externalSources.value.map((s) => ({
+    value: s.id,
+    label: s.name,
+  })),
+]);
+
 const sourceScopeOptions = computed<SelectOption[]>(() => [
   { value: 'draft', label: '项目草稿区' },
   ...sourceReleases.value.map((rel) => ({
@@ -212,12 +262,69 @@ const targetGroupOptions = computed<SelectOption[]>(() => [
   })),
 ]);
 
+const aiDisabledView = computed(
+  () => isAiSkin.value && !aiStatusLoading.value && !aiStatus.value.enabled,
+);
+
+const hasUnsavedWork = computed(() => {
+  if (stagedItems.value.length > 0 || Boolean(pendingRegionSvg.value)) {
+    return true;
+  }
+  if (canvasHistory.value.length > 0) {
+    return true;
+  }
+  if (props.mode === 'edit' && props.targetIcon) {
+    const t = props.targetIcon.transform;
+    return (
+      canvasSvg.value !== canvasOriginSvg.value ||
+      editDisplayName.value.trim() !== props.targetIcon.displayName ||
+      Math.round(canvasScale.value) !== Math.round(t.scale) ||
+      Math.abs(pxToPct(canvasOffsetXPx.value) - t.offsetX) > 0.05 ||
+      Math.abs(pxToPct(canvasOffsetYPx.value) - t.offsetY) > 0.05 ||
+      canvasRotate.value !== normalizeRotate(t.rotate)
+    );
+  }
+  return false;
+});
+
+function discardUnsavedWork(): void {
+  stagedItems.value = [];
+  pendingRegionSvg.value = null;
+  canvasHistory.value = [];
+  initEditCanvas();
+}
+
+defineExpose({
+  hasUnsavedWork,
+  discardUnsavedWork,
+});
+
 function slugifyFallback(name: string, index: number): string {
   const ascii = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return ascii || `icon-${Date.now().toString(36).slice(-4)}-${index + 1}`;
+}
+
+function captureSnapshot(): CanvasSnapshot {
+  return {
+    svg: canvasSvg.value,
+    scale: canvasScale.value,
+    offsetXPx: canvasOffsetXPx.value,
+    offsetYPx: canvasOffsetYPx.value,
+    rotate: canvasRotate.value,
+  };
+}
+
+function pushCanvasHistory(): void {
+  if (!canvasSvg.value) {
+    return;
+  }
+  canvasHistory.value.push(captureSnapshot());
+  if (canvasHistory.value.length > 40) {
+    canvasHistory.value.shift();
+  }
 }
 
 function initEditCanvas(): void {
@@ -229,11 +336,15 @@ function initEditCanvas(): void {
     canvasSvg.value = baseSvg;
     canvasOriginSvg.value = baseSvg;
     canvasHistory.value = [];
-    canvasOffsetX.value = props.targetIcon.transform.offsetX ?? 0;
-    canvasOffsetY.value = props.targetIcon.transform.offsetY ?? 0;
-    canvasScale.value = props.targetIcon.transform.scale ?? 100;
+    editDisplayName.value = props.targetIcon.displayName;
+    canvasOffsetXPx.value = pctToPx(props.targetIcon.transform.offsetX ?? 0);
+    canvasOffsetYPx.value = pctToPx(props.targetIcon.transform.offsetY ?? 0);
+    canvasScale.value = Math.min(130, Math.max(60, Math.round(props.targetIcon.transform.scale ?? 100)));
+    canvasRotate.value = normalizeRotate(props.targetIcon.transform.rotate);
     regionRect.value = null;
+    pendingRegionSvg.value = null;
     compareBefore.value = false;
+    regionMode.value = activeEditTab.value === 'ai-adjust';
   }
 }
 
@@ -243,6 +354,21 @@ watch(
   { immediate: true },
 );
 
+watch([activeAddTab, () => aiStatus.value.enabled], async ([tab, enabled]) => {
+  if (props.mode === 'add' && tab === 'ai' && enabled) {
+    await nextTick();
+    promptTextareaRef.value?.focus();
+  }
+});
+
+watch(activeEditTab, (tab) => {
+  if (tab === 'ai-adjust' && aiStatus.value.enabled) {
+    regionMode.value = true;
+  } else if (tab === 'manual') {
+    regionMode.value = false;
+  }
+});
+
 async function loadAiStatus(): Promise<void> {
   aiStatusLoading.value = true;
   try {
@@ -251,6 +377,10 @@ async function loadAiStatus(): Promise<void> {
     aiStatus.value = { enabled: false, mode: 'cloud', provider: 'openai', model: '' };
   } finally {
     aiStatusLoading.value = false;
+    if (props.mode === 'add' && activeAddTab.value === 'ai' && aiStatus.value.enabled) {
+      await nextTick();
+      promptTextareaRef.value?.focus();
+    }
   }
 }
 
@@ -258,7 +388,6 @@ async function loadExternalSources(): Promise<void> {
   try {
     const res = await sourcesApi.listMine();
     externalSources.value = res.sources.filter((s) => s.enabled);
-    selectedSourceIds.value = externalSources.value.map((s) => s.id);
   } catch {
     void 0;
   }
@@ -274,11 +403,15 @@ async function loadOtherProjects(): Promise<void> {
 }
 
 function goAdminAiConfig(): void {
+  const returnTo =
+    props.mode === 'edit' && props.targetIcon
+      ? `/workbench/${props.project.id}/draft?openCreator=ai-adjust&icon=${encodeURIComponent(props.targetIcon.slug)}`
+      : `/workbench/${props.project.id}/draft?openCreator=ai`;
   void router.push({
     path: '/admin',
     query: {
       tab: 'ai',
-      returnTo: route.fullPath,
+      returnTo,
     },
   });
 }
@@ -314,10 +447,12 @@ function selectCandidate(cand: AiCandidate): void {
   canvasSvg.value = cand.svg;
   canvasOriginSvg.value = cand.svg;
   canvasHistory.value = [];
-  canvasOffsetX.value = 0;
-  canvasOffsetY.value = 0;
+  canvasOffsetXPx.value = 0;
+  canvasOffsetYPx.value = 0;
   canvasScale.value = 100;
+  canvasRotate.value = 0;
   regionRect.value = null;
+  pendingRegionSvg.value = null;
   compareBefore.value = false;
   regionError.value = '';
 }
@@ -333,9 +468,11 @@ function pointerToGrid(event: PointerEvent): { x: number; y: number } {
 }
 
 function onCanvasPointerDown(event: PointerEvent): void {
-  if (!canvasSvg.value) {
+  if (!canvasSvg.value || pendingRegionSvg.value) {
     return;
   }
+  const target = event.currentTarget as HTMLElement | null;
+  target?.setPointerCapture?.(event.pointerId);
   if (regionMode.value) {
     const pt = pointerToGrid(event);
     regionStart.value = pt;
@@ -345,8 +482,9 @@ function onCanvasPointerDown(event: PointerEvent): void {
     dragStart.value = {
       x: event.clientX,
       y: event.clientY,
-      ox: canvasOffsetX.value,
-      oy: canvasOffsetY.value,
+      ox: canvasOffsetXPx.value,
+      oy: canvasOffsetYPx.value,
+      pushed: false,
     };
   }
 }
@@ -368,41 +506,55 @@ function onCanvasPointerMove(event: PointerEvent): void {
     const box = canvasEl.value.getBoundingClientRect();
     const dxPx = event.clientX - dragStart.value.x;
     const dyPx = event.clientY - dragStart.value.y;
-    const dxUnits = Math.round((dxPx / Math.max(1, box.width)) * 24);
-    const dyUnits = Math.round((dyPx / Math.max(1, box.height)) * 24);
-    canvasOffsetX.value = Math.max(-6, Math.min(6, dragStart.value.ox + dxUnits));
-    canvasOffsetY.value = Math.max(-6, Math.min(6, dragStart.value.oy + dyUnits));
+    const dxUnits = Math.round(((dxPx / Math.max(1, box.width)) * 24) * 4) / 4;
+    const dyUnits = Math.round(((dyPx / Math.max(1, box.height)) * 24) * 4) / 4;
+    const nextX = Math.max(-4, Math.min(4, Number((dragStart.value.ox + dxUnits).toFixed(2))));
+    const nextY = Math.max(-4, Math.min(4, Number((dragStart.value.oy + dyUnits).toFixed(2))));
+    if (!dragStart.value.pushed && (nextX !== canvasOffsetXPx.value || nextY !== canvasOffsetYPx.value)) {
+      pushCanvasHistory();
+      dragStart.value.pushed = true;
+    }
+    canvasOffsetXPx.value = nextX;
+    canvasOffsetYPx.value = nextY;
   }
 }
 
-function onCanvasPointerUp(): void {
+function onCanvasPointerUp(event: PointerEvent): void {
+  const target = event.currentTarget as HTMLElement | null;
+  if (target?.hasPointerCapture?.(event.pointerId)) {
+    target.releasePointerCapture(event.pointerId);
+  }
   draggingCanvas.value = false;
   dragStart.value = null;
   if (regionStart.value) {
     regionStart.value = null;
-    if (regionRect.value && (regionRect.value.width < 2 || regionRect.value.height < 2)) {
+    if (regionRect.value && (regionRect.value.width < 1.5 || regionRect.value.height < 1.5)) {
       regionRect.value = null;
     }
   }
 }
 
 function onCanvasKeydown(event: KeyboardEvent): void {
-  if (!canvasSvg.value) {
+  if (!canvasSvg.value || pendingRegionSvg.value) {
     return;
   }
-  const step = event.shiftKey ? 2 : 1;
+  const step = event.shiftKey ? 1 : 0.25;
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
-    canvasOffsetX.value = Math.max(-6, canvasOffsetX.value - step);
+    pushCanvasHistory();
+    canvasOffsetXPx.value = Math.max(-4, Number((canvasOffsetXPx.value - step).toFixed(2)));
   } else if (event.key === 'ArrowRight') {
     event.preventDefault();
-    canvasOffsetX.value = Math.min(6, canvasOffsetX.value + step);
+    pushCanvasHistory();
+    canvasOffsetXPx.value = Math.min(4, Number((canvasOffsetXPx.value + step).toFixed(2)));
   } else if (event.key === 'ArrowUp') {
     event.preventDefault();
-    canvasOffsetY.value = Math.max(-6, canvasOffsetY.value - step);
+    pushCanvasHistory();
+    canvasOffsetYPx.value = Math.max(-4, Number((canvasOffsetYPx.value - step).toFixed(2)));
   } else if (event.key === 'ArrowDown') {
     event.preventDefault();
-    canvasOffsetY.value = Math.min(6, canvasOffsetY.value + step);
+    pushCanvasHistory();
+    canvasOffsetYPx.value = Math.min(4, Number((canvasOffsetYPx.value + step).toFixed(2)));
   }
 }
 
@@ -423,10 +575,8 @@ async function applyRegionEdit(): Promise<void> {
       selection: regionRect.value,
       prompt: regionInstruction.value.trim(),
     });
-    canvasHistory.value.push(canvasSvg.value);
-    canvasSvg.value = res.svg;
+    pendingRegionSvg.value = res.svg;
     compareBefore.value = false;
-    toast.show('已完成局部 AI 修改，可切换“对比原稿”或撤销');
   } catch (error) {
     regionError.value = formatErrorMessage(error, '局部 AI 修改失败，原稿已保持不变');
   } finally {
@@ -434,42 +584,82 @@ async function applyRegionEdit(): Promise<void> {
   }
 }
 
+function acceptRegionProposal(): void {
+  if (!pendingRegionSvg.value) {
+    return;
+  }
+  pushCanvasHistory();
+  canvasSvg.value = pendingRegionSvg.value;
+  pendingRegionSvg.value = null;
+  toast.show('已接受局部 AI 修改');
+}
+
+function rejectRegionProposal(): void {
+  pendingRegionSvg.value = null;
+  toast.show('已取消本次局部修改');
+}
+
 function undoCanvasEdit(): void {
   const prev = canvasHistory.value.pop();
   if (prev) {
-    canvasSvg.value = prev;
+    canvasSvg.value = prev.svg;
+    canvasScale.value = prev.scale;
+    canvasOffsetXPx.value = prev.offsetXPx;
+    canvasOffsetYPx.value = prev.offsetYPx;
+    canvasRotate.value = prev.rotate;
     compareBefore.value = false;
   }
 }
 
 function resetCanvas(): void {
   if (canvasOriginSvg.value) {
+    if (hasUnsavedWork.value) {
+      pushCanvasHistory();
+    }
     canvasSvg.value = canvasOriginSvg.value;
-    canvasHistory.value = [];
-    canvasOffsetX.value = 0;
-    canvasOffsetY.value = 0;
-    canvasScale.value = 100;
+    if (props.mode === 'edit' && props.targetIcon) {
+      editDisplayName.value = props.targetIcon.displayName;
+      canvasScale.value = Math.min(130, Math.max(60, Math.round(props.targetIcon.transform.scale ?? 100)));
+      canvasOffsetXPx.value = pctToPx(props.targetIcon.transform.offsetX ?? 0);
+      canvasOffsetYPx.value = pctToPx(props.targetIcon.transform.offsetY ?? 0);
+      canvasRotate.value = normalizeRotate(props.targetIcon.transform.rotate);
+    } else {
+      canvasScale.value = 100;
+      canvasOffsetXPx.value = 0;
+      canvasOffsetYPx.value = 0;
+      canvasRotate.value = 0;
+    }
     regionRect.value = null;
+    pendingRegionSvg.value = null;
     compareBefore.value = false;
   }
 }
 
-function bakeTransformIntoSvg(svg: string, scalePct: number, ox: number, oy: number): string {
+function bakeTransformIntoSvg(
+  svg: string,
+  scalePct: number,
+  oxPx: number,
+  oyPx: number,
+  rot: number,
+): string {
   const scale = scalePct / 100;
-  if (Math.abs(scale - 1) < 0.001 && ox === 0 && oy === 0) {
+  if (Math.abs(scale - 1) < 0.001 && oxPx === 0 && oyPx === 0 && rot === 0) {
     return svg;
   }
   const cx = 12;
   const cy = 12;
-  const tx = (ox / 100) * 24;
-  const ty = (oy / 100) * 24;
+  const rotPart = rot !== 0 ? ` rotate(${rot})` : '';
   return svg.replace(
     /(<svg\b[^>]*>)([\s\S]*?)(<\/svg>)/i,
-    `$1<g transform="translate(${(cx + tx).toFixed(2)} ${(cy + ty).toFixed(2)}) scale(${scale.toFixed(3)}) translate(${(-cx).toFixed(2)} ${(-cy).toFixed(2)})">$2</g>$3`,
+    `$1<g transform="translate(${(cx + oxPx).toFixed(2)} ${(cy + oyPx).toFixed(2)})${rotPart} scale(${scale.toFixed(3)}) translate(${(-cx).toFixed(2)} ${(-cy).toFixed(2)})">$2</g>$3`,
   );
 }
 
 function stageActiveCandidate(): void {
+  if (pendingRegionSvg.value) {
+    regionError.value = '请先确认「接受修改」或「取消修改」后再加入清单';
+    return;
+  }
   const cand = candidates.value.find((c) => c.id === activeCandidateId.value);
   if (!canvasSvg.value) {
     return;
@@ -477,8 +667,9 @@ function stageActiveCandidate(): void {
   const finalSvg = bakeTransformIntoSvg(
     canvasSvg.value,
     canvasScale.value,
-    canvasOffsetX.value,
-    canvasOffsetY.value,
+    canvasOffsetXPx.value,
+    canvasOffsetYPx.value,
+    canvasRotate.value,
   );
   const name = cand?.name || aiPrompt.value.trim().slice(0, 18) || 'AI 图标';
   const slug = cand?.suggestedSlug || slugifyFallback(name, stagedItems.value.length);
@@ -499,34 +690,51 @@ async function saveEditToExistingIcon(): Promise<void> {
   if (props.mode !== 'edit' || !props.targetIcon || !canvasSvg.value) {
     return;
   }
+  if (pendingRegionSvg.value) {
+    editSaveError.value = '存在待确认的 AI 局部修改，请先点击「接受修改」或「取消修改」';
+    return;
+  }
   savingEdit.value = true;
   editSaveError.value = '';
   try {
-    const svgChanged = canvasSvg.value !== canvasOriginSvg.value;
     let latestVersion = props.targetIcon.version;
-    if (svgChanged) {
+    const nextName = editDisplayName.value.trim() || props.targetIcon.displayName;
+    if (nextName !== props.targetIcon.displayName) {
+      const updated = await projectsApi.updateIcon(props.project.id, props.targetIcon.id, {
+        displayName: nextName,
+        expectedVersion: latestVersion,
+      });
+      latestVersion = updated.icon.version;
+    }
+    if (canvasSvg.value !== canvasOriginSvg.value) {
       const replaced = await projectsApi.replaceIcon(props.project.id, props.targetIcon.id, {
         svg: canvasSvg.value,
         expectedVersion: latestVersion,
       });
       latestVersion = replaced.icon.version;
     }
+    const nextOffsetX = pxToPct(canvasOffsetXPx.value);
+    const nextOffsetY = pxToPct(canvasOffsetYPx.value);
+    const nextScale = Math.round(canvasScale.value);
     if (
-      Math.abs(canvasScale.value - props.targetIcon.transform.scale) > 0.001 ||
-      canvasOffsetX.value !== props.targetIcon.transform.offsetX ||
-      canvasOffsetY.value !== props.targetIcon.transform.offsetY
+      Math.abs(nextScale - props.targetIcon.transform.scale) > 0.001 ||
+      Math.abs(nextOffsetX - props.targetIcon.transform.offsetX) > 0.01 ||
+      Math.abs(nextOffsetY - props.targetIcon.transform.offsetY) > 0.01 ||
+      canvasRotate.value !== normalizeRotate(props.targetIcon.transform.rotate)
     ) {
       await projectsApi.updateTransform(props.project.id, props.targetIcon.id, {
         transform: {
           ...props.targetIcon.transform,
-          scale: Math.round(canvasScale.value),
-          offsetX: Math.round(canvasOffsetX.value),
-          offsetY: Math.round(canvasOffsetY.value),
+          scale: nextScale,
+          offsetX: nextOffsetX,
+          offsetY: nextOffsetY,
+          rotate: canvasRotate.value,
         },
         expectedVersion: latestVersion,
       });
     }
-    toast.show(`已保存对「${props.targetIcon.displayName}」的调整`);
+    canvasHistory.value = [];
+    toast.show(`已保存对「${nextName}」的调整`);
     emit('saved', 1);
   } catch (error) {
     editSaveError.value = formatErrorMessage(error, '保存图标调整失败');
@@ -535,7 +743,62 @@ async function saveEditToExistingIcon(): Promise<void> {
   }
 }
 
-// Local SVG file upload & paste
+async function saveEditAsNewIcon(): Promise<void> {
+  if (props.mode !== 'edit' || !props.targetIcon || !canvasSvg.value) {
+    return;
+  }
+  if (pendingRegionSvg.value) {
+    editSaveError.value = '存在待确认的 AI 局部修改，请先点击「接受修改」或「取消修改」';
+    return;
+  }
+  savingAsNew.value = true;
+  editSaveError.value = '';
+  try {
+    const existingSlugs = new Set(props.existingIcons.map((i) => i.slug));
+    let n = 2;
+    let candidateSlug = `${props.targetIcon.slug}-v${n}`;
+    while (existingSlugs.has(candidateSlug) && n < 99) {
+      n += 1;
+      candidateSlug = `${props.targetIcon.slug}-v${n}`;
+    }
+    const finalSvg = bakeTransformIntoSvg(
+      canvasSvg.value,
+      canvasScale.value,
+      canvasOffsetXPx.value,
+      canvasOffsetYPx.value,
+      canvasRotate.value,
+    );
+    const baseName = editDisplayName.value.trim() || props.targetIcon.displayName;
+    const res = await projectsApi.commitImportBatch(props.project.id, [
+      {
+        svg: finalSvg,
+        displayName: `${baseName} 副本`,
+        slug: candidateSlug,
+        groupId: props.targetIcon.groupId ?? undefined,
+        allowDuplicateGraphic: true,
+        sourceMeta: {
+          kind: 'ai',
+          sourceName: '基于草稿另存',
+          license: props.targetIcon.sourceMeta?.license ?? 'Team-Owned',
+        },
+      },
+    ]);
+    const ok = res.results.some((r) => r.status === 'created');
+    if (!ok) {
+      editSaveError.value = res.results[0]?.message || '另存为新图标失败';
+      return;
+    }
+    canvasHistory.value = [];
+    toast.show(`已另存为新图标「${candidateSlug}」`);
+    emit('saved', 1);
+  } catch (error) {
+    editSaveError.value = formatErrorMessage(error, '另存为新图标失败');
+  } finally {
+    savingAsNew.value = false;
+  }
+}
+
+// Local SVG file upload, drag & drop, and paste
 async function handleSvgFiles(files: FileList | null): Promise<void> {
   if (!files || files.length === 0) {
     return;
@@ -560,7 +823,14 @@ async function handleSvgFiles(files: FileList | null): Promise<void> {
   }
   if (added > 0) {
     toast.show(`已加入 ${added} 个 SVG 到待入库清单`);
+  } else {
+    toast.show('未检测到 .svg 文件', 'danger');
   }
+}
+
+function onDropSvg(event: DragEvent): void {
+  svgDragOver.value = false;
+  void handleSvgFiles(event.dataTransfer?.files ?? null);
 }
 
 function addPastedSvg(): void {
@@ -584,13 +854,17 @@ function addPastedSvg(): void {
   toast.show(`已加入待入库清单：${name}`);
 }
 
-// External library search & stage
+// External library search, stage & inline custom source import
 async function searchExternal(): Promise<void> {
   if (!externalQuery.value.trim()) {
     return;
   }
-  if (selectedSourceIds.value.length === 0) {
-    externalError.value = '请至少勾选一个外部图标库';
+  const sourceIds =
+    selectedSourceFilter.value === '__all__'
+      ? externalSources.value.map((s) => s.id)
+      : [selectedSourceFilter.value];
+  if (sourceIds.length === 0) {
+    externalError.value = '当前没有可用的外部图标库';
     return;
   }
   externalSearching.value = true;
@@ -598,7 +872,7 @@ async function searchExternal(): Promise<void> {
   try {
     const res = await sourcesApi.search({
       query: externalQuery.value.trim(),
-      sourceIds: selectedSourceIds.value,
+      sourceIds,
       limit: 48,
       start: 0,
     });
@@ -672,6 +946,55 @@ async function stageExternalPicked(): Promise<void> {
   }
 }
 
+async function submitCustomUrlSource(): Promise<void> {
+  if (!customSourceUrl.value.trim()) {
+    customSourceError.value = '请输入自定义图库 JSON 地址';
+    return;
+  }
+  customSourceBusy.value = true;
+  customSourceError.value = '';
+  try {
+    const res = await sourcesApi.addCustomUrl({
+      baseUrl: customSourceUrl.value.trim(),
+    });
+    toast.show(`已导入自定义图库「${res.source.name}」`);
+    customSourceUrl.value = '';
+    customSourceOpen.value = false;
+    await loadExternalSources();
+    selectedSourceFilter.value = res.source.id;
+  } catch (error) {
+    customSourceError.value = formatErrorMessage(error, '添加自定义图库失败');
+  } finally {
+    customSourceBusy.value = false;
+  }
+}
+
+async function handleCustomSourceFile(files: FileList | null): Promise<void> {
+  const file = files?.[0];
+  if (!file) {
+    return;
+  }
+  customSourceBusy.value = true;
+  customSourceError.value = '';
+  try {
+    const res =
+      customSourceMode.value === 'json'
+        ? await sourcesApi.uploadLocalJson(file)
+        : await sourcesApi.uploadLocalZip(file);
+    toast.show(`已导入本地图库「${res.source.name}」`);
+    customSourceOpen.value = false;
+    await loadExternalSources();
+    selectedSourceFilter.value = res.source.id;
+  } catch (error) {
+    customSourceError.value = formatErrorMessage(error, '导入本地图库失败');
+  } finally {
+    customSourceBusy.value = false;
+    if (customFileInputRef.value) {
+      customFileInputRef.value.value = '';
+    }
+  }
+}
+
 // Checklist analyze & commit
 function removeStaged(key: string): void {
   stagedItems.value = stagedItems.value.filter((i) => i.clientKey !== key);
@@ -731,7 +1054,8 @@ async function analyzeAndCommitChecklist(): Promise<void> {
     if (!needsManualConfirm) {
       await commitChecklist();
     } else {
-      checklistError.value = '待入库清单中存在重名、历史标识或重复图形提示，请核对后点击“确认写入草稿”。';
+      checklistError.value =
+        '待入库清单中存在重名、历史标识复用或重复图形提示，请核对后点击「确认写入草稿」。';
     }
   } catch (error) {
     checklistError.value = formatErrorMessage(error, '入库前校验失败');
@@ -772,6 +1096,7 @@ async function commitChecklist(): Promise<void> {
       checklistError.value = `有 ${skippedItems.length} 项被跳过：${skippedItems[0]?.message ?? '请检查标识后重试'}`;
     } else {
       stagedItems.value = [];
+      canvasHistory.value = [];
       emit('saved', createdCount);
     }
   } catch (error) {
@@ -957,7 +1282,8 @@ async function commitProjectCopy(): Promise<void> {
           expectedSourceUpdatedAt: src.updatedAt,
           slug: dec.slug.trim() || undefined,
           skip: shouldSkip || undefined,
-          allowDuplicateGraphic: row.status === 'duplicate_graphic' && !shouldSkip ? true : undefined,
+          allowDuplicateGraphic:
+            row.status === 'duplicate_graphic' && !shouldSkip ? true : undefined,
           confirmHistoryReuse: row.status === 'history_slug' && !shouldSkip ? true : undefined,
         };
       })
@@ -990,114 +1316,149 @@ onMounted(() => {
 
 <template>
   <div
+    id="creator"
     class="creator-shell"
     :class="{ 'ai-skin': isAiSkin }"
     data-testid="inline-creator"
   >
-    <!-- Top bar: Back + clear tabs (Add: AI first, then SVG/External/Project; Edit: AI Adjust / Manual) -->
-    <header class="creator-head">
-      <div class="creator-head-left">
-        <button type="button" class="btn btn-sm" @click="emit('close')">
-          <AppIcon name="back" :size="14" />
-          <span>返回草稿</span>
-        </button>
-
-        <div v-if="mode === 'add'" class="subtabs creator-tabs" role="tablist" aria-label="添加图标方式">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeAddTab === 'ai'"
-            class="subtab subtab-ai"
-            :class="{ active: activeAddTab === 'ai' }"
-            @click="activeAddTab = 'ai'"
-          >
-            <AppIcon name="sparkle" :size="13" />
-            <span>✦ AI 创作</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeAddTab === 'svg'"
-            class="subtab"
-            :class="{ active: activeAddTab === 'svg' }"
-            @click="activeAddTab = 'svg'"
-          >
-            <span>导入 SVG</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeAddTab === 'external'"
-            class="subtab"
-            :class="{ active: activeAddTab === 'external' }"
-            @click="activeAddTab = 'external'"
-          >
-            <span>外部图标库</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeAddTab === 'project'"
-            class="subtab"
-            :class="{ active: activeAddTab === 'project' }"
-            @click="activeAddTab = 'project'"
-          >
-            <span>从其他项目导入</span>
-          </button>
-        </div>
-
-        <div v-else class="subtabs creator-tabs" role="tablist" aria-label="编辑图标方式">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeEditTab === 'ai-adjust'"
-            class="subtab subtab-ai"
-            :class="{ active: activeEditTab === 'ai-adjust' }"
-            @click="activeEditTab = 'ai-adjust'"
-          >
-            <AppIcon name="sparkle" :size="13" />
-            <span>✦ AI 调整</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="activeEditTab === 'manual'"
-            class="subtab"
-            :class="{ active: activeEditTab === 'manual' }"
-            @click="activeEditTab = 'manual'"
-          >
-            <AppIcon name="crop" :size="13" />
-            <span>手动微调</span>
-          </button>
-        </div>
+    <!-- Left vertical navigation rail (#rail) -->
+    <aside id="rail" class="creator-rail">
+      <div class="rail-head mono">
+        {{ mode === 'add' ? '添加方式' : '调整方式' }}
       </div>
 
-      <div v-if="mode === 'edit' && targetIcon" class="creator-edit-badge">
-        <span class="tag tag-ai">正在调整：{{ targetIcon.displayName }} ({{ targetIcon.slug }})</span>
-      </div>
-    </header>
-
-    <!-- Main two-column creator stage -->
-    <div class="creator-body">
-      <!-- ==================== AI CREATE / AI ADJUST / MANUAL CANVAS ==================== -->
       <div
-        v-if="(mode === 'add' && activeAddTab === 'ai') || mode === 'edit'"
-        class="creator-split"
+        v-if="mode === 'add'"
+        class="rail-tabs"
+        role="tablist"
+        aria-orientation="vertical"
+        aria-label="添加图标方式"
       >
-        <!-- Left column: prompt / reference / candidates OR manual controls -->
-        <div class="creator-left">
-          <!-- AI disabled empty state -->
-          <div
-            v-if="isAiSkin && !aiStatusLoading && !aiStatus.enabled"
-            class="ai-disabled-card"
-            data-testid="ai-disabled-notice"
-          >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeAddTab === 'ai'"
+          class="rail-tab rail-ai"
+          :class="{ active: activeAddTab === 'ai' }"
+          @click="activeAddTab = 'ai'"
+        >
+          <AppIcon name="sparkle" :size="14" />
+          <span>AI 创作</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeAddTab === 'svg'"
+          class="rail-tab"
+          :class="{ active: activeAddTab === 'svg' }"
+          @click="activeAddTab = 'svg'"
+        >
+          <AppIcon name="upload" :size="14" />
+          <span>导入 SVG</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeAddTab === 'external'"
+          class="rail-tab"
+          :class="{ active: activeAddTab === 'external' }"
+          @click="activeAddTab = 'external'"
+        >
+          <AppIcon name="book" :size="14" />
+          <span>外部图标库</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeAddTab === 'project'"
+          class="rail-tab"
+          :class="{ active: activeAddTab === 'project' }"
+          @click="activeAddTab = 'project'"
+        >
+          <AppIcon name="layers" :size="14" />
+          <span>从其他项目导入</span>
+        </button>
+      </div>
+
+      <div
+        v-else
+        class="rail-tabs"
+        role="tablist"
+        aria-orientation="vertical"
+        aria-label="编辑图标方式"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeEditTab === 'ai-adjust'"
+          class="rail-tab rail-ai"
+          :class="{ active: activeEditTab === 'ai-adjust' }"
+          @click="activeEditTab = 'ai-adjust'"
+        >
+          <AppIcon name="sparkle" :size="14" />
+          <span>AI 调整</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeEditTab === 'manual'"
+          class="rail-tab"
+          :class="{ active: activeEditTab === 'manual' }"
+          @click="activeEditTab = 'manual'"
+        >
+          <AppIcon name="crop" :size="14" />
+          <span>手动微调</span>
+        </button>
+      </div>
+
+      <div v-if="mode === 'edit' && targetIcon" class="rail-target">
+        <span class="rail-target-k mono">正在编辑</span>
+        <strong class="rail-target-name">{{ targetIcon.displayName }}</strong>
+        <span class="rail-target-slug mono">{{ targetIcon.slug }}</span>
+      </div>
+    </aside>
+
+    <!-- Right workbench (#bench) -->
+    <div id="bench" class="creator-bench">
+      <!-- Purple concentric arc banner for AI tabs -->
+      <header v-if="isAiSkin" class="ai-band creator-ai-band">
+        <div class="ai-band-left">
+          <span class="ai-band-eyebrow mono">
+            <AppIcon name="sparkle" :size="12" />
+            <span>{{ mode === 'add' ? 'AI 图标创作' : 'AI 局部精修' }}</span>
+          </span>
+          <h2 class="ai-band-title">
+            {{
+              mode === 'add'
+                ? 'AI 创作 / 描述与构图'
+                : `AI 调整 / ${targetIcon?.slug ?? ''}`
+            }}
+          </h2>
+        </div>
+        <div class="ai-band-right">
+          <span v-if="aiStatus.enabled && aiStatus.model" class="tag tag-ai mono">
+            {{ aiStatus.model }}
+          </span>
+          <span v-else-if="!aiStatusLoading && !aiStatus.enabled" class="tag">
+            服务未启用
+          </span>
+        </div>
+      </header>
+
+      <div class="creator-body">
+        <!-- ==================== AI DISABLED SINGLE-PANE NOTICE ==================== -->
+        <div v-if="aiDisabledView" class="creator-single-col">
+          <div class="ai-disabled-card" data-testid="ai-disabled-notice">
             <div class="ai-disabled-icon">
-              <AppIcon name="sparkle" :size="22" />
+              <AppIcon name="sparkle" :size="24" />
             </div>
             <h3>AI 图标创作服务尚未启用</h3>
             <p class="field-hint">
-              管理员需先在平台管理中完成 AI 模型地址、密钥配置，并通过「连接 + SVG 合规」测试后开启该功能。
+              {{
+                auth.isAdmin
+                  ? '需先在平台管理中完成模型地址与密钥配置，并通过「连接 + SVG 合规」测试后开启该功能。'
+                  : '当前实例未开启 AI 图标服务，请联系管理员在「平台管理 → AI 配置」中启用。'
+              }}
             </p>
             <div class="ai-disabled-actions">
               <button
@@ -1107,590 +1468,873 @@ onMounted(() => {
                 @click="goAdminAiConfig"
               >
                 <AppIcon name="settings" :size="14" />
-                <span>去 AI 配置</span>
+                <span>前往 AI 配置</span>
               </button>
-              <button
-                v-if="mode === 'add'"
-                type="button"
-                class="btn"
-                @click="activeAddTab = 'svg'"
-              >
-                改用导入 SVG
-              </button>
-              <button
-                v-else
-                type="button"
-                class="btn"
-                @click="activeEditTab = 'manual'"
-              >
+              <template v-if="mode === 'add'">
+                <button type="button" class="btn" @click="activeAddTab = 'svg'">
+                  改用导入 SVG
+                </button>
+                <button type="button" class="btn" @click="activeAddTab = 'external'">
+                  浏览外部图标库
+                </button>
+              </template>
+              <button v-else type="button" class="btn" @click="activeEditTab = 'manual'">
                 切换到手动微调
               </button>
             </div>
           </div>
+        </div>
 
-          <!-- AI Create controls (add mode) -->
-          <template v-else-if="mode === 'add' && activeAddTab === 'ai'">
-            <div class="ai-head-strip">
-              <span class="tag tag-ai">
-                <AppIcon name="sparkle" :size="11" />
-                <span>单色 24×24 图标生成</span>
-              </span>
-              <span v-if="aiStatus.model" class="mono ai-model-name">{{ aiStatus.model }}</span>
-            </div>
-
-            <div class="field">
-              <label class="field-label">图标描述（中文或英文语义）</label>
-              <textarea
-                v-model="aiPrompt"
-                class="textarea"
-                rows="3"
-                placeholder="例如：带有小锁角标的云端同步文件夹，线条简洁统一..."
-              />
-            </div>
-
-            <div class="field">
-              <label class="field-label">风格约束</label>
-              <input v-model="aiStyleHint" type="text" class="input" />
-            </div>
-
-            <div class="field">
-              <label class="field-label">参考已有图标风格（可选，单次最多 1 枚，仅限当前项目内已授权图标）</label>
-              <RSelect
-                v-model="referenceIconId"
-                :options="referenceIconOptions"
-                aria-label="参考已有图标风格"
-              />
-            </div>
-
-            <div v-if="aiError" class="form-error" role="alert">{{ aiError }}</div>
-
-            <button
-              type="button"
-              class="btn btn-ai btn-block"
-              :disabled="aiGenerating || !aiPrompt.trim()"
-              @click="generateCandidates"
-            >
-              <AppIcon name="sparkle" :size="14" />
-              <span>{{ aiGenerating ? '正在生成并校验 SVG 合规性...' : '生成 4 枚单色候选图标' }}</span>
-            </button>
-
-            <!-- 4 candidates grid -->
-            <div v-if="candidates.length > 0" class="candidates-wrap">
-              <div class="candidates-head">
-                <span class="field-label">候选方案（点击送入右侧 24×24 画布精修）</span>
-                <div class="seg-filter seg-xs">
-                  <button
-                    v-for="sz in ([16, 24, 32] as const)"
-                    :key="sz"
-                    type="button"
-                    class="seg-btn mono"
-                    :class="{ active: candidatePreviewSize === sz }"
-                    @click="candidatePreviewSize = sz"
-                  >
-                    {{ sz }}px
-                  </button>
-                </div>
-              </div>
-
-              <div class="candidates-grid">
-                <button
-                  v-for="cand in candidates"
-                  :key="cand.id"
-                  type="button"
-                  class="cand-card wave-surface"
-                  :class="{ 'is-selected': activeCandidateId === cand.id }"
-                  @click="selectCandidate(cand)"
-                >
-                  <div class="cand-glyph">
-                    <SvgGlyph :svg="cand.svg" :size="candidatePreviewSize" />
-                  </div>
-                  <span class="cand-name">{{ cand.name }}</span>
-                  <span class="cand-slug mono">{{ cand.suggestedSlug }}</span>
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <!-- Edit mode left controls: AI Region Adjust OR Manual Fine-tune -->
-          <template v-else-if="mode === 'edit'">
-            <div v-if="activeEditTab === 'ai-adjust'" class="edit-left-stack">
-              <div class="banner-ai">
-                在右侧 24×24 画布中打开「框选局部」，框出需要调整的局部区域并输入修改说明；选区外的路径会受完整性校验保护。
-              </div>
-
+        <!-- ==================== AI CREATE / AI ADJUST / MANUAL CANVAS ==================== -->
+        <div
+          v-else-if="(mode === 'add' && activeAddTab === 'ai') || mode === 'edit'"
+          class="creator-split"
+        >
+          <!-- Left column: prompt / reference / candidates OR edit controls -->
+          <div class="creator-left">
+            <!-- AI Create controls (add mode) -->
+            <template v-if="mode === 'add' && activeAddTab === 'ai'">
               <div class="field">
-                <label class="field-label">当前选区（24×24 坐标）</label>
-                <div class="mono region-readout">
-                  {{
-                    regionRect
-                      ? `x=${regionRect.x}, y=${regionRect.y}, w=${regionRect.width}, h=${regionRect.height}`
-                      : '尚未框选区域（请在右侧画布按住鼠标拖拽框选）'
-                  }}
-                </div>
-              </div>
-
-              <div class="field">
-                <label class="field-label">局部修改指令</label>
+                <label class="field-label" for="promptAI">图标描述（中文或英文语义）</label>
                 <textarea
-                  v-model="regionInstruction"
+                  id="promptAI"
+                  ref="promptTextareaRef"
+                  v-model="aiPrompt"
                   class="textarea"
                   rows="3"
-                  placeholder="例如：把右下角圆点改为小对勾；或加粗顶部横杠..."
+                  placeholder="例如：带有小锁角标的云端同步文件夹，线条简洁统一..."
                 />
               </div>
 
-              <div v-if="regionError" class="form-error" role="alert">{{ regionError }}</div>
+              <div class="field">
+                <label class="field-label">风格约束</label>
+                <input v-model="aiStyleHint" type="text" class="input" />
+              </div>
+
+              <div class="field">
+                <label class="field-label">参考已有图标风格（单次最多 1 枚，仅限当前项目内已授权图标）</label>
+                <RSelect
+                  v-model="referenceIconId"
+                  :options="referenceIconOptions"
+                  aria-label="参考已有图标风格"
+                />
+              </div>
+
+              <div v-if="aiError" class="form-error" role="alert">{{ aiError }}</div>
 
               <button
                 type="button"
                 class="btn btn-ai btn-block"
-                :disabled="regionBusy || !regionRect || !regionInstruction.trim()"
-                @click="applyRegionEdit"
+                :disabled="aiGenerating || !aiPrompt.trim()"
+                @click="generateCandidates"
               >
                 <AppIcon name="sparkle" :size="14" />
-                <span>{{ regionBusy ? '局部重绘与校验中...' : '对选区执行 AI 修改' }}</span>
+                <span>{{ aiGenerating ? '正在生成并校验 SVG 合规性...' : '生成 4 枚单色候选图标' }}</span>
               </button>
-            </div>
 
-            <div v-else class="edit-left-stack">
-              <div class="banner-accent">
-                手动微调支持直接拖拽右侧 24×24 画布、点击画布后按方向键（Shift 步进 2px）或使用下方光学滑杆。
+              <!-- 4 candidates grid with 58px hero + simultaneous 16/24/32px previews -->
+              <div v-if="candidates.length > 0" class="candidates-wrap">
+                <div class="candidates-head">
+                  <span class="field-label">候选方案（点击送入右侧 24×24 画布精修）</span>
+                </div>
+
+                <div class="candidates-grid">
+                  <button
+                    v-for="cand in candidates"
+                    :key="cand.id"
+                    type="button"
+                    class="cand-card wave-surface"
+                    :class="{ 'is-selected': activeCandidateId === cand.id }"
+                    @click="selectCandidate(cand)"
+                  >
+                    <div class="cand-glyph">
+                      <SvgGlyph :svg="cand.svg" :size="58" />
+                    </div>
+                    <div class="cand-sizes" aria-label="16 24 32 像素预览">
+                      <span class="cand-sz"><SvgGlyph :svg="cand.svg" :size="16" /></span>
+                      <span class="cand-sz"><SvgGlyph :svg="cand.svg" :size="24" /></span>
+                      <span class="cand-sz"><SvgGlyph :svg="cand.svg" :size="32" /></span>
+                    </div>
+                    <span class="cand-name">{{ cand.name }}</span>
+                    <span class="cand-slug mono">{{ cand.suggestedSlug }}</span>
+                  </button>
+                </div>
               </div>
+            </template>
 
+            <!-- Edit mode left controls: AI Region Adjust OR Manual Fine-tune -->
+            <template v-else-if="mode === 'edit'">
               <div class="field">
-                <label class="field-label">光学缩放：{{ Math.round(canvasScale) }}%</label>
-                <RSlider v-model="canvasScale" :min="50" :max="150" :step="2" width="100%" aria-label="光学缩放" />
+                <label class="field-label">显示名称</label>
+                <input v-model="editDisplayName" type="text" class="input" placeholder="图标中文显示名" />
               </div>
 
-              <div class="field">
-                <label class="field-label">水平位移 X：{{ canvasOffsetX }}%</label>
-                <RSlider v-model="canvasOffsetX" :min="-30" :max="30" :step="1" width="100%" aria-label="水平位移 X" />
+              <div v-if="activeEditTab === 'ai-adjust'" class="edit-left-stack">
+                <div class="banner-ai">
+                  在右侧 24×24 画布上按住拖拽框出需要局部重绘的区域并填写指令；生成后会在右侧并排对比「修改前 / 修改后」，确认后再应用。
+                </div>
+
+                <div class="field">
+                  <label class="field-label">当前选区（24×24 坐标）</label>
+                  <div class="mono region-readout">
+                    {{
+                      regionRect
+                        ? `x=${regionRect.x}, y=${regionRect.y}, w=${regionRect.width}, h=${regionRect.height}`
+                        : '尚未框选区域（请在右侧画布拖拽框选）'
+                    }}
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label">局部修改指令</label>
+                  <textarea
+                    v-model="regionInstruction"
+                    class="textarea"
+                    rows="3"
+                    placeholder="例如：把右下角圆点改为小对勾；或加粗顶部横杠..."
+                  />
+                </div>
+
+                <div v-if="regionError" class="form-error" role="alert">{{ regionError }}</div>
+
+                <button
+                  type="button"
+                  class="btn btn-ai btn-block"
+                  :disabled="regionBusy || !regionRect || !regionInstruction.trim() || Boolean(pendingRegionSvg)"
+                  @click="applyRegionEdit"
+                >
+                  <AppIcon name="sparkle" :size="14" />
+                  <span>{{ regionBusy ? '局部重绘与校验中...' : '对选区执行 AI 修改' }}</span>
+                </button>
               </div>
 
-              <div class="field">
-                <label class="field-label">垂直位移 Y：{{ canvasOffsetY }}%</label>
-                <RSlider v-model="canvasOffsetY" :min="-30" :max="30" :step="1" width="100%" aria-label="垂直位移 Y" />
+              <div v-else class="edit-left-stack">
+                <div class="banner-accent">
+                  支持直接拖拽右侧 24×24 画布、点击画布后按方向键（0.25px 步进，Shift 为 1px）或调节下方四轴光学滑杆。
+                </div>
+
+                <div class="field">
+                  <div class="slider-label-row">
+                    <label class="field-label">缩放</label>
+                    <span class="mono">{{ Math.round(canvasScale) }}%</span>
+                  </div>
+                  <RSlider
+                    :model-value="canvasScale"
+                    :min="60"
+                    :max="130"
+                    :step="1"
+                    width="100%"
+                    aria-label="缩放"
+                    @update:model-value="
+                      (val) => {
+                        pushCanvasHistory();
+                        canvasScale = val;
+                      }
+                    "
+                  />
+                </div>
+
+                <div class="field">
+                  <div class="slider-label-row">
+                    <label class="field-label">水平偏移</label>
+                    <span class="mono">{{ canvasOffsetXPx }}px</span>
+                  </div>
+                  <RSlider
+                    :model-value="canvasOffsetXPx"
+                    :min="-4"
+                    :max="4"
+                    :step="0.25"
+                    width="100%"
+                    aria-label="水平偏移"
+                    @update:model-value="
+                      (val) => {
+                        pushCanvasHistory();
+                        canvasOffsetXPx = val;
+                      }
+                    "
+                  />
+                </div>
+
+                <div class="field">
+                  <div class="slider-label-row">
+                    <label class="field-label">垂直偏移</label>
+                    <span class="mono">{{ canvasOffsetYPx }}px</span>
+                  </div>
+                  <RSlider
+                    :model-value="canvasOffsetYPx"
+                    :min="-4"
+                    :max="4"
+                    :step="0.25"
+                    width="100%"
+                    aria-label="垂直偏移"
+                    @update:model-value="
+                      (val) => {
+                        pushCanvasHistory();
+                        canvasOffsetYPx = val;
+                      }
+                    "
+                  />
+                </div>
+
+                <div class="field">
+                  <div class="slider-label-row">
+                    <label class="field-label">旋转角度</label>
+                    <span class="mono">{{ canvasRotate }}°</span>
+                  </div>
+                  <RSlider
+                    :model-value="canvasRotate"
+                    :min="0"
+                    :max="270"
+                    :step="90"
+                    width="100%"
+                    aria-label="旋转角度"
+                    @update:model-value="
+                      (val) => {
+                        pushCanvasHistory();
+                        canvasRotate = normalizeRotate(val);
+                      }
+                    "
+                  />
+                </div>
               </div>
-            </div>
 
-            <div v-if="editSaveError" class="form-error" role="alert">{{ editSaveError }}</div>
+              <div v-if="editSaveError" class="form-error" role="alert">{{ editSaveError }}</div>
 
-            <div class="edit-commit-bar">
-              <button type="button" class="btn" @click="resetCanvas">
-                <AppIcon name="undo" :size="13" />
-                <span>重置为原图标</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-blue"
-                :disabled="savingEdit"
-                @click="saveEditToExistingIcon"
-              >
-                {{ savingEdit ? '保存中...' : '保存覆盖当前草稿图标' }}
-              </button>
-            </div>
-          </template>
-        </div>
-
-        <!-- Right column: 24x24 interactive canvas + region edit + compare + stage button -->
-        <div class="creator-right">
-          <div class="canvas-toolbar">
-            <div class="canvas-tool-group">
-              <button
-                type="button"
-                class="btn btn-sm"
-                :class="{ 'btn-ink': !regionMode }"
-                @click="regionMode = false"
-              >
-                移动画布
-              </button>
-              <button
-                v-if="aiStatus.enabled"
-                type="button"
-                class="btn btn-sm"
-                :class="{ 'btn-ai': regionMode }"
-                @click="regionMode = true"
-              >
-                <AppIcon name="crop" :size="13" />
-                <span>框选局部</span>
-              </button>
-            </div>
-
-            <div class="canvas-tool-group">
-              <button
-                type="button"
-                class="btn btn-sm"
-                :disabled="!canvasOriginSvg || canvasSvg === canvasOriginSvg"
-                :class="{ 'btn-ink': compareBefore }"
-                @click="compareBefore = !compareBefore"
-              >
-                <AppIcon name="eye" :size="13" />
-                <span>{{ compareBefore ? '正在看原稿' : '对比原稿' }}</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm"
-                :disabled="canvasHistory.length === 0"
-                @click="undoCanvasEdit"
-              >
-                <AppIcon name="undo" :size="13" />
-                <span>撤销 ({{ canvasHistory.length }})</span>
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref="canvasEl"
-            class="grid-canvas"
-            :class="{ 'is-region': regionMode }"
-            tabindex="0"
-            aria-label="24乘24 图标交互画布，支持鼠标拖拽和方向键微调"
-            @pointerdown="onCanvasPointerDown"
-            @pointermove="onCanvasPointerMove"
-            @pointerup="onCanvasPointerUp"
-            @pointerleave="onCanvasPointerUp"
-            @keydown="onCanvasKeydown"
-          >
-            <div v-if="!canvasSvg" class="canvas-placeholder">
-              <AppIcon name="sparkle" :size="24" />
-              <span>生成候选图标后，可在此 24×24 画布内拖拽、方向键微调或框选局部让 AI 重绘</span>
-            </div>
-
-            <template v-else>
-              <SvgGlyph
-                :svg="compareBefore ? canvasOriginSvg : canvasSvg"
-                :size="224"
-                :scale="canvasScale"
-                :offset-x="canvasOffsetX"
-                :offset-y="canvasOffsetY"
-              />
-              <div
-                v-if="regionRect"
-                class="region-overlay"
-                :style="{
-                  left: `${(regionRect.x / 24) * 100}%`,
-                  top: `${(regionRect.y / 24) * 100}%`,
-                  width: `${(regionRect.width / 24) * 100}%`,
-                  height: `${(regionRect.height / 24) * 100}%`,
-                }"
-              />
+              <div class="edit-commit-bar">
+                <button type="button" class="btn" @click="resetCanvas">
+                  <AppIcon name="undo" :size="13" />
+                  <span>重置</span>
+                </button>
+                <div class="edit-commit-right">
+                  <button
+                    type="button"
+                    class="btn"
+                    :disabled="savingAsNew || savingEdit || Boolean(pendingRegionSvg)"
+                    @click="saveEditAsNewIcon"
+                  >
+                    {{ savingAsNew ? '另存中...' : '另存为新图标' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-blue"
+                    :disabled="savingEdit || savingAsNew || Boolean(pendingRegionSvg)"
+                    @click="saveEditToExistingIcon"
+                  >
+                    {{ savingEdit ? '保存中...' : '保存更改' }}
+                  </button>
+                </div>
+              </div>
             </template>
           </div>
 
-          <!-- Inline region edit prompt when in Add-AI mode -->
-          <div v-if="mode === 'add' && canvasSvg && regionMode && aiStatus.enabled" class="canvas-region-bar">
-            <input
-              v-model="regionInstruction"
-              type="text"
-              class="input"
-              placeholder="框选画布局部后，输入修改指令（如：把右下角圆点改为加号）..."
-            />
-            <button
-              type="button"
-              class="btn btn-ai"
-              :disabled="regionBusy || !regionRect || !regionInstruction.trim()"
-              @click="applyRegionEdit"
-            >
-              {{ regionBusy ? '修改中...' : '局部 AI 重绘' }}
-            </button>
-          </div>
-          <div v-if="mode === 'add' && regionError" class="form-error" role="alert">{{ regionError }}</div>
-
-          <div v-if="mode === 'add' && canvasSvg" class="canvas-stage-foot">
-            <div class="mono canvas-coords">
-              缩放 {{ Math.round(canvasScale) }}% · 偏移 ({{ canvasOffsetX }}%, {{ canvasOffsetY }}%)
-            </div>
-            <button type="button" class="btn btn-ai" @click="stageActiveCandidate">
-              <AppIcon name="plus" :size="14" />
-              <span>加入待入库清单</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================== LOCAL SVG UPLOAD / PASTE ==================== -->
-      <div v-else-if="mode === 'add' && activeAddTab === 'svg'" class="creator-single-col">
-        <div class="svg-dropzone" @click="fileInputRef?.click()">
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept=".svg,image/svg+xml"
-            multiple
-            class="visually-hidden"
-            @change="handleSvgFiles(($event.target as HTMLInputElement).files)"
-          />
-          <AppIcon name="upload" :size="24" />
-          <strong>点击选择或多个 SVG 文件加入待入库清单</strong>
-          <span class="field-hint">支持单色与多色 SVG，入库前自动执行安全清理与单色化预检</span>
-        </div>
-
-        <div class="card-box paste-box">
-          <div class="field-label">或直接粘贴单枚 SVG 代码</div>
-          <div class="paste-row">
-            <input
-              v-model="svgPasteName"
-              type="text"
-              class="input"
-              placeholder="图标名称或标识（如：search）"
-            />
-            <button type="button" class="btn btn-blue" @click="addPastedSvg">加入清单</button>
-          </div>
-          <textarea
-            v-model="svgPasteCode"
-            class="textarea"
-            rows="4"
-            placeholder="<svg viewBox=&quot;0 0 24 24&quot; ...>...</svg>"
-          />
-        </div>
-      </div>
-
-      <!-- ==================== EXTERNAL ICON LIBRARY ==================== -->
-      <div v-else-if="mode === 'add' && activeAddTab === 'external'" class="creator-single-col">
-        <div class="ext-bar">
-          <div class="search-box ext-search">
-            <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
-            <input
-              v-model="externalQuery"
-              type="text"
-              class="input"
-              placeholder="输入中文或英文关键词检索已启用外部图标库..."
-              @keydown.enter.prevent="searchExternal"
-            />
-          </div>
-          <button
-            type="button"
-            class="btn btn-blue"
-            :disabled="externalSearching || !externalQuery.trim()"
-            @click="searchExternal"
-          >
-            {{ externalSearching ? '检索中...' : '搜索图标' }}
-          </button>
-          <button
-            type="button"
-            class="btn"
-            :disabled="externalSelectedKeys.length === 0 || externalFetching"
-            @click="stageExternalPicked"
-          >
-            {{ externalFetching ? '拉取中...' : `加入待入库清单 (${externalSelectedKeys.length})` }}
-          </button>
-        </div>
-
-        <div v-if="externalError" class="form-error" role="alert">{{ externalError }}</div>
-
-        <div v-if="externalResults.length > 0" class="ext-grid">
-          <button
-            v-for="item in externalResults"
-            :key="`${item.sourceId}::${item.iconKey}`"
-            type="button"
-            class="ext-card wave-surface"
-            :class="{
-              'is-selected': externalSelectedKeys.includes(`${item.sourceId}::${item.iconKey}`),
-            }"
-            @click="toggleExternalPick(item)"
-          >
-            <SvgGlyph v-if="item.svg" :svg="item.svg" :size="24" />
-            <span class="ext-name mono">{{ item.iconName }}</span>
-            <span class="ext-src">{{ item.sourceName }}</span>
-          </button>
-        </div>
-        <div v-else class="field-hint">输入关键词搜索外部开源图标库（离线模式下仅展示已同步缓存的库）。</div>
-      </div>
-
-      <!-- ==================== IMPORT FROM OTHER PROJECT (R27) ==================== -->
-      <div v-else-if="mode === 'add' && activeAddTab === 'project'" class="creator-split">
-        <div class="creator-left">
-          <div class="search-box">
-            <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
-            <input
-              v-model="otherProjectQuery"
-              type="text"
-              class="input"
-              placeholder="搜索来源项目..."
-            />
-          </div>
-
-          <div class="other-proj-list">
-            <button
-              v-for="p in filteredOtherProjects"
-              :key="p.id"
-              type="button"
-              class="other-proj-item"
-              :class="{ active: sourceProjectId === p.id }"
-              @click="selectSourceProject(p.id)"
-            >
-              <div>
-                <strong>{{ p.name }}</strong>
-                <span class="mono">{{ p.slug }}</span>
+          <!-- Right column: 24x24 interactive canvas + before/after proposal compare -->
+          <div class="creator-right">
+            <div class="canvas-toolbar">
+              <div class="canvas-tool-group">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :class="{ 'btn-ink': !regionMode }"
+                  @click="regionMode = false"
+                >
+                  移动画布
+                </button>
+                <button
+                  v-if="aiStatus.enabled"
+                  type="button"
+                  class="btn btn-sm"
+                  :class="{ 'btn-ai': regionMode }"
+                  @click="regionMode = true"
+                >
+                  <AppIcon name="crop" :size="13" />
+                  <span>框选局部</span>
+                </button>
               </div>
-              <span class="tag">{{ p.iconCount }}</span>
-            </button>
-          </div>
-        </div>
 
-        <div class="creator-right">
-          <div v-if="!sourceProjectId" class="canvas-placeholder">
-            <span>请在左侧选择一个来源项目，支持从其已发布版本或草稿区挑选图标复制入当前草稿</span>
-          </div>
-          <template v-else>
-            <div class="proj-import-bar">
-              <RSelect
-                v-model="sourceScope"
-                :options="sourceScopeOptions"
-                aria-label="选择来源范围"
-                style="width: 190px"
-                @change="loadSourceProjectIcons"
-              />
+              <div class="canvas-tool-group">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :disabled="!canvasOriginSvg || canvasSvg === canvasOriginSvg"
+                  :class="{ 'btn-ink': compareBefore }"
+                  @click="compareBefore = !compareBefore"
+                >
+                  <AppIcon name="eye" :size="13" />
+                  <span>{{ compareBefore ? '正在看原稿' : '对比原稿' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :disabled="canvasHistory.length === 0"
+                  @click="undoCanvasEdit"
+                >
+                  <AppIcon name="undo" :size="13" />
+                  <span>撤销 ({{ canvasHistory.length }})</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Side-by-side Before / After AI Region Proposal Comparison -->
+            <div v-if="pendingRegionSvg" class="proposal-compare" data-testid="ai-region-compare">
+              <div class="proposal-head">
+                <strong>AI 局部修改对比 — 请确认是否采用</strong>
+                <div class="proposal-actions">
+                  <button type="button" class="btn btn-sm" @click="rejectRegionProposal">
+                    取消修改
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ai" @click="acceptRegionProposal">
+                    接受修改
+                  </button>
+                </div>
+              </div>
+              <div class="proposal-grid">
+                <div class="proposal-cell">
+                  <span class="proposal-label mono">修改前</span>
+                  <div class="proposal-stage">
+                    <SvgGlyph
+                      :svg="canvasSvg"
+                      :size="132"
+                      :scale="canvasScale"
+                      :offset-x="pxToPct(canvasOffsetXPx)"
+                      :offset-y="pxToPct(canvasOffsetYPx)"
+                      :rotate="canvasRotate"
+                    />
+                  </div>
+                </div>
+                <div class="proposal-cell proposal-after">
+                  <span class="proposal-label mono">修改后</span>
+                  <div class="proposal-stage">
+                    <SvgGlyph
+                      :svg="pendingRegionSvg"
+                      :size="132"
+                      :scale="canvasScale"
+                      :offset-x="pxToPct(canvasOffsetXPx)"
+                      :offset-y="pxToPct(canvasOffsetYPx)"
+                      :rotate="canvasRotate"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive 24x24 grid canvas -->
+            <div
+              v-else
+              ref="canvasEl"
+              class="grid-canvas"
+              :class="{ 'is-region': regionMode }"
+              tabindex="0"
+              aria-label="24乘24 图标交互画布，支持鼠标拖拽和方向键微调"
+              @pointerdown="onCanvasPointerDown"
+              @pointermove="onCanvasPointerMove"
+              @pointerup="onCanvasPointerUp"
+              @keydown="onCanvasKeydown"
+            >
+              <div v-if="!canvasSvg" class="canvas-placeholder">
+                <AppIcon name="sparkle" :size="24" />
+                <span>生成候选图标后，可在此 24×24 画布内拖拽、方向键微调或框选局部让 AI 重绘</span>
+              </div>
+
+              <template v-else>
+                <SvgGlyph
+                  :svg="compareBefore ? canvasOriginSvg : canvasSvg"
+                  :size="224"
+                  :scale="canvasScale"
+                  :offset-x="pxToPct(canvasOffsetXPx)"
+                  :offset-y="pxToPct(canvasOffsetYPx)"
+                  :rotate="canvasRotate"
+                />
+                <div
+                  v-if="regionRect"
+                  class="region-overlay"
+                  :style="{
+                    left: `${(regionRect.x / 24) * 100}%`,
+                    top: `${(regionRect.y / 24) * 100}%`,
+                    width: `${(regionRect.width / 24) * 100}%`,
+                    height: `${(regionRect.height / 24) * 100}%`,
+                  }"
+                />
+              </template>
+            </div>
+
+            <!-- Inline region edit prompt when in Add-AI mode -->
+            <div
+              v-if="mode === 'add' && canvasSvg && regionMode && aiStatus.enabled && !pendingRegionSvg"
+              class="canvas-region-bar"
+            >
               <input
-                v-model="sourceIconSearch"
+                v-model="regionInstruction"
                 type="text"
                 class="input"
-                placeholder="筛选来源图标..."
+                placeholder="框选画布局部后，输入修改指令（如：把右下角圆点改为加号）..."
+              />
+              <button
+                type="button"
+                class="btn btn-ai"
+                :disabled="regionBusy || !regionRect || !regionInstruction.trim()"
+                @click="applyRegionEdit"
+              >
+                {{ regionBusy ? '修改中...' : '局部 AI 重绘' }}
+              </button>
+            </div>
+            <div v-if="mode === 'add' && regionError" class="form-error" role="alert">
+              {{ regionError }}
+            </div>
+
+            <div v-if="mode === 'add' && canvasSvg" class="canvas-stage-foot">
+              <div class="mono canvas-coords">
+                缩放 {{ Math.round(canvasScale) }}% · 偏移 ({{ canvasOffsetXPx }}px, {{ canvasOffsetYPx }}px)
+              </div>
+              <button
+                type="button"
+                class="btn btn-ai"
+                :disabled="Boolean(pendingRegionSvg)"
+                @click="stageActiveCandidate"
+              >
+                <AppIcon name="plus" :size="14" />
+                <span>加入待入库清单</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== LOCAL SVG UPLOAD / DRAG-DROP / PASTE ==================== -->
+        <div v-else-if="mode === 'add' && activeAddTab === 'svg'" class="creator-single-col">
+          <div
+            class="svg-dropzone"
+            :class="{ 'is-dragover': svgDragOver }"
+            @click="fileInputRef?.click()"
+            @dragover.prevent="svgDragOver = true"
+            @dragleave.prevent="svgDragOver = false"
+            @drop.prevent="onDropSvg"
+          >
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept=".svg,image/svg+xml"
+              multiple
+              class="visually-hidden"
+              @change="handleSvgFiles(($event.target as HTMLInputElement).files)"
+            />
+            <AppIcon name="upload" :size="24" />
+            <strong>拖拽 SVG 文件到此处，或点击选择文件加入待入库清单</strong>
+            <span class="field-hint">支持批量选择单色与多色 SVG，入库前自动执行安全清理与单色化预检</span>
+          </div>
+
+          <div class="card-box paste-box">
+            <div class="field-label">或直接粘贴单枚 SVG 代码</div>
+            <div class="paste-row">
+              <input
+                v-model="svgPasteName"
+                type="text"
+                class="input"
+                placeholder="图标名称或标识（如：search）"
+              />
+              <button type="button" class="btn btn-blue" @click="addPastedSvg">加入清单</button>
+            </div>
+            <textarea
+              v-model="svgPasteCode"
+              class="textarea"
+              rows="5"
+              placeholder="<svg viewBox=&quot;0 0 24 24&quot; ...>...</svg>"
+            />
+          </div>
+        </div>
+
+        <!-- ==================== EXTERNAL ICON LIBRARY + CUSTOM SOURCE ==================== -->
+        <div v-else-if="mode === 'add' && activeAddTab === 'external'" class="creator-single-col">
+          <div class="ext-bar">
+            <RSelect
+              v-model="selectedSourceFilter"
+              :options="externalSourceFilterOptions"
+              aria-label="筛选图标来源库"
+              style="width: 220px"
+            />
+            <div class="search-box ext-search">
+              <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
+              <input
+                v-model="externalQuery"
+                type="text"
+                class="input"
+                placeholder="输入中文或英文关键词检索已启用外部图标库..."
+                @keydown.enter.prevent="searchExternal"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn btn-blue"
+              :disabled="externalSearching || !externalQuery.trim()"
+              @click="searchExternal"
+            >
+              {{ externalSearching ? '检索中...' : '搜索图标' }}
+            </button>
+            <button
+              type="button"
+              class="btn"
+              :class="{ 'btn-selected': customSourceOpen }"
+              @click="customSourceOpen = !customSourceOpen"
+            >
+              <AppIcon name="plus" :size="13" />
+              <span>自定义图库</span>
+            </button>
+            <button
+              type="button"
+              class="btn"
+              :disabled="externalSelectedKeys.length === 0 || externalFetching"
+              @click="stageExternalPicked"
+            >
+              {{ externalFetching ? '拉取中...' : `加入待入库清单 (${externalSelectedKeys.length})` }}
+            </button>
+          </div>
+
+          <!-- Inline Custom Icon Library Form (URL / Local JSON / Local ZIP) -->
+          <div v-if="customSourceOpen" class="card-box custom-src-box">
+            <div class="custom-src-head">
+              <strong>添加自定义图标库</strong>
+              <div class="seg-filter">
+                <button
+                  type="button"
+                  class="seg-btn"
+                  :class="{ active: customSourceMode === 'url' }"
+                  @click="customSourceMode = 'url'"
+                >
+                  JSON 地址
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  :class="{ active: customSourceMode === 'json' }"
+                  @click="customSourceMode = 'json'"
+                >
+                  本地 JSON
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  :class="{ active: customSourceMode === 'zip' }"
+                  @click="customSourceMode = 'zip'"
+                >
+                  本地 SVG ZIP
+                </button>
+              </div>
+            </div>
+
+            <div v-if="customSourceError" class="form-error" role="alert">
+              {{ customSourceError }}
+            </div>
+
+            <div v-if="customSourceMode === 'url'" class="custom-src-row">
+              <input
+                v-model="customSourceUrl"
+                type="url"
+                class="input"
+                style="flex: 1"
+                placeholder="https://example.com/icons.json (Iconify JSON 地址)"
               />
               <button
                 type="button"
                 class="btn btn-blue"
-                :disabled="pickedSourceIconIds.length === 0 || copyAnalyzing || copyCommitting"
-                @click="runProjectCopy"
+                :disabled="customSourceBusy || !customSourceUrl.trim()"
+                @click="submitCustomUrlSource"
               >
-                {{ copyAnalyzing ? '预检中...' : copyCommitting ? '导入中...' : `复制到本项目 (${pickedSourceIconIds.length})` }}
+                {{ customSourceBusy ? '导入中...' : '导入图库' }}
               </button>
             </div>
 
-            <div v-if="copyError" class="form-error" role="alert">{{ copyError }}</div>
+            <div v-else class="custom-src-row">
+              <input
+                ref="customFileInputRef"
+                type="file"
+                :accept="customSourceMode === 'json' ? '.json,application/json' : '.zip,application/zip'"
+                class="visually-hidden"
+                @change="handleCustomSourceFile(($event.target as HTMLInputElement).files)"
+              />
+              <button
+                type="button"
+                class="btn btn-blue"
+                :disabled="customSourceBusy"
+                @click="customFileInputRef?.click()"
+              >
+                <AppIcon name="upload" :size="14" />
+                <span>
+                  {{
+                    customSourceBusy
+                      ? '上传解析中...'
+                      : customSourceMode === 'json'
+                        ? '选择 Iconify JSON 文件'
+                        : '选择 SVG 压缩包 (.zip)'
+                  }}
+                </span>
+              </button>
+              <span class="field-hint">
+                {{
+                  customSourceMode === 'json'
+                    ? '支持标准 Iconify IconifyJSON 图标集文件'
+                    : '自动扫描 ZIP 内全部 .svg 文件建立个人可检索图库'
+                }}
+              </span>
+            </div>
+          </div>
 
-            <!-- Conflicts if any -->
-            <div v-if="copyAnalysis && copyAnalysis.some((r) => r.status !== 'ready')" class="checklist-box">
-              <div class="checklist-head">
-                <strong>部分图标存在重名或冲突，确认处理方式后继续</strong>
+          <div v-if="externalError" class="form-error" role="alert">{{ externalError }}</div>
+
+          <div v-if="externalResults.length > 0" class="ext-grid">
+            <button
+              v-for="item in externalResults"
+              :key="`${item.sourceId}::${item.iconKey}`"
+              type="button"
+              class="ext-card wave-surface"
+              :class="{
+                'is-selected': externalSelectedKeys.includes(`${item.sourceId}::${item.iconKey}`),
+              }"
+              @click="toggleExternalPick(item)"
+            >
+              <SvgGlyph v-if="item.svg" :svg="item.svg" :size="26" />
+              <span class="ext-name mono">{{ item.iconName }}</span>
+              <span class="ext-src">{{ item.sourceName }}</span>
+            </button>
+          </div>
+          <div v-else class="field-hint">
+            输入关键词搜索外部开源图标库（离线模式下仅展示已同步缓存的库）。
+          </div>
+        </div>
+
+        <!-- ==================== IMPORT FROM OTHER PROJECT ==================== -->
+        <div v-else-if="mode === 'add' && activeAddTab === 'project'" class="creator-split">
+          <div class="creator-left">
+            <div class="search-box">
+              <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
+              <input
+                v-model="otherProjectQuery"
+                type="text"
+                class="input"
+                placeholder="搜索来源项目..."
+              />
+            </div>
+
+            <div class="other-proj-list">
+              <button
+                v-for="p in filteredOtherProjects"
+                :key="p.id"
+                type="button"
+                class="other-proj-item"
+                :class="{ active: sourceProjectId === p.id }"
+                @click="selectSourceProject(p.id)"
+              >
+                <div>
+                  <strong>{{ p.name }}</strong>
+                  <span class="mono">{{ p.slug }}</span>
+                </div>
+                <span class="tag">{{ p.iconCount }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="creator-right">
+            <div v-if="!sourceProjectId" class="canvas-placeholder">
+              <span>请在左侧选择一个来源项目，支持从其已发布版本或草稿区挑选图标复制入当前草稿</span>
+            </div>
+            <template v-else>
+              <div class="proj-import-bar">
+                <RSelect
+                  v-model="sourceScope"
+                  :options="sourceScopeOptions"
+                  aria-label="选择来源范围"
+                  style="width: 196px"
+                  @change="loadSourceProjectIcons"
+                />
+                <input
+                  v-model="sourceIconSearch"
+                  type="text"
+                  class="input"
+                  style="flex: 1; min-width: 160px"
+                  placeholder="筛选来源图标..."
+                />
                 <button
                   type="button"
-                  class="btn btn-sm btn-blue"
-                  :disabled="copyCommitting"
-                  @click="commitProjectCopy"
+                  class="btn btn-blue"
+                  :disabled="pickedSourceIconIds.length === 0 || copyAnalyzing || copyCommitting"
+                  @click="runProjectCopy"
                 >
-                  执行复制
+                  {{
+                    copyAnalyzing
+                      ? '预检中...'
+                      : copyCommitting
+                        ? '导入中...'
+                        : `复制到本项目 (${pickedSourceIconIds.length})`
+                  }}
                 </button>
               </div>
-              <div
-                v-for="row in copyAnalysis.filter((r) => r.status !== 'ready')"
-                :key="copyRowKey(row)"
-                class="checklist-row"
-              >
-                <span class="mono">{{ row.sourceSlug }}</span>
-                <span
-                  class="tag"
-                  :class="isResolvableCopyConflict(row.status) ? 'tag-warn' : 'tag-danger'"
-                >
-                  {{ row.message || row.status }}
-                </span>
-                <template v-if="isResolvableCopyConflict(row.status) && copyActions[copyRowKey(row)]">
-                  <RSelect
-                    size="sm"
-                    :model-value="copyActions[copyRowKey(row)]!.action"
-                    :options="copyConflictOptions(row.status)"
-                    aria-label="冲突处理方式"
-                    style="width: 112px"
-                    @update:model-value="(val) => (copyActions[copyRowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')"
-                  />
-                  <input
-                    v-if="copyActions[copyRowKey(row)]!.action === 'rename'"
-                    v-model="copyActions[copyRowKey(row)]!.slug"
-                    type="text"
-                    class="input mono"
-                    style="width: 160px"
-                  />
-                </template>
-              </div>
-            </div>
 
-            <div v-if="sourceIconsLoading" class="field-hint">正在加载来源图标...</div>
-            <div v-else class="ext-grid">
-              <button
-                v-for="icon in filteredSourceIcons"
-                :key="icon.id"
-                type="button"
-                class="ext-card wave-surface"
-                :class="{ 'is-selected': pickedSourceIconIds.includes(icon.id) }"
-                @click="toggleSourceIconPick(icon.id)"
+              <div v-if="copyError" class="form-error" role="alert">{{ copyError }}</div>
+
+              <!-- Conflicts if any -->
+              <div
+                v-if="copyAnalysis && copyAnalysis.some((r) => r.status !== 'ready')"
+                class="card-box"
               >
-                <SvgGlyph :svg="icon.svg" :size="24" />
-                <span class="ext-name">{{ icon.displayName }}</span>
-                <span class="ext-src mono">{{ icon.slug }}</span>
+                <div class="checklist-head" style="margin-bottom: 10px">
+                  <strong>部分图标存在重名或冲突，确认处理方式后继续</strong>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-blue"
+                    :disabled="copyCommitting"
+                    @click="commitProjectCopy"
+                  >
+                    执行复制
+                  </button>
+                </div>
+                <div class="checklist-items">
+                  <div
+                    v-for="row in copyAnalysis.filter((r) => r.status !== 'ready')"
+                    :key="copyRowKey(row)"
+                    class="checklist-row"
+                  >
+                    <span class="mono">{{ row.sourceSlug }}</span>
+                    <span
+                      class="tag"
+                      :class="isResolvableCopyConflict(row.status) ? 'tag-warn' : 'tag-danger'"
+                    >
+                      {{ row.message || row.status }}
+                    </span>
+                    <template
+                      v-if="isResolvableCopyConflict(row.status) && copyActions[copyRowKey(row)]"
+                    >
+                      <RSelect
+                        size="sm"
+                        :model-value="copyActions[copyRowKey(row)]!.action"
+                        :options="copyConflictOptions(row.status)"
+                        aria-label="冲突处理方式"
+                        style="width: 112px"
+                        @update:model-value="
+                          (val) =>
+                            (copyActions[copyRowKey(row)]!.action = val as
+                              | 'copy'
+                              | 'rename'
+                              | 'skip')
+                        "
+                      />
+                      <input
+                        v-if="copyActions[copyRowKey(row)]!.action === 'rename'"
+                        v-model="copyActions[copyRowKey(row)]!.slug"
+                        type="text"
+                        class="input mono"
+                        style="width: 160px"
+                      />
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="sourceIconsLoading" class="field-hint">正在加载来源图标...</div>
+              <div v-else class="ext-grid">
+                <button
+                  v-for="icon in filteredSourceIcons"
+                  :key="icon.id"
+                  type="button"
+                  class="ext-card wave-surface"
+                  :class="{ 'is-selected': pickedSourceIconIds.includes(icon.id) }"
+                  @click="toggleSourceIconPick(icon.id)"
+                >
+                  <SvgGlyph :svg="icon.svg" :size="26" />
+                  <span class="ext-name">{{ icon.displayName }}</span>
+                  <span class="ext-src mono">{{ icon.slug }}</span>
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- ==================== SHARED IMPORT CHECKLIST (#checklist) ==================== -->
+        <section
+          v-if="mode === 'add' && activeAddTab !== 'project' && stagedItems.length > 0"
+          id="checklist"
+          class="checklist-dock"
+          data-testid="creator-checklist"
+        >
+          <div class="checklist-head">
+            <div class="checklist-title">
+              <strong>待入库清单 ({{ stagedItems.length }})</strong>
+              <RSelect
+                v-model="targetGroupId"
+                :options="targetGroupOptions"
+                aria-label="目标分组"
+                style="width: 186px"
+              />
+            </div>
+            <div class="checklist-actions">
+              <button type="button" class="btn btn-sm" @click="stagedItems = []">清空清单</button>
+              <button
+                type="button"
+                class="btn btn-sm btn-blue"
+                :disabled="analyzingChecklist || committingChecklist"
+                @click="
+                  stagedItems.some((i) => i.analysis)
+                    ? commitChecklist()
+                    : analyzeAndCommitChecklist()
+                "
+              >
+                {{
+                  analyzingChecklist
+                    ? '校验中...'
+                    : committingChecklist
+                      ? '写入中...'
+                      : stagedItems.some((i) => i.analysis)
+                        ? '确认写入草稿'
+                        : '校验并写入项目草稿'
+                }}
               </button>
             </div>
-          </template>
-        </div>
+          </div>
+
+          <div v-if="checklistError" class="form-error" role="alert">{{ checklistError }}</div>
+
+          <div class="checklist-items">
+            <div v-for="item in stagedItems" :key="item.clientKey" class="checklist-row">
+              <span class="checklist-glyph">
+                <SvgGlyph :svg="item.svg" :size="20" />
+              </span>
+              <input
+                v-model="item.displayName"
+                type="text"
+                class="input"
+                style="width: 150px"
+                placeholder="显示名"
+              />
+              <input
+                v-model="item.slug"
+                type="text"
+                class="input mono"
+                style="width: 160px"
+                placeholder="slug"
+              />
+              <span class="tag">{{ item.sourceName }}</span>
+              <span v-if="item.analysis?.analysis?.slugConflict" class="tag tag-warn">标识冲突</span>
+              <span v-if="item.analysis?.analysis?.historyReuse" class="tag tag-warn">历史标识复用</span>
+              <span v-if="item.analysis?.analysis?.duplicateGraphic" class="tag tag-warn">重复图形</span>
+              <RSelect
+                v-if="item.analysis?.analysis?.slugConflict"
+                size="sm"
+                :model-value="item.action"
+                :options="CHECKLIST_CONFLICT_OPTIONS"
+                aria-label="标识冲突处理方式"
+                style="width: 112px"
+                @update:model-value="
+                  (val) => (item.action = val as 'create' | 'overwrite' | 'skip')
+                "
+              />
+              <button
+                type="button"
+                class="btn btn-xs btn-icon"
+                aria-label="移出待入库清单"
+                @click="removeStaged(item.clientKey)"
+              >
+                <AppIcon name="close" :size="12" />
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
-
-      <!-- ==================== SHARED IMPORT CHECKLIST (R17 / R20) ==================== -->
-      <section
-        v-if="mode === 'add' && activeAddTab !== 'project' && stagedItems.length > 0"
-        class="checklist-dock"
-        data-testid="creator-checklist"
-      >
-        <div class="checklist-head">
-          <div class="checklist-title">
-            <strong>待入库清单 ({{ stagedItems.length }})</strong>
-            <RSelect
-              v-model="targetGroupId"
-              :options="targetGroupOptions"
-              aria-label="目标分组"
-              style="width: 180px"
-            />
-          </div>
-          <div class="checklist-actions">
-            <button type="button" class="btn btn-sm" @click="stagedItems = []">清空清单</button>
-            <button
-              type="button"
-              class="btn btn-sm btn-blue"
-              :disabled="analyzingChecklist || committingChecklist"
-              @click="stagedItems.some((i) => i.analysis) ? commitChecklist() : analyzeAndCommitChecklist()"
-            >
-              {{
-                analyzingChecklist
-                  ? '校验中...'
-                  : committingChecklist
-                    ? '写入中...'
-                    : stagedItems.some((i) => i.analysis)
-                      ? '确认写入草稿'
-                      : '校验并写入项目草稿'
-              }}
-            </button>
-          </div>
-        </div>
-
-        <div v-if="checklistError" class="form-error" role="alert">{{ checklistError }}</div>
-
-        <div class="checklist-items">
-          <div v-for="item in stagedItems" :key="item.clientKey" class="checklist-row">
-            <span class="checklist-glyph">
-              <SvgGlyph :svg="item.svg" :size="20" />
-            </span>
-            <input v-model="item.displayName" type="text" class="input" style="width: 150px" placeholder="中文名" />
-            <input v-model="item.slug" type="text" class="input mono" style="width: 160px" placeholder="slug" />
-            <span class="tag">{{ item.sourceName }}</span>
-            <span v-if="item.analysis?.analysis?.slugConflict" class="tag tag-warn">标识冲突</span>
-            <span v-if="item.analysis?.analysis?.duplicateGraphic" class="tag tag-warn">重复图形</span>
-            <RSelect
-              v-if="item.analysis?.analysis?.slugConflict"
-              size="sm"
-              :model-value="item.action"
-              :options="CHECKLIST_CONFLICT_OPTIONS"
-              aria-label="标识冲突处理方式"
-              style="width: 112px"
-              @update:model-value="(val) => (item.action = val as 'create' | 'overwrite' | 'skip')"
-            />
-            <button
-              type="button"
-              class="btn btn-xs btn-icon"
-              aria-label="移出待入库清单"
-              @click="removeStaged(item.clientKey)"
-            >
-              <AppIcon name="close" :size="12" />
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   </div>
 </template>
@@ -1700,14 +2344,107 @@ onMounted(() => {
   height: 100%;
   min-height: 0;
   display: flex;
-  flex-direction: column;
   background: var(--bg);
 }
 
-.creator-head {
+.creator-rail {
+  width: clamp(156px, 17vw, 228px);
   flex-shrink: 0;
-  padding: 0 24px;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-head {
+  padding: 12px 16px;
   border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+
+.rail-tabs {
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-tab {
+  height: 50px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: transparent;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.rail-tab:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.rail-tab.active {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rail-tab.rail-ai {
+  color: var(--violet);
+}
+
+.rail-tab.rail-ai.active {
+  color: var(--violet);
+  background: var(--bg);
+  box-shadow: inset 3px 0 0 var(--violet);
+}
+
+.rail-target {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rail-target-k {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.rail-target-name {
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-target-slug {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.creator-bench {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.creator-ai-band {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1715,15 +2452,25 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.creator-head-left {
+.ai-band-left {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.creator-tabs {
-  margin-bottom: -1px;
-  border-bottom: none;
+.ai-band-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--violet);
+}
+
+.ai-band-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .creator-body {
@@ -1738,7 +2485,7 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
 }
 
 .creator-left {
@@ -1762,16 +2509,17 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 24px;
+  padding: 24px var(--pad);
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
 .ai-disabled-card {
+  max-width: 560px;
   border: 1px solid rgba(var(--violet-rgb), 0.35);
   background: var(--violet-soft);
-  padding: 24px 20px;
+  padding: 26px 24px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1789,39 +2537,11 @@ onMounted(() => {
   margin-top: 6px;
 }
 
-.ai-head-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ai-model-name {
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
 .candidates-wrap {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding-top: 6px;
-}
-
-.candidates-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.seg-xs {
-  height: 26px;
-}
-
-.seg-xs .seg-btn {
-  padding: 0 7px;
-  font-size: 10.5px;
 }
 
 .candidates-grid {
@@ -1834,7 +2554,7 @@ onMounted(() => {
 .cand-card {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 12px 10px;
+  padding: 14px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1843,21 +2563,45 @@ onMounted(() => {
 }
 
 .cand-glyph {
-  height: 40px;
+  height: 66px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--ink);
 }
 
+.cand-sizes {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 0 2px;
+  color: var(--ink-2);
+}
+
+.cand-sz {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .cand-name {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  color: var(--ink);
 }
 
 .cand-slug {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--ink-3);
+}
+
+.slider-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-2);
 }
 
 .canvas-toolbar {
@@ -1890,6 +2634,7 @@ onMounted(() => {
   justify-content: center;
   cursor: grab;
   user-select: none;
+  touch-action: none;
   color: var(--ink);
 }
 
@@ -1897,10 +2642,68 @@ onMounted(() => {
   cursor: crosshair;
 }
 
+.proposal-compare {
+  border: 1px solid rgba(var(--violet-rgb), 0.45);
+  background: var(--bg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.proposal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.proposal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.proposal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.proposal-cell {
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proposal-after {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+
+.proposal-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.proposal-stage {
+  height: 164px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
 .canvas-placeholder {
   padding: 24px;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
   display: flex;
   flex-direction: column;
@@ -1925,12 +2728,12 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
 }
 
 .canvas-coords {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -1944,7 +2747,7 @@ onMounted(() => {
   padding: 8px 10px;
   border: 1px solid var(--line);
   background: var(--bg-subtle);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -1953,23 +2756,32 @@ onMounted(() => {
   padding-top: 14px;
   border-top: 1px solid var(--line);
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.edit-commit-right {
+  display: flex;
   gap: 8px;
 }
 
 .svg-dropzone {
   border: 1px dashed var(--line-strong);
   background: var(--bg-subtle);
-  padding: 36px 20px;
+  padding: 40px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   cursor: pointer;
   text-align: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.svg-dropzone:hover {
+.svg-dropzone:hover,
+.svg-dropzone.is-dragover {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -1989,16 +2801,38 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .ext-search {
   flex: 1;
-  min-width: 240px;
+  min-width: 220px;
+}
+
+.custom-src-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.custom-src-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.custom-src-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .ext-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
@@ -2006,17 +2840,17 @@ onMounted(() => {
 .ext-card {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 12px 8px;
+  padding: 14px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background-color: var(--bg);
   color: var(--ink);
 }
 
 .ext-name {
-  font-size: 11px;
+  font-size: 11.5px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2024,7 +2858,7 @@ onMounted(() => {
 }
 
 .ext-src {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--ink-3);
 }
 
@@ -2055,7 +2889,7 @@ onMounted(() => {
 }
 
 .other-proj-item .mono {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ink-3);
 }
 
@@ -2068,17 +2902,18 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .checklist-dock {
   flex-shrink: 0;
-  border-top: 1px solid var(--line-strong);
+  border-top: 2px solid var(--accent);
   background: var(--bg-subtle);
-  padding: 12px 24px;
+  padding: 12px 22px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 220px;
+  max-height: 224px;
   overflow-y: auto;
 }
 
@@ -2120,7 +2955,7 @@ onMounted(() => {
   justify-content: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .creator-split {
     grid-template-columns: 1fr;
   }
@@ -2128,6 +2963,22 @@ onMounted(() => {
   .creator-left {
     border-right: none;
     border-bottom: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 650px) {
+  .creator-rail {
+    width: 102px;
+  }
+
+  .rail-tab {
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .proposal-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

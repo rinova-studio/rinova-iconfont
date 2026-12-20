@@ -5,14 +5,16 @@ import type {
   ReleaseIconItem,
   ReleaseSummary,
 } from '@rinova/shared';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
+import { writeClipboardText } from '../../utils/clipboard';
 import { saveBlob } from '../../utils/download';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { formatDateTime, formatUnicode, formatVersionLabel } from '../../utils/format';
 import { formatFileSize } from '../../utils/release';
 import AppIcon from '../base/AppIcon.vue';
+import ManualCopyModal from '../base/ManualCopyModal.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 import InstallGuideDrawer from './InstallGuideDrawer.vue';
 import ReleaseChangesPanel from './ReleaseChangesPanel.vue';
@@ -37,9 +39,28 @@ const downloadingZip = ref(false);
 const exportingAll = ref(false);
 const guideOpen = ref(false);
 
+const copiedIconId = ref<string | null>(null);
+let copiedTimer: number | null = null;
+let copySeq = 0;
+
+const manualCopyTitle = ref('');
+const manualCopyText = ref('');
+
 const activeIndex = computed(() =>
   props.releases.findIndex((item) => item.id === selectedReleaseId.value),
 );
+
+const sampleFontIcon = computed(() => icons.value.find((i) => i.mode === 'font') ?? null);
+const sampleSvgIcon = computed(() => icons.value.find((i) => i.mode === 'svg-only') ?? null);
+const sampleGlyphIcon = computed(() => sampleFontIcon.value ?? sampleSvgIcon.value ?? icons.value[0] ?? null);
+
+const sampleGlyphSvg = computed(() => {
+  const icon = sampleGlyphIcon.value;
+  if (!icon) {
+    return '';
+  }
+  return icon.monochromeSvg && icon.mode === 'font' ? icon.monochromeSvg : icon.originalSvg;
+});
 
 async function loadDetail(releaseId: string): Promise<void> {
   if (!releaseId) {
@@ -85,6 +106,33 @@ function selectRelease(releaseId: string): void {
   void loadDetail(releaseId);
 }
 
+async function copySnapshotIcon(icon: ReleaseIconItem): Promise<void> {
+  const cfg = detail.value?.fontConfig ?? props.project.fontConfig;
+  const text =
+    icon.mode === 'font'
+      ? `<i class="${cfg.baseClass} ${cfg.prefix}${icon.slug}"></i>`
+      : `svg/${icon.slug}.svg`;
+  const seq = ++copySeq;
+  const ok = await writeClipboardText(text);
+  if (ok) {
+    copiedIconId.value = icon.id;
+    toast.show(
+      icon.mode === 'font' ? `已复制 HTML：${text}` : `已复制 SVG 路径：${text}`,
+    );
+    if (copiedTimer !== null) {
+      window.clearTimeout(copiedTimer);
+    }
+    copiedTimer = window.setTimeout(() => {
+      if (seq === copySeq) {
+        copiedIconId.value = null;
+      }
+    }, 1400);
+  } else {
+    manualCopyTitle.value = icon.mode === 'font' ? '复制 HTML 片段' : '复制 SVG 路径';
+    manualCopyText.value = text;
+  }
+}
+
 async function downloadZip(): Promise<void> {
   if (!detail.value) {
     return;
@@ -124,6 +172,12 @@ async function exportAllSvg(): Promise<void> {
     exportingAll.value = false;
   }
 }
+
+onBeforeUnmount(() => {
+  if (copiedTimer !== null) {
+    window.clearTimeout(copiedTimer);
+  }
+});
 </script>
 
 <template>
@@ -142,10 +196,10 @@ async function exportAllSvg(): Promise<void> {
     </div>
 
     <template v-else>
-      <!-- Continuous full-height left rail (22vw, 240–300px) per R10 -->
+      <!-- Continuous full-height left rail (22vw, 220–320px) -->
       <aside class="rail-nav" aria-label="历史版本列表">
         <div class="rail-head">
-          <span class="mono">RELEASES · {{ releases.length }}</span>
+          <span>历史版本 {{ releases.length }}</span>
         </div>
         <div class="rail-list">
           <button
@@ -202,7 +256,7 @@ async function exportAllSvg(): Promise<void> {
             <div class="ver-hero-actions">
               <button type="button" class="btn" @click="guideOpen = true">
                 <AppIcon name="book" :size="14" />
-                <span>接入指南</span>
+                <span>查看接入方式</span>
               </button>
               <button
                 type="button"
@@ -220,12 +274,12 @@ async function exportAllSvg(): Promise<void> {
                 @click="downloadZip"
               >
                 <AppIcon name="download" :size="14" />
-                <span>{{ downloadingZip ? '下载中...' : '下载 ZIP' }}</span>
+                <span>{{ downloadingZip ? '下载中...' : '下载版本 ZIP' }}</span>
               </button>
             </div>
           </header>
 
-          <!-- Semantic change diff summary (R11) -->
+          <!-- Semantic change diff summary -->
           <section
             v-if="detail.changes.length > 0 || detail.configChanges.length > 0 || detail.breakingChanges.length > 0"
             class="ver-section"
@@ -249,7 +303,7 @@ async function exportAllSvg(): Promise<void> {
             />
           </section>
 
-          <!-- Independent closed border snapshot tiles (R11 / R24) -->
+          <!-- Click-to-copy independent closed-border snapshot tiles -->
           <section class="ver-section">
             <div class="ver-section-head">
               <h3>版本冻结图标快照 ({{ icons.length }})</h3>
@@ -263,26 +317,41 @@ async function exportAllSvg(): Promise<void> {
             </div>
 
             <div class="snapshot-tiles">
-              <div
+              <button
                 v-for="icon in icons"
                 :key="icon.id"
-                class="snapshot-tile"
-                :title="`${icon.displayName} (${icon.slug})`"
+                type="button"
+                class="snapshot-tile wave-surface"
+                :class="{ ack: copiedIconId === icon.id }"
+                :title="`${icon.displayName} (${icon.slug}) — 点击复制`"
+                @click="copySnapshotIcon(icon)"
               >
-                <span class="tile-code mono">{{ formatUnicode(icon.unicode) }}</span>
+                <span class="tile-code mono">
+                  {{ icon.mode === 'font' ? formatUnicode(icon.unicode) : 'SVG' }}
+                </span>
                 <div class="tile-glyph">
                   <SvgGlyph
                     :svg="icon.monochromeSvg && icon.mode === 'font' ? icon.monochromeSvg : icon.originalSvg"
-                    :size="24"
+                    :size="32"
                     :preserve-color="icon.isMulticolor && icon.mode === 'svg-only'"
                     :scale="icon.transform.scale"
                     :offset-x="icon.transform.offsetX"
                     :offset-y="icon.transform.offsetY"
+                    :rotate="icon.transform.rotate"
                   />
                 </div>
                 <span class="tile-name">{{ icon.displayName }}</span>
                 <span class="tile-slug mono">{{ icon.slug }}</span>
-              </div>
+                <span class="tile-cue">
+                  {{
+                    copiedIconId === icon.id
+                      ? '已复制'
+                      : icon.mode === 'font'
+                        ? '复制 HTML'
+                        : '复制 SVG 路径'
+                  }}
+                </span>
+              </button>
             </div>
           </section>
         </template>
@@ -299,9 +368,20 @@ async function exportAllSvg(): Promise<void> {
       :font-count="detail.fontIconCount"
       :svg-count="detail.svgOnlyCount"
       :font-config="detail.fontConfig"
+      :sample-font-slug="sampleFontIcon?.slug"
+      :sample-svg-slug="sampleSvgIcon?.slug"
+      :sample-glyph-svg="sampleGlyphSvg"
+      :sample-preserve-color="Boolean(sampleGlyphIcon?.isMulticolor && sampleGlyphIcon?.mode === 'svg-only')"
       :downloading="downloadingZip"
       @close="guideOpen = false"
       @download="downloadZip"
+    />
+
+    <ManualCopyModal
+      :open="Boolean(manualCopyText)"
+      :title="manualCopyTitle"
+      :content="manualCopyText"
+      @close="manualCopyText = ''"
     />
   </div>
 </template>
@@ -325,7 +405,7 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .rail-nav {
-  width: clamp(240px, 22vw, 300px);
+  width: clamp(220px, 22vw, 320px);
   flex-shrink: 0;
   border-right: 1px solid var(--line);
   background: var(--bg-subtle);
@@ -335,12 +415,11 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .rail-head {
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink-3);
-  letter-spacing: 0.06em;
+  color: var(--ink-2);
 }
 
 .rail-list {
@@ -381,7 +460,7 @@ async function exportAllSvg(): Promise<void> {
 
 .rail-item-meta,
 .rail-item-time {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ink-3);
   display: flex;
   gap: 6px;
@@ -391,15 +470,15 @@ async function exportAllSvg(): Promise<void> {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 24px 28px 64px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  padding-bottom: 64px;
 }
 
 .ver-hero {
-  padding-bottom: 20px;
+  padding: 24px var(--pad);
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(95deg, var(--accent-soft), var(--bg) 72%);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -415,16 +494,16 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .ver-heading {
-  font-size: 40px;
+  font-size: 46px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .ver-notes {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-2);
 }
 
@@ -433,7 +512,7 @@ async function exportAllSvg(): Promise<void> {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -445,6 +524,7 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .ver-section {
+  padding: 20px var(--pad) 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -469,7 +549,7 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .diff-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   padding: 3px 9px;
   border: 1px solid var(--line);
@@ -493,39 +573,49 @@ async function exportAllSvg(): Promise<void> {
   border-color: rgba(197, 48, 48, 0.3);
 }
 
-/* Independent closed-border snapshot tiles (R11) */
+/* Clickable closed-border snapshot tiles */
 .snapshot-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
+  gap: 8px;
 }
 
 .snapshot-tile {
+  position: relative;
+  height: 126px;
   border: 1px solid var(--line);
-  background: var(--bg);
-  padding: 10px 8px;
+  background-color: var(--bg);
+  padding: 10px 8px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  text-align: center;
+  color: var(--ink);
+  overflow: hidden;
 }
 
 .tile-code {
   align-self: flex-start;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--ink-3);
 }
 
 .tile-glyph {
-  height: 32px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--ink);
+  transition: transform 0.14s ease;
+}
+
+.snapshot-tile:hover .tile-glyph {
+  transform: translateY(-2px);
 }
 
 .tile-name {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   max-width: 100%;
   overflow: hidden;
@@ -534,12 +624,41 @@ async function exportAllSvg(): Promise<void> {
 }
 
 .tile-slug {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--ink-3);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tile-cue {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--bg);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.snapshot-tile:hover .tile-cue,
+.snapshot-tile:focus-visible .tile-cue {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.snapshot-tile.ack .tile-cue {
+  opacity: 1;
+  transform: translateY(0);
+  background: var(--mint);
+  color: #ffffff;
 }
 
 @media (max-width: 860px) {

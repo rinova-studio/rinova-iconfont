@@ -1,7 +1,7 @@
 export type OverlayKind = 'drawer' | 'modal';
 
 export const ACTIVE_POPPER_SELECTOR =
-  '[data-reka-popper-content-wrapper], [role="listbox"], [role="tooltip"]';
+  '[data-reka-popper-content-wrapper], [role="listbox"], [role="tooltip"], .near-popover';
 
 export function hasActivePopperLayer(root: Pick<Document, 'querySelector'> | null): boolean {
   if (!root) {

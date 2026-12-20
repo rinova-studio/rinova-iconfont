@@ -5,11 +5,12 @@ import type {
   ProjectSummary,
   ReleaseSummary,
 } from '@rinova/shared';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { aiApi } from '../api/ai';
 import { projectsApi } from '../api/projects';
 import AppIcon from '../components/base/AppIcon.vue';
+import { shouldCloseOverlayOnEscape } from '../components/base/escape-guard';
 import NearPopover from '../components/base/NearPopover.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
@@ -31,6 +32,7 @@ import InlineCreatorView, {
 import PublishWizardModal from '../components/workbench/PublishWizardModal.vue';
 import WorkbenchSettingsPanel from '../components/workbench/WorkbenchSettingsPanel.vue';
 import WorkbenchVersionsPanel from '../components/workbench/WorkbenchVersionsPanel.vue';
+import { useSlidingTabBar } from '../composables/useSlidingTabBar';
 import { useAuthStore } from '../stores/auth';
 import { useBasketStore } from '../stores/basket';
 import { useProjectsStore } from '../stores/projects';
@@ -40,6 +42,7 @@ import { formatErrorMessage } from '../utils/error-messages';
 import { formatUnicode, formatVersionLabel } from '../utils/format';
 import { getIconPreview } from '../utils/preview';
 import { canManageProjectArchive } from '../utils/project-admin';
+import { registerUnsavedGuard } from '../utils/unsaved-guard';
 
 type WorkbenchTab = 'draft' | 'versions' | 'settings';
 
@@ -70,6 +73,12 @@ const loading = ref(false);
 const iconsLoading = ref(false);
 const loadError = ref('');
 const aiEnabled = ref(false);
+const downloadingLatest = ref(false);
+
+// Subtabs sliding indicator
+const wbTabsRef = ref<HTMLElement | null>(null);
+const activeTabKey = computed(() => `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}`);
+const { indicatorStyle: wbTabsIndicatorStyle } = useSlidingTabBar(wbTabsRef, activeTabKey);
 
 // Header switcher & More popover
 const switcherOpen = ref(false);
@@ -81,17 +90,18 @@ const moreAnchor = ref<HTMLElement | null>(null);
 const activeGroupId = ref<string>('__all__');
 const search = ref('');
 const specimenBg = ref<'light' | 'dark'>('light');
-const previewSize = ref(28);
 const draftGridScrollRef = ref<HTMLElement | null>(null);
 const savedScrollTop = ref(0);
+const lastFocusedCellId = ref<string | null>(null);
 
-// Inline Creator (R17 / R20)
+// Inline Creator
 const creatorOpen = ref(false);
 const creatorMode = ref<'add' | 'edit'>('add');
 const creatorInitialTab = ref<CreatorAddTab | CreatorEditTab>('ai');
 const creatorTargetIcon = ref<IconItem | null>(null);
+const creatorRef = ref<InstanceType<typeof InlineCreatorView> | null>(null);
 
-// Inspector + 4-state save guard (R26 / R32)
+// Inspector + 4-state save guard
 const activeIconId = ref<string | null>(null);
 const inspectorRef = ref<InstanceType<typeof IconInspectorPanel> | null>(null);
 const settingsRef = ref<InstanceType<typeof WorkbenchSettingsPanel> | null>(null);
@@ -104,6 +114,8 @@ const saveError = ref('');
 const unsavedGuardOpen = ref(false);
 const pendingAction = ref<(() => void) | null>(null);
 const guardBusy = ref(false);
+const guardError = ref('');
+const bypassRouteGuard = ref(false);
 
 // Single delete & Batch operations
 const specimenGridRef = ref<InstanceType<typeof IconSpecimenGrid> | null>(null);
@@ -131,6 +143,22 @@ const unarchiving = ref(false);
 const editable = computed(() => project.value?.status === 'active');
 const canArchive = computed(
   () => Boolean(project.value) && canManageProjectArchive(project.value!, auth.user),
+);
+
+const creatorHasUnsaved = computed(
+  () => creatorOpen.value && Boolean(creatorRef.value?.hasUnsavedWork),
+);
+
+const anyUnsaved = computed(
+  () =>
+    (activeTab.value === 'draft' && (inspectorDirty.value || creatorHasUnsaved.value)) ||
+    (activeTab.value === 'settings' && settingsDirty.value),
+);
+
+const canSaveFromGuard = computed(
+  () =>
+    (activeTab.value === 'draft' && inspectorDirty.value && !creatorOpen.value) ||
+    (activeTab.value === 'settings' && settingsDirty.value),
 );
 
 const filteredIcons = computed(() => {
@@ -177,7 +205,7 @@ const specimenItems = computed<SpecimenIconView[]>(() =>
       scale: 100,
       offsetX: 0,
       offsetY: 0,
-      badgeText: icon.mode === 'svg-only' ? 'SVG' : undefined,
+      rotate: 0,
     };
   }),
 );
@@ -197,6 +225,9 @@ const inspectorData = computed<InspectorIconData | null>(() => {
     icon.mode === 'font' && icon.isMulticolor && icon.monochromeSvg
       ? icon.monochromeSvg
       : icon.originalSvg;
+  const rot = icon.transform.rotate;
+  const normalizedRotate: 0 | 90 | 180 | 270 =
+    rot === 90 || rot === 180 || rot === 270 ? rot : 0;
   return {
     id: icon.id,
     slug: icon.slug,
@@ -214,6 +245,7 @@ const inspectorData = computed<InspectorIconData | null>(() => {
     scale: icon.transform.scale,
     offsetX: icon.transform.offsetX,
     offsetY: icon.transform.offsetY,
+    rotate: normalizedRotate,
     license: icon.sourceMeta?.license ?? null,
     sourceLabel: icon.sourceMeta?.sourceName || icon.sourceMeta?.kind || '本地图标',
   };
@@ -235,16 +267,26 @@ const visibleIds = computed(() => filteredIcons.value.map((i) => i.id));
 const selectedVisibleCount = computed(
   () => visibleIds.value.filter((id) => selectedIds.value.includes(id)).length,
 );
+const allVisibleSelected = computed(
+  () => visibleIds.value.length > 0 && selectedVisibleCount.value === visibleIds.value.length,
+);
+const someVisibleSelected = computed(
+  () => selectedVisibleCount.value > 0 && selectedVisibleCount.value < visibleIds.value.length,
+);
+
 const selectedBatchItems = computed<BatchCopySourceItem[]>(() => {
   const set = new Set(selectedIds.value);
+  const projectName = project.value?.name ?? '';
   return icons.value
     .filter((i) => set.has(i.id))
     .map((i) => ({
       id: i.id,
       slug: i.slug,
       displayName: i.displayName,
+      svg: getIconPreview(i).svg,
       sourceType: 'draft',
       sourceProjectId: projectId.value,
+      sourceProjectName: projectName,
       expectedSourceUpdatedAt: i.updatedAt,
     }));
 });
@@ -258,7 +300,7 @@ const statusTag = computed(() => {
     return { label: '已归档 · 只读', cls: 'tag-warn' };
   }
   if (p.releaseCount === 0) {
-    return { label: '纯草稿', cls: '' };
+    return { label: '草稿 · 未发布', cls: '' };
   }
   if (p.draftStatus === 'changed') {
     return { label: '有未发布修改', cls: 'tag-accent' };
@@ -269,28 +311,45 @@ const statusTag = computed(() => {
   };
 });
 
+// trimScope: intersect selectedIds with visibleIds whenever filter changes
+watch(visibleIds, (nextVisible) => {
+  if (!multiSelect.value || selectedIds.value.length === 0) {
+    return;
+  }
+  const set = new Set(nextVisible);
+  const trimmed = selectedIds.value.filter((id) => set.has(id));
+  if (trimmed.length !== selectedIds.value.length) {
+    selectedIds.value = trimmed;
+  }
+});
+
 function runWithUnsavedGuard(action: () => void): void {
-  const hasDirty =
-    (activeTab.value === 'draft' && inspectorDirty.value) ||
-    (activeTab.value === 'settings' && settingsDirty.value);
-  if (!hasDirty) {
+  if (!anyUnsaved.value) {
     action();
     return;
   }
+  guardError.value = '';
   pendingAction.value = action;
   unsavedGuardOpen.value = true;
 }
 
 async function guardSaveAndProceed(): Promise<void> {
   guardBusy.value = true;
+  guardError.value = '';
   let ok = true;
   if (activeTab.value === 'draft' && inspectorDirty.value) {
     const patch = inspectorRef.value?.getCurrentPatch();
     if (patch) {
       ok = await saveInspectorPatch(patch);
+      if (!ok) {
+        guardError.value = saveError.value || '保存图标修改失败，请重试';
+      }
     }
   } else if (activeTab.value === 'settings' && settingsDirty.value) {
     ok = (await settingsRef.value?.saveAllPending()) ?? true;
+    if (!ok) {
+      guardError.value = '保存项目设置失败，请检查表单错误后重试';
+    }
   }
   guardBusy.value = false;
   if (ok) {
@@ -303,6 +362,9 @@ async function guardSaveAndProceed(): Promise<void> {
 
 function guardDiscardAndProceed(): void {
   if (activeTab.value === 'draft') {
+    if (creatorOpen.value) {
+      creatorRef.value?.discardUnsavedWork();
+    }
     inspectorRef.value?.discardDraft();
     inspectorDirty.value = false;
     saveState.value = 'saved';
@@ -311,6 +373,7 @@ function guardDiscardAndProceed(): void {
     settingsRef.value?.discardAllPending();
     settingsDirty.value = false;
   }
+  guardError.value = '';
   unsavedGuardOpen.value = false;
   const next = pendingAction.value;
   pendingAction.value = null;
@@ -318,8 +381,34 @@ function guardDiscardAndProceed(): void {
 }
 
 function guardStay(): void {
+  guardError.value = '';
   unsavedGuardOpen.value = false;
   pendingAction.value = null;
+}
+
+function applyRouteOpenCreator(): void {
+  const openCreatorParam = typeof route.query.openCreator === 'string' ? route.query.openCreator : '';
+  if (!openCreatorParam || activeTab.value !== 'draft' || !editable.value) {
+    return;
+  }
+  if (openCreatorParam === 'ai') {
+    creatorMode.value = 'add';
+    creatorInitialTab.value = 'ai';
+    creatorTargetIcon.value = null;
+    creatorOpen.value = true;
+  } else if (openCreatorParam === 'ai-adjust') {
+    const slug = typeof route.query.icon === 'string' ? route.query.icon : '';
+    const target = icons.value.find((i) => i.slug === slug) ?? activeIcon.value;
+    if (target) {
+      creatorMode.value = 'edit';
+      creatorInitialTab.value = 'ai-adjust';
+      creatorTargetIcon.value = target;
+      creatorOpen.value = true;
+    }
+  }
+  const restQuery = { ...route.query };
+  delete restQuery.openCreator;
+  void router.replace({ query: restQuery });
 }
 
 async function loadIcons(): Promise<void> {
@@ -343,6 +432,7 @@ async function loadIcons(): Promise<void> {
         activeIconId.value = found.id;
       }
     }
+    applyRouteOpenCreator();
   } catch (error) {
     toast.show(formatErrorMessage(error, '加载草稿图标失败'), 'danger');
   } finally {
@@ -383,10 +473,34 @@ watch(projectId, () => {
   void loadProjectAll();
 });
 
+watch(
+  () => route.query.openCreator,
+  () => {
+    if (project.value) {
+      applyRouteOpenCreator();
+    }
+  },
+);
+
 function navigateTab(tab: WorkbenchTab): void {
+  if (tab === activeTab.value && !creatorOpen.value) {
+    return;
+  }
   runWithUnsavedGuard(() => {
     creatorOpen.value = false;
-    void router.push(`/workbench/${projectId.value}/${tab}`);
+    bypassRouteGuard.value = true;
+    void router.push(`/workbench/${projectId.value}/${tab}`).finally(() => {
+      bypassRouteGuard.value = false;
+    });
+  });
+}
+
+function goProjectsList(): void {
+  runWithUnsavedGuard(() => {
+    bypassRouteGuard.value = true;
+    void router.push('/projects').finally(() => {
+      bypassRouteGuard.value = false;
+    });
   });
 }
 
@@ -396,7 +510,10 @@ function switchProject(pid: string): void {
     return;
   }
   runWithUnsavedGuard(() => {
-    void router.push(`/workbench/${pid}/${activeTab.value}`);
+    bypassRouteGuard.value = true;
+    void router.push(`/workbench/${pid}/${activeTab.value}`).finally(() => {
+      bypassRouteGuard.value = false;
+    });
   });
 }
 
@@ -414,6 +531,12 @@ function openCreator(
   });
 }
 
+function requestCloseCreator(): void {
+  runWithUnsavedGuard(() => {
+    void closeCreator(false);
+  });
+}
+
 async function closeCreator(reload = false): Promise<void> {
   creatorOpen.value = false;
   if (reload) {
@@ -425,22 +548,53 @@ async function closeCreator(reload = false): Promise<void> {
   }
 }
 
-function handleSelectIcon(id: string): void {
-  if (activeIconId.value === id) {
+function openPublishModal(): void {
+  runWithUnsavedGuard(() => {
+    publishOpen.value = true;
+  });
+}
+
+function toggleMultiSelect(): void {
+  runWithUnsavedGuard(() => {
+    multiSelect.value = !multiSelect.value;
+    if (multiSelect.value) {
+      activeIconId.value = null;
+    } else {
+      selectedIds.value = [];
+    }
+  });
+}
+
+function handleSelectIcon(icon: SpecimenIconView): void {
+  if (activeIconId.value === icon.id) {
     return;
   }
   runWithUnsavedGuard(() => {
-    activeIconId.value = id;
+    lastFocusedCellId.value = icon.id;
+    activeIconId.value = icon.id;
     saveState.value = 'saved';
     saveError.value = '';
   });
 }
 
-function handleCloseInspector(): void {
+function handleCloseInspector(restoreFocus = false): void {
+  const prevScroll = draftGridScrollRef.value?.scrollTop ?? 0;
+  const focusId = lastFocusedCellId.value ?? activeIconId.value;
   runWithUnsavedGuard(() => {
     activeIconId.value = null;
     saveState.value = 'saved';
     saveError.value = '';
+    void nextTick(() => {
+      if (draftGridScrollRef.value) {
+        draftGridScrollRef.value.scrollTop = prevScroll;
+      }
+      if (restoreFocus && focusId) {
+        const el = draftGridScrollRef.value?.querySelector<HTMLElement>(
+          `[data-icon-id="${focusId}"]`,
+        );
+        el?.focus();
+      }
+    });
   });
 }
 
@@ -466,8 +620,9 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
     }
     const transformChanged =
       Math.abs(patch.scale - latest.transform.scale) > 0.001 ||
-      patch.offsetX !== latest.transform.offsetX ||
-      patch.offsetY !== latest.transform.offsetY;
+      Math.abs(patch.offsetX - latest.transform.offsetX) > 0.01 ||
+      Math.abs(patch.offsetY - latest.transform.offsetY) > 0.01 ||
+      patch.rotate !== latest.transform.rotate;
     if (transformChanged) {
       const updated = await projectsApi.updateTransform(projectId.value, icon.id, {
         transform: {
@@ -475,6 +630,7 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
           scale: patch.scale,
           offsetX: patch.offsetX,
           offsetY: patch.offsetY,
+          rotate: patch.rotate,
         },
         expectedVersion: latest.version,
       });
@@ -492,26 +648,36 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
   }
 }
 
-async function handleDeleteSingleIcon(iconId: string): Promise<void> {
-  const target = icons.value.find((i) => i.id === iconId);
-  if (!target) {
-    return;
-  }
-  deletingIconId.value = iconId;
-  deleteError.value = '';
-  try {
-    await projectsApi.deleteIcon(projectId.value, iconId, target.version);
-    specimenGridRef.value?.closeDeletePopover();
-    if (activeIconId.value === iconId) {
-      activeIconId.value = null;
-      inspectorDirty.value = false;
+function handleDeleteSingleIcon(icon: SpecimenIconView): void {
+  const execute = async (): Promise<void> => {
+    const target = icons.value.find((i) => i.id === icon.id);
+    if (!target) {
+      return;
     }
-    toast.show(`已删除图标「${target.displayName}」`);
-    await loadIcons();
-  } catch (error) {
-    deleteError.value = formatErrorMessage(error, '删除图标失败，可点击重试');
-  } finally {
-    deletingIconId.value = null;
+    deletingIconId.value = icon.id;
+    deleteError.value = '';
+    try {
+      await projectsApi.deleteIcon(projectId.value, icon.id, target.version);
+      specimenGridRef.value?.closeDeleteAfterSuccess();
+      if (activeIconId.value === icon.id) {
+        activeIconId.value = null;
+        inspectorDirty.value = false;
+      }
+      toast.show(`已删除图标「${target.displayName}」`);
+      await loadIcons();
+    } catch (error) {
+      deleteError.value = formatErrorMessage(error, '删除图标失败，可点击重试');
+    } finally {
+      deletingIconId.value = null;
+    }
+  };
+
+  if (inspectorDirty.value && activeIconId.value && activeIconId.value !== icon.id) {
+    runWithUnsavedGuard(() => {
+      void execute();
+    });
+  } else {
+    void execute();
   }
 }
 
@@ -527,12 +693,20 @@ function toggleSelectAllVisible(): void {
   if (visibleIds.value.length === 0) {
     return;
   }
-  if (selectedVisibleCount.value === visibleIds.value.length) {
+  if (allVisibleSelected.value) {
     const visibleSet = new Set(visibleIds.value);
     selectedIds.value = selectedIds.value.filter((id) => !visibleSet.has(id));
   } else {
     selectedIds.value = Array.from(new Set([...selectedIds.value, ...visibleIds.value]));
   }
+}
+
+function onBatchCopied(succeededIds: string[]): void {
+  if (succeededIds.length === 0) {
+    return;
+  }
+  const doneSet = new Set(succeededIds);
+  selectedIds.value = selectedIds.value.filter((id) => !doneSet.has(id));
 }
 
 function toggleActiveBasket(): void {
@@ -617,7 +791,7 @@ async function executeBatchDelete(): Promise<void> {
       mode: 'ids',
       ids: selectedIds.value,
     });
-    batchBarRef.value?.closeBatchDeletePopover();
+    batchBarRef.value?.closeDeleteAfterSuccess();
     toast.show(`已批量删除 ${res.deleted} 个草稿图标`);
     selectedIds.value = [];
     if (activeIconId.value && !icons.value.some((i) => i.id === activeIconId.value)) {
@@ -628,6 +802,25 @@ async function executeBatchDelete(): Promise<void> {
     batchDeleteError.value = formatErrorMessage(error, '批量删除失败，请重试');
   } finally {
     batchDeleting.value = false;
+  }
+}
+
+async function downloadLatestZip(): Promise<void> {
+  moreOpen.value = false;
+  const latest = releases.value[0];
+  if (!project.value || !latest) {
+    toast.show('该项目暂无已发布版本', 'danger');
+    return;
+  }
+  downloadingLatest.value = true;
+  try {
+    const res = await projectsApi.downloadReleaseZip(project.value.id, latest.id);
+    saveBlob(res.blob, res.filename ?? `${project.value.slug}-${latest.version}.zip`);
+    toast.show(`已下载 ${project.value.name} ${formatVersionLabel(latest.version)}`);
+  } catch (error) {
+    toast.show(formatErrorMessage(error, '下载最新版本失败'), 'danger');
+  } finally {
+    downloadingLatest.value = false;
   }
 }
 
@@ -677,7 +870,45 @@ async function onPublished(): Promise<void> {
   await loadProjectAll();
 }
 
+function onGlobalKeydown(event: KeyboardEvent): void {
+  if (
+    activeTab.value === 'draft' &&
+    !creatorOpen.value &&
+    activeIconId.value &&
+    !multiSelect.value
+  ) {
+    if (shouldCloseOverlayOnEscape(event, 'drawer')) {
+      handleCloseInspector(true);
+    }
+  }
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (anyUnsaved.value) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
+
+onBeforeRouteLeave((to) => {
+  if (bypassRouteGuard.value || !anyUnsaved.value) {
+    return true;
+  }
+  runWithUnsavedGuard(() => {
+    bypassRouteGuard.value = true;
+    void router.push(to.fullPath).finally(() => {
+      bypassRouteGuard.value = false;
+    });
+  });
+  return false;
+});
+
+let unregisterGuard: (() => void) | null = null;
+
 onMounted(async () => {
+  unregisterGuard = registerUnsavedGuard(runWithUnsavedGuard);
+  window.addEventListener('keydown', onGlobalKeydown);
+  window.addEventListener('beforeunload', onBeforeUnload);
   void projectsStore.fetchProjects('');
   void loadProjectAll();
   try {
@@ -687,17 +918,28 @@ onMounted(async () => {
     aiEnabled.value = false;
   }
 });
+
+onBeforeUnmount(() => {
+  unregisterGuard?.();
+  window.removeEventListener('keydown', onGlobalKeydown);
+  window.removeEventListener('beforeunload', onBeforeUnload);
+});
 </script>
 
 <template>
   <div class="wb-shell">
-    <!-- Unified 36px Workbench Header (R02 / R09) -->
-    <header class="wb-header">
-      <div class="wb-head-left">
+    <!-- Row 1: Breadcrumb + Project Switcher + Status | Contextual Actions -->
+    <header class="wb-bar">
+      <div class="wb-bar-left">
+        <button type="button" class="btn btn-flat wb-crumb" @click="goProjectsList">
+          <AppIcon name="back" :size="14" />
+          <span>项目管理</span>
+        </button>
+        <span class="wb-sep" aria-hidden="true">/</span>
         <button
           ref="switcherAnchor"
           type="button"
-          class="btn wb-switcher-btn"
+          class="btn btn-flat wb-switcher-btn"
           aria-haspopup="menu"
           :aria-expanded="switcherOpen"
           @click="switcherOpen = !switcherOpen"
@@ -707,90 +949,112 @@ onMounted(async () => {
         </button>
 
         <span v-if="project" class="tag" :class="statusTag.cls">{{ statusTag.label }}</span>
-
-        <nav class="subtabs wb-subtabs" aria-label="工作台子页签">
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: activeTab === 'draft' }"
-            @click="navigateTab('draft')"
-          >
-            图标草稿 ({{ icons.length }})
-          </button>
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: activeTab === 'versions' }"
-            @click="navigateTab('versions')"
-          >
-            版本管理 ({{ releases.length }})
-          </button>
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: activeTab === 'settings' }"
-            @click="navigateTab('settings')"
-          >
-            项目设置
-          </button>
-        </nav>
       </div>
 
-      <div class="wb-head-right">
-        <button
-          v-if="editable && activeTab === 'draft' && !creatorOpen"
-          type="button"
-          class="btn btn-ai"
-          data-testid="wb-add-icon-btn"
-          @click="openCreator('add', 'ai')"
-        >
-          <AppIcon name="sparkle" :size="14" />
-          <span>添加图标</span>
-        </button>
+      <div class="wb-bar-right">
+        <template v-if="creatorOpen">
+          <button
+            type="button"
+            class="btn btn-flat"
+            data-testid="wb-creator-back-btn"
+            @click="requestCloseCreator"
+          >
+            <AppIcon name="back" :size="14" />
+            <span>返回图标草稿</span>
+          </button>
+        </template>
 
-        <button
-          v-if="editable"
-          type="button"
-          class="btn btn-blue"
-          :disabled="icons.length === 0"
-          data-testid="wb-publish-btn"
-          @click="publishOpen = true"
-        >
-          <AppIcon name="upload" :size="14" />
-          <span>发布新版本</span>
-        </button>
+        <template v-else>
+          <button
+            ref="moreAnchor"
+            type="button"
+            class="btn btn-flat"
+            aria-label="项目更多操作"
+            aria-haspopup="menu"
+            :aria-expanded="moreOpen"
+            @click="moreOpen = !moreOpen"
+          >
+            <span>更多</span>
+            <AppIcon name="chevron-down" :size="12" />
+          </button>
 
-        <button
-          v-else-if="project?.status === 'archived' && canArchive"
-          type="button"
-          class="btn"
-          :disabled="unarchiving"
-          @click="handleUnarchive"
-        >
-          {{ unarchiving ? '处理中...' : '解除归档' }}
-        </button>
+          <button
+            v-if="editable && activeTab === 'draft'"
+            type="button"
+            class="btn"
+            data-testid="wb-add-icon-btn"
+            @click="openCreator('add', 'ai')"
+          >
+            <AppIcon name="plus" :size="14" />
+            <span>添加图标</span>
+          </button>
 
-        <!-- Header More Menu: hides published view for unpublished projects (R09) -->
-        <button
-          ref="moreAnchor"
-          type="button"
-          class="btn btn-icon"
-          aria-label="项目更多操作"
-          aria-haspopup="menu"
-          :aria-expanded="moreOpen"
-          @click="moreOpen = !moreOpen"
-        >
-          <AppIcon name="more" :size="15" />
-        </button>
+          <button
+            v-if="editable"
+            type="button"
+            class="btn btn-blue"
+            :disabled="icons.length === 0"
+            data-testid="wb-publish-btn"
+            @click="openPublishModal"
+          >
+            <AppIcon name="upload" :size="14" />
+            <span>发布版本</span>
+          </button>
+
+          <button
+            v-else-if="project?.status === 'archived' && canArchive"
+            type="button"
+            class="btn"
+            :disabled="unarchiving"
+            @click="handleUnarchive"
+          >
+            {{ unarchiving ? '处理中...' : '解除归档' }}
+          </button>
+        </template>
       </div>
     </header>
+
+    <!-- Row 2: Full-width Subtabs with FLIP 3px Sliding Indicator -->
+    <nav
+      v-if="!creatorOpen"
+      ref="wbTabsRef"
+      class="subtabs wb-tabs"
+      aria-label="工作台子页签"
+    >
+      <button
+        type="button"
+        class="subtab"
+        :class="{ active: activeTab === 'draft' }"
+        @click="navigateTab('draft')"
+      >
+        图标草稿 ({{ icons.length }})
+      </button>
+      <button
+        type="button"
+        class="subtab"
+        :class="{ active: activeTab === 'versions' }"
+        @click="navigateTab('versions')"
+      >
+        版本管理 ({{ releases.length }})
+      </button>
+      <button
+        type="button"
+        class="subtab"
+        :class="{ active: activeTab === 'settings' }"
+        @click="navigateTab('settings')"
+      >
+        <span>项目设置</span>
+        <span v-if="settingsDirty" class="tag tag-warn wb-dirty-badge">设置未保存</span>
+      </button>
+      <span class="subtab-indicator" :style="wbTabsIndicatorStyle" aria-hidden="true" />
+    </nav>
 
     <!-- Project Switcher Popover -->
     <NearPopover
       :open="switcherOpen"
       :anchor-el="switcherAnchor"
       align="left"
-      :width="260"
+      :width="268"
       role="menu"
       aria-label="切换项目"
       @close="switcherOpen = false"
@@ -807,7 +1071,7 @@ onMounted(async () => {
           @click="switchProject(p.id)"
         >
           <span>{{ p.name }}</span>
-          <span class="mono" style="font-size: 10.5px">{{ p.iconCount }}</span>
+          <span class="mono" style="font-size: 11px">{{ p.iconCount }}</span>
         </button>
       </div>
     </NearPopover>
@@ -816,7 +1080,7 @@ onMounted(async () => {
     <NearPopover
       :open="moreOpen"
       :anchor-el="moreAnchor"
-      :width="216"
+      :width="220"
       role="menu"
       aria-label="工作台更多操作"
       @close="moreOpen = false"
@@ -827,12 +1091,44 @@ onMounted(async () => {
         class="pop-item"
         role="menuitem"
         @click="
-          moreOpen = false;
-          router.push(`/use/${project.id}`);
+          () => {
+            const pid = project?.id;
+            moreOpen = false;
+            if (!pid) return;
+            runWithUnsavedGuard(() => {
+              bypassRouteGuard = true;
+              router.push(`/use/${pid}`).finally(() => (bypassRouteGuard = false));
+            });
+          }
         "
       >
         <span>查看已发布版本</span>
         <AppIcon name="external" :size="13" />
+      </button>
+
+      <button
+        v-if="project && project.releaseCount > 0"
+        type="button"
+        class="pop-item"
+        role="menuitem"
+        :disabled="downloadingLatest"
+        @click="downloadLatestZip"
+      >
+        <span>{{ downloadingLatest ? '下载中...' : '下载最新 ZIP' }}</span>
+        <AppIcon name="download" :size="13" />
+      </button>
+
+      <button
+        type="button"
+        class="pop-item"
+        role="menuitem"
+        @click="
+          moreOpen = false;
+          navigateTab('versions');
+        "
+      >
+        <span>版本管理</span>
+        <AppIcon name="layers" :size="13" />
       </button>
 
       <button
@@ -851,19 +1147,6 @@ onMounted(async () => {
         <span>新建分组</span>
         <AppIcon name="plus" :size="13" />
       </button>
-
-      <button
-        type="button"
-        class="pop-item"
-        role="menuitem"
-        @click="
-          moreOpen = false;
-          router.push('/projects');
-        "
-      >
-        <span>返回项目列表</span>
-        <AppIcon name="back" :size="13" />
-      </button>
     </NearPopover>
 
     <!-- Loading / Error states -->
@@ -880,6 +1163,7 @@ onMounted(async () => {
       <!-- Inline Creator Mode (Add / Edit) -->
       <InlineCreatorView
         v-if="activeTab === 'draft' && creatorOpen"
+        ref="creatorRef"
         :project="project"
         :groups="groups"
         :existing-icons="icons"
@@ -889,7 +1173,7 @@ onMounted(async () => {
         :default-group-id="
           activeGroupId !== '__all__' && activeGroupId !== '__ungrouped__' ? activeGroupId : null
         "
-        @close="closeCreator(false)"
+        @close="requestCloseCreator"
         @saved="closeCreator(true)"
       />
 
@@ -902,7 +1186,7 @@ onMounted(async () => {
                 type="button"
                 role="tab"
                 :aria-selected="activeGroupId === '__all__'"
-                class="subtab"
+                class="wb-group-tab"
                 :class="{ active: activeGroupId === '__all__' }"
                 @click="activeGroupId = '__all__'"
               >
@@ -914,7 +1198,7 @@ onMounted(async () => {
                 type="button"
                 role="tab"
                 :aria-selected="activeGroupId === group.id"
-                class="subtab"
+                class="wb-group-tab"
                 :class="{ active: activeGroupId === group.id }"
                 @click="activeGroupId = group.id"
               >
@@ -925,7 +1209,7 @@ onMounted(async () => {
                 type="button"
                 role="tab"
                 :aria-selected="activeGroupId === '__ungrouped__'"
-                class="subtab"
+                class="wb-group-tab"
                 :class="{ active: activeGroupId === '__ungrouped__' }"
                 @click="activeGroupId = '__ungrouped__'"
               >
@@ -940,7 +1224,7 @@ onMounted(async () => {
                   v-model="search"
                   type="text"
                   class="input"
-                  placeholder="筛选草稿名称、slug、关键词..."
+                  placeholder="搜索图标名称、标识或关键词"
                 />
                 <button
                   v-if="search"
@@ -958,31 +1242,33 @@ onMounted(async () => {
                   type="button"
                   class="seg-btn"
                   :class="{ active: specimenBg === 'light' }"
+                  :aria-pressed="specimenBg === 'light'"
                   @click="specimenBg = 'light'"
                 >
-                  浅底
+                  <span class="swatch-box swatch-light" aria-hidden="true" />
+                  <span>浅底</span>
                 </button>
                 <button
                   type="button"
                   class="seg-btn"
                   :class="{ active: specimenBg === 'dark' }"
+                  :aria-pressed="specimenBg === 'dark'"
                   @click="specimenBg = 'dark'"
                 >
-                  深底
+                  <span class="swatch-box swatch-dark" aria-hidden="true" />
+                  <span>深底</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 class="btn"
-                :class="{ 'btn-ink': multiSelect }"
-                @click="
-                  multiSelect = !multiSelect;
-                  if (!multiSelect) selectedIds = [];
-                "
+                :class="{ 'btn-selected': multiSelect }"
+                :aria-pressed="multiSelect"
+                @click="toggleMultiSelect"
               >
                 <AppIcon name="layers" :size="14" />
-                <span>{{ multiSelect ? '退出多选' : '多选 / 复制' }}</span>
+                <span>{{ multiSelect ? '退出多选' : '多选' }}</span>
               </button>
             </div>
           </div>
@@ -1003,11 +1289,11 @@ onMounted(async () => {
               <button
                 v-if="editable && icons.length === 0"
                 type="button"
-                class="btn btn-ai"
+                class="btn btn-blue"
                 @click="openCreator('add', 'ai')"
               >
-                <AppIcon name="sparkle" :size="14" />
-                <span>开始添加图标</span>
+                <AppIcon name="plus" :size="14" />
+                <span>添加图标</span>
               </button>
             </div>
 
@@ -1019,13 +1305,13 @@ onMounted(async () => {
               :multi-select="multiSelect"
               :selected-ids="selectedIds"
               :specimen-bg="specimenBg"
-              :preview-size="previewSize"
+              :glyph-size="34"
               :editable="editable"
               :deleting-id="deletingIconId"
               :delete-error="deleteError"
               @select="handleSelectIcon"
               @toggle-check="toggleCheck"
-              @delete="handleDeleteSingleIcon"
+              @delete-confirm="handleDeleteSingleIcon"
               @clear-delete-error="deleteError = ''"
             />
           </div>
@@ -1036,8 +1322,10 @@ onMounted(async () => {
             :source-project-id="projectId"
             :visible-count="visibleIds.length"
             :selected-visible-count="selectedVisibleCount"
+            :all-visible-selected="allVisibleSelected"
+            :some-visible-selected="someVisibleSelected"
             :selected-items="selectedBatchItems"
-            :editable="editable"
+            :editable-draft="editable"
             :exporting="exportingSvg"
             :deleting="batchDeleting"
             :delete-error="batchDeleteError"
@@ -1048,8 +1336,9 @@ onMounted(async () => {
             "
             @add-to-basket="addSelectedToBasket"
             @export-svg="exportSelectedSvg"
-            @batch-delete="executeBatchDelete"
+            @batch-delete-confirm="executeBatchDelete"
             @clear-delete-error="batchDeleteError = ''"
+            @copied="onBatchCopied"
           />
         </div>
 
@@ -1064,7 +1353,7 @@ onMounted(async () => {
           :in-basket="activeInBasket"
           :ai-enabled="aiEnabled"
           @update:specimen-bg="(val) => (specimenBg = val)"
-          @close="handleCloseInspector"
+          @close="handleCloseInspector(false)"
           @dirty-change="(d) => (inspectorDirty = d)"
           @save="saveInspectorPatch"
           @toggle-basket="toggleActiveBasket"
@@ -1078,7 +1367,7 @@ onMounted(async () => {
         v-else-if="activeTab === 'versions'"
         :project="project"
         :releases="releases"
-        @publish="publishOpen = true"
+        @publish="openPublishModal"
       />
 
       <!-- Settings Panel -->
@@ -1091,21 +1380,33 @@ onMounted(async () => {
       />
     </div>
 
-    <!-- 3-branch Unsaved Leave Guard Modal (R26 / R35) -->
+    <!-- 3-branch Unsaved Leave Guard Modal -->
     <RModal
       :open="unsavedGuardOpen"
-      title="有尚未保存的修改"
+      title="有未保存的修改"
       size="sm"
       @close="guardStay"
     >
-      <p class="field-hint">
-        当前图标调整或项目设置存在尚未保存的修改，离开后这些改动将丢失。请选择如何处理：
-      </p>
+      <div class="guard-body">
+        <div v-if="guardError" class="form-error" role="alert">{{ guardError }}</div>
+        <p class="field-hint">
+          {{
+            creatorHasUnsaved
+              ? '当前创作区仍有未入库的待处理内容或画布改动，离开后这些改动将丢失。'
+              : '当前图标调整或项目设置存在未保存修改，离开后改动将丢失。请选择如何处理：'
+          }}
+        </p>
+      </div>
       <template #footer>
-        <RButton @click="guardStay">留在此处</RButton>
-        <RButton variant="danger" @click="guardDiscardAndProceed">放弃修改</RButton>
-        <RButton variant="primary" :disabled="guardBusy" @click="guardSaveAndProceed">
-          {{ guardBusy ? '保存中...' : '保存并继续' }}
+        <RButton @click="guardStay">取消</RButton>
+        <RButton @click="guardDiscardAndProceed">放弃修改</RButton>
+        <RButton
+          v-if="canSaveFromGuard"
+          variant="primary"
+          :disabled="guardBusy"
+          @click="guardSaveAndProceed"
+        >
+          {{ guardBusy ? '保存中...' : guardError ? '重试并继续' : '保存后继续' }}
         </RButton>
       </template>
     </RModal>
@@ -1149,40 +1450,56 @@ onMounted(async () => {
   flex-direction: column;
 }
 
-.wb-header {
+.wb-bar {
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 6px var(--pad);
   min-height: 52px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.wb-head-left,
-.wb-head-right {
+.wb-bar-left,
+.wb-bar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.wb-crumb {
+  color: var(--ink-2);
+  padding-left: 4px;
+}
+
+.wb-sep {
+  color: var(--ink-3);
+  font-size: 13px;
 }
 
 .wb-switcher-btn {
-  max-width: 220px;
+  max-width: 240px;
 }
 
 .wb-proj-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.wb-subtabs {
-  margin-bottom: -1px;
-  border-bottom: none;
-  margin-left: 8px;
+.wb-tabs {
+  flex-shrink: 0;
+  padding: 0 var(--pad);
+  background: var(--bg);
+}
+
+.wb-dirty-badge {
+  margin-left: 6px;
 }
 
 .switcher-list {
@@ -1213,8 +1530,9 @@ onMounted(async () => {
 
 .wb-draft-toolbar {
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1225,9 +1543,31 @@ onMounted(async () => {
 .wb-group-tabs {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.wb-group-tab {
+  position: relative;
+  height: 44px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.wb-group-tab:hover {
+  color: var(--ink);
+}
+
+.wb-group-tab.active {
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
 }
 
 .wb-tools-right {
@@ -1239,19 +1579,35 @@ onMounted(async () => {
 }
 
 .wb-search {
-  width: 230px;
+  width: 240px;
+}
+
+.swatch-box {
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--line-strong);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.swatch-light {
+  background: #ffffff;
+}
+
+.swatch-dark {
+  background: #19212f;
 }
 
 .wb-grid-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 24px 36px;
+  padding: 0;
 }
 
 .wb-center-box {
   flex: 1;
-  padding: 56px 24px;
+  padding: 64px var(--pad);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1260,16 +1616,37 @@ onMounted(async () => {
   text-align: center;
 }
 
-@media (max-width: 960px) {
+.guard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 800px) {
   .wb-draft-split {
     flex-direction: column;
   }
 
-  .wb-header,
-  .wb-draft-toolbar,
+  .wb-draft-split :deep(.inspector) {
+    width: 100%;
+    height: 52%;
+    max-height: 52%;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-height: 540px), (max-width: 600px) and (max-height: 720px) {
+  .wb-shell,
+  .wb-body,
+  .wb-draft-split,
+  .wb-draft-main {
+    height: auto;
+    min-height: unset;
+  }
+
   .wb-grid-scroll {
-    padding-left: 16px;
-    padding-right: 16px;
+    overflow: visible;
   }
 }
 </style>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { useBasketStore } from '../../stores/basket';
 import { useRuntimeStore } from '../../stores/runtime';
 import { THEME_OPTIONS, useThemeStore } from '../../stores/theme';
 import { useToastStore } from '../../stores/toast';
+import { runWithGlobalUnsavedGuard } from '../../utils/unsaved-guard';
 import AppIcon from '../base/AppIcon.vue';
 import BrandLogo from '../base/BrandLogo.vue';
+import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 
 const auth = useAuthStore();
 const basket = useBasketStore();
@@ -20,7 +22,10 @@ const router = useRouter();
 const appearanceOpen = ref(false);
 const userMenuOpen = ref(false);
 const appearanceRoot = ref<HTMLElement | null>(null);
+const appearanceBtn = ref<HTMLButtonElement | null>(null);
+const appearanceMenuEl = ref<HTMLElement | null>(null);
 const userMenuRoot = ref<HTMLElement | null>(null);
+const userMenuBtn = ref<HTMLButtonElement | null>(null);
 
 const navItems = computed(() => {
   const items: Array<{
@@ -60,7 +65,28 @@ const navItems = computed(() => {
 
 const roleLabel = computed(() => (auth.user?.role === 'admin' ? '管理员' : '普通成员'));
 
+function openBasket(): void {
+  appearanceOpen.value = false;
+  userMenuOpen.value = false;
+  runWithGlobalUnsavedGuard(() => {
+    basket.openDrawer();
+  });
+}
+
 function closeMenusOnOutside(event: PointerEvent): void {
+  const target = event.target as Node | null;
+  if (!target) {
+    return;
+  }
+  if (appearanceOpen.value && appearanceRoot.value && !appearanceRoot.value.contains(target)) {
+    appearanceOpen.value = false;
+  }
+  if (userMenuOpen.value && userMenuRoot.value && !userMenuRoot.value.contains(target)) {
+    userMenuOpen.value = false;
+  }
+}
+
+function closeMenusOnFocusOut(event: FocusEvent): void {
   const target = event.target as Node | null;
   if (!target) {
     return;
@@ -83,8 +109,26 @@ function isTypingElement(target: EventTarget | null): boolean {
 
 function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
-    appearanceOpen.value = false;
-    userMenuOpen.value = false;
+    if (
+      event.defaultPrevented ||
+      hasActivePopperLayer(document) ||
+      hasActiveModalLayer(document) ||
+      Boolean(document.querySelector('.drawer-mask'))
+    ) {
+      return;
+    }
+    if (appearanceOpen.value) {
+      event.preventDefault();
+      appearanceOpen.value = false;
+      appearanceBtn.value?.focus();
+      return;
+    }
+    if (userMenuOpen.value) {
+      event.preventDefault();
+      userMenuOpen.value = false;
+      userMenuBtn.value?.focus();
+      return;
+    }
     return;
   }
   if (event.metaKey || event.ctrlKey || event.altKey || isTypingElement(event.target)) {
@@ -99,9 +143,16 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   }
 }
 
-function toggleAppearance(): void {
+async function toggleAppearance(): Promise<void> {
   userMenuOpen.value = false;
   appearanceOpen.value = !appearanceOpen.value;
+  if (appearanceOpen.value) {
+    await nextTick();
+    const activeBtn = appearanceMenuEl.value?.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]',
+    );
+    activeBtn?.focus();
+  }
 }
 
 function toggleUserMenu(): void {
@@ -111,7 +162,9 @@ function toggleUserMenu(): void {
 
 function goProfile(): void {
   userMenuOpen.value = false;
-  void router.push('/profile');
+  runWithGlobalUnsavedGuard(() => {
+    void router.push('/profile');
+  });
 }
 
 async function logout(): Promise<void> {
@@ -127,11 +180,13 @@ async function logout(): Promise<void> {
 
 onMounted(() => {
   window.addEventListener('pointerdown', closeMenusOnOutside);
+  window.addEventListener('focusin', closeMenusOnFocusOut);
   window.addEventListener('keydown', onGlobalKeydown);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', closeMenusOnOutside);
+  window.removeEventListener('focusin', closeMenusOnFocusOut);
   window.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
@@ -149,6 +204,7 @@ onBeforeUnmount(() => {
         :key="item.key"
         :to="item.to"
         :class="{ active: item.match(route.name) }"
+        :aria-current="item.match(route.name) ? 'page' : undefined"
       >
         {{ item.label }}
       </RouterLink>
@@ -157,95 +213,77 @@ onBeforeUnmount(() => {
     <div class="mast-right">
       <button
         type="button"
-        class="btn mast-basket-btn"
+        class="btn btn-flat mast-basket-btn"
         :class="{ 'has-items': basket.count > 0 }"
-        aria-label="打开图标篮"
+        :aria-label="`图标篮 ${basket.count}`"
         data-testid="basket-trigger"
-        @click="basket.openDrawer()"
+        @click="openBasket"
       >
-        <AppIcon name="cart" :size="15" />
+        <AppIcon name="cart" :size="19" />
         <span class="mast-btn-text">图标篮</span>
-        <span v-if="basket.count > 0" class="basket-badge mono">{{ basket.count }}</span>
+        <span class="basket-badge mono">{{ basket.count }}</span>
       </button>
 
       <div ref="appearanceRoot" class="mast-dropdown">
         <button
+          ref="appearanceBtn"
           type="button"
-          class="btn"
-          aria-haspopup="menu"
+          class="btn btn-flat"
+          aria-controls="appearance-menu"
+          aria-haspopup="true"
           :aria-expanded="appearanceOpen"
           data-testid="appearance-trigger"
           @click="toggleAppearance"
         >
-          <span
-            class="appearance-swatch"
-            :style="{ background: theme.currentThemeOption.swatch }"
-          ></span>
-          <AppIcon name="palette" :size="14" />
+          <AppIcon name="theme" :size="17" />
           <span class="mast-btn-text">外观</span>
         </button>
 
         <div
           v-if="appearanceOpen"
+          id="appearance-menu"
+          ref="appearanceMenuEl"
           class="popover popover-appearance"
-          role="menu"
           aria-label="外观设置"
           data-testid="appearance-menu"
         >
-          <div class="pop-head">色系</div>
           <button
             v-for="opt in THEME_OPTIONS"
             :key="opt.id"
             type="button"
             class="pop-item"
             :class="{ active: theme.palette === opt.id }"
-            role="menuitemradio"
-            :aria-checked="theme.palette === opt.id"
+            :aria-pressed="theme.palette === opt.id"
             @click="theme.setPalette(opt.id)"
           >
             <span class="pop-option-label">
               <span class="appearance-swatch" :style="{ background: opt.swatch }"></span>
-              <span>{{ opt.code }} {{ opt.label }}</span>
+              <span>{{ opt.label }}</span>
             </span>
-            <AppIcon v-if="theme.palette === opt.id" name="check" :size="13" />
+            <AppIcon v-if="theme.palette === opt.id" name="check" :size="14" />
           </button>
 
           <div class="pop-sep"></div>
-          <div class="pop-head">明暗模式</div>
-          <button
-            type="button"
-            class="pop-item"
-            :class="{ active: !theme.invert }"
-            role="menuitemradio"
-            :aria-checked="!theme.invert"
-            @click="theme.invert && theme.toggle()"
-          >
-            <span class="pop-option-label">
-              <AppIcon name="sun" :size="13" />
-              <span>浅色纯白</span>
-            </span>
-            <AppIcon v-if="!theme.invert" name="check" :size="13" />
-          </button>
           <button
             type="button"
             class="pop-item"
             :class="{ active: theme.invert }"
-            role="menuitemradio"
-            :aria-checked="theme.invert"
-            @click="!theme.invert && theme.toggle()"
+            :aria-pressed="theme.invert"
+            @click="theme.toggle()"
           >
             <span class="pop-option-label">
-              <AppIcon name="moon" :size="13" />
-              <span>深色夜间</span>
+              <AppIcon name="moon" :size="14" />
+              <span>夜间模式</span>
             </span>
-            <AppIcon v-if="theme.invert" name="check" :size="13" />
+            <AppIcon v-if="theme.invert" name="check" :size="14" />
           </button>
         </div>
       </div>
 
       <div ref="userMenuRoot" class="mast-dropdown">
         <button
-          class="btn"
+          ref="userMenuBtn"
+          class="btn btn-flat"
           type="button"
           aria-haspopup="menu"
           :aria-expanded="userMenuOpen"
@@ -256,8 +294,8 @@ onBeforeUnmount(() => {
             :class="runtime.offlineMode ? 'offline' : 'online'"
             :title="runtime.offlineMode ? '内网离线模式' : '联网在线'"
           ></span>
-          <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }}</span>
-          <AppIcon name="chevron-down" :size="13" />
+          <AppIcon name="user" :size="16" />
+          <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }} · {{ roleLabel }}</span>
         </button>
 
         <div v-if="userMenuOpen" class="popover" role="menu">
@@ -291,8 +329,8 @@ onBeforeUnmount(() => {
 }
 
 .appearance-swatch {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   display: inline-block;
   flex-shrink: 0;
 }
@@ -303,27 +341,37 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
+.popover-appearance {
+  width: 220px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100dvh - 68px);
+  overflow-y: auto;
+}
+
 .mast-basket-btn.has-items {
-  border-color: rgba(var(--accent-rgb), 0.45);
   color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .basket-badge {
-  min-width: 18px;
-  height: 18px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 10.5px;
+  background: var(--bg-well);
+  color: var(--ink-2);
+  font-size: 11px;
   font-weight: 700;
 }
 
+.mast-basket-btn.has-items .basket-badge {
+  background: var(--accent);
+  color: var(--bg);
+}
+
 .mast-user-name {
-  max-width: 112px;
+  max-width: 168px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

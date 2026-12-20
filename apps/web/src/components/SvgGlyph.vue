@@ -11,8 +11,17 @@ const props = withDefaults(
     scale?: number;
     offsetX?: number;
     offsetY?: number;
+    rotate?: number;
   }>(),
-  { color: null, preserveColor: false, size: undefined, scale: 100, offsetX: 0, offsetY: 0 },
+  {
+    color: null,
+    preserveColor: false,
+    size: undefined,
+    scale: 100,
+    offsetX: 0,
+    offsetY: 0,
+    rotate: 0,
+  },
 );
 
 const html = computed(() =>
@@ -27,13 +36,27 @@ const boxStyle = computed(() => {
     style.width = `${props.size}px`;
     style.height = `${props.size}px`;
   }
+  const scale = props.scale ?? 100;
+  const ox = props.offsetX ?? 0;
+  const oy = props.offsetY ?? 0;
+  const rot = props.rotate ?? 0;
   const hasTransform =
-    Math.abs((props.scale ?? 100) - 100) > 0.01 ||
-    Math.abs(props.offsetX ?? 0) > 0.01 ||
-    Math.abs(props.offsetY ?? 0) > 0.01;
+    Math.abs(scale - 100) > 0.01 ||
+    Math.abs(ox) > 0.01 ||
+    Math.abs(oy) > 0.01 ||
+    Math.abs(rot) > 0.01;
   if (hasTransform) {
-    const scaleFactor = (props.scale ?? 100) / 100;
-    style.transform = `translate(${props.offsetX ?? 0}%, ${props.offsetY ?? 0}%) scale(${scaleFactor})`;
+    const parts: string[] = [];
+    if (Math.abs(ox) > 0.01 || Math.abs(oy) > 0.01) {
+      parts.push(`translate(${ox}%, ${oy}%)`);
+    }
+    if (Math.abs(rot) > 0.01) {
+      parts.push(`rotate(${rot}deg)`);
+    }
+    if (Math.abs(scale - 100) > 0.01) {
+      parts.push(`scale(${scale / 100})`);
+    }
+    style.transform = parts.join(' ');
   }
   return style;
 });

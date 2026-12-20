@@ -4,8 +4,8 @@ import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import { saveBlob } from '../../utils/download';
 import AppIcon from '../base/AppIcon.vue';
-import RSlider from '../base/RSlider.vue';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
+import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
 export interface InspectorIconData {
@@ -25,6 +25,7 @@ export interface InspectorIconData {
   scale: number;
   offsetX: number;
   offsetY: number;
+  rotate?: 0 | 90 | 180 | 270;
   license?: string | null;
   sourceLabel?: string;
 }
@@ -35,6 +36,7 @@ export interface InspectorDraftPatch {
   scale: number;
   offsetX: number;
   offsetY: number;
+  rotate: 0 | 90 | 180 | 270;
 }
 
 const props = withDefaults(
@@ -68,8 +70,6 @@ const emit = defineEmits<{
 }>();
 
 const toast = useToastStore();
-
-const showGuides = ref(true);
 const manualCopyTitle = ref('');
 const manualCopyText = ref('');
 
@@ -77,8 +77,24 @@ const manualCopyText = ref('');
 const draftName = ref('');
 const draftKeywords = ref('');
 const draftScale = ref(100);
-const draftOffsetX = ref(0);
-const draftOffsetY = ref(0);
+// Store horizontal/vertical offsets in 24px grid units (-4..4 px, step 0.5) mapped to % of 24px
+const draftOffsetXPx = ref(0);
+const draftOffsetYPx = ref(0);
+const draftRotate = ref<0 | 90 | 180 | 270>(0);
+
+function pctToPx(pct: number): number {
+  return Math.round(((pct / 100) * 24) * 2) / 2;
+}
+
+function pxToPct(px: number): number {
+  return Number(((px / 24) * 100).toFixed(2));
+}
+
+function normalizeRotate(deg: number | undefined): 0 | 90 | 180 | 270 {
+  const mod = (((deg ?? 0) % 360) + 360) % 360;
+  if (mod === 90 || mod === 180 || mod === 270) return mod;
+  return 0;
+}
 
 function syncFromIcon(icon: InspectorIconData | null): void {
   if (!icon) {
@@ -86,9 +102,10 @@ function syncFromIcon(icon: InspectorIconData | null): void {
   }
   draftName.value = icon.displayName;
   draftKeywords.value = icon.keywords.join(', ');
-  draftScale.value = icon.scale;
-  draftOffsetX.value = icon.offsetX;
-  draftOffsetY.value = icon.offsetY;
+  draftScale.value = Math.min(130, Math.max(60, Math.round(icon.scale || 100)));
+  draftOffsetXPx.value = Math.min(4, Math.max(-4, pctToPx(icon.offsetX || 0)));
+  draftOffsetYPx.value = Math.min(4, Math.max(-4, pctToPx(icon.offsetY || 0)));
+  draftRotate.value = normalizeRotate(icon.rotate);
 }
 
 watch(
@@ -106,6 +123,7 @@ watch(
     props.icon?.scale,
     props.icon?.offsetX,
     props.icon?.offsetY,
+    props.icon?.rotate,
   ],
   () => {
     if (props.saveState === 'saved') {
@@ -125,12 +143,18 @@ const isDirty = computed(() => {
   if (!props.editable || !props.icon) {
     return false;
   }
+  const origScale = Math.min(130, Math.max(60, Math.round(props.icon.scale || 100)));
+  const origXPx = Math.min(4, Math.max(-4, pctToPx(props.icon.offsetX || 0)));
+  const origYPx = Math.min(4, Math.max(-4, pctToPx(props.icon.offsetY || 0)));
+  const origRot = normalizeRotate(props.icon.rotate);
+  const nextName = draftName.value.trim() || props.icon.slug;
   return (
-    draftName.value.trim() !== props.icon.displayName ||
+    nextName !== props.icon.displayName ||
     parsedKeywords.value.join(',') !== props.icon.keywords.join(',') ||
-    Math.abs(draftScale.value - props.icon.scale) > 0.001 ||
-    Math.abs(draftOffsetX.value - props.icon.offsetX) > 0.01 ||
-    Math.abs(draftOffsetY.value - props.icon.offsetY) > 0.01
+    Math.abs(draftScale.value - origScale) > 0.01 ||
+    Math.abs(draftOffsetXPx.value - origXPx) > 0.01 ||
+    Math.abs(draftOffsetYPx.value - origYPx) > 0.01 ||
+    draftRotate.value !== origRot
   );
 });
 
@@ -147,22 +171,41 @@ const htmlSnippet = computed(() => {
     return '';
   }
   if (props.icon.mode === 'svg-only') {
-    return `<img src="./svg/${props.icon.slug}.svg" width="20" height="20" alt="${props.icon.displayName}" />`;
+    return `<img src="svg/${props.icon.slug}.svg" width="20" height="20" alt="${props.icon.displayName}" />`;
   }
   return `<i class="${props.icon.baseClass} ${fullClassName.value}" aria-hidden="true"></i>`;
 });
 
-const svgPathData = computed(() => {
-  if (!props.icon) {
-    return '';
-  }
-  const matches = [...props.icon.svg.matchAll(/\bd="([^"]+)"/g)].map((m) => m[1]);
-  return matches.length > 0 ? matches.join('\n') : props.icon.svg;
-});
+const svgPathSnippet = computed(() =>
+  props.icon ? `svg/${props.icon.slug}.svg` : '',
+);
 
-const previewScale = computed(() => (props.editable ? draftScale.value : 100));
-const previewOffsetX = computed(() => (props.editable ? draftOffsetX.value : 0));
-const previewOffsetY = computed(() => (props.editable ? draftOffsetY.value : 0));
+// Always respect saved transforms in read-only mode too
+const previewScale = computed(() =>
+  props.editable ? draftScale.value : props.icon?.scale ?? 100,
+);
+const previewOffsetX = computed(() =>
+  props.editable ? pxToPct(draftOffsetXPx.value) : props.icon?.offsetX ?? 0,
+);
+const previewOffsetY = computed(() =>
+  props.editable ? pxToPct(draftOffsetYPx.value) : props.icon?.offsetY ?? 0,
+);
+const previewRotate = computed(() =>
+  props.editable ? draftRotate.value : props.icon?.rotate ?? 0,
+);
+
+const effectiveSaveBadge = computed<{ label: string; cls: string }>(() => {
+  if (props.saveState === 'saving') {
+    return { label: '保存中', cls: 'tag-accent' };
+  }
+  if (props.saveState === 'error') {
+    return { label: '保存失败', cls: 'tag-danger' };
+  }
+  if (isDirty.value || props.saveState === 'dirty') {
+    return { label: '有未保存修改', cls: 'tag-warn' };
+  }
+  return { label: '已保存', cls: 'tag-mint' };
+});
 
 async function copyText(title: string, text: string): Promise<void> {
   const ok = await writeClipboardText(text);
@@ -185,34 +228,35 @@ function downloadSingleSvg(): void {
 
 function resetOptical(): void {
   draftScale.value = 100;
-  draftOffsetX.value = 0;
-  draftOffsetY.value = 0;
+  draftOffsetXPx.value = 0;
+  draftOffsetYPx.value = 0;
+  draftRotate.value = 0;
 }
 
-function submitSave(): void {
-  if (!props.icon || !props.editable) {
-    return;
-  }
-  emit('save', {
-    displayName: draftName.value.trim() || props.icon.displayName,
-    keywords: parsedKeywords.value,
-    scale: Math.round(draftScale.value),
-    offsetX: Math.round(draftOffsetX.value),
-    offsetY: Math.round(draftOffsetY.value),
-  });
-}
-
-function getCurrentPatch(): InspectorDraftPatch | null {
+function buildPatch(): InspectorDraftPatch | null {
   if (!props.icon) {
     return null;
   }
   return {
-    displayName: draftName.value.trim() || props.icon.displayName,
+    displayName: draftName.value.trim() || props.icon.slug,
     keywords: parsedKeywords.value,
-    scale: Number(draftScale.value.toFixed(2)),
-    offsetX: Math.round(draftOffsetX.value),
-    offsetY: Math.round(draftOffsetY.value),
+    scale: Math.round(draftScale.value),
+    offsetX: pxToPct(draftOffsetXPx.value),
+    offsetY: pxToPct(draftOffsetYPx.value),
+    rotate: draftRotate.value,
   };
+}
+
+function submitSave(): void {
+  const patch = buildPatch();
+  if (!patch || !props.editable) {
+    return;
+  }
+  emit('save', patch);
+}
+
+function getCurrentPatch(): InspectorDraftPatch | null {
+  return buildPatch();
 }
 
 function discardDraft(): void {
@@ -234,224 +278,100 @@ defineExpose({
     aria-label="图标检查器"
     data-testid="icon-inspector"
   >
+    <!-- Sticky Top Header with slug + 4-state save badge + close -->
     <div class="inspector-head">
       <div class="inspector-title-group">
-        <h3>{{ icon.displayName }}</h3>
-        <span class="mono inspector-slug">{{ icon.slug }} · {{ icon.unicodeText }}</span>
-      </div>
-      <div class="inspector-head-actions">
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="{ 'btn-blue': inBasket }"
-          :title="inBasket ? '已在图标篮中' : '加入图标篮'"
-          @click="emit('toggleBasket')"
+        <h3 class="mono">{{ icon.slug }}</h3>
+        <span
+          v-if="editable"
+          class="tag"
+          :class="effectiveSaveBadge.cls"
+          data-testid="inspector-save-state"
         >
-          <AppIcon name="cart" :size="13" />
-          <span>{{ inBasket ? '已在篮中' : '加图标篮' }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm btn-icon"
-          aria-label="关闭检查器"
-          @click="emit('close')"
-        >
-          <AppIcon name="close" :size="14" />
-        </button>
+          {{ effectiveSaveBadge.label }}
+        </span>
       </div>
+      <button
+        type="button"
+        class="btn btn-sm btn-flat btn-icon"
+        aria-label="关闭检视面板"
+        @click="emit('close')"
+      >
+        <AppIcon name="close" :size="15" />
+      </button>
     </div>
 
     <div class="inspector-body">
-      <!-- 24x24 optical stage -->
-      <section class="inspector-stage-wrap">
-        <div class="stage-toolbar">
-          <div class="seg-filter seg-compact">
-            <button
-              type="button"
-              class="seg-btn"
-              :class="{ active: specimenBg === 'light' }"
-              @click="emit('update:specimenBg', 'light')"
-            >
-              浅底
-            </button>
-            <button
-              type="button"
-              class="seg-btn"
-              :class="{ active: specimenBg === 'dark' }"
-              @click="emit('update:specimenBg', 'dark')"
-            >
-              深底
-            </button>
-          </div>
-          <button
-            type="button"
-            class="btn btn-xs"
-            :class="{ 'btn-ink': showGuides }"
-            @click="showGuides = !showGuides"
-          >
-            {{ showGuides ? '隐藏基准线' : '显示基准线' }}
-          </button>
-        </div>
+      <!-- 24×24 Optical Keyline Stage with square + inscribed circle + bottom-right Unicode/SVG -->
+      <section
+        class="optical-stage"
+        :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
+      >
+        <svg class="stage-keylines" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <pattern id="insp-grid-8" width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="M10 0H0V10" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.14" />
+            </pattern>
+          </defs>
+          <rect width="120" height="120" fill="url(#insp-grid-8)" />
+          <line x1="60" y1="0" x2="60" y2="120" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
+          <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
+          <rect x="12" y="12" width="96" height="96" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.28" />
+          <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.24" />
+        </svg>
 
-        <div
-          class="optical-stage"
-          :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
-        >
-          <div class="optical-box">
-            <svg
-              v-if="showGuides"
-              class="optical-guides"
-              viewBox="0 0 120 120"
-              aria-hidden="true"
-            >
-              <rect x="12" y="12" width="96" height="96" fill="none" stroke="var(--accent)" stroke-dasharray="3 3" opacity="0.55" />
-              <line x1="60" y1="0" x2="60" y2="120" stroke="var(--accent)" stroke-dasharray="2 3" opacity="0.4" />
-              <line x1="0" y1="60" x2="120" y2="60" stroke="var(--accent)" stroke-dasharray="2 3" opacity="0.4" />
-            </svg>
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="76"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-            />
-          </div>
-          <div class="size-strip">
-            <div v-for="sz in [16, 20, 24, 32]" :key="sz" class="size-item">
-              <span class="size-glyph">
-                <SvgGlyph
-                  :svg="icon.svg"
-                  :size="sz"
-                  :preserve-color="icon.preserveColor"
-                  :scale="previewScale"
-                  :offset-x="previewOffsetX"
-                  :offset-y="previewOffsetY"
-                />
-              </span>
-              <span class="mono">{{ sz }}px</span>
-            </div>
-          </div>
-        </div>
+        <SvgGlyph
+          class="stage-glyph"
+          :svg="icon.svg"
+          :size="96"
+          :preserve-color="icon.preserveColor"
+          :scale="previewScale"
+          :offset-x="previewOffsetX"
+          :offset-y="previewOffsetY"
+          :rotate="previewRotate"
+        />
+
+        <span class="stage-code mono">
+          {{ icon.mode === 'font' ? icon.unicodeText : 'SVG' }}
+        </span>
       </section>
 
-      <!-- Real component previews -->
-      <section class="inspector-section">
-        <div class="section-label">真实界面预览</div>
-        <div
-          class="context-previews"
-          :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
-        >
-          <div class="ctx-btn-sample">
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="15"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-            />
-            <span>{{ icon.displayName }}</span>
-          </div>
-          <div class="ctx-list-sample">
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="16"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-            />
-            <span>导航菜单项 · {{ icon.slug }}</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Copy actions (R06 explicit labels) -->
-      <section class="inspector-section">
-        <div class="section-label">快速复制与下载</div>
-        <div class="copy-actions-grid">
-          <button type="button" class="btn btn-blue" @click="copyText('复制 HTML', htmlSnippet)">
-            <AppIcon name="copy" :size="14" />
-            <span>复制 HTML</span>
-          </button>
-          <button
-            v-if="icon.mode === 'font'"
-            type="button"
-            class="btn"
-            @click="copyText('复制类名', fullClassName)"
-          >
-            <AppIcon name="copy" :size="14" />
-            <span>复制类名</span>
-          </button>
-          <button
-            type="button"
-            class="btn"
-            @click="copyText('复制 SVG 路径', svgPathData)"
-          >
-            <AppIcon name="copy" :size="14" />
-            <span>复制 SVG 路径</span>
-          </button>
-          <button type="button" class="btn" @click="downloadSingleSvg">
-            <AppIcon name="download" :size="14" />
-            <span>下载 SVG</span>
-          </button>
-        </div>
-        <pre class="code inspector-code">{{ htmlSnippet }}</pre>
-      </section>
-
-      <!-- Draft edit section (editable mode only) -->
+      <!-- Draft Edit Controls (immediately below optical stage per spec) -->
       <section v-if="editable" class="inspector-section inspector-edit">
-        <div class="section-head-row">
-          <div class="section-label">草稿图标调整</div>
-          <span
-            class="tag"
-            :class="{
-              'tag-mint': !isDirty && saveState === 'saved',
-              'tag-warn': isDirty || saveState === 'dirty',
-              'tag-accent': saveState === 'saving',
-              'tag-danger': saveState === 'error',
-            }"
-            data-testid="inspector-save-state"
-          >
-            {{
-              saveState === 'saving'
-                ? '保存中...'
-                : saveState === 'error'
-                  ? '保存失败'
-                  : isDirty
-                    ? '有未保存修改'
-                    : '已保存'
-            }}
-          </span>
-        </div>
-
-        <div class="edit-launch-row">
+        <div class="edit-ai-row">
           <button
             type="button"
-            class="btn btn-ai"
+            class="btn btn-ai-ghost edit-ai-btn"
             @click="emit('openAiAdjust')"
           >
             <AppIcon name="sparkle" :size="14" />
-            <span>✦ AI 调整</span>
+            <span>AI 调整</span>
           </button>
           <button
             type="button"
             class="btn"
-            @click="emit('openManualAdjust')"
+            :class="{ 'btn-blue': inBasket }"
+            :title="inBasket ? '已在图标篮' : '加入图标篮'"
+            @click="emit('toggleBasket')"
           >
-            <AppIcon name="crop" :size="14" />
-            <span>手动微调</span>
+            <AppIcon name="cart" :size="14" />
+            <span>{{ inBasket ? '已在图标篮' : '加图标篮' }}</span>
           </button>
         </div>
 
         <div class="field">
           <label class="field-label">显示名称</label>
-          <input v-model="draftName" type="text" class="input" placeholder="如：搜索" />
+          <input
+            v-model="draftName"
+            type="text"
+            class="input"
+            :placeholder="icon.slug"
+            data-testid="inspector-display-name"
+          />
         </div>
 
         <div class="field">
-          <label class="field-label">检索关键词（逗号分隔）</label>
+          <label class="field-label">搜索关键词（逗号分隔）</label>
           <input
             v-model="draftKeywords"
             type="text"
@@ -460,17 +380,25 @@ defineExpose({
           />
         </div>
 
+        <div class="optical-head">
+          <span class="section-label">光学微调</span>
+          <button type="button" class="btn btn-xs btn-flat" @click="resetOptical">
+            <AppIcon name="undo" :size="12" />
+            <span>重置图形</span>
+          </button>
+        </div>
+
         <div class="optical-sliders">
           <div class="slider-row">
             <div class="slider-label">
-              <span>光学缩放</span>
+              <span>缩放</span>
               <span class="mono">{{ Math.round(draftScale) }}%</span>
             </div>
             <RSlider
               v-model="draftScale"
-              :min="50"
-              :max="150"
-              :step="2"
+              :min="60"
+              :max="130"
+              :step="1"
               width="100%"
               aria-label="光学缩放"
             />
@@ -478,85 +406,226 @@ defineExpose({
 
           <div class="slider-row">
             <div class="slider-label">
-              <span>水平位移 X</span>
-              <span class="mono">{{ draftOffsetX }}%</span>
+              <span>水平</span>
+              <span class="mono">{{ draftOffsetXPx }}px</span>
             </div>
             <RSlider
-              v-model="draftOffsetX"
-              :min="-30"
-              :max="30"
-              :step="1"
+              v-model="draftOffsetXPx"
+              :min="-4"
+              :max="4"
+              :step="0.5"
               width="100%"
-              aria-label="水平位移 X"
+              aria-label="水平位移"
             />
           </div>
 
           <div class="slider-row">
             <div class="slider-label">
-              <span>垂直位移 Y</span>
-              <span class="mono">{{ draftOffsetY }}%</span>
+              <span>垂直</span>
+              <span class="mono">{{ draftOffsetYPx }}px</span>
             </div>
             <RSlider
-              v-model="draftOffsetY"
-              :min="-30"
-              :max="30"
-              :step="1"
+              v-model="draftOffsetYPx"
+              :min="-4"
+              :max="4"
+              :step="0.5"
               width="100%"
-              aria-label="垂直位移 Y"
+              aria-label="垂直位移"
+            />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>旋转</span>
+              <span class="mono">{{ draftRotate }}°</span>
+            </div>
+            <RSlider
+              :model-value="draftRotate"
+              :min="0"
+              :max="270"
+              :step="90"
+              width="100%"
+              aria-label="旋转角度"
+              @update:model-value="(val) => (draftRotate = normalizeRotate(val))"
             />
           </div>
         </div>
 
         <div v-if="saveError" class="form-error" role="alert">{{ saveError }}</div>
+      </section>
 
-        <div class="edit-save-bar">
-          <button type="button" class="btn btn-sm" @click="resetOptical">
-            <AppIcon name="undo" :size="13" />
-            <span>重置光学参数</span>
-          </button>
+      <!-- Multi-size optical preview (16 / 20 / 24 / 32px) -->
+      <section class="inspector-section">
+        <div class="section-label">真实像素尺寸</div>
+        <div
+          class="size-strip"
+          :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
+        >
+          <div v-for="px in [16, 20, 24, 32]" :key="px" class="size-cell">
+            <SvgGlyph
+              :svg="icon.svg"
+              :size="px"
+              :preserve-color="icon.preserveColor"
+              :scale="previewScale"
+              :offset-x="previewOffsetX"
+              :offset-y="previewOffsetY"
+              :rotate="previewRotate"
+            />
+            <span class="mono">{{ px }}px</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- UI Context Preview (示例操作 + 列表项目) -->
+      <section class="inspector-section">
+        <div class="section-label">界面实景</div>
+        <div class="context-preview">
+          <div class="ctx-btn">
+            <SvgGlyph
+              :svg="icon.svg"
+              :size="18"
+              :preserve-color="icon.preserveColor"
+              :scale="previewScale"
+              :offset-x="previewOffsetX"
+              :offset-y="previewOffsetY"
+              :rotate="previewRotate"
+            />
+            <span>示例操作</span>
+          </div>
+          <div class="ctx-nav">
+            <SvgGlyph
+              :svg="icon.svg"
+              :size="18"
+              :preserve-color="icon.preserveColor"
+              :scale="previewScale"
+              :offset-x="previewOffsetX"
+              :offset-y="previewOffsetY"
+              :rotate="previewRotate"
+            />
+            <span>列表项目</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Separate Code Copy Blocks -->
+      <section class="inspector-section">
+        <div class="code-block-head">
+          <span class="section-label">HTML 引用</span>
           <button
             type="button"
-            class="btn btn-sm btn-blue"
-            :disabled="!isDirty || saveState === 'saving'"
-            @click="submitSave"
+            class="btn btn-xs btn-flat"
+            @click="copyText('复制 HTML', htmlSnippet)"
           >
-            {{ saveState === 'saving' ? '保存中...' : saveState === 'error' ? '重试保存' : '保存修改' }}
+            <AppIcon name="copy" :size="12" />
+            <span>复制 HTML</span>
+          </button>
+        </div>
+        <pre class="code inspector-code">{{ htmlSnippet }}</pre>
+
+        <template v-if="icon.mode === 'font'">
+          <div class="code-block-head" style="margin-top: 10px">
+            <span class="section-label">类名</span>
+            <button
+              type="button"
+              class="btn btn-xs btn-flat"
+              @click="copyText('复制类名', fullClassName)"
+            >
+              <AppIcon name="copy" :size="12" />
+              <span>复制类名</span>
+            </button>
+          </div>
+          <pre class="code inspector-code">{{ fullClassName }}</pre>
+        </template>
+
+        <template v-else>
+          <div class="code-block-head" style="margin-top: 10px">
+            <span class="section-label">SVG 路径</span>
+            <button
+              type="button"
+              class="btn btn-xs btn-flat"
+              @click="copyText('复制 SVG 路径', svgPathSnippet)"
+            >
+              <AppIcon name="copy" :size="12" />
+              <span>复制 SVG 路径</span>
+            </button>
+          </div>
+          <pre class="code inspector-code">{{ svgPathSnippet }}</pre>
+        </template>
+
+        <div class="copy-actions">
+          <button type="button" class="btn btn-sm" @click="downloadSingleSvg">
+            <AppIcon name="download" :size="13" />
+            <span>下载 SVG</span>
+          </button>
+          <button
+            v-if="!editable"
+            type="button"
+            class="btn btn-sm"
+            :class="{ 'btn-blue': inBasket }"
+            @click="emit('toggleBasket')"
+          >
+            <AppIcon name="cart" :size="13" />
+            <span>{{ inBasket ? '已在图标篮' : '加入图标篮' }}</span>
           </button>
         </div>
       </section>
 
-      <!-- Metadata -->
-      <section class="inspector-section inspector-meta-list">
-        <div class="meta-kv">
+      <!-- Meta Info -->
+      <section class="inspector-section inspector-meta">
+        <div class="meta-row">
+          <span>显示名称</span>
+          <span>{{ icon.displayName }}</span>
+        </div>
+        <div class="meta-row">
           <span>输出模式</span>
-          <span class="mono">{{ icon.mode === 'font' ? '字体 + SVG' : '纯 SVG' }}</span>
+          <span class="mono">{{ icon.mode === 'font' ? '字体 + SVG' : '仅独立 SVG' }}</span>
         </div>
-        <div class="meta-kv">
-          <span>所属分组</span>
-          <span>{{ icon.groupName || '未分组' }}</span>
+        <div v-if="icon.groupName" class="meta-row">
+          <span>分组</span>
+          <span>{{ icon.groupName }}</span>
         </div>
-        <div v-if="icon.sourceLabel" class="meta-kv">
+        <div v-if="icon.sourceLabel" class="meta-row">
           <span>来源</span>
           <span>{{ icon.sourceLabel }}</span>
         </div>
-        <div class="meta-kv">
+        <div class="meta-row">
           <span>许可证</span>
-          <span class="mono">{{ icon.license || '未标注' }}</span>
+          <span class="mono">{{ icon.license || 'unknown' }}</span>
         </div>
       </section>
     </div>
 
-    <ManualCopyModal
-      :open="Boolean(manualCopyText)"
-      :title="manualCopyTitle"
-      :content="manualCopyText"
-      @close="manualCopyText = ''"
-    />
+    <!-- Sticky bottom save bar in editable draft mode -->
+    <div v-if="editable" class="inspector-save-foot">
+      <button
+        type="button"
+        class="btn"
+        :disabled="!isDirty || saveState === 'saving'"
+        @click="discardDraft"
+      >
+        放弃修改
+      </button>
+      <button
+        type="button"
+        class="btn btn-blue"
+        :disabled="!isDirty || saveState === 'saving'"
+        data-testid="inspector-save-btn"
+        @click="submitSave"
+      >
+        {{ saveState === 'saving' ? '保存中...' : saveState === 'error' ? '重试保存' : '保存更改' }}
+      </button>
+    </div>
   </aside>
+
+  <ManualCopyModal
+    :open="Boolean(manualCopyText)"
+    :title="manualCopyTitle"
+    :content="manualCopyText"
+    @close="manualCopyText = ''"
+  />
 </template>
 
 <style scoped>
-/* Non-modal right inspector (32vw, 356–480px) per R22 */
 .inspector-panel {
   width: clamp(356px, 32vw, 480px);
   flex-shrink: 0;
@@ -566,210 +635,111 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .inspector-head {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .inspector-title-group {
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .inspector-title-group h3 {
   font-size: 15px;
   font-weight: 700;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.inspector-slug {
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.inspector-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
 .inspector-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 16px 18px 28px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.inspector-stage-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.stage-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.seg-compact {
-  height: 28px;
-}
-
-.seg-compact .seg-btn {
-  padding: 0 10px;
-  font-size: 11.5px;
-}
-
 .optical-stage {
+  position: relative;
+  height: 164px;
   border: 1px solid var(--specimen-line);
   background: var(--specimen-bg);
   color: var(--specimen-ink);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
 }
 
-.optical-box {
-  position: relative;
-  height: 136px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid var(--specimen-line);
-}
-
-.optical-guides {
+.stage-keylines {
   position: absolute;
-  width: 112px;
-  height: 112px;
+  width: 120px;
+  height: 120px;
+  color: var(--accent);
   pointer-events: none;
 }
 
-.size-strip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+.stage-glyph {
+  position: relative;
+  z-index: 1;
 }
 
-.size-item {
-  padding: 10px 6px;
-  border-right: 1px solid var(--specimen-line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.size-item:last-child {
-  border-right: none;
-}
-
-.size-glyph {
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.size-item .mono {
-  font-size: 10px;
+.stage-code {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 11px;
   color: var(--specimen-ink-2);
+  z-index: 2;
 }
 
 .inspector-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.section-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
 .section-label {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--ink-2);
-  letter-spacing: 0.03em;
 }
 
-.context-previews {
-  border: 1px solid var(--specimen-line);
-  background: var(--specimen-bg);
-  color: var(--specimen-ink);
-  padding: 12px;
+.edit-ai-row {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.ctx-btn-sample {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  align-self: flex-start;
-  padding: 6px 12px;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 500;
+.edit-ai-btn {
+  flex: 1;
 }
 
-.ctx-list-sample {
+.optical-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--specimen-line);
-  background: var(--specimen-subtle);
-  font-size: 12px;
-}
-
-.copy-actions-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.inspector-code {
-  font-size: 11px;
-  padding: 9px 11px;
-}
-
-.inspector-edit {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.edit-launch-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  justify-content: space-between;
+  margin-top: 4px;
 }
 
 .optical-sliders {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  background: var(--bg-subtle);
+  gap: 10px;
 }
 
 .slider-row {
@@ -781,41 +751,122 @@ defineExpose({
 .slider-label {
   display: flex;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
-.range-input {
-  width: 100%;
-  accent-color: var(--accent);
+.size-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--specimen-line);
+  background: var(--specimen-bg);
+  color: var(--specimen-ink);
 }
 
-.edit-save-bar {
+.size-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-right: 1px solid var(--specimen-line);
+}
+
+.size-cell:last-child {
+  border-right: none;
+}
+
+.size-cell span {
+  font-size: 11px;
+  color: var(--specimen-ink-2);
+}
+
+.context-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ctx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ctx-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 36px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.code-block-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.inspector-meta-list {
-  padding-top: 12px;
+.inspector-code {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.inspector-meta {
   border-top: 1px solid var(--line);
+  padding-top: 12px;
   gap: 6px;
 }
 
-.meta-kv {
+.meta-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--ink-2);
+  gap: 12px;
+  font-size: 12.5px;
 }
 
-@media (max-width: 960px) {
+.meta-row span:first-child {
+  color: var(--ink-3);
+}
+
+.inspector-save-foot {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+@media (max-width: 800px) {
   .inspector-panel {
     width: 100%;
-    height: 52dvh;
+    height: 52%;
     border-left: none;
-    border-top: 1px solid var(--line-strong);
+    border-top: 2px solid var(--accent);
   }
 }
 </style>

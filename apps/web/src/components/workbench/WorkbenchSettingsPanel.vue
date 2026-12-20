@@ -112,9 +112,9 @@ watch(hasUnsaved, (val) => {
 
 const sections = computed<Array<{ id: SettingsSection; label: string; dirty?: boolean }>>(() => [
   { id: 'basic', label: '基础信息', dirty: basicDirty.value },
-  { id: 'font', label: '字体与导出配置', dirty: fontDirty.value },
-  { id: 'backup', label: '项目备份导出' },
-  { id: 'danger', label: '归档与危险操作' },
+  { id: 'font', label: '字体编译与样式配置', dirty: fontDirty.value },
+  { id: 'backup', label: '备份与归档管理' },
+  { id: 'danger', label: '危险操作' },
 ]);
 
 const cssPreview = computed(() => {
@@ -188,7 +188,7 @@ async function saveFontConfig(): Promise<boolean> {
   try {
     const res = await projectsApi.updateFontConfig(props.project.id, parsed.data);
     emit('updated', res.project);
-    toast.show('已保存字体与导出配置');
+    toast.show('已保存字体编译与样式配置');
     return true;
   } catch (error) {
     fontError.value = formatErrorMessage(error, '保存字体配置失败');
@@ -278,9 +278,9 @@ defineExpose({
 
 <template>
   <div class="settings-layout">
-    <!-- Continuous 4-category left rail preserving unsaved edits across switches (R10 / R35) -->
+    <!-- Continuous 4-category left rail preserving unsaved edits across switches -->
     <aside class="settings-rail" aria-label="项目设置分类">
-      <div class="rail-head mono">PROJECT SETTINGS</div>
+      <div class="rail-head">项目设置</div>
       <nav class="rail-menu">
         <button
           v-for="item in sections"
@@ -291,7 +291,7 @@ defineExpose({
           @click="activeSection = item.id"
         >
           <span>{{ item.label }}</span>
-          <span v-if="item.dirty" class="unsaved-dot" title="有未保存修改"></span>
+          <span v-if="item.dirty" class="unsaved-dot" title="有未保存修改" />
         </button>
       </nav>
     </aside>
@@ -351,11 +351,11 @@ defineExpose({
         </div>
       </section>
 
-      <!-- 2. Font & Export Config -->
+      <!-- 2. Font & Style Config -->
       <section v-show="activeSection === 'font'" class="settings-panel">
         <header class="panel-head">
           <div>
-            <h2>字体与导出配置</h2>
+            <h2>字体编译与样式配置</h2>
             <p class="field-hint">配置发布 ZIP 中的字体族名称、CSS 类名前缀与产物格式，下次发布时生效。</p>
           </div>
           <span v-if="fontDirty" class="tag tag-warn">有未保存修改</span>
@@ -431,22 +431,22 @@ defineExpose({
         </div>
       </section>
 
-      <!-- 3. Project Backup -->
+      <!-- 3. Backup & Archive Management -->
       <section v-show="activeSection === 'backup'" class="settings-panel">
         <header class="panel-head">
           <div>
-            <h2>项目备份导出</h2>
+            <h2>备份与归档管理</h2>
             <p class="field-hint">
-              导出单项目独立备份包（包含全部草稿图标、分组、光学参数、字体配置与历史发布记录），可在任意实例的「项目管理」或「平台管理」中还原为新项目。
+              导出单项目独立备份包或调整项目归档状态；已归档项目保持只读，首页与 MCP 仍可继续读取历史发布版本。
             </p>
           </div>
         </header>
 
-        <div class="card-box">
-          <div class="row-line" style="padding: 0; border: none">
+        <div class="card-box danger-stack">
+          <div class="danger-row">
             <div>
               <strong>导出「{{ project.name }}」完整项目备份 ZIP</strong>
-              <p class="field-hint">不包含其他项目或成员账号信息，适合单项目迁移与长期归档。</p>
+              <p class="field-hint">包含全部草稿图标、分组、光学参数、字体配置与历史发布记录，适合单项目迁移与长期归档。</p>
             </div>
             <button
               type="button"
@@ -458,26 +458,16 @@ defineExpose({
               <span>{{ exporting ? '打包中...' : '导出项目备份' }}</span>
             </button>
           </div>
-        </div>
-      </section>
 
-      <!-- 4. Archive & Danger Zone -->
-      <section v-show="activeSection === 'danger'" class="settings-panel">
-        <header class="panel-head">
-          <div>
-            <h2>归档与危险操作</h2>
-            <p class="field-hint">归档后项目切换为只读；永久删除仅面向已归档项目且需管理员二次核对名称。</p>
-          </div>
-        </header>
-
-        <div class="card-box danger-stack">
-          <div class="danger-row">
+          <div class="danger-row danger-row-sep">
             <div>
               <strong>{{ isActive ? '归档项目' : '解除项目归档' }}</strong>
               <p class="field-hint">
                 {{
                   isActive
-                    ? '归档后项目停止编辑与新版本发布，已发布的图标库仍可被首页与 MCP 正常读取。'
+                    ? hasUnsaved
+                      ? '检测到当前项目设置存在未保存修改，请先保存或还原后再执行归档。'
+                      : '归档后项目停止编辑与新版本发布，已发布的图标库仍可被首页与 MCP 正常读取。'
                     : '解除归档后可重新向草稿添加图标并发布新版本。'
                 }}
               </p>
@@ -485,20 +475,32 @@ defineExpose({
             <button
               type="button"
               class="btn"
-              :disabled="!canArchive"
+              :disabled="!canArchive || (isActive && hasUnsaved)"
               @click="archiveOpen = true"
             >
               {{ isActive ? '归档项目' : '解除归档' }}
             </button>
           </div>
+        </div>
+      </section>
 
-          <div class="danger-row danger-row-sep">
+      <!-- 4. Danger Zone (Permanent Delete Only) -->
+      <section v-show="activeSection === 'danger'" class="settings-panel">
+        <header class="panel-head">
+          <div>
+            <h2>危险操作</h2>
+            <p class="field-hint">永久删除仅面向已归档项目且需管理员二次核对项目名称，删除后不可恢复。</p>
+          </div>
+        </header>
+
+        <div class="card-box">
+          <div class="danger-row">
             <div>
               <strong style="color: var(--danger)">永久删除项目</strong>
               <p class="field-hint">
                 {{
                   isActive
-                    ? '请先归档该项目，再由管理员执行永久删除。'
+                    ? '请先在「备份与归档管理」中归档该项目，再由管理员执行永久删除。'
                     : '永久移除项目草稿、所有历史版本记录与磁盘产物，操作不可撤销。'
                 }}
               </p>
@@ -571,7 +573,7 @@ defineExpose({
 }
 
 .settings-rail {
-  width: clamp(220px, 22vw, 280px);
+  width: clamp(220px, 22vw, 320px);
   flex-shrink: 0;
   border-right: 1px solid var(--line);
   background: var(--bg-subtle);
@@ -580,12 +582,11 @@ defineExpose({
 }
 
 .rail-head {
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink-3);
-  letter-spacing: 0.06em;
+  color: var(--ink-2);
 }
 
 .rail-menu {
@@ -600,7 +601,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-2);
   text-align: left;
   transition: background 0.12s, color 0.12s;
@@ -622,18 +623,17 @@ defineExpose({
   width: 7px;
   height: 7px;
   background: var(--warn);
-  border-radius: 50%;
 }
 
 .settings-main {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 24px 32px 64px;
+  padding: 24px var(--pad) 64px;
 }
 
 .settings-panel {
-  max-width: 720px;
+  max-width: 740px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -670,7 +670,7 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 

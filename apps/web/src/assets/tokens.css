@@ -1,4 +1,5 @@
 :root,
+:root.theme-slate,
 body.theme-slate {
   --bg: #ffffff;
   --bg-subtle: #f6f8fa;
@@ -11,7 +12,7 @@ body.theme-slate {
   --line-strong: #bfc9d9;
   --accent: #33599a;
   --accent-hover: #26457c;
-  --accent-soft: #eef3fa;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
   --accent-rgb: 51, 89, 154;
   --grad-end: #6284bc;
   --dot-color: #d8dfea;
@@ -21,22 +22,29 @@ body.theme-slate {
   --shadow-rgb: 23, 28, 38;
 
   --mint: #1f7a4d;
-  --mint-soft: #ecf7f1;
+  --mint-soft: color-mix(in srgb, var(--mint) 11%, var(--bg));
   --amber: #a86c1d;
-  --amber-soft: #fbf5ec;
+  --amber-soft: color-mix(in srgb, var(--amber) 11%, var(--bg));
   --warn: #b45309;
-  --warn-soft: #fdf5e8;
+  --warn-soft: color-mix(in srgb, var(--warn) 10%, var(--bg));
   --danger: #c53030;
-  --danger-soft: #fdf2f2;
+  --danger-solid: #b72633;
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, var(--bg));
   --violet: #6133be;
   --violet-hover: #4e26a0;
-  --violet-soft: #f3eefc;
+  --violet-soft: color-mix(in srgb, var(--violet) 9%, var(--bg));
   --violet-rgb: 97, 51, 190;
   --mask: rgba(23, 28, 38, 0.34);
   --ctrl-h: 36px;
   --mast-h: 58px;
+  --pad: clamp(16px, 3vw, 32px);
 
-  /* Legacy aliases for smooth compatibility */
+  /* Spec shorthand & legacy aliases */
+  --a: var(--accent);
+  --m: var(--ink-2);
+  --l: var(--line);
+  --s: var(--bg-subtle);
+  --soft: var(--accent-soft);
   --bg-2: var(--bg);
   --bg-3: var(--bg-well);
   --klein: var(--accent);
@@ -50,7 +58,7 @@ body.theme-slate {
   --popover: var(--bg);
   --popover-foreground: var(--ink);
   --primary: var(--accent);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--bg);
   --secondary: var(--bg-well);
   --secondary-foreground: var(--ink);
   --muted: var(--bg-subtle);
@@ -67,6 +75,7 @@ body.theme-slate {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root.theme-terracotta,
 body.theme-terracotta {
   --bg: #ffffff;
   --bg-subtle: #f9f8f6;
@@ -79,7 +88,7 @@ body.theme-terracotta {
   --line-strong: #cbc3b8;
   --accent: #b5533c;
   --accent-hover: #9b432e;
-  --accent-soft: #f9f0ed;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
   --accent-rgb: 181, 83, 60;
   --grad-end: #c98a5b;
   --dot-color: #e2ddd5;
@@ -90,6 +99,7 @@ body.theme-terracotta {
   --mask: rgba(35, 25, 20, 0.32);
 }
 
+:root.theme-sage,
 body.theme-sage {
   --bg: #ffffff;
   --bg-subtle: #f6f8f7;
@@ -102,7 +112,7 @@ body.theme-sage {
   --line-strong: #bccac3;
   --accent: #2e6b5b;
   --accent-hover: #225447;
-  --accent-soft: #edf5f2;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
   --accent-rgb: 46, 107, 91;
   --grad-end: #5c9182;
   --dot-color: #d7e1dc;
@@ -113,6 +123,8 @@ body.theme-sage {
   --mask: rgba(24, 33, 30, 0.34);
 }
 
+:root.invert,
+:root.theme-slate.invert,
 body.invert,
 body.theme-slate.invert {
   --bg: #13171f;
@@ -126,7 +138,7 @@ body.theme-slate.invert {
   --line-strong: #4e5e78;
   --accent: #6d93d4;
   --accent-hover: #84a6e0;
-  --accent-soft: rgba(109, 147, 212, 0.16);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --accent-rgb: 109, 147, 212;
   --grad-end: #8fb0e6;
   --dot-color: #252f40;
@@ -136,20 +148,22 @@ body.theme-slate.invert {
   --shadow-rgb: 0, 0, 0;
 
   --mint: #34d399;
-  --mint-soft: rgba(52, 211, 153, 0.15);
+  --mint-soft: color-mix(in srgb, var(--mint) 15%, var(--bg));
   --amber: #eab308;
-  --amber-soft: rgba(234, 179, 8, 0.16);
+  --amber-soft: color-mix(in srgb, var(--amber) 16%, var(--bg));
   --warn: #f59e0b;
-  --warn-soft: rgba(245, 158, 11, 0.16);
+  --warn-soft: color-mix(in srgb, var(--warn) 16%, var(--bg));
   --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.16);
+  --danger-solid: #b72633;
+  --danger-soft: color-mix(in srgb, var(--danger) 16%, var(--bg));
   --violet: #c3abff;
   --violet-hover: #d3c2ff;
-  --violet-soft: rgba(195, 171, 255, 0.16);
+  --violet-soft: color-mix(in srgb, var(--violet) 12%, var(--bg));
   --violet-rgb: 195, 171, 255;
   --mask: rgba(0, 0, 0, 0.62);
 }
 
+:root.theme-terracotta.invert,
 body.theme-terracotta.invert {
   --bg: #191715;
   --bg-subtle: #221f1c;
@@ -162,7 +176,7 @@ body.theme-terracotta.invert {
   --line-strong: #5e554d;
   --accent: #d6765e;
   --accent-hover: #e38972;
-  --accent-soft: rgba(214, 118, 94, 0.16);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --accent-rgb: 214, 118, 94;
   --grad-end: #e09c72;
   --dot-color: #2f2a24;
@@ -171,6 +185,7 @@ body.theme-terracotta.invert {
   --code-ink: #eab69f;
 }
 
+:root.theme-sage.invert,
 body.theme-sage.invert {
   --bg: #131917;
   --bg-subtle: #1b2320;
@@ -183,7 +198,7 @@ body.theme-sage.invert {
   --line-strong: #4f635a;
   --accent: #5ba893;
   --accent-hover: #70bba6;
-  --accent-soft: rgba(91, 168, 147, 0.16);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --accent-rgb: 91, 168, 147;
   --grad-end: #83c2b0;
   --dot-color: #26312c;

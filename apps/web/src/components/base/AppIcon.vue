@@ -9,6 +9,7 @@ export type AppIconName =
   | 'plus'
   | 'sparkle'
   | 'palette'
+  | 'theme'
   | 'sun'
   | 'moon'
   | 'more'
@@ -47,7 +48,7 @@ const PATHS: Record<AppIconName, string> = {
   search:
     '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   copy:
-    '<rect x="9" y="9" width="11" height="11" rx="1"/><path d="M6 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/>',
+    '<rect x="9" y="9" width="11" height="11"/><path d="M6 15H4V4h11v2"/>',
   check:
     '<path d="M4.5 12.5l5 5 10-10"/>',
   trash:
@@ -62,6 +63,8 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" fill="currentColor" stroke="none"/>',
   palette:
     '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="13" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
+  theme:
+    '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
   sun:
     '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:

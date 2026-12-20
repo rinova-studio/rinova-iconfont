@@ -261,14 +261,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page-pad profile-page">
-    <div class="page-head">
-      <div>
-        <div class="page-kicker">ACCOUNT & MCP ACCESS</div>
-        <h2 class="page-title">个人中心</h2>
-        <p class="page-desc">管理显示昵称、登录密码，以及用于 AI 编码助手读取已发布图标库的只读 MCP 令牌。</p>
+  <div class="profile-page">
+    <div class="profile-bar">
+      <div class="profile-bar-left">
+        <strong class="profile-bar-title">个人中心</strong>
+        <span class="field-hint">昵称、登录密码与只读 MCP 访问令牌</span>
       </div>
+      <span class="tag">{{ auth.isAdmin ? '管理员' : '普通成员' }}</span>
     </div>
+
+    <div class="profile-body">
 
     <div class="profile-grid">
       <!-- Basic Profile -->
@@ -456,11 +458,46 @@ onMounted(() => {
       :content="manualCopyText"
       @close="manualCopyText = ''"
     />
+    </div>
   </div>
 </template>
 
 <style scoped>
 .profile-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.profile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 0 var(--pad);
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-bar-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-bar-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.profile-body {
+  padding: 24px var(--pad) 72px;
   display: flex;
   flex-direction: column;
   gap: 20px;

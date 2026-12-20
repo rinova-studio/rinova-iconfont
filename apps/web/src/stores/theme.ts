@@ -34,10 +34,12 @@ export const useThemeStore = defineStore('theme', () => {
     if (typeof document === 'undefined') {
       return;
     }
-    const body = document.body;
-    body.classList.remove('theme-slate', 'theme-terracotta', 'theme-sage');
-    body.classList.add(`theme-${palette.value}`);
-    body.classList.toggle('invert', invert.value);
+    for (const el of [document.documentElement, document.body]) {
+      if (!el) continue;
+      el.classList.remove('theme-slate', 'theme-terracotta', 'theme-sage');
+      el.classList.add(`theme-${palette.value}`);
+      el.classList.toggle('invert', invert.value);
+    }
   }
 
   function init(): void {

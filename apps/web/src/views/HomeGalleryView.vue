@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { HomeGalleryProjectItem, HomeGalleryResponse } from '@rinova/shared';
+import type { HomeGalleryIconPreview, HomeGalleryProjectItem, HomeGalleryResponse } from '@rinova/shared';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { projectsApi } from '../api/projects';
 import AppIcon from '../components/base/AppIcon.vue';
 import HomeBrandStage from '../components/home/HomeBrandStage.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
+import { useSlidingTabBar } from '../composables/useSlidingTabBar';
 import { useToastStore } from '../stores/toast';
 import { saveBlob } from '../utils/download';
 import { formatErrorMessage } from '../utils/error-messages';
-import { formatDate, formatVersionLabel } from '../utils/format';
+import { formatVersionLabel } from '../utils/format';
 
 type StatusFilter = 'all' | 'active' | 'archived';
 
@@ -31,6 +32,9 @@ const loadError = ref('');
 const statusFilter = ref<StatusFilter>('all');
 const search = ref('');
 const downloadingId = ref<string | null>(null);
+const filterTabsRef = ref<HTMLElement | null>(null);
+
+const { indicatorStyle } = useSlidingTabBar(filterTabsRef, statusFilter);
 
 let debounceTimer: number | null = null;
 
@@ -63,6 +67,17 @@ watch(search, () => {
 });
 
 const hasQuery = computed(() => search.value.trim().length > 0);
+
+function cardThumbnails(project: HomeGalleryProjectItem): HomeGalleryIconPreview[] {
+  if (hasQuery.value && project.matchedIcons.length > 0) {
+    return project.matchedIcons.slice(0, 7);
+  }
+  return project.previewIcons.slice(0, 7);
+}
+
+function formatCardIndex(idx: number): string {
+  return String(idx + 1).padStart(2, '0');
+}
 
 function openLibrary(project: HomeGalleryProjectItem, iconSlug?: string): void {
   void router.push({
@@ -103,89 +118,102 @@ onMounted(() => {
 
 <template>
   <div class="home-page">
-    <!-- Hero: 2-column architectural band with right-side 《聚焦成形》 brand stage (R33) -->
+    <!-- Hero: 1.4fr : 1fr flush architectural band with right-side 《聚焦成形》 brand stage -->
     <section class="home-hero">
-      <div class="home-hero-inner">
-        <div class="hero-copy">
-          <div class="eyebrow">PUBLISHED SPECIMEN LIBRARY</div>
-          <h1 class="hero-h1">团队图标库<span>标本目录</span></h1>
+      <div class="hero-copy">
+        <div class="hero-copy-body">
+          <div class="eyebrow">RINOVA　/　图标广场</div>
+          <h1 class="hero-h1">团队图标交付库<span class="hero-dot">.</span></h1>
           <p class="hero-desc">
-            统一浏览已发布版本中的全部图标资产，跨库检索图标名称、标识与 Unicode 码点，并一键下载锁版离线字体包。
+            仅展示已发布版本的图标资产，跨库检索图标名称、标识与 Unicode，点击任意图标直达检视并下载离线字体包。
           </p>
+        </div>
 
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <strong class="mono">{{ gallery.stats.publishedProjectCount }}</strong>
-              <span>已发布库</span>
-            </div>
-            <div class="hero-stat">
-              <strong class="mono">{{ gallery.stats.totalPublishedIcons }}</strong>
-              <span>正式图标总数</span>
-            </div>
-            <div class="hero-stat">
-              <strong class="mono">{{ gallery.stats.activeProjectCount }}</strong>
-              <span>活跃维护中</span>
-            </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong class="mono">{{ gallery.stats.publishedProjectCount }}</strong>
+            <span>已发布项目</span>
+          </div>
+          <div class="hero-stat">
+            <strong class="mono">{{ gallery.stats.totalPublishedIcons }}</strong>
+            <span>交付图标</span>
+          </div>
+          <div class="hero-stat">
+            <strong class="mono">4</strong>
+            <span>文件格式</span>
           </div>
         </div>
+      </div>
 
-        <div class="hero-stage-col">
-          <HomeBrandStage />
-        </div>
+      <div class="hero-stage-col">
+        <HomeBrandStage />
       </div>
     </section>
 
-    <!-- Toolbar & Published Library Wall -->
-    <section class="home-catalog">
-      <div class="catalog-bar">
-        <div class="subtabs catalog-tabs">
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: statusFilter === 'all' }"
-            @click="statusFilter = 'all'"
-          >
-            全部 ({{ gallery.stats.publishedProjectCount }})
-          </button>
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: statusFilter === 'active' }"
-            @click="statusFilter = 'active'"
-          >
-            进行中 ({{ gallery.stats.activeProjectCount }})
-          </button>
-          <button
-            type="button"
-            class="subtab"
-            :class="{ active: statusFilter === 'archived' }"
-            @click="statusFilter = 'archived'"
-          >
-            已归档 ({{ gallery.stats.archivedProjectCount }})
-          </button>
-        </div>
-
-        <div class="search-box catalog-search">
-          <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
-          <input
-            v-model="search"
-            type="text"
-            class="input"
-            placeholder="跨库搜索项目名、图标中文名、slug 或 Unicode..."
-            data-testid="home-search-input"
-          />
-          <button
-            v-if="search"
-            type="button"
-            class="search-box-clear"
-            aria-label="清空搜索"
-            @click="search = ''"
-          >
-            <AppIcon name="close" :size="13" />
-          </button>
-        </div>
+    <!-- Sticky Search & Filter Bar -->
+    <div class="catalog-bar">
+      <div class="search-box catalog-search">
+        <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
+        <input
+          v-model="search"
+          type="text"
+          class="input"
+          placeholder="搜索项目名称、图标名称、标识或 Unicode..."
+          data-testid="home-search-input"
+        />
+        <button
+          v-if="search"
+          type="button"
+          class="search-box-clear"
+          aria-label="清空搜索"
+          @click="search = ''"
+        >
+          <AppIcon name="close" :size="13" />
+        </button>
       </div>
 
+      <div
+        ref="filterTabsRef"
+        class="subtabs has-slider catalog-tabs"
+        role="tablist"
+        aria-label="状态筛选"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'all'"
+          class="subtab"
+          :class="{ active: statusFilter === 'all' }"
+          @click="statusFilter = 'all'"
+        >
+          全部 ({{ gallery.stats.publishedProjectCount }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'active'"
+          class="subtab"
+          :class="{ active: statusFilter === 'active' }"
+          @click="statusFilter = 'active'"
+        >
+          使用中 ({{ gallery.stats.activeProjectCount }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === 'archived'"
+          class="subtab"
+          :class="{ active: statusFilter === 'archived' }"
+          @click="statusFilter = 'archived'"
+        >
+          已归档 ({{ gallery.stats.archivedProjectCount }})
+        </button>
+        <span class="subtab-indicator" :style="indicatorStyle" aria-hidden="true" />
+      </div>
+    </div>
+
+    <!-- Published Library Wall (14px clearance below filter bar) -->
+    <section class="home-catalog">
       <div v-if="loadError" class="home-state-box">
         <div class="form-error" role="alert">{{ loadError }}</div>
         <button type="button" class="btn btn-blue" @click="fetchGallery">
@@ -214,84 +242,83 @@ onMounted(() => {
             class="btn"
             @click="resetFilters"
           >
-            重置筛选
+            恢复显示全部
           </button>
           <RouterLink class="btn btn-blue" to="/projects">前往项目管理</RouterLink>
         </div>
       </div>
 
-      <!-- 3-column continuous shared-border library wall (R21 / R24 / R34) -->
       <div v-else class="library-wall" data-testid="home-library-wall">
         <article
-          v-for="project in gallery.projects"
+          v-for="(project, idx) in gallery.projects"
           :key="project.id"
           class="library-card wave-surface"
-          role="button"
-          tabindex="0"
           :data-project-slug="project.slug"
-          @click="openLibrary(project)"
-          @keydown.enter.prevent="openLibrary(project)"
         >
+          <button
+            type="button"
+            class="card-enter"
+            :aria-label="`进入 ${project.name}`"
+            @click="openLibrary(project)"
+          />
+
           <div class="card-head">
-            <div class="card-title-col">
+            <div class="card-title-row">
+              <span class="card-num mono">{{ formatCardIndex(idx) }}</span>
               <h2 class="card-name">{{ project.name }}</h2>
-              <span class="mono card-slug">{{ project.slug }}</span>
             </div>
-            <div class="card-badges">
-              <span class="tag tag-accent mono">{{ formatVersionLabel(project.latestReleaseVersion) }}</span>
-              <span v-if="project.status === 'archived'" class="tag tag-warn">已归档</span>
-            </div>
+            <span
+              class="tag"
+              :class="project.status === 'archived' ? 'tag-warn' : 'tag-accent'"
+            >
+              {{ project.status === 'archived' ? '已归档 · 只读' : '已发布' }}
+            </span>
           </div>
 
           <p class="card-desc">{{ project.description || '团队共享图标字体与 SVG 标本库' }}</p>
 
-          <!-- 7 representative / matched thumbnails jumping directly to icon inspector (R05 / R21) -->
+          <!-- 7 representative / matched thumbnails jumping directly to icon inspector -->
           <div class="card-thumbs">
             <button
-              v-for="icon in project.previewIcons.slice(0, 7)"
+              v-for="icon in cardThumbnails(project)"
               :key="icon.id"
               type="button"
               class="thumb-tile"
               :title="`${icon.displayName} (${icon.slug}) — 点击直达该图标`"
+              :aria-label="`查看 ${icon.displayName} (${icon.slug})`"
               @click.stop="openLibrary(project, icon.slug)"
             >
               <SvgGlyph
+                class="thumb-glyph"
                 :svg="icon.svg"
-                :size="20"
+                :size="24"
                 :preserve-color="icon.preserveColor"
               />
             </button>
-            <div v-if="project.previewIcons.length === 0" class="thumb-empty">暂无预览图标</div>
-          </div>
-
-          <div v-if="hasQuery && project.matchedIcons.length > 0" class="card-match-hint">
-            <span class="mono">命中 {{ project.matchedIcons.length }} 枚图标：</span>
-            <button
-              v-for="hit in project.matchedIcons.slice(0, 3)"
-              :key="hit.id"
-              type="button"
-              class="match-chip mono"
-              @click.stop="openLibrary(project, hit.slug)"
-            >
-              {{ hit.slug }}
-            </button>
+            <div v-if="cardThumbnails(project).length === 0" class="thumb-empty">暂无预览图标</div>
           </div>
 
           <div class="card-foot">
             <div class="card-metrics mono">
-              <span>{{ project.iconCount }} 图标</span>
-              <span>·</span>
-              <span>{{ formatDate(project.latestReleasePublishedAt) }}</span>
+              <span>{{ formatVersionLabel(project.latestReleaseVersion) }}</span>
+              <span v-if="hasQuery && project.matchedIcons.length > 0" class="card-hits">
+                命中 {{ project.matchedIcons.slice(0, 3).map((h) => h.slug).join(' · ') }}
+                <template v-if="project.matchedIcons.length > 3">
+                  +{{ project.matchedIcons.length - 3 }}
+                </template>
+              </span>
+              <span v-else>{{ project.iconCount }} 枚图标</span>
             </div>
 
             <button
               type="button"
-              class="btn btn-sm"
+              class="btn btn-flat card-zip-btn"
               :disabled="downloadingId === project.id"
+              :aria-label="`下载 ${project.name} 最新版本 ZIP`"
               @click="downloadLatestZip(project, $event)"
             >
-              <AppIcon name="download" :size="13" />
-              <span>{{ downloadingId === project.id ? '下载中...' : '下载 ZIP' }}</span>
+              <AppIcon name="download" :size="14" />
+              <span>{{ downloadingId === project.id ? '下载中...' : 'ZIP' }}</span>
             </button>
           </div>
         </article>
@@ -307,122 +334,153 @@ onMounted(() => {
 }
 
 .home-hero {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
 
-.home-hero-inner {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 28px 32px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 548px);
-  gap: 28px;
-  align-items: center;
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-image: radial-gradient(var(--line) 0.75px, transparent 0.9px);
+  background-size: 12px 12px;
+}
+
+.hero-copy-body {
+  padding: 28px var(--pad) 22px;
 }
 
 .hero-h1 {
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
+  font-size: clamp(32px, 3.8vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
   color: var(--ink);
+  margin: 0;
 }
 
-.hero-h1 span {
+.hero-dot {
   color: var(--accent);
 }
 
 .hero-desc {
-  margin-top: 10px;
-  font-size: 13px;
+  margin-top: 12px;
+  font-size: 14px;
   color: var(--ink-2);
-  max-width: 520px;
-  line-height: 1.65;
+  max-width: 560px;
+  line-height: 1.6;
 }
 
 .hero-stats {
-  margin-top: 18px;
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
 }
 
 .hero-stat {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px var(--pad);
+  border-right: 1px solid var(--line);
+}
+
+.hero-stat:last-child {
+  border-right: none;
 }
 
 .hero-stat strong {
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--ink);
+  line-height: 1;
 }
 
 .hero-stat span {
-  font-size: 11px;
-  color: var(--ink-3);
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 
-.home-catalog {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 20px 32px 72px;
-}
-
-.catalog-bar {
+.hero-stage-col {
+  min-width: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 14px; /* R21: 14px clean gap before cards */
 }
 
-.catalog-tabs {
-  margin-bottom: -1px;
-  border-bottom: none;
+/* Sticky Search & Filter Bar */
+.catalog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .catalog-search {
-  width: 340px;
-  max-width: 100%;
-  margin-bottom: 8px;
+  width: min(380px, 100%);
+  padding: 6px 0;
+}
+
+.catalog-tabs {
+  margin-bottom: 0;
+  border-bottom: none;
+  flex-shrink: 0;
+}
+
+/* 14px clearance below filter bar */
+.home-catalog {
+  padding: 14px var(--pad) 56px;
 }
 
 .home-state-box {
   border: 1px solid var(--line);
-  padding: 48px 24px;
+  background: var(--bg-subtle);
+  padding: 44px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   text-align: center;
 }
 
 .home-empty-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 6px;
 }
 
-/* 3-col shared-border wall without dangling lines (R24) */
+/* 3-column continuous shared hairline card wall (no phantom border on empty tail slots) */
 .library-wall {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
 }
 
 .library-card {
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background-color: var(--bg);
-  padding: 20px;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin: -1px 0 0 -1px;
+  cursor: pointer;
+}
+
+.card-enter {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  border: none;
   cursor: pointer;
 }
 
@@ -433,99 +491,86 @@ onMounted(() => {
   gap: 10px;
 }
 
-.card-title-col {
+.card-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.card-name {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-slug {
-  font-size: 11px;
+.card-num {
+  font-size: 12px;
   color: var(--ink-3);
-}
-
-.card-badges {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   flex-shrink: 0;
 }
 
+.card-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.14s var(--ease);
+}
+
+.library-card:hover .card-name,
+.library-card:focus-within .card-name {
+  color: var(--accent);
+}
+
 .card-desc {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-2);
-  min-height: 36px;
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  min-height: 39px;
 }
 
 .card-thumbs {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  background: var(--bg-subtle);
+  gap: 2px;
 }
 
 .thumb-tile {
-  height: 44px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  background: var(--bg-subtle);
   color: var(--ink);
-  background: var(--bg);
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease), box-shadow 0.14s var(--ease);
 }
 
-.thumb-tile:hover {
+.thumb-tile:hover,
+.thumb-tile:focus-visible {
   background: var(--accent-soft);
   color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.thumb-glyph {
+  transition: transform 0.18s var(--ease);
+}
+
+.thumb-tile:hover .thumb-glyph,
+.thumb-tile:focus-visible .thumb-glyph {
+  transform: translateY(-4px) scale(1.12);
 }
 
 .thumb-empty {
   grid-column: 1 / -1;
   padding: 12px;
-  text-align: center;
-  font-size: 11.5px;
+  background: var(--bg-subtle);
   color: var(--ink-3);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.card-match-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 11px;
-  color: var(--ink-2);
-}
-
-.match-chip {
-  padding: 2px 6px;
-  border: 1px solid rgba(var(--accent-rgb), 0.35);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 10.5px;
-}
-
-.match-chip:hover {
-  background: var(--accent);
-  color: #ffffff;
+  font-size: 12px;
+  text-align: center;
 }
 
 .card-foot {
@@ -535,36 +580,55 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .card-metrics {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--ink-3);
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (max-width: 1120px) {
-  .home-hero-inner {
-    grid-template-columns: 1fr;
-  }
+.card-hits {
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
+.card-zip-btn {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  padding: 0 10px;
+}
+
+@media (max-width: 1050px) {
   .library-wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 720px) {
-  .home-hero-inner,
-  .home-catalog {
-    padding-left: 16px;
-    padding-right: 16px;
+@media (max-width: 800px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .library-wall {
     grid-template-columns: 1fr;
+  }
+
+  .catalog-bar {
+    padding-top: 8px;
   }
 
   .catalog-search {

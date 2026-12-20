@@ -16,6 +16,7 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import SvgGlyph from '../components/SvgGlyph.vue';
+import { useSlidingTabBar } from '../composables/useSlidingTabBar';
 import { useAuthStore } from '../stores/auth';
 import { useProjectsStore } from '../stores/projects';
 import { useToastStore } from '../stores/toast';
@@ -25,7 +26,7 @@ import { formatErrorMessage } from '../utils/error-messages';
 import { formatDate, formatVersionLabel } from '../utils/format';
 import { canManageProjectArchive, matchesDeleteConfirmName } from '../utils/project-admin';
 
-type FilterTab = 'all' | 'draft' | 'published' | 'archived';
+type FilterTab = 'all' | 'active' | 'archived';
 
 const auth = useAuthStore();
 const projectsStore = useProjectsStore();
@@ -34,6 +35,10 @@ const router = useRouter();
 
 const filterTab = ref<FilterTab>('all');
 const search = ref('');
+
+const filterTabsRef = ref<HTMLElement | null>(null);
+const filterTabKey = computed(() => `${filterTab.value}:${projectsStore.projects.length}`);
+const { indicatorStyle: filterIndicatorStyle } = useSlidingTabBar(filterTabsRef, filterTabKey);
 
 const moreProject = ref<ProjectSummary | null>(null);
 const moreAnchor = ref<HTMLElement | null>(null);
@@ -65,16 +70,17 @@ const deleteNameMatched = computed(() =>
 
 const allProjects = computed(() => projectsStore.projects);
 
+const activeCount = computed(
+  () => allProjects.value.filter((p) => p.status !== 'archived').length,
+);
+const archivedCount = computed(
+  () => allProjects.value.filter((p) => p.status === 'archived').length,
+);
+
 const filteredProjects = computed(() => {
   const q = search.value.trim().toLowerCase();
   return allProjects.value.filter((project) => {
-    if (filterTab.value === 'draft' && (project.status === 'archived' || project.releaseCount > 0)) {
-      return false;
-    }
-    if (
-      filterTab.value === 'published' &&
-      (project.status === 'archived' || project.releaseCount === 0)
-    ) {
+    if (filterTab.value === 'active' && project.status === 'archived') {
       return false;
     }
     if (filterTab.value === 'archived' && project.status !== 'archived') {
@@ -91,15 +97,9 @@ const filteredProjects = computed(() => {
   });
 });
 
-const draftOnlyCount = computed(
-  () => allProjects.value.filter((p) => p.status !== 'archived' && p.releaseCount === 0).length,
-);
-const publishedActiveCount = computed(
-  () => allProjects.value.filter((p) => p.status !== 'archived' && p.releaseCount > 0).length,
-);
-const archivedCount = computed(
-  () => allProjects.value.filter((p) => p.status === 'archived').length,
-);
+function formatIndex(idx: number): string {
+  return String(idx + 1).padStart(2, '0');
+}
 
 function statusBadge(project: ProjectSummary): {
   label: string;
@@ -109,7 +109,7 @@ function statusBadge(project: ProjectSummary): {
     return { label: '已归档 · 只读', cls: 'tag-warn' };
   }
   if (project.releaseCount === 0) {
-    return { label: '纯草稿 · 未发布', cls: '' };
+    return { label: '草稿 · 未发布', cls: '' };
   }
   if (project.draftStatus === 'changed') {
     return { label: '有未发布修改', cls: 'tag-accent' };
@@ -120,13 +120,8 @@ function statusBadge(project: ProjectSummary): {
   return { label: `与 ${ver} 一致`, cls: 'tag-mint' };
 }
 
-function miniPreview(project: ProjectSummary): Array<ProjectPreviewIcon | null> {
-  const list: Array<ProjectPreviewIcon | null> = [];
-  const source = project.previewIcons ?? [];
-  for (let idx = 0; idx < 5; idx += 1) {
-    list.push(source[idx] ?? null);
-  }
-  return list;
+function miniPreview(project: ProjectSummary): ProjectPreviewIcon[] {
+  return (project.previewIcons ?? []).slice(0, 5);
 }
 
 function openWorkbench(projectId: string, iconSlug?: string): void {
@@ -136,14 +131,17 @@ function openWorkbench(projectId: string, iconSlug?: string): void {
   });
 }
 
-function openSettings(projectId: string, event: MouseEvent): void {
-  event.stopPropagation();
+function openVersions(projectId: string): void {
+  moreProject.value = null;
+  void router.push(`/workbench/${projectId}/versions`);
+}
+
+function openSettings(projectId: string): void {
   moreProject.value = null;
   void router.push(`/workbench/${projectId}/settings`);
 }
 
 function openMore(project: ProjectSummary, event: MouseEvent): void {
-  event.stopPropagation();
   if (moreProject.value?.id === project.id) {
     moreProject.value = null;
     return;
@@ -305,51 +303,16 @@ onMounted(() => {
 
 <template>
   <div class="projects-page">
-    <!-- Streamlined toolbar without redundant decorative heading (R08) -->
+    <!-- Sticky full-bleed toolbar -->
     <div class="projects-bar">
-      <div class="subtabs projects-tabs">
-        <button
-          type="button"
-          class="subtab"
-          :class="{ active: filterTab === 'all' }"
-          @click="filterTab = 'all'"
-        >
-          全部 ({{ allProjects.length }})
-        </button>
-        <button
-          type="button"
-          class="subtab"
-          :class="{ active: filterTab === 'draft' }"
-          @click="filterTab = 'draft'"
-        >
-          纯草稿 ({{ draftOnlyCount }})
-        </button>
-        <button
-          type="button"
-          class="subtab"
-          :class="{ active: filterTab === 'published' }"
-          @click="filterTab = 'published'"
-        >
-          已发布 ({{ publishedActiveCount }})
-        </button>
-        <button
-          type="button"
-          class="subtab"
-          :class="{ active: filterTab === 'archived' }"
-          @click="filterTab = 'archived'"
-        >
-          已归档 ({{ archivedCount }})
-        </button>
-      </div>
-
-      <div class="projects-actions">
+      <div class="projects-bar-left">
         <div class="search-box projects-search">
           <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
           <input
             v-model="search"
             type="text"
             class="input"
-            placeholder="搜索项目名称或标识..."
+            placeholder="搜索项目名称、标识或简介"
           />
           <button
             v-if="search"
@@ -362,9 +325,50 @@ onMounted(() => {
           </button>
         </div>
 
+        <div
+          ref="filterTabsRef"
+          class="subtabs projects-tabs"
+          role="tablist"
+          aria-label="项目状态筛选"
+        >
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="filterTab === 'all'"
+            class="subtab"
+            :class="{ active: filterTab === 'all' }"
+            @click="filterTab = 'all'"
+          >
+            全部 ({{ allProjects.length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="filterTab === 'active'"
+            class="subtab"
+            :class="{ active: filterTab === 'active' }"
+            @click="filterTab = 'active'"
+          >
+            使用中 ({{ activeCount }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="filterTab === 'archived'"
+            class="subtab"
+            :class="{ active: filterTab === 'archived' }"
+            @click="filterTab = 'archived'"
+          >
+            已归档 ({{ archivedCount }})
+          </button>
+          <span class="subtab-indicator" :style="filterIndicatorStyle" aria-hidden="true" />
+        </div>
+      </div>
+
+      <div class="projects-actions">
         <button type="button" class="btn" @click="backupImportOpen = true">
-          <AppIcon name="upload" :size="14" />
-          <span>从备份恢复</span>
+          <AppIcon name="archive" :size="14" />
+          <span>导入项目备份</span>
         </button>
 
         <button
@@ -388,7 +392,7 @@ onMounted(() => {
       <p class="field-hint">
         {{
           search || filterTab !== 'all'
-            ? '尝试修改筛选或搜索词。'
+            ? '尝试修改筛选条件或清空搜索关键词。'
             : '新建一个图标项目后，即可开始 AI 创作、上传 SVG、管理草稿与发布字体包。'
         }}
       </p>
@@ -398,18 +402,23 @@ onMounted(() => {
       </button>
     </div>
 
-    <!-- Full-row click to workbench, no redundant "进入工作台" button (R08) -->
+    <!-- Continuous hairline 5-column project list -->
     <div v-else class="project-list" data-testid="projects-list">
-      <div
-        v-for="project in filteredProjects"
+      <article
+        v-for="(project, idx) in filteredProjects"
         :key="project.id"
         class="project-row wave-surface"
-        role="button"
-        tabindex="0"
         :data-project-slug="project.slug"
-        @click="openWorkbench(project.id)"
-        @keydown.enter.prevent="openWorkbench(project.id)"
       >
+        <button
+          type="button"
+          class="row-open"
+          :aria-label="`进入项目「${project.name}」工作台`"
+          @click="openWorkbench(project.id)"
+        />
+
+        <span class="proj-idx mono">{{ formatIndex(idx) }}</span>
+
         <div class="proj-main">
           <div class="proj-title-line">
             <strong class="proj-name">{{ project.name }}</strong>
@@ -419,71 +428,69 @@ onMounted(() => {
             </span>
           </div>
           <p class="proj-desc">{{ project.description || '暂无项目说明' }}</p>
-          <div class="proj-meta mono">
-            <span>草稿 {{ project.iconCount }} 图标</span>
-            <span>·</span>
-            <span>
-              {{
-                project.releaseCount > 0
-                  ? `最新 ${formatVersionLabel(project.latestReleaseVersion)}（共 ${project.releaseCount} 版）`
-                  : '尚未发布版本'
-              }}
-            </span>
-            <span>·</span>
-            <span>更新于 {{ formatDate(project.updatedAt) }}</span>
-          </div>
         </div>
 
-        <!-- 5 mini previews jumping directly to draft icon inspector -->
+        <!-- Up to 5 borderless clickable 22px mini previews -->
         <div class="proj-thumbs">
           <button
-            v-for="(icon, idx) in miniPreview(project)"
-            :key="icon?.slug ?? `empty-${idx}`"
+            v-for="icon in miniPreview(project)"
+            :key="icon.slug"
             type="button"
             class="mini-tile"
-            :disabled="!icon"
-            :title="icon ? `${icon.displayName} (${icon.slug}) — 直达草稿检查器` : '空位'"
-            @click.stop="icon && openWorkbench(project.id, icon.slug)"
+            :title="`${icon.displayName} (${icon.slug}) — 直达草稿检查器`"
+            @click="openWorkbench(project.id, icon.slug)"
           >
             <SvgGlyph
-              v-if="icon"
               :svg="icon.svg"
-              :size="18"
+              :size="22"
               :preserve-color="icon.preserveColor"
             />
           </button>
+          <span v-if="miniPreview(project).length === 0" class="proj-thumbs-empty mono">
+            暂无图标
+          </span>
         </div>
 
-        <!-- Row tail: Settings + nearby More menu only (R08) -->
-        <div class="proj-ops" @click.stop>
+        <div class="proj-stats mono">
+          <div class="proj-stats-primary">
+            {{ project.iconCount }} 枚 ·
+            {{
+              project.releaseCount > 0
+                ? formatVersionLabel(project.latestReleaseVersion)
+                : '未发布'
+            }}
+          </div>
+          <div class="proj-stats-time">更新于 {{ formatDate(project.updatedAt) }}</div>
+        </div>
+
+        <div class="proj-ops">
           <button
             type="button"
-            class="btn btn-sm"
-            title="项目设置"
-            @click="openSettings(project.id, $event)"
+            class="btn btn-flat"
+            @click="openSettings(project.id)"
           >
-            <AppIcon name="settings" :size="13" />
+            <AppIcon name="settings" :size="14" />
             <span>设置</span>
           </button>
           <button
             type="button"
-            class="btn btn-sm btn-icon"
-            aria-label="更多操作"
+            class="btn btn-flat"
             aria-haspopup="menu"
             :aria-expanded="moreProject?.id === project.id"
             @click="openMore(project, $event)"
           >
-            <AppIcon name="more" :size="14" />
+            <span>更多</span>
+            <AppIcon name="chevron-down" :size="12" />
           </button>
         </div>
-      </div>
+      </article>
     </div>
 
     <!-- Nearby non-modal More menu -->
     <NearPopover
       :open="Boolean(moreProject)"
       :anchor-el="moreAnchor"
-      :width="216"
+      :width="220"
       role="menu"
       aria-label="项目更多操作"
       @close="moreProject = null"
@@ -516,6 +523,16 @@ onMounted(() => {
           type="button"
           class="pop-item"
           role="menuitem"
+          @click="openVersions(moreProject.id)"
+        >
+          <span>版本管理</span>
+          <AppIcon name="layers" :size="13" />
+        </button>
+
+        <button
+          type="button"
+          class="pop-item"
+          role="menuitem"
           :disabled="exportingProjectId === moreProject.id"
           @click="exportBackup(moreProject)"
         >
@@ -524,7 +541,7 @@ onMounted(() => {
         </button>
 
         <template v-if="canManageProjectArchive(moreProject, auth.user)">
-          <div class="pop-sep"></div>
+          <div class="pop-sep" />
           <button
             type="button"
             class="pop-item"
@@ -654,19 +671,37 @@ onMounted(() => {
 
 <style scoped>
 .projects-page {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 20px 32px 72px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
 }
 
 .projects-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 0 var(--pad);
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 14px;
+}
+
+.projects-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.projects-search {
+  width: 260px;
 }
 
 .projects-tabs {
@@ -679,16 +714,11 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-
-.projects-search {
-  width: 240px;
+  padding: 8px 0;
 }
 
 .projects-empty {
-  border: 1px solid var(--line);
-  padding: 56px 24px;
+  padding: 72px var(--pad);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -697,28 +727,55 @@ onMounted(() => {
 }
 
 .project-list {
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 56px;
 }
 
 .project-row {
+  position: relative;
   border-bottom: 1px solid var(--line);
   background-color: var(--bg);
-  padding: 16px 20px;
-  display: flex;
+  padding: 16px var(--pad);
+  display: grid;
+  grid-template-columns: 42px minmax(180px, 2fr) 1.5fr 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
+}
+
+.row-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  border: none;
   cursor: pointer;
 }
 
+.row-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.proj-idx,
+.proj-main,
+.proj-stats {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.proj-idx {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
 .proj-main {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .proj-title-line {
@@ -731,65 +788,84 @@ onMounted(() => {
 .proj-name {
   font-size: 15px;
   font-weight: 700;
+  color: var(--ink);
+  transition: color 0.14s ease;
+}
+
+.project-row:hover .proj-name,
+.project-row:focus-within .proj-name {
+  color: var(--accent);
 }
 
 .proj-slug {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .proj-desc {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.proj-meta {
+.proj-thumbs {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.proj-thumbs {
-  display: grid;
-  grid-template-columns: repeat(5, 36px);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  flex-shrink: 0;
+  gap: 4px;
+  min-width: 0;
 }
 
 .mini-tile {
   width: 36px;
   height: 36px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: transparent;
+  border: none;
   color: var(--ink);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
-.mini-tile:not(:disabled):hover {
+.mini-tile:hover {
   background: var(--accent-soft);
   color: var(--accent);
+  transform: translateY(-1px);
 }
 
-.mini-tile:disabled {
-  background: var(--bg-subtle);
-  cursor: default;
+.proj-thumbs-empty {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.proj-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+  font-size: 12px;
+}
+
+.proj-stats-primary {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.proj-stats-time {
+  font-size: 11px;
+  color: var(--ink-3);
 }
 
 .proj-ops {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  gap: 4px;
 }
 
 .modal-form {
@@ -799,28 +875,52 @@ onMounted(() => {
 }
 
 .confirm-desc {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-2);
   line-height: 1.6;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   .project-row {
-    flex-wrap: wrap;
+    grid-template-columns: 36px minmax(180px, 2fr) 1fr auto;
   }
 
   .proj-thumbs {
-    order: 3;
+    display: none;
   }
 }
 
-@media (max-width: 640px) {
-  .projects-page {
-    padding: 16px 16px 64px;
+@media (max-width: 800px) {
+  .projects-bar {
+    padding-top: 8px;
   }
 
   .projects-search {
     width: 100%;
+  }
+
+  .projects-bar-left {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .project-row {
+    grid-template-columns: 32px 1fr;
+    gap: 10px 12px;
+    padding: 14px var(--pad);
+  }
+
+  .proj-stats {
+    grid-column: 2;
+    text-align: left;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .proj-ops {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 }
 </style>

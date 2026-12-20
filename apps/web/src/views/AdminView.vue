@@ -17,6 +17,7 @@ import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
 import RSwitch from '../components/base/RSwitch.vue';
+import { useSlidingTabBar } from '../composables/useSlidingTabBar';
 import { useAuthStore } from '../stores/auth';
 import { useRuntimeStore } from '../stores/runtime';
 import { useToastStore } from '../stores/toast';
@@ -27,6 +28,7 @@ import {
   type AutoBackupProjectOption,
 } from '../utils/backup';
 import { writeClipboardText } from '../utils/clipboard';
+import { formatDate, formatDateTime } from '../utils/format';
 import { formatFileSize } from '../utils/release';
 
 type AdminTab = 'members' | 'backup' | 'offline-sync' | 'ai';
@@ -59,6 +61,8 @@ function resolveInitialTab(): AdminTab {
 }
 
 const activeTab = ref<AdminTab>(resolveInitialTab());
+const adminTabsRef = ref<HTMLElement | null>(null);
+const { indicatorStyle: adminIndicatorStyle } = useSlidingTabBar(adminTabsRef, activeTab);
 
 watch(
   () => route.query.tab,
@@ -89,11 +93,12 @@ function selectTab(tab: AdminTab): void {
   }
 }
 
-// Offline sync (R15)
+// Offline sync
 const offlineSyncEnabled = ref(true);
 const offlineSyncLoading = ref(false);
 const offlineSyncBusy = ref(false);
 const offlineSyncError = ref('');
+const offlineSyncErrorSource = ref<'load' | 'toggle'>('load');
 
 async function loadOfflineSyncSetting(): Promise<void> {
   offlineSyncLoading.value = true;
@@ -103,6 +108,7 @@ async function loadOfflineSyncSetting(): Promise<void> {
     offlineSyncEnabled.value = res.enabled;
     runtime.setOffline(res.offlineMode);
   } catch (error) {
+    offlineSyncErrorSource.value = 'load';
     offlineSyncError.value = error instanceof ApiError ? error.message : '加载离线同步设置失败';
   } finally {
     offlineSyncLoading.value = false;
@@ -119,13 +125,23 @@ async function toggleOfflineSync(): Promise<void> {
     runtime.setOffline(res.offlineMode);
     toast.show(res.enabled ? '已开启平台离线同步能力' : '已关闭平台离线同步能力');
   } catch (error) {
-    offlineSyncError.value = error instanceof ApiError ? error.message : '更新离线同步设置失败，请重试';
+    offlineSyncErrorSource.value = 'toggle';
+    offlineSyncError.value =
+      error instanceof ApiError ? error.message : '更新离线同步设置失败，请重试';
   } finally {
     offlineSyncBusy.value = false;
   }
 }
 
-// Members (R13)
+function retryOfflineSync(): void {
+  if (offlineSyncErrorSource.value === 'toggle') {
+    void toggleOfflineSync();
+  } else {
+    void loadOfflineSyncSetting();
+  }
+}
+
+// Members
 const users = ref<AdminUser[]>([]);
 const loading = ref(false);
 const loadError = ref('');
@@ -185,12 +201,6 @@ function roleLabel(role: UserRole): string {
 
 function initial(name: string): string {
   return name.slice(0, 1).toUpperCase();
-}
-
-function formatDateTime(value: number): string {
-  const date = new Date(value);
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 async function loadUsers(): Promise<void> {
@@ -316,7 +326,7 @@ async function copyPassword(): Promise<void> {
   toast.show(ok ? '临时密码已复制' : '复制失败，请手动选中记录', ok ? 'default' : 'danger');
 }
 
-// Project auto-backups (R14)
+// Project auto-backups
 const autoBackups = ref<AutoBackupEntry[]>([]);
 const autoBackupLoading = ref(false);
 const autoBackupError = ref('');
@@ -408,9 +418,9 @@ onMounted(() => {
 
 <template>
   <div class="admin-page">
-    <!-- Streamlined 4-tab bar without redundant heading (R12 / R16) -->
+    <!-- Full-bleed sticky 4-tab bar with FLIP 3px indicator -->
     <div class="admin-bar">
-      <div class="subtabs admin-tabs" role="tablist">
+      <div ref="adminTabsRef" class="subtabs admin-tabs" role="tablist" aria-label="平台管理">
         <button
           class="subtab"
           :class="{ active: activeTab === 'members' }"
@@ -451,11 +461,11 @@ onMounted(() => {
           @click="selectTab('ai')"
         >
           <AppIcon name="sparkle" :size="13" />
-          <span>✦ AI 配置</span>
+          <span>AI 配置</span>
         </button>
+        <span class="subtab-indicator" :style="adminIndicatorStyle" aria-hidden="true" />
       </div>
 
-      <!-- "+ 添加成员" only shown on members tab right (R12) -->
       <div v-if="activeTab === 'members'" class="admin-bar-right">
         <button type="button" class="btn btn-blue" @click="openCreate">
           <AppIcon name="plus" :size="14" />
@@ -464,8 +474,8 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- ==================== TAB 1: MEMBERS (5-column table, R13) ==================== -->
-    <section v-if="activeTab === 'members'" class="admin-section">
+    <!-- ==================== TAB 1: MEMBERS (5-column table) ==================== -->
+    <section v-if="activeTab === 'members'" class="admin-content">
       <div v-if="loadError" class="form-error" role="alert">{{ loadError }}</div>
       <div v-else-if="loading && users.length === 0" class="field-hint">正在加载成员列表...</div>
       <div v-else class="table-wrap">
@@ -473,9 +483,9 @@ onMounted(() => {
           <thead>
             <tr>
               <th>成员</th>
-              <th>登录账号</th>
               <th>角色</th>
               <th>状态</th>
+              <th>创建时间</th>
               <th style="text-align: right">操作</th>
             </tr>
           </thead>
@@ -484,11 +494,15 @@ onMounted(() => {
               <td>
                 <div class="member-cell">
                   <span class="avatar avatar-sm">{{ initial(user.displayName || user.username) }}</span>
-                  <strong>{{ user.displayName || user.username }}</strong>
-                  <span v-if="user.id === auth.user?.id" class="tag tag-accent">我</span>
+                  <div class="member-info">
+                    <div class="member-name-row">
+                      <strong>{{ user.displayName || user.username }}</strong>
+                      <span v-if="user.id === auth.user?.id" class="tag tag-accent">我</span>
+                    </div>
+                    <span class="mono member-username">@{{ user.username }}</span>
+                  </div>
                 </div>
               </td>
-              <td class="mono">{{ user.username }}</td>
               <td>
                 <span class="tag" :class="user.role === 'admin' ? 'tag-accent' : ''">
                   {{ roleLabel(user.role) }}
@@ -496,9 +510,10 @@ onMounted(() => {
               </td>
               <td>
                 <span class="tag" :class="user.isActive ? 'tag-mint' : 'tag-danger'">
-                  {{ user.isActive ? '正常' : '已停用' }}
+                  {{ user.isActive ? '已启用' : '已停用' }}
                 </span>
               </td>
+              <td class="mono member-date">{{ formatDate(user.createdAt) }}</td>
               <td style="text-align: right">
                 <div class="table-ops">
                   <button type="button" class="btn btn-sm" @click="askReset(user)">重置密码</button>
@@ -520,39 +535,43 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- ==================== TAB 2: BACKUP & RESTORE (Clear project vs site separation, R14) ==================== -->
-    <section v-else-if="activeTab === 'backup'" class="admin-section backup-stack">
-      <!-- Site-level Backup & Restore -->
+    <!-- ==================== TAB 2: BACKUP & RESTORE (Project Auto-Backup -> Site Backup -> Site Auto-Backup) ==================== -->
+    <section v-else-if="activeTab === 'backup'" class="admin-content backup-stack">
+      <!-- 1. Project-level Auto Backups -->
       <div class="backup-block">
         <header class="backup-block-head">
           <div>
-            <h3>整站备份与恢复</h3>
-            <p class="field-hint">面向整个平台（所有项目、成员账号、配置与历史发布产物）的全量快照导出与整站恢复。</p>
-          </div>
-          <span class="tag tag-accent">整站级</span>
-        </header>
-        <AdminSiteBackupPanel />
-      </div>
-
-      <!-- Project-level Auto Backups -->
-      <div class="backup-block">
-        <header class="backup-block-head">
-          <div>
-            <h3>单项目自动留存快照</h3>
-            <p class="field-hint">在项目还原或覆盖操作前自动留存的单项目快照，仅恢复单个项目，不影响站点其他项目与账号。</p>
+            <div class="backup-title-row">
+              <h3>单项目自动留存快照</h3>
+              <span class="tag">单项目级</span>
+            </div>
+            <p class="field-hint">
+              在项目还原或覆盖操作前自动留存的单项目快照，仅恢复单个项目，不影响站点其他项目与账号。
+            </p>
           </div>
           <div class="backup-filter-row">
-            <span class="tag">单项目级</span>
             <RSelect
               v-model="autoBackupProjectFilter"
               :options="autoBackupProjectFilterOptions"
+              aria-label="按项目筛选自动备份"
               @update:model-value="loadAutoBackups"
             />
+            <button
+              type="button"
+              class="btn btn-sm"
+              :disabled="autoBackupLoading"
+              @click="loadAutoBackups"
+            >
+              <AppIcon name="refresh" :size="13" />
+              <span>{{ autoBackupLoading ? '加载中...' : '刷新' }}</span>
+            </button>
           </div>
         </header>
 
         <div v-if="autoBackupError" class="form-error" role="alert">{{ autoBackupError }}</div>
-        <div v-else-if="autoBackupLoading" class="field-hint">正在加载自动留存快照...</div>
+        <div v-else-if="autoBackupLoading && autoBackups.length === 0" class="field-hint">
+          正在加载自动留存快照...
+        </div>
         <div v-else-if="autoBackups.length === 0" class="card-box field-hint">
           暂无单项目自动留存快照。
         </div>
@@ -588,10 +607,13 @@ onMounted(() => {
           </table>
         </div>
       </div>
+
+      <!-- 2 & 3. Site Backup & Restore + Site Auto-Backups -->
+      <AdminSiteBackupPanel />
     </section>
 
-    <!-- ==================== TAB 3: OFFLINE SYNC (Single switch + dynamic copy + retry, R15) ==================== -->
-    <section v-else-if="activeTab === 'offline-sync'" class="admin-section">
+    <!-- ==================== TAB 3: OFFLINE SYNC ==================== -->
+    <section v-else-if="activeTab === 'offline-sync'" class="admin-content">
       <div class="card-box offline-card">
         <div class="offline-row">
           <div class="offline-copy">
@@ -604,12 +626,17 @@ onMounted(() => {
               }}
             </p>
           </div>
-          <RSwitch
-            :model-value="offlineSyncEnabled"
-            :disabled="offlineSyncLoading || offlineSyncBusy"
-            aria-label="外部图标库离线同步开关"
-            @update:model-value="toggleOfflineSync"
-          />
+          <div class="offline-switch-wrap">
+            <span class="tag" :class="offlineSyncEnabled ? 'tag-mint' : ''">
+              {{ offlineSyncEnabled ? '已开启' : '已关闭' }}
+            </span>
+            <RSwitch
+              :model-value="offlineSyncEnabled"
+              :disabled="offlineSyncLoading || offlineSyncBusy"
+              aria-label="外部图标库离线同步开关"
+              @update:model-value="toggleOfflineSync"
+            />
+          </div>
         </div>
 
         <div v-if="offlineSyncError" class="offline-error-bar">
@@ -617,8 +644,8 @@ onMounted(() => {
           <button
             type="button"
             class="btn btn-sm"
-            :disabled="offlineSyncBusy"
-            @click="loadOfflineSyncSetting"
+            :disabled="offlineSyncBusy || offlineSyncLoading"
+            @click="retryOfflineSync"
           >
             <AppIcon name="refresh" :size="13" />
             <span>重试</span>
@@ -627,8 +654,8 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- ==================== TAB 4: AI CONFIG (Purple .aiSkin, R16) ==================== -->
-    <section v-else class="admin-section">
+    <!-- ==================== TAB 4: AI CONFIG ==================== -->
+    <section v-else class="admin-ai-wrap">
       <AdminAiConfigPanel />
     </section>
 
@@ -640,6 +667,7 @@ onMounted(() => {
           v-model="createForm.username"
           label="登录账号"
           placeholder="例如：lin.chen"
+          hint="创建后不可修改"
           :error="createErrors.username"
           mono
           required
@@ -654,6 +682,7 @@ onMounted(() => {
         <div class="field">
           <label class="field-label">角色</label>
           <RSelect v-model="createForm.role" :options="roleOptions" />
+          <span class="field-hint">新成员可访问团队共享项目</span>
         </div>
       </div>
       <template #footer>
@@ -725,19 +754,24 @@ onMounted(() => {
 
 <style scoped>
 .admin-page {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 20px 32px 72px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
 }
 
 .admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 20px;
 }
 
 .admin-tabs {
@@ -746,13 +780,20 @@ onMounted(() => {
 }
 
 .admin-bar-right {
-  margin-bottom: 8px;
+  padding: 6px 0;
 }
 
-.admin-section {
+.admin-content {
+  padding: 24px var(--pad) 72px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+.admin-ai-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .table-wrap {
@@ -771,12 +812,12 @@ onMounted(() => {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .member-table th {
   background: var(--bg-subtle);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -791,13 +832,35 @@ onMounted(() => {
   gap: 10px;
 }
 
+.member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.member-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.member-username {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.member-date {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
 .table-ops {
   display: inline-flex;
   gap: 6px;
 }
 
 .backup-stack {
-  gap: 28px;
+  gap: 32px;
 }
 
 .backup-block {
@@ -814,20 +877,26 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.backup-block-head h3 {
+.backup-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.backup-title-row h3 {
   font-size: 16px;
   font-weight: 700;
-  margin-bottom: 3px;
 }
 
 .backup-filter-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .offline-card {
-  max-width: 780px;
+  max-width: 820px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -838,12 +907,24 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  flex-wrap: wrap;
+}
+
+.offline-copy {
+  flex: 1;
+  min-width: 240px;
 }
 
 .offline-copy h3 {
   font-size: 16px;
   font-weight: 700;
   margin-bottom: 4px;
+}
+
+.offline-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .offline-error-bar {
@@ -857,11 +938,5 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-@media (max-width: 640px) {
-  .admin-page {
-    padding: 16px 16px 64px;
-  }
 }
 </style>

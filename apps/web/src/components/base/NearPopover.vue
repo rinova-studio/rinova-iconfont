@@ -86,6 +86,31 @@ function handlePointerDown(event: PointerEvent): void {
   emit('close');
 }
 
+function handleFocusIn(event: FocusEvent): void {
+  if (!props.open || !props.closeOnOutside) {
+    return;
+  }
+  const target = event.target as Node | null;
+  if (!target) {
+    return;
+  }
+  if (panelEl.value?.contains(target) || props.anchorEl?.contains(target)) {
+    return;
+  }
+  emit('close');
+}
+
+function handleExternalScroll(event: Event): void {
+  if (!props.open) {
+    return;
+  }
+  const target = event.target as Node | null;
+  if (target && panelEl.value?.contains(target)) {
+    return;
+  }
+  emit('close');
+}
+
 function handleKeydown(event: KeyboardEvent): void {
   if (!props.open) {
     return;
@@ -125,16 +150,18 @@ watch(
 
 onMounted(() => {
   window.addEventListener('pointerdown', handlePointerDown, true);
+  window.addEventListener('focusin', handleFocusIn, true);
   window.addEventListener('keydown', handleKeydown, true);
   window.addEventListener('resize', updatePosition);
-  window.addEventListener('scroll', updatePosition, true);
+  window.addEventListener('scroll', handleExternalScroll, true);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', handlePointerDown, true);
+  window.removeEventListener('focusin', handleFocusIn, true);
   window.removeEventListener('keydown', handleKeydown, true);
   window.removeEventListener('resize', updatePosition);
-  window.removeEventListener('scroll', updatePosition, true);
+  window.removeEventListener('scroll', handleExternalScroll, true);
 });
 </script>
 

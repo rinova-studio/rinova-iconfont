@@ -4,7 +4,8 @@ import type {
   CopyCommitResponse,
   ProjectSummary,
 } from '@rinova/shared';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
@@ -12,24 +13,18 @@ import AppIcon from '../base/AppIcon.vue';
 import NearPopover from '../base/NearPopover.vue';
 import RCheckbox from '../base/RCheckbox.vue';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
-
-function copyActionOptions(status: CopyAnalyzeItemResult['status']): SelectOption[] {
-  const options: SelectOption[] = [];
-  if (status === 'duplicate_graphic' || status === 'history_slug') {
-    options.push({ value: 'copy', label: '确认复制' });
-  }
-  options.push({ value: 'rename', label: '改名复制' });
-  options.push({ value: 'skip', label: '跳过' });
-  return options;
-}
+import SvgGlyph from '../SvgGlyph.vue';
 
 export interface BatchCopySourceItem {
   id: string;
   slug: string;
   displayName: string;
+  svg: string;
   sourceType: 'draft' | 'release';
   sourceProjectId: string;
+  sourceProjectName: string;
   sourceReleaseId?: string | null;
+  sourceReleaseVersion?: string | null;
   expectedSourceHash?: string | null;
   expectedSourceUpdatedAt?: number | null;
 }
@@ -37,16 +32,18 @@ export interface BatchCopySourceItem {
 const props = withDefaults(
   defineProps<{
     sourceProjectId: string;
+    selectedItems: BatchCopySourceItem[];
     visibleCount: number;
     selectedVisibleCount: number;
-    selectedItems: BatchCopySourceItem[];
-    editable?: boolean;
+    allVisibleSelected: boolean;
+    someVisibleSelected: boolean;
+    editableDraft?: boolean;
     exporting?: boolean;
     deleting?: boolean;
     deleteError?: string;
   }>(),
   {
-    editable: false,
+    editableDraft: false,
     exporting: false,
     deleting: false,
     deleteError: '',
@@ -58,17 +55,17 @@ const emit = defineEmits<{
   exitMultiSelect: [];
   addToBasket: [];
   exportSvg: [];
-  batchDelete: [];
+  batchDeleteConfirm: [];
   clearDeleteError: [];
+  copied: [succeededIds: string[]];
 }>();
 
+const router = useRouter();
 const toast = useToastStore();
 
-const projects = ref<ProjectSummary[]>([]);
+const targets = ref<ProjectSummary[]>([]);
 const targetQuery = ref('');
 const targetProjectId = ref('');
-const targetDropdownOpen = ref(false);
-
 const analyzing = ref(false);
 const committing = ref(false);
 const analyzeResults = ref<CopyAnalyzeItemResult[] | null>(null);
@@ -79,62 +76,47 @@ const itemActions = ref<Record<string, { action: 'copy' | 'rename' | 'skip'; slu
 const deletePopoverOpen = ref(false);
 const deleteAnchor = ref<HTMLElement | null>(null);
 
-const allVisibleSelected = computed(
-  () => props.visibleCount > 0 && props.selectedVisibleCount === props.visibleCount,
-);
-const someVisibleSelected = computed(
-  () => props.selectedVisibleCount > 0 && !allVisibleSelected.value,
-);
+let precheckTimer: number | null = null;
+let precheckSeq = 0;
 
-const candidateProjects = computed(() => {
+function copyActionOptions(status: CopyAnalyzeItemResult['status']): SelectOption[] {
+  const options: SelectOption[] = [];
+  if (status === 'duplicate_graphic' || status === 'history_slug') {
+    options.push({ value: 'copy', label: '确认复制' });
+  }
+  options.push({ value: 'rename', label: '改名复制' });
+  options.push({ value: 'skip', label: '跳过' });
+  return options;
+}
+
+const filteredTargets = computed(() => {
   const q = targetQuery.value.trim().toLowerCase();
-  return projects.value.filter((project) => {
-    if (project.status !== 'active' || project.id === props.sourceProjectId) {
+  return targets.value.filter((p) => {
+    if (p.status !== 'active' || p.id === props.sourceProjectId) {
       return false;
     }
     if (!q) {
       return true;
     }
-    return (
-      project.name.toLowerCase().includes(q) ||
-      project.slug.toLowerCase().includes(q)
-    );
+    return p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q);
   });
 });
 
+const targetSelectOptions = computed<SelectOption[]>(() =>
+  filteredTargets.value.map((p) => ({
+    value: p.id,
+    label: `${p.name} (${p.slug})`,
+  })),
+);
+
 const selectedTarget = computed(
-  () => projects.value.find((p) => p.id === targetProjectId.value) ?? null,
+  () => targets.value.find((p) => p.id === targetProjectId.value) ?? null,
 );
 
-const conflictItems = computed(
-  () => (analyzeResults.value ?? []).filter((row) => row.status !== 'ready'),
-);
+const itemById = computed(() => new Map(props.selectedItems.map((i) => [i.id, i])));
 
-async function loadTargets(): Promise<void> {
-  try {
-    const res = await projectsApi.list('');
-    projects.value = res.projects;
-  } catch {
-    void 0;
-  }
-}
-
-watch(
-  () => props.selectedItems.map((i) => i.id).join(','),
-  () => {
-    analyzeResults.value = null;
-    commitResult.value = null;
-    copyError.value = '';
-  },
-);
-
-function pickTarget(project: ProjectSummary): void {
-  targetProjectId.value = project.id;
-  targetQuery.value = project.name;
-  targetDropdownOpen.value = false;
-  analyzeResults.value = null;
-  commitResult.value = null;
-  copyError.value = '';
+function rowKey(item: CopyAnalyzeItemResult): string {
+  return item.clientKey || `${item.sourceProjectId}::${item.sourceIconId}`;
 }
 
 function isResolvableConflict(status: CopyAnalyzeItemResult['status']): boolean {
@@ -146,21 +128,60 @@ function isResolvableConflict(status: CopyAnalyzeItemResult['status']): boolean 
   );
 }
 
-function rowKey(row: CopyAnalyzeItemResult): string {
-  return row.clientKey ?? `${row.sourceIconId}::${row.index}`;
+const conflictItems = computed(() =>
+  (analyzeResults.value ?? []).filter((row) => row.status !== 'ready'),
+);
+
+const readyCount = computed(() => {
+  if (!analyzeResults.value) {
+    return 0;
+  }
+  let count = 0;
+  for (const row of analyzeResults.value) {
+    if (row.status === 'ready') {
+      count += 1;
+      continue;
+    }
+    if (isResolvableConflict(row.status)) {
+      const dec = itemActions.value[rowKey(row)];
+      if (dec && dec.action !== 'skip') {
+        if (dec.action === 'rename' && !dec.slug.trim()) continue;
+        count += 1;
+      }
+    }
+  }
+  return count;
+});
+
+const pendingCount = computed(() => {
+  if (!analyzeResults.value) {
+    return 0;
+  }
+  return conflictItems.value.length;
+});
+
+async function loadTargets(): Promise<void> {
+  try {
+    const res = await projectsApi.list('');
+    targets.value = res.projects.filter((p) => p.status === 'active');
+    const valid = res.projects.filter((p) => p.status === 'active' && p.id !== props.sourceProjectId);
+    if (!valid.some((p) => p.id === targetProjectId.value)) {
+      targetProjectId.value = valid[0]?.id ?? '';
+    }
+  } catch {
+    void 0;
+  }
 }
 
-async function handleCopyClick(): Promise<void> {
-  if (!targetProjectId.value) {
-    copyError.value = '请先在下方选择目标项目';
+async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void> {
+  if (!targetProjectId.value || props.selectedItems.length === 0) {
+    analyzeResults.value = null;
+    copyError.value = '';
     return;
   }
-  if (props.selectedItems.length === 0) {
-    return;
-  }
-  copyError.value = '';
-  commitResult.value = null;
+  const seq = ++precheckSeq;
   analyzing.value = true;
+  copyError.value = '';
   try {
     const analyzed = await projectsApi.analyzeCopy(targetProjectId.value, {
       items: props.selectedItems.map((item) => ({
@@ -169,21 +190,24 @@ async function handleCopyClick(): Promise<void> {
         sourceProjectId: item.sourceProjectId,
         sourceReleaseId: item.sourceReleaseId ?? undefined,
         sourceIconId: item.id,
+        slug: overrideSlugs?.[item.id] || undefined,
         expectedSourceHash: item.expectedSourceHash ?? undefined,
         expectedSourceUpdatedAt: item.expectedSourceUpdatedAt ?? undefined,
       })),
     });
+    if (seq !== precheckSeq) return;
     analyzeResults.value = analyzed.items;
     const nextActions: Record<string, { action: 'copy' | 'rename' | 'skip'; slug: string }> = {};
     for (const row of analyzed.items) {
       const key = rowKey(row);
+      const prev = itemActions.value[key];
       if (row.status === 'ready') {
         nextActions[key] = {
           action: 'copy',
-          slug: row.targetSlug || row.sourceSlug || '',
+          slug: overrideSlugs?.[key] || row.targetSlug || row.sourceSlug || '',
         };
       } else if (isResolvableConflict(row.status)) {
-        nextActions[key] = {
+        nextActions[key] = prev ?? {
           action: row.status === 'duplicate_graphic' || row.status === 'history_slug' ? 'copy' : 'rename',
           slug:
             row.status === 'slug_conflict' || row.status === 'batch_slug_conflict'
@@ -195,29 +219,61 @@ async function handleCopyClick(): Promise<void> {
       }
     }
     itemActions.value = nextActions;
-
-    if (!analyzed.items.some((row) => row.status !== 'ready')) {
-      await executeCommit();
-    }
   } catch (error) {
+    if (seq !== precheckSeq) return;
     copyError.value = formatErrorMessage(error, '跨项目复制预检失败');
   } finally {
-    analyzing.value = false;
+    if (seq === precheckSeq) {
+      analyzing.value = false;
+    }
   }
 }
 
+function schedulePrecheck(): void {
+  if (precheckTimer !== null) {
+    window.clearTimeout(precheckTimer);
+  }
+  precheckTimer = window.setTimeout(() => {
+    void runPrecheck();
+  }, 150);
+}
+
+watch(
+  () => [props.selectedItems.map((i) => i.id).join(','), targetProjectId.value],
+  () => {
+    commitResult.value = null;
+    itemActions.value = {};
+    schedulePrecheck();
+  },
+);
+
+watch(filteredTargets, (list) => {
+  if (list.length > 0 && !list.some((p) => p.id === targetProjectId.value)) {
+    targetProjectId.value = list[0]!.id;
+  }
+});
+
+function recheckRenames(): void {
+  const overrides: Record<string, string> = {};
+  for (const [k, dec] of Object.entries(itemActions.value)) {
+    if (dec.action === 'rename' && dec.slug.trim()) {
+      overrides[k] = dec.slug.trim();
+    }
+  }
+  void runPrecheck(overrides);
+}
+
 async function executeCommit(): Promise<void> {
-  if (!targetProjectId.value || !analyzeResults.value) {
+  if (!targetProjectId.value || !analyzeResults.value || readyCount.value === 0) {
     return;
   }
   committing.value = true;
   copyError.value = '';
   try {
-    const itemById = new Map(props.selectedItems.map((item) => [item.id, item]));
     const payload = analyzeResults.value
       .map((row) => {
         const key = rowKey(row);
-        const src = itemById.get(key);
+        const src = itemById.value.get(key);
         const dec = itemActions.value[key] ?? { action: 'skip', slug: '' };
         if (!src) {
           return null;
@@ -242,8 +298,12 @@ async function executeCommit(): Promise<void> {
 
     const res = await projectsApi.commitCopy(targetProjectId.value, { items: payload });
     commitResult.value = res;
+    const succeededIds = res.results
+      .filter((r) => r.status === 'created')
+      .map((r) => r.clientKey || r.sourceIconId);
     if (res.createdCount > 0) {
-      toast.show(`已复制 ${res.createdCount} 个图标到「${selectedTarget.value?.name ?? '目标项目'}」`);
+      toast.show(`已复制 ${res.createdCount} 枚图标到「${selectedTarget.value?.name ?? '目标项目'}」草稿`);
+      emit('copied', succeededIds);
     }
     if (res.failedCount === 0) {
       analyzeResults.value = null;
@@ -255,6 +315,11 @@ async function executeCommit(): Promise<void> {
   }
 }
 
+function openTargetDraft(): void {
+  if (!targetProjectId.value) return;
+  void router.push(`/workbench/${targetProjectId.value}/draft`);
+}
+
 function openBatchDeletePopover(event: MouseEvent): void {
   emit('clearDeleteError');
   deleteAnchor.value = event.currentTarget as HTMLElement;
@@ -262,22 +327,35 @@ function openBatchDeletePopover(event: MouseEvent): void {
 }
 
 function closeBatchDeletePopover(): void {
+  if (props.deleting) {
+    return;
+  }
   deletePopoverOpen.value = false;
   emit('clearDeleteError');
 }
 
+function closeDeleteAfterSuccess(): void {
+  deletePopoverOpen.value = false;
+}
+
 defineExpose({
-  closeBatchDeletePopover,
+  closeDeleteAfterSuccess,
 });
 
 onMounted(() => {
   void loadTargets();
 });
+
+onBeforeUnmount(() => {
+  if (precheckTimer !== null) {
+    window.clearTimeout(precheckTimer);
+  }
+});
 </script>
 
 <template>
   <div class="batch-copy-dock" data-testid="inline-batch-copy-bar">
-    <!-- Row 1: Selection & primary actions -->
+    <!-- Row 1: Tri-state scope selection + library actions -->
     <div class="batch-row batch-row-top">
       <div class="batch-left">
         <RCheckbox
@@ -286,20 +364,23 @@ onMounted(() => {
           :disabled="visibleCount === 0"
           @change="emit('toggleSelectAll')"
         >
-          <span>全选当前筛选 ({{ selectedVisibleCount }}/{{ visibleCount }})</span>
+          <span>{{ allVisibleSelected ? '取消全选' : '全选' }}</span>
         </RCheckbox>
-        <span class="tag tag-accent">已选 {{ selectedItems.length }}</span>
+        <b class="mono batch-count" aria-live="polite">
+          已选 {{ selectedItems.length }} / 当前筛选 {{ visibleCount }} 枚
+        </b>
       </div>
 
       <div class="batch-actions">
         <button
+          v-if="editableDraft"
           type="button"
-          class="btn btn-sm"
-          :disabled="selectedItems.length === 0"
-          @click="emit('addToBasket')"
+          class="btn btn-sm btn-danger"
+          :disabled="selectedItems.length === 0 || deleting"
+          @click="openBatchDeletePopover"
         >
-          <AppIcon name="cart" :size="13" />
-          <span>加入图标篮</span>
+          <AppIcon name="trash" :size="13" />
+          <span>批量删除</span>
         </button>
 
         <button
@@ -309,111 +390,75 @@ onMounted(() => {
           @click="emit('exportSvg')"
         >
           <AppIcon name="download" :size="13" />
-          <span>{{ exporting ? '导出中...' : '导出 SVG' }}</span>
+          <span>{{ exporting ? '打包中...' : '导出 SVG' }}</span>
         </button>
 
         <button
-          v-if="editable"
           type="button"
-          class="btn btn-sm btn-danger"
-          :disabled="selectedItems.length === 0 || deleting"
-          @click="openBatchDeletePopover"
+          class="btn btn-sm"
+          :disabled="selectedItems.length === 0"
+          @click="emit('addToBasket')"
         >
-          <AppIcon name="trash" :size="13" />
-          <span>删除所选</span>
-        </button>
-
-        <button type="button" class="btn btn-sm" @click="emit('exitMultiSelect')">
-          完成多选
+          <AppIcon name="cart" :size="13" />
+          <span>加入图标篮</span>
         </button>
       </div>
     </div>
 
-    <!-- Row 2: Inline target project search & one-click copy (R48) -->
-    <div class="batch-row batch-row-copy">
-      <div class="copy-target-picker">
-        <div class="search-box copy-target-search">
-          <span class="search-box-icon"><AppIcon name="folder" :size="13" /></span>
-          <input
-            v-model="targetQuery"
-            type="text"
-            class="input"
-            placeholder="搜索并选择目标项目（写入其草稿区）..."
-            @focus="targetDropdownOpen = true"
-          />
-          <button
-            v-if="targetQuery"
-            type="button"
-            class="search-box-clear"
-            aria-label="清空目标项目"
-            @click="
-              targetQuery = '';
-              targetProjectId = '';
-              analyzeResults = null;
-            "
-          >
-            <AppIcon name="close" :size="12" />
-          </button>
-        </div>
-
-        <div v-if="targetDropdownOpen" class="target-dropdown">
-          <div v-if="candidateProjects.length === 0" class="target-dropdown-empty">
-            暂无其他进行中的可选项目
-          </div>
-          <button
-            v-for="project in candidateProjects"
-            :key="project.id"
-            type="button"
-            class="target-dropdown-item"
-            :class="{ active: targetProjectId === project.id }"
-            @mousedown.prevent="pickTarget(project)"
-          >
-            <span>{{ project.name }}</span>
-            <span class="mono">{{ project.slug }}</span>
-          </button>
-        </div>
+    <!-- Row 2: Inline target search + writable target RSelect + live precheck + primary copy -->
+    <div class="batch-row route-line">
+      <div class="search-box route-search">
+        <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
+        <input
+          v-model="targetQuery"
+          type="text"
+          class="input"
+          placeholder="搜索目标项目"
+        />
       </div>
+
+      <RSelect
+        v-model="targetProjectId"
+        :options="targetSelectOptions"
+        placeholder="选择可写目标项目"
+        empty-text="暂无可写目标项目"
+        aria-label="选择目标项目"
+        class="route-select"
+      />
+
+      <span class="mono precheck-stat" aria-live="polite">
+        <template v-if="selectedItems.length === 0">未选择图标</template>
+        <template v-else-if="analyzing">预检中...</template>
+        <template v-else>可复制 {{ readyCount }} · 待处理 {{ pendingCount }}</template>
+      </span>
 
       <button
         type="button"
         class="btn btn-blue"
-        :disabled="selectedItems.length === 0 || !targetProjectId || analyzing || committing"
-        @click="handleCopyClick"
+        :disabled="selectedItems.length === 0 || !targetProjectId || analyzing || committing || readyCount === 0"
+        @click="executeCommit"
       >
         <AppIcon name="copy" :size="14" />
-        <span>
-          {{
-            analyzing
-              ? '预检中...'
-              : committing
-                ? '复制中...'
-                : `复制到项目 (${selectedItems.length})`
-          }}
-        </span>
+        <span>{{ committing ? '复制中...' : '复制到项目' }}</span>
       </button>
     </div>
 
-    <div v-if="copyError" class="form-error batch-inline-msg" role="alert">{{ copyError }}</div>
+    <div v-if="copyError" class="form-error batch-msg" role="alert">{{ copyError }}</div>
 
-    <!-- In-place conflict drawer only when conflicts/failures exist -->
+    <!-- Inline conflicts (expanded ONLY when conflicts exist) -->
     <div v-if="conflictItems.length > 0" class="batch-conflicts">
-      <div class="batch-conflicts-head">
-        <strong>{{ conflictItems.length }} 项存在冲突或需处理</strong>
-        <div class="batch-conflicts-btns">
-          <button type="button" class="btn btn-xs" @click="analyzeResults = null">收起</button>
-          <button
-            type="button"
-            class="btn btn-xs btn-blue"
-            :disabled="committing"
-            @click="executeCommit"
-          >
-            {{ committing ? '提交中...' : '确认并执行复制' }}
-          </button>
-        </div>
+      <div class="batch-conflict-head">
+        <strong>待处理项（{{ conflictItems.length }} 枚存在冲突或异常）</strong>
+        <button type="button" class="btn btn-xs" :disabled="analyzing" @click="recheckRenames">
+          核对改名
+        </button>
       </div>
       <div class="batch-conflict-list">
         <div v-for="row in conflictItems" :key="rowKey(row)" class="batch-conflict-item">
-          <span class="mono">{{ row.sourceSlug || row.sourceIconId }}</span>
+          <span v-if="itemById.get(rowKey(row))" class="conflict-thumb">
+            <SvgGlyph :svg="itemById.get(rowKey(row))!.svg" :size="18" />
+          </span>
+          <span class="mono conflict-slug">{{ row.sourceSlug || row.sourceIconId }}</span>
           <span
             class="tag"
             :class="isResolvableConflict(row.status) ? 'tag-warn' : 'tag-danger'"
@@ -434,31 +479,54 @@ onMounted(() => {
               v-model="itemActions[rowKey(row)]!.slug"
               type="text"
               class="input mono conflict-input"
-              placeholder="新 slug"
+              placeholder="新标识 slug"
             />
           </template>
+          <button
+            v-else-if="row.status === 'source_changed'"
+            type="button"
+            class="btn btn-xs"
+            @click="runPrecheck()"
+          >
+            更新预览
+          </button>
         </div>
       </div>
     </div>
 
-    <div v-if="commitResult" class="batch-result-msg" role="status">
-      已复制 {{ commitResult.createdCount }} 项，跳过 {{ commitResult.skippedCount }} 项，失败 {{ commitResult.failedCount }} 项。
+    <!-- Outcome summary with quick jump to target draft -->
+    <div v-if="commitResult" class="batch-outcome" role="status">
+      <span class="tag tag-mint">成功 {{ commitResult.createdCount }}</span>
+      <span v-if="commitResult.skippedCount > 0" class="tag">跳过 {{ commitResult.skippedCount }}</span>
+      <span v-if="commitResult.failedCount > 0" class="tag tag-danger">
+        失败 {{ commitResult.failedCount }}
+      </span>
+      <button
+        v-if="commitResult.createdCount > 0 && targetProjectId"
+        type="button"
+        class="btn btn-xs btn-flat outcome-jump"
+        @click="openTargetDraft"
+      >
+        查看目标草稿 →
+      </button>
     </div>
 
-    <!-- Non-modal nearby popover for batch delete (R28 / R44) -->
+    <!-- Nearby batch delete confirmation popover (6px offset, no extra dock confirm bar) -->
     <NearPopover
       :open="deletePopoverOpen"
       :anchor-el="deleteAnchor"
+      :width="284"
+      align="right"
       prefer="top"
-      :width="260"
-      aria-label="确认批量删除"
+      aria-label="确认批量删除草稿图标"
       @close="closeBatchDeletePopover"
     >
-      <p class="confirm-text">
-        确认删除已选中的 <strong>{{ selectedItems.length }}</strong> 个草稿图标？此操作无法撤销。
+      <div class="near-confirm-title">从草稿删除已选 {{ selectedItems.length }} 枚？</div>
+      <p class="near-confirm-desc">
+        仅影响当前草稿，已发布版本保留。
       </p>
       <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
-      <div class="confirm-actions">
+      <div class="near-confirm-actions">
         <button
           type="button"
           class="btn btn-sm"
@@ -470,9 +538,9 @@ onMounted(() => {
         </button>
         <button
           type="button"
-          class="btn btn-sm btn-danger"
+          class="btn btn-sm btn-danger-solid"
           :disabled="deleting"
-          @click="emit('batchDelete')"
+          @click="emit('batchDeleteConfirm')"
         >
           {{ deleting ? '删除中...' : deleteError ? '重试删除' : '确认删除' }}
         </button>
@@ -484,13 +552,12 @@ onMounted(() => {
 <style scoped>
 .batch-copy-dock {
   flex-shrink: 0;
-  border-top: 1px solid var(--line-strong);
-  background: var(--bg);
-  padding: 10px 24px 12px;
+  border-top: 2px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 10px var(--pad);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 -6px 20px rgba(var(--shadow-rgb), 0.06);
 }
 
 .batch-row {
@@ -501,7 +568,18 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.batch-left,
+.batch-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.batch-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .batch-actions {
   display: flex;
   align-items: center;
@@ -509,96 +587,53 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.batch-check-all {
-  display: inline-flex;
+.route-line {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(180px, 1fr) auto auto;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.route-search {
+  min-width: 0;
+}
+
+.route-select {
+  min-width: 0;
+}
+
+.precheck-stat {
   font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.batch-row-copy {
-  justify-content: flex-start;
-}
-
-.copy-target-picker {
-  position: relative;
-  flex: 1;
-  min-width: 240px;
-  max-width: 440px;
-}
-
-.target-dropdown {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  max-height: 200px;
-  overflow-y: auto;
-  background: var(--bg);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 -10px 24px rgba(var(--shadow-rgb), 0.12);
-  z-index: 60;
-}
-
-.target-dropdown-empty {
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.target-dropdown-item {
-  width: 100%;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  text-align: left;
   color: var(--ink-2);
-}
-
-.target-dropdown-item:hover {
-  background: var(--bg-subtle);
-  color: var(--ink);
-}
-
-.target-dropdown-item.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  white-space: nowrap;
+  padding: 0 4px;
 }
 
 .batch-conflicts {
-  border: 1px solid var(--line-strong);
-  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  background: var(--bg);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
 }
 
-.batch-conflicts-head {
+.batch-conflict-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
-}
-
-.batch-conflicts-btns {
-  display: flex;
-  gap: 6px;
+  font-size: 12.5px;
 }
 
 .batch-conflict-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 140px;
-  overflow-y: auto;
 }
 
 .batch-conflict-item {
@@ -606,44 +641,69 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
+}
+
+.conflict-thumb {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.conflict-slug {
+  font-weight: 600;
 }
 
 .conflict-select {
-  width: 104px;
-  height: 28px;
-  min-height: 28px;
+  width: 112px;
 }
 
 .conflict-input {
-  width: 160px;
-  height: 28px;
-  min-height: 28px;
+  width: 150px;
+  height: 30px;
+  min-height: 30px;
 }
 
-.batch-inline-msg {
+.batch-outcome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--mint) 35%, var(--line));
+  background: var(--mint-soft);
 }
 
-.batch-result-msg {
-  font-size: 12px;
-  color: var(--mint);
+.outcome-jump {
+  margin-left: auto;
+  color: var(--accent);
 }
 
-.confirm-text {
-  font-size: 12px;
+.near-confirm-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.near-confirm-desc {
+  font-size: 12.5px;
+  color: var(--ink-2);
   line-height: 1.5;
 }
 
-.confirm-actions {
+.near-confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
 
-@media (max-width: 640px) {
-  .batch-copy-dock {
-    padding: 10px 14px;
+@media (max-width: 760px) {
+  .route-line {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

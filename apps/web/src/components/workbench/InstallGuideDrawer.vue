@@ -3,9 +3,11 @@ import type { FontConfig } from '@rinova/shared';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
+import { formatVersionLabel } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
+import SvgGlyph from '../SvgGlyph.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -16,6 +18,10 @@ const props = defineProps<{
   fontCount?: number;
   svgCount?: number;
   fontConfig?: FontConfig | null;
+  sampleFontSlug?: string;
+  sampleSvgSlug?: string;
+  sampleGlyphSvg?: string;
+  samplePreserveColor?: boolean;
   downloading?: boolean;
 }>();
 
@@ -45,6 +51,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown, true);
 });
 
+const versionLabel = computed(() => formatVersionLabel(props.version));
+
 const isPureSvg = computed(() => {
   if (typeof props.fontCount === 'number' && props.iconCount > 0) {
     return props.fontCount === 0;
@@ -52,41 +60,60 @@ const isPureSvg = computed(() => {
   return false;
 });
 
-const fontFamily = computed(() => props.fontConfig?.fontName || props.projectSlug || 'iconfont');
+const hasSvgOnlyIcons = computed(() => {
+  if (isPureSvg.value) return true;
+  if (typeof props.svgCount === 'number') return props.svgCount > 0;
+  return Boolean(props.sampleSvgSlug);
+});
+
+const fileName = computed(() => props.fontConfig?.fileName || 'iconfont');
 const baseClass = computed(() => props.fontConfig?.baseClass || 'iconfont');
 const prefix = computed(() => props.fontConfig?.prefix || 'icon-');
+const fontDir = computed(() => props.fontConfig?.fontDir ?? 'fonts/');
+const formats = computed(() =>
+  props.fontConfig?.formats?.length ? props.fontConfig.formats : ['woff2', 'woff', 'ttf'],
+);
+const fontSlug = computed(() => props.sampleFontSlug || 'home');
+const svgSlug = computed(() => props.sampleSvgSlug || props.sampleFontSlug || 'badge');
 
 const dirStructure = computed(() => {
+  const root = `${props.projectSlug}-${versionLabel.value}/`;
   if (isPureSvg.value) {
-    return `${props.projectSlug}-${props.version}/
-├── manifest.json       # 版本清单（名称、标识、来源、许可证）
-├── preview.html        # 离线本地标本页
+    return `${root}
+├── manifest.json            # 版本清单（名称、标识、来源、许可证）
+├── demo.html                # 离线本地标本页（双击直接打开核对）
+├── THIRD_PARTY_LICENSES.txt # 第三方开源许可汇总
 └── svg/
-    ├── <slug>.svg      # 规范化单色 / 原彩 SVG 图标
+    ├── ${svgSlug.value}.svg
     └── ...`;
   }
-  return `${props.projectSlug}-${props.version}/
-├── fonts/
-│   ├── ${fontFamily.value}.woff2
-│   ├── ${fontFamily.value}.ttf
-│   └── ${fontFamily.value}.svg
-├── iconfont.css        # @font-face 与 .${baseClass.value} 样式定义
-├── manifest.json       # 版本元数据与 Unicode 码点映射
-├── preview.html        # 离线打开即可查阅所有图标
-└── svg/                # 全量图标 SVG 源备份`;
+  const fontLines = formats.value.map((ext, idx, arr) => {
+    const branch = idx === arr.length - 1 ? '└──' : '├──';
+    return `│   ${branch} ${fileName.value}.${ext}`;
+  });
+  const dirBlock = fontDir.value
+    ? `├── ${fontDir.value}\n${fontLines.join('\n')}`
+    : formats.value.map((ext) => `├── ${fileName.value}.${ext}`).join('\n');
+  return `${root}
+${dirBlock}
+├── ${fileName.value}.css    # @font-face 与 .${baseClass.value} 样式定义
+├── manifest.json            # 版本元数据与 Unicode 码点映射
+├── demo.html                # 离线本地标本页（双击直接打开核对）
+├── THIRD_PARTY_LICENSES.txt # 第三方开源许可汇总
+└── svg/                     # 全量图标独立 SVG 备份`;
 });
 
-const usageSnippet = computed(() => {
-  if (isPureSvg.value) {
-    return `<!-- 本版本为纯 SVG 图标库，直接引用解压后的本地 SVG 文件 -->
-<img src="./assets/icons/${props.projectSlug}/svg/home.svg" width="20" height="20" alt="首页" />`;
-  }
-  return `<!-- 1. 引入解压后的本地样式（无外网依赖） -->
-<link rel="stylesheet" href="./assets/icons/${props.projectSlug}/iconfont.css" />
+const cssLinkSnippet = computed(
+  () => `<link rel="stylesheet" href="./${fileName.value}.css" />`,
+);
 
-<!-- 2. 在页面中使用图标 -->
-<i class="${baseClass.value} ${prefix.value}home" aria-hidden="true"></i>`;
-});
+const fontHtmlSnippet = computed(
+  () => `<i class="${baseClass.value} ${prefix.value}${fontSlug.value}" aria-hidden="true"></i>`,
+);
+
+const svgHtmlSnippet = computed(
+  () => `<img src="./svg/${svgSlug.value}.svg" width="20" height="20" alt="${svgSlug.value}" />`,
+);
 
 async function copyCode(title: string, text: string): Promise<void> {
   const ok = await writeClipboardText(text);
@@ -102,32 +129,26 @@ async function copyCode(title: string, text: string): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="drawer-mask" @click.self="emit('close')">
-      <aside class="drawer guide-drawer" role="dialog" aria-label="版本接入指南">
+      <aside class="drawer guide-drawer" role="dialog" :aria-label="`${projectName} ${versionLabel} 接入方式`">
         <div class="drawer-head">
           <div class="guide-title">
             <AppIcon name="book" :size="16" />
-            <h3>接入指南</h3>
-            <span class="tag tag-accent mono">{{ version }}</span>
+            <h3>{{ projectName }} · <span class="mono">{{ versionLabel }}</span> 接入方式</h3>
           </div>
-          <button type="button" class="btn btn-sm btn-icon" aria-label="关闭接入指南" @click="emit('close')">
-            <AppIcon name="close" :size="14" />
+          <button
+            type="button"
+            class="btn btn-sm btn-flat btn-icon"
+            aria-label="关闭"
+            @click="emit('close')"
+          >
+            <AppIcon name="close" :size="15" />
           </button>
         </div>
 
-        <div class="drawer-body">
-          <div class="guide-meta">
-            <div>
-              <strong>{{ projectName }}</strong>
-              <span class="mono">{{ projectSlug }} · {{ version }}</span>
-            </div>
-            <span class="tag" :class="isPureSvg ? 'tag-warn' : 'tag-mint'">
-              {{ isPureSvg ? '纯 SVG 库（无字体文件）' : '字体包 + SVG 双产物' }}
-            </span>
-          </div>
-
+        <div class="drawer-body guide-body">
           <section class="guide-section">
-            <div class="guide-section-head">
-              <h4>1. 下载并解压版本包</h4>
+            <div class="guide-sec-head">
+              <h4><span class="mono step-num">01</span> 下载并解压离线资源包</h4>
               <button
                 type="button"
                 class="btn btn-sm btn-blue"
@@ -135,37 +156,82 @@ async function copyCode(title: string, text: string): Promise<void> {
                 @click="emit('download')"
               >
                 <AppIcon name="download" :size="13" />
-                <span>{{ downloading ? '下载中...' : `下载 ${version} ZIP` }}</span>
+                <span>{{ downloading ? '下载中...' : '下载版本 ZIP' }}</span>
               </button>
             </div>
             <p class="field-hint">
-              每个版本 ZIP 均为完全自包含的静态目录，可直接放入项目静态资源目录，适合内网与离线环境长期锁版使用。
+              解压 <span class="mono">{{ projectSlug }}-{{ versionLabel }}.zip</span> 到业务项目的静态资源目录，全程零外部 CDN 依赖：
             </p>
             <pre class="code">{{ dirStructure }}</pre>
           </section>
 
-          <section class="guide-section">
-            <div class="guide-section-head">
-              <h4>2. {{ isPureSvg ? '在页面中引用 SVG' : '引入样式并使用图标' }}</h4>
+          <template v-if="!isPureSvg">
+            <section class="guide-section">
+              <div class="guide-sec-head">
+                <h4><span class="mono step-num">02</span> 在页面 &lt;head&gt; 中引入样式</h4>
+                <button
+                  type="button"
+                  class="btn btn-xs btn-flat"
+                  @click="copyCode('样式引用', cssLinkSnippet)"
+                >
+                  <AppIcon name="copy" :size="12" />
+                  <span>复制样式引用</span>
+                </button>
+              </div>
+              <pre class="code">{{ cssLinkSnippet }}</pre>
+            </section>
+
+            <section class="guide-section">
+              <div class="guide-sec-head">
+                <h4><span class="mono step-num">03</span> 在页面中插入字体图标</h4>
+                <button
+                  type="button"
+                  class="btn btn-xs btn-flat"
+                  @click="copyCode('HTML 示例', fontHtmlSnippet)"
+                >
+                  <AppIcon name="copy" :size="12" />
+                  <span>复制 HTML</span>
+                </button>
+              </div>
+              <pre class="code">{{ fontHtmlSnippet }}</pre>
+            </section>
+          </template>
+
+          <section v-if="hasSvgOnlyIcons" class="guide-section">
+            <div class="guide-sec-head">
+              <h4>
+                <span class="mono step-num">{{ isPureSvg ? '02' : 'SVG' }}</span>
+                独立 SVG · 直接插入图片
+              </h4>
               <button
                 type="button"
-                class="btn btn-sm"
-                @click="copyCode('接入示例代码', usageSnippet)"
+                class="btn btn-xs btn-flat"
+                @click="copyCode('独立 SVG 示例', svgHtmlSnippet)"
               >
-                <AppIcon name="copy" :size="13" />
-                <span>复制代码</span>
+                <AppIcon name="copy" :size="12" />
+                <span>复制 HTML</span>
               </button>
             </div>
-            <pre class="code">{{ usageSnippet }}</pre>
+            <pre class="code">{{ svgHtmlSnippet }}</pre>
           </section>
 
           <section class="guide-section">
-            <h4>3. 离线升级与回滚说明</h4>
-            <ul class="guide-list">
-              <li>所有码点（Unicode）与标识（slug）在已发布版本中永久冻结，重新下载可获得与原始发布完全一致的产物。</li>
-              <li>升级新版本时，整体替换版本目录即可；若需回滚，直接重新下载历史版本 ZIP 覆盖。</li>
-              <li>搭配个人 MCP 只读访问令牌，AI 编码助手也可自动按当前版本检索并下载该 ZIP 包。</li>
-            </ul>
+            <h4>核对显示效果</h4>
+            <div class="verify-card">
+              <div v-if="sampleGlyphSvg" class="verify-glyph">
+                <SvgGlyph
+                  :svg="sampleGlyphSvg"
+                  :size="32"
+                  :preserve-color="samplePreserveColor"
+                />
+              </div>
+              <div class="verify-text">
+                <strong class="mono">{{ isPureSvg ? svgSlug : `${prefix}${fontSlug}` }}</strong>
+                <p class="field-hint">
+                  解压后可直接离线打开包内 <span class="mono">demo.html</span> 核对全部 {{ iconCount }} 枚图标与码点；第三方许可声明位于 <span class="mono">THIRD_PARTY_LICENSES.txt</span>。
+                </p>
+              </div>
+            </div>
           </section>
         </div>
 
@@ -174,46 +240,41 @@ async function copyCode(title: string, text: string): Promise<void> {
         </div>
       </aside>
     </div>
-
-    <ManualCopyModal
-      :open="Boolean(manualCopyText)"
-      :title="manualCopyTitle"
-      :content="manualCopyText"
-      @close="manualCopyText = ''"
-    />
   </Teleport>
+
+  <ManualCopyModal
+    :open="Boolean(manualCopyText)"
+    :title="manualCopyTitle"
+    :content="manualCopyText"
+    @close="manualCopyText = ''"
+  />
 </template>
 
 <style scoped>
 .guide-drawer {
-  width: 520px;
+  width: min(500px, 100vw);
 }
 
 .guide-title {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--ink);
+  min-width: 0;
 }
 
-.guide-meta {
-  border: 1px solid var(--line);
-  background: var(--bg-subtle);
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.guide-title h3 {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.guide-meta > div {
+.guide-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.guide-meta .mono {
-  font-size: 11px;
-  color: var(--ink-3);
+  gap: 20px;
 }
 
 .guide-section {
@@ -223,25 +284,51 @@ async function copyCode(title: string, text: string): Promise<void> {
 }
 
 .guide-section h4 {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.guide-section-head {
+.step-num {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.guide-sec-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.guide-list {
+.verify-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+
+.verify-glyph {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.verify-text {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-left: 16px;
-  list-style: disc;
-  font-size: 12px;
-  color: var(--ink-2);
-  line-height: 1.6;
+  gap: 4px;
+  min-width: 0;
 }
 </style>

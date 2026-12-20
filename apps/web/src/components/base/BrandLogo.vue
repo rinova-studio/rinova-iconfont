@@ -11,16 +11,16 @@ withDefaults(
   <svg
     class="brand-mark"
     :style="{ width: `${size}px`, height: `${size}px` }"
-    viewBox="0 0 32 32"
+    viewBox="0 0 26 26"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    aria-label="Rinova Iconfont"
+    aria-hidden="true"
   >
-    <rect x="5" y="5" width="5.5" height="22" fill="var(--ink)" />
-    <rect x="12.5" y="5" width="7.5" height="5.5" fill="var(--ink)" />
-    <rect x="21.8" y="5" width="5.2" height="11.5" fill="var(--accent)" />
-    <rect x="12.5" y="12.5" width="7.5" height="4.5" fill="var(--ink)" />
-    <path d="M12.5 19H18.4L27 27H20.2L12.5 19Z" fill="var(--ink)" />
+    <path d="M1 1H7V25H1Z" fill="var(--ink)" />
+    <path d="M9 1H18V7H9Z" fill="var(--ink)" />
+    <path d="M20 1H25V18H20Z" fill="var(--accent)" />
+    <path d="M9 12H18V18H9Z" fill="var(--ink)" />
+    <path d="M9 20H18L25 25H15Z" fill="var(--ink)" />
   </svg>
 </template>
 

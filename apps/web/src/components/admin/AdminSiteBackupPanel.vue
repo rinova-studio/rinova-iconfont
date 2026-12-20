@@ -279,9 +279,9 @@ onMounted(() => {
 <template>
   <section class="backup-section site-backup-section">
     <div class="backup-bar">
-      <div>
-        <div class="mono mast-index">整站备份与恢复</div>
+      <div class="backup-title-row">
         <h3 class="backup-heading">整站备份与恢复</h3>
+        <RTag variant="blue">整站级</RTag>
       </div>
       <div class="backup-controls">
         <RButton
@@ -473,9 +473,9 @@ onMounted(() => {
 
   <section class="backup-section site-auto-backup-section">
     <div class="backup-bar">
-      <div>
-        <div class="mono mast-index">整站自动备份</div>
+      <div class="backup-title-row">
         <h3 class="backup-heading">整站自动备份</h3>
+        <RTag variant="blue">整站级</RTag>
       </div>
       <div class="backup-controls">
         <RButton
@@ -601,18 +601,23 @@ onMounted(() => {
 
 .backup-bar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
 
+.backup-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .backup-heading {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .backup-controls {

@@ -80,7 +80,7 @@ watch(
 }
 
 /* R04 low-height viewport fallback: revert to natural page scrolling */
-@media (max-height: 540px), (max-height: 600px) and (max-width: 720px) {
+@media (max-height: 540px), (max-width: 600px) and (max-height: 720px) {
   .app-layout {
     height: auto;
     min-height: 100dvh;

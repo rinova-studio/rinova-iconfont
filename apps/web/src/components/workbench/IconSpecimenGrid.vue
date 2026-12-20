@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
+import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import AppIcon from '../base/AppIcon.vue';
-import RCheckbox from '../base/RCheckbox.vue';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import NearPopover from '../base/NearPopover.vue';
 import SvgGlyph from '../SvgGlyph.vue';
@@ -13,13 +13,14 @@ export interface SpecimenIconView {
   displayName: string;
   svg: string;
   preserveColor: boolean;
+  mode: 'font' | 'svg-only';
   unicodeText: string;
   className: string;
-  mode: 'font' | 'svg-only';
+  groupName?: string | null;
   scale?: number;
   offsetX?: number;
   offsetY?: number;
-  badgeText?: string;
+  rotate?: number;
 }
 
 const props = withDefaults(
@@ -29,38 +30,43 @@ const props = withDefaults(
     multiSelect?: boolean;
     selectedIds?: string[];
     specimenBg?: 'light' | 'dark';
-    previewSize?: number;
+    glyphSize?: number;
     editable?: boolean;
     deletingId?: string | null;
     deleteError?: string;
+    emptyText?: string;
   }>(),
   {
     activeId: null,
     multiSelect: false,
     selectedIds: () => [],
     specimenBg: 'light',
-    previewSize: 28,
+    glyphSize: 34,
     editable: false,
     deletingId: null,
     deleteError: '',
+    emptyText: '暂无图标',
   },
 );
 
 const emit = defineEmits<{
-  select: [id: string];
+  select: [icon: SpecimenIconView];
   toggleCheck: [id: string];
-  delete: [id: string];
+  deleteConfirm: [icon: SpecimenIconView];
   clearDeleteError: [];
 }>();
 
+const toast = useToastStore();
+
 const copiedId = ref<string | null>(null);
 let copiedTimer: number | null = null;
+let copySeq = 0;
 
 const manualCopyTitle = ref('');
 const manualCopyText = ref('');
 
-const deleteConfirmId = ref<string | null>(null);
-const deleteConfirmAnchor = ref<HTMLElement | null>(null);
+const deleteTarget = ref<SpecimenIconView | null>(null);
+const deleteAnchor = ref<HTMLElement | null>(null);
 
 function isSelected(id: string): boolean {
   return props.selectedIds.includes(id);
@@ -69,51 +75,69 @@ function isSelected(id: string): boolean {
 function handleCellClick(icon: SpecimenIconView): void {
   if (props.multiSelect) {
     emit('toggleCheck', icon.id);
-  } else {
-    emit('select', icon.id);
+    return;
   }
+  emit('select', icon);
 }
 
 async function handleQuickCopy(icon: SpecimenIconView, event: MouseEvent): Promise<void> {
   event.stopPropagation();
-  const targetText = icon.mode === 'font' ? icon.className : icon.slug;
-  const ok = await writeClipboardText(targetText);
+  if (icon.mode !== 'font') {
+    return;
+  }
+  const seq = ++copySeq;
+  const text = icon.className;
+  const ok = await writeClipboardText(text);
+  if (seq !== copySeq) {
+    return;
+  }
   if (ok) {
     copiedId.value = icon.id;
+    toast.show(`已复制类名 ${text}`);
     if (copiedTimer !== null) {
       window.clearTimeout(copiedTimer);
     }
     copiedTimer = window.setTimeout(() => {
-      copiedId.value = null;
-      copiedTimer = null;
+      if (seq === copySeq) {
+        copiedId.value = null;
+      }
     }, 1250);
   } else {
-    manualCopyTitle.value = icon.mode === 'font' ? '手动复制类名' : '手动复制标识';
-    manualCopyText.value = targetText;
+    manualCopyTitle.value = `复制类名 (${icon.slug})`;
+    manualCopyText.value = text;
   }
 }
 
 function openDeletePopover(icon: SpecimenIconView, event: MouseEvent): void {
   event.stopPropagation();
   emit('clearDeleteError');
-  deleteConfirmId.value = icon.id;
-  deleteConfirmAnchor.value = event.currentTarget as HTMLElement;
+  deleteTarget.value = icon;
+  deleteAnchor.value = event.currentTarget as HTMLElement;
 }
 
 function closeDeletePopover(): void {
-  deleteConfirmId.value = null;
+  if (props.deletingId) {
+    return;
+  }
+  deleteTarget.value = null;
+  deleteAnchor.value = null;
   emit('clearDeleteError');
 }
 
 function confirmDelete(): void {
-  if (!deleteConfirmId.value) {
+  if (!deleteTarget.value) {
     return;
   }
-  emit('delete', deleteConfirmId.value);
+  emit('deleteConfirm', deleteTarget.value);
+}
+
+function closeDeleteAfterSuccess(): void {
+  deleteTarget.value = null;
+  deleteAnchor.value = null;
 }
 
 defineExpose({
-  closeDeletePopover,
+  closeDeleteAfterSuccess,
 });
 
 onBeforeUnmount(() => {
@@ -124,10 +148,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div v-if="icons.length === 0" class="specimen-empty">
+    <p class="field-hint">{{ emptyText }}</p>
+  </div>
+
   <div
-    class="specimen-wall"
-    :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
-    data-testid="specimen-grid"
+    v-else
+    class="specimen-grid"
+    :class="[
+      specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light',
+      { 'is-selecting': multiSelect },
+    ]"
+    data-testid="icon-specimen-grid"
   >
     <div
       v-for="icon in icons"
@@ -135,258 +167,326 @@ onBeforeUnmount(() => {
       class="specimen-cell wave-surface"
       :class="{
         'is-selected': multiSelect ? isSelected(icon.id) : activeId === icon.id,
-        'is-multi': multiSelect,
+        'ack': copiedId === icon.id,
       }"
       role="button"
       tabindex="0"
       :aria-pressed="multiSelect ? isSelected(icon.id) : activeId === icon.id"
+      :data-icon-id="icon.id"
       :data-icon-slug="icon.slug"
       @click="handleCellClick(icon)"
       @keydown.enter.prevent="handleCellClick(icon)"
       @keydown.space.prevent="handleCellClick(icon)"
     >
-      <div class="specimen-top">
-        <span v-if="multiSelect" class="specimen-check" @click.stop>
-          <RCheckbox
-            :model-value="isSelected(icon.id)"
-            aria-label="选择图标"
-            @change="emit('toggleCheck', icon.id)"
-          />
-        </span>
-        <span v-else class="specimen-code mono">{{ icon.unicodeText }}</span>
+      <!-- Top-right badge: multi-select checkmark OR SVG-only tag -->
+      <span
+        v-if="multiSelect && isSelected(icon.id)"
+        class="specimen-checkmark"
+        aria-hidden="true"
+      >
+        <AppIcon name="check" :size="12" />
+      </span>
+      <span v-else-if="icon.mode === 'svg-only'" class="specimen-svg-badge mono">SVG</span>
 
-        <div class="specimen-actions">
-          <button
-            type="button"
-            class="specimen-act-btn"
-            :class="{ 'is-copied': copiedId === icon.id }"
-            :title="icon.mode === 'font' ? `复制类名 ${icon.className}` : `复制标识 ${icon.slug}`"
-            :aria-label="icon.mode === 'font' ? `复制类名 ${icon.className}` : `复制标识 ${icon.slug}`"
-            @click="handleQuickCopy(icon, $event)"
-          >
-            <AppIcon :name="copiedId === icon.id ? 'check' : 'copy'" :size="12" />
-          </button>
-
-          <button
-            v-if="editable && !multiSelect"
-            type="button"
-            class="specimen-act-btn is-danger"
-            :title="`删除 ${icon.displayName}`"
-            :aria-label="`删除 ${icon.displayName}`"
-            @click="openDeletePopover(icon, $event)"
-          >
-            <AppIcon name="trash" :size="12" />
-          </button>
-        </div>
-      </div>
-
-      <div class="specimen-glyph-wrap">
+      <div class="specimen-stage">
         <SvgGlyph
+          class="specimen-glyph"
           :svg="icon.svg"
-          :size="previewSize"
+          :size="glyphSize"
           :preserve-color="icon.preserveColor"
-          :scale="icon.scale ?? 1"
+          :scale="icon.scale ?? 100"
           :offset-x="icon.offsetX ?? 0"
           :offset-y="icon.offsetY ?? 0"
+          :rotate="icon.rotate ?? 0"
         />
       </div>
 
-      <div class="specimen-meta">
-        <span class="specimen-name" :title="icon.displayName">{{ icon.displayName }}</span>
-        <span class="specimen-slug mono" :title="icon.slug">{{ icon.slug }}</span>
+      <div class="specimen-caption">
+        <span class="specimen-name">{{ icon.displayName || icon.slug }}</span>
+        <span v-if="multiSelect" class="specimen-pick-hint mono">
+          {{ isSelected(icon.id) ? '已选' : '选择' }}
+        </span>
       </div>
 
-      <span v-if="icon.badgeText" class="specimen-mode-tag mono">{{ icon.badgeText }}</span>
+      <!-- Full-width bottom action bar (hidden in multiSelect; copy hidden on svg-only) -->
+      <div
+        v-if="!multiSelect && (icon.mode === 'font' || editable)"
+        class="specimen-bar"
+        @click.stop
+      >
+        <button
+          v-if="icon.mode === 'font'"
+          type="button"
+          class="specimen-bar-btn"
+          :class="{ 'is-copied': copiedId === icon.id }"
+          :data-tip="copiedId === icon.id ? '已复制' : '复制类名'"
+          :title="`复制类名 ${icon.className}`"
+          :aria-label="`复制类名 ${icon.className}`"
+          @click="handleQuickCopy(icon, $event)"
+        >
+          <AppIcon :name="copiedId === icon.id ? 'check' : 'copy'" :size="14" />
+        </button>
+        <button
+          v-if="editable"
+          type="button"
+          class="specimen-bar-btn specimen-bar-danger"
+          data-tip="从草稿删除"
+          title="从草稿删除"
+          :aria-label="`从草稿删除 ${icon.displayName}`"
+          @click="openDeletePopover(icon, $event)"
+        >
+          <AppIcon name="trash" :size="14" />
+        </button>
+      </div>
     </div>
-
-    <NearPopover
-      :open="Boolean(deleteConfirmId)"
-      :anchor-el="deleteConfirmAnchor"
-      :width="244"
-      aria-label="确认删除图标"
-      @close="closeDeletePopover"
-    >
-      <p class="confirm-text">
-        确认删除草稿图标 <strong class="mono">{{ icons.find((i) => i.id === deleteConfirmId)?.slug }}</strong>？删除后当前版本尚未发布前无法恢复。
-      </p>
-      <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
-      <div class="confirm-actions">
-        <button
-          type="button"
-          class="btn btn-sm"
-          data-autofocus
-          :disabled="Boolean(deletingId)"
-          @click="closeDeletePopover"
-        >
-          取消
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm btn-danger"
-          :disabled="Boolean(deletingId)"
-          @click="confirmDelete"
-        >
-          {{ deletingId ? '删除中...' : deleteError ? '重试删除' : '确认删除' }}
-        </button>
-      </div>
-    </NearPopover>
-
-    <ManualCopyModal
-      :open="Boolean(manualCopyText)"
-      :title="manualCopyTitle"
-      :content="manualCopyText"
-      @close="manualCopyText = ''"
-    />
   </div>
+
+  <!-- Nearby non-modal delete confirmation popover (R44 / R47) -->
+  <NearPopover
+    :open="Boolean(deleteTarget)"
+    :anchor-el="deleteAnchor"
+    :width="276"
+    align="right"
+    prefer="bottom"
+    aria-label="确认从草稿删除图标"
+    @close="closeDeletePopover"
+  >
+    <div class="near-confirm-title">
+      从草稿删除 <span class="mono">{{ deleteTarget?.slug }}</span>？
+    </div>
+    <p class="near-confirm-desc">
+      仅影响当前草稿，已发布版本保留。
+    </p>
+    <div v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</div>
+    <div class="near-confirm-actions">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-autofocus
+        :disabled="Boolean(deletingId)"
+        @click="closeDeletePopover"
+      >
+        取消
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-danger-solid"
+        :disabled="Boolean(deletingId)"
+        @click="confirmDelete"
+      >
+        {{ deletingId ? '删除中...' : deleteError ? '重试删除' : '确认删除' }}
+      </button>
+    </div>
+  </NearPopover>
+
+  <ManualCopyModal
+    :open="Boolean(manualCopyText)"
+    :title="manualCopyTitle"
+    :content="manualCopyText"
+    @close="manualCopyText = ''"
+  />
 </template>
 
 <style scoped>
-/* Shared 1px continuous inner borders without dangling right/bottom lines (R24) */
-.specimen-wall {
+.specimen-empty {
+  padding: 56px 24px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+
+/* Zero-gap continuous shared hairline grid */
+.specimen-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  border-top: 1px solid var(--specimen-line);
-  border-left: 1px solid var(--specimen-line);
+  grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr));
   background: var(--specimen-bg);
 }
 
 .specimen-cell {
-  border-right: 1px solid var(--specimen-line);
-  border-bottom: 1px solid var(--specimen-line);
-  background-color: var(--specimen-bg);
-  color: var(--specimen-ink);
-  padding: 10px 10px 12px;
-  min-height: 126px;
+  position: relative;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  height: 132px;
+  padding: 12px 10px 10px;
+  background: var(--specimen-bg);
+  color: var(--specimen-ink);
+  border-right: 1px solid var(--specimen-line);
+  border-bottom: 1px solid var(--specimen-line);
   cursor: pointer;
   user-select: none;
+  overflow: hidden;
 }
 
-.specimen-top {
+.specimen-cell:active .specimen-glyph {
+  transform: scale(0.88);
+}
+
+.specimen-checkmark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+
+.specimen-svg-badge {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--specimen-ink-2);
+  letter-spacing: 0.04em;
+  z-index: 2;
+}
+
+.specimen-stage {
+  flex: 1;
+  width: 100%;
+  height: 68px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 22px;
-  gap: 6px;
+  justify-content: center;
+  color: var(--specimen-ink);
 }
 
-.specimen-code {
-  font-size: 10px;
-  color: var(--specimen-ink-2);
+.specimen-glyph {
+  transition: transform 0.18s var(--ease);
 }
 
-.specimen-check {
-  display: inline-flex;
+.specimen-cell:hover .specimen-glyph,
+.specimen-cell:focus-within .specimen-glyph {
+  transform: translateY(-5px) scale(1.13);
+}
+
+.specimen-caption {
+  width: 100%;
+  display: flex;
   align-items: center;
-}
-
-.specimen-actions {
-  display: inline-flex;
-  align-items: center;
+  justify-content: center;
   gap: 4px;
-  opacity: 0;
+  min-height: 20px;
   transition: opacity 0.14s var(--ease);
 }
 
-.specimen-cell:hover .specimen-actions,
-.specimen-cell:focus-within .specimen-actions,
-.specimen-cell.is-selected .specimen-actions {
-  opacity: 1;
+.specimen-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--specimen-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
-@media (hover: none), (pointer: coarse) {
-  .specimen-actions {
+.specimen-pick-hint {
+  font-size: 11px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* Full-width bottom action bar on hover / focus-within */
+.specimen-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32px;
+  display: flex;
+  background: var(--specimen-bg);
+  border-top: 1px solid var(--specimen-line);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.12s var(--ease);
+}
+
+.specimen-cell:hover .specimen-bar,
+.specimen-cell:focus-within .specimen-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.specimen-cell:hover:not(.is-selecting) .specimen-caption,
+.specimen-cell:focus-within:not(.is-selecting) .specimen-caption {
+  opacity: 0;
+}
+
+.specimen-bar-btn {
+  flex: 1;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--specimen-ink-2);
+  border-right: 1px solid var(--specimen-line);
+  transition: background 0.12s, color 0.12s;
+}
+
+.specimen-bar-btn:last-child {
+  border-right: none;
+}
+
+.specimen-bar-btn:hover,
+.specimen-bar-btn:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.specimen-bar-btn.is-copied {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.specimen-bar-danger:hover,
+.specimen-bar-danger:focus-visible {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Touch devices: keep bottom bar always visible with >= 61px hit target */
+@media (hover: none), (any-pointer: coarse) {
+  .specimen-cell {
+    height: 148px;
+    padding-bottom: 38px;
+  }
+
+  .specimen-bar {
+    opacity: 1;
+    pointer-events: auto;
+    height: 34px;
+  }
+
+  .specimen-bar-btn {
+    min-width: 61px;
+  }
+
+  .specimen-cell:hover:not(.is-selecting) .specimen-caption,
+  .specimen-cell:focus-within:not(.is-selecting) .specimen-caption {
     opacity: 1;
   }
 }
 
-.specimen-act-btn {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--specimen-line);
-  background: var(--specimen-bg);
-  color: var(--specimen-ink-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
-}
-
-.specimen-act-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.specimen-act-btn.is-copied {
-  border-color: var(--mint);
-  color: var(--mint);
-  background: var(--mint-soft);
-}
-
-.specimen-act-btn.is-danger:hover {
-  border-color: var(--danger);
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-
-.specimen-glyph-wrap {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  color: var(--specimen-ink);
-}
-
-.specimen-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.specimen-name {
-  font-size: 12px;
-  font-weight: 600;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.specimen-slug {
-  font-size: 10.5px;
-  color: var(--specimen-ink-2);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.specimen-mode-tag {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  font-size: 9px;
-  padding: 1px 4px;
-  border: 1px solid var(--specimen-line);
-  color: var(--specimen-ink-2);
-  background: var(--specimen-subtle);
-}
-
-.confirm-text {
-  font-size: 12px;
+.near-confirm-title {
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--ink);
+}
+
+.near-confirm-desc {
+  font-size: 12.5px;
+  color: var(--ink-2);
   line-height: 1.5;
 }
 
-.confirm-actions {
+.near-confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
