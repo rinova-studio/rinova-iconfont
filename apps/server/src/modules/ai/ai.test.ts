@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { AiConfigSummary, AiStatusResponse } from '@rinova/shared';
+import type { AiConfigSummary, AiListModelsResponse, AiStatusResponse } from '@rinova/shared';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app.js';
@@ -9,6 +9,12 @@ import { loadConfig } from '../../config.js';
 import { openSqliteDatabase, type SqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
+import {
+  listAiProviderModels,
+  resolveChatEndpoint,
+  resolveModelsEndpoint,
+  type AiFetchFn,
+} from './provider.js';
 import {
   hasDangerousMarkup,
   isOffTopicIconPrompt,
@@ -157,5 +163,176 @@ describe('AI config routes & lifecycle guards', () => {
       payload: { prompt: '极简设置齿轮图标', count: 2 },
     });
     expect(genRes.statusCode).toBe(400);
+  });
+});
+
+describe('AI endpoint resolution & model listing', () => {
+  it('resolves chat and models endpoints across mainstream providers', () => {
+    expect(resolveChatEndpoint('openai', 'https://api.openai.com/v1')).toBe(
+      'https://api.openai.com/v1/chat/completions',
+    );
+    expect(resolveModelsEndpoint('openai', 'https://api.openai.com/v1')).toBe(
+      'https://api.openai.com/v1/models',
+    );
+    expect(resolveChatEndpoint('openai-compatible', 'https://open.bigmodel.cn/api/paas/v4')).toBe(
+      'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+    );
+    expect(resolveModelsEndpoint('openai-compatible', 'https://open.bigmodel.cn/api/paas/v4')).toBe(
+      'https://open.bigmodel.cn/api/paas/v4/models',
+    );
+    expect(
+      resolveModelsEndpoint(
+        'openai-compatible',
+        'https://generativelanguage.googleapis.com/v1beta/openai',
+      ),
+    ).toBe('https://generativelanguage.googleapis.com/v1beta/openai/models');
+    expect(
+      resolveChatEndpoint('openai-compatible', 'https://ark.cn-beijing.volces.com/api/v3'),
+    ).toBe('https://ark.cn-beijing.volces.com/api/v3/chat/completions');
+    expect(resolveModelsEndpoint('anthropic', 'https://api.anthropic.com')).toBe(
+      'https://api.anthropic.com/v1/models',
+    );
+    expect(resolveModelsEndpoint('ollama', 'http://127.0.0.1:11434')).toBe(
+      'http://127.0.0.1:11434/api/tags',
+    );
+  });
+
+  it('lists and deduplicates models for OpenAI, Anthropic, and Ollama providers', async () => {
+    const openaiFetch: AiFetchFn = async (url, init) => {
+      expect(url).toBe('https://api.deepseek.com/v1/models');
+      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-ds-123');
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            data: [
+              { id: 'deepseek-reasoner', owned_by: 'deepseek' },
+              { id: 'deepseek-chat', owned_by: 'deepseek' },
+              { id: 'deepseek-chat', owned_by: 'deepseek' },
+            ],
+          }),
+      };
+    };
+    const dsModels = await listAiProviderModels(
+      {
+        provider: 'openai-compatible',
+        baseUrl: 'https://api.deepseek.com/v1',
+        apiKey: 'sk-ds-123',
+      },
+      openaiFetch,
+    );
+    expect(dsModels.map((m) => m.id)).toEqual(['deepseek-chat', 'deepseek-reasoner']);
+
+    const anthropicFetch: AiFetchFn = async (url, init) => {
+      expect(url).toBe('https://api.anthropic.com/v1/models');
+      expect((init.headers as Record<string, string>)['x-api-key']).toBe('sk-ant-123');
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            data: [{ id: 'claude-sonnet-4-6', display_name: 'Claude Sonnet 4.6' }],
+          }),
+      };
+    };
+    const antModels = await listAiProviderModels(
+      { provider: 'anthropic', baseUrl: 'https://api.anthropic.com', apiKey: 'sk-ant-123' },
+      anthropicFetch,
+    );
+    expect(antModels).toEqual([{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', ownedBy: undefined }]);
+
+    const ollamaFetch: AiFetchFn = async (url) => {
+      expect(url).toBe('http://127.0.0.1:11434/api/tags');
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ models: [{ name: 'qwen2.5:14b' }] }),
+      };
+    };
+    const ollamaModels = await listAiProviderModels(
+      { provider: 'ollama', baseUrl: 'http://127.0.0.1:11434' },
+      ollamaFetch,
+    );
+    expect(ollamaModels.map((m) => m.id)).toEqual(['qwen2.5:14b']);
+  });
+
+  it('guards POST /api/admin/ai-config/models and reuses saved encrypted API key', async () => {
+    const memberRes = await app.inject({
+      method: 'POST',
+      url: '/api/admin/ai-config/models',
+      headers: { cookie: memberCookie },
+      payload: {
+        mode: 'cloud',
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: 'sk-test',
+      },
+    });
+    expect(memberRes.statusCode).toBe(403);
+
+    const missingKeyRes = await app.inject({
+      method: 'POST',
+      url: '/api/admin/ai-config/models',
+      headers: { cookie: adminCookie },
+      payload: {
+        mode: 'cloud',
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+      },
+    });
+    expect(missingKeyRes.statusCode).toBe(400);
+
+    // Mount an app with mocked aiFetchFn to verify saved encrypted key reuse
+    const mockFetch: AiFetchFn = async (_url, init) => {
+      expect((init.headers as Record<string, string>).Authorization).toBe(
+        'Bearer sk-saved-secret-key',
+      );
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({ data: [{ id: 'gpt-4.1-mini' }, { id: 'gpt-4o-mini' }] }),
+      };
+    };
+    const appWithMock = buildApp({
+      config: loadConfig({ DATA_DIR: dataDir }),
+      sqlite,
+      logger: false,
+      aiFetchFn: mockFetch,
+    });
+    await appWithMock.ready();
+    try {
+      const saveRes = await appWithMock.inject({
+        method: 'PUT',
+        url: '/api/admin/ai-config',
+        headers: { cookie: adminCookie },
+        payload: {
+          mode: 'cloud',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+          model: 'gpt-4o-mini',
+          apiKey: 'sk-saved-secret-key',
+        },
+      });
+      expect(saveRes.statusCode).toBe(200);
+
+      const listRes = await appWithMock.inject({
+        method: 'POST',
+        url: '/api/admin/ai-config/models',
+        headers: { cookie: adminCookie },
+        payload: {
+          mode: 'cloud',
+          provider: 'openai',
+          baseUrl: 'https://api.openai.com/v1',
+        },
+      });
+      expect(listRes.statusCode).toBe(200);
+      expect(listRes.body).not.toContain('sk-saved-secret-key');
+      const body = listRes.json() as AiListModelsResponse;
+      expect(body.models.map((m) => m.id)).toEqual(['gpt-4.1-mini', 'gpt-4o-mini']);
+    } finally {
+      await appWithMock.close();
+    }
   });
 });

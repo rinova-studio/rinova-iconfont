@@ -3,6 +3,7 @@ import {
   aiConfigUpdateSchema,
   aiEditRegionSchema,
   aiGenerateSchema,
+  aiListModelsSchema,
 } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { parseInput } from '../../validation.js';
@@ -22,6 +23,11 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
   app.put('/api/admin/ai-config', async (request) => {
     const input = parseInput(aiConfigUpdateSchema, request.body);
     return { config: aiService.updateAdminConfig(input) };
+  });
+
+  app.post('/api/admin/ai-config/models', async (request) => {
+    const input = parseInput(aiListModelsSchema, request.body);
+    return aiService.listAdminModels(input);
   });
 
   app.post('/api/admin/ai-config/test', async () => {

@@ -9,6 +9,191 @@ export type AiProvider = z.infer<typeof aiProviderSchema>;
 export const aiTestStatusSchema = z.enum(['untested', 'passed', 'failed']);
 export type AiTestStatus = z.infer<typeof aiTestStatusSchema>;
 
+export interface AiEndpointPreset {
+  id: string;
+  label: string;
+  mode: AiServiceMode;
+  provider: AiProvider;
+  baseUrl: string;
+  requiresApiKey: boolean;
+}
+
+export const AI_ENDPOINT_PRESETS: readonly AiEndpointPreset[] = [
+  {
+    id: 'openai',
+    label: 'OpenAI 官方',
+    mode: 'cloud',
+    provider: 'openai',
+    baseUrl: 'https://api.openai.com/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic (Claude) 官方',
+    mode: 'cloud',
+    provider: 'anthropic',
+    baseUrl: 'https://api.anthropic.com',
+    requiresApiKey: true,
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini (OpenAI 兼容)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    requiresApiKey: true,
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek (深度求索)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.deepseek.com/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'dashscope',
+    label: '阿里云百炼 / 通义千问 (DashScope)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'zhipu',
+    label: '智谱 AI (BigModel / GLM)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    requiresApiKey: true,
+  },
+  {
+    id: 'moonshot',
+    label: 'Moonshot / Kimi (月之暗面)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.moonshot.cn/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'volcengine',
+    label: '火山引擎方舟 (豆包 Ark)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    requiresApiKey: true,
+  },
+  {
+    id: 'siliconflow',
+    label: '硅基流动 (SiliconFlow)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'xai',
+    label: 'xAI (Grok)',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.x.ai/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'groq',
+    label: 'Groq',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'mistral',
+    label: 'Mistral AI',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.mistral.ai/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'minimax',
+    label: 'MiniMax',
+    mode: 'cloud',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.minimax.chat/v1',
+    requiresApiKey: true,
+  },
+  {
+    id: 'ollama',
+    label: 'Ollama 本机',
+    mode: 'local',
+    provider: 'ollama',
+    baseUrl: 'http://127.0.0.1:11434',
+    requiresApiKey: false,
+  },
+  {
+    id: 'lmstudio',
+    label: 'LM Studio 本机',
+    mode: 'local',
+    provider: 'openai-compatible',
+    baseUrl: 'http://127.0.0.1:1234/v1',
+    requiresApiKey: false,
+  },
+  {
+    id: 'vllm',
+    label: 'vLLM 本机',
+    mode: 'local',
+    provider: 'openai-compatible',
+    baseUrl: 'http://127.0.0.1:8000/v1',
+    requiresApiKey: false,
+  },
+  {
+    id: 'localai',
+    label: 'LocalAI 本机',
+    mode: 'local',
+    provider: 'openai-compatible',
+    baseUrl: 'http://127.0.0.1:8080/v1',
+    requiresApiKey: false,
+  },
+] as const;
+
+export const aiListModelsSchema = z.object({
+  mode: aiServiceModeSchema,
+  provider: aiProviderSchema,
+  baseUrl: z
+    .string()
+    .trim()
+    .min(1, '请填写服务地址')
+    .max(500, '服务地址不能超过 500 个字符')
+    .refine(
+      (value) => /^https?:\/\//i.test(value),
+      '服务地址必须以 http:// 或 https:// 开头',
+    ),
+  apiKey: z.string().max(500, '密钥长度过长').optional(),
+  clearApiKey: z.boolean().optional(),
+});
+
+export type AiListModelsInput = z.infer<typeof aiListModelsSchema>;
+
+export interface AiModelOption {
+  id: string;
+  name?: string;
+  ownedBy?: string;
+}
+
+export interface AiListModelsResponse {
+  models: AiModelOption[];
+  fetchedAt: number;
+}
+
 export const aiConfigUpdateSchema = z.object({
   mode: aiServiceModeSchema,
   provider: aiProviderSchema,

@@ -6,6 +6,8 @@ import type {
   AiEditRegionResponse,
   AiGenerateInput,
   AiGenerateResponse,
+  AiListModelsInput,
+  AiListModelsResponse,
   AiStatusResponse,
   AiTestResult,
 } from '@rinova/shared';
@@ -30,6 +32,10 @@ export const aiApi = {
 
   adminUpdateConfig(input: AiConfigUpdateInput): Promise<{ config: AiConfigSummary }> {
     return apiPut<{ config: AiConfigSummary }>('/api/admin/ai-config', input);
+  },
+
+  adminListModels(input: AiListModelsInput): Promise<AiListModelsResponse> {
+    return apiPost<AiListModelsResponse>('/api/admin/ai-config/models', input);
   },
 
   adminTestConfig(): Promise<{ config: AiConfigSummary; result: AiTestResult }> {

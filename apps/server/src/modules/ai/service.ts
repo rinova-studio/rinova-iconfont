@@ -10,6 +10,8 @@ import {
   type AiEditRegionResponse,
   type AiGenerateInput,
   type AiGenerateResponse,
+  type AiListModelsInput,
+  type AiListModelsResponse,
   type AiProvider,
   type AiServiceMode,
   type AiStatusResponse,
@@ -21,7 +23,7 @@ import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectIcons, systemSettings } from '../../db/schema.js';
 import { AppError } from '../../errors.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
-import { callAiProvider, type AiFetchFn } from './provider.js';
+import { callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
 import {
   isOffTopicIconPrompt,
   parseCandidatesFromModelOutput,
@@ -60,6 +62,7 @@ const DEFAULT_STORED_CONFIG: StoredAiConfig = {
 export interface AiService {
   getAdminConfig(): AiConfigSummary;
   updateAdminConfig(input: AiConfigUpdateInput): AiConfigSummary;
+  listAdminModels(input: AiListModelsInput): Promise<AiListModelsResponse>;
   testAdminConfig(): Promise<{ config: AiConfigSummary; result: AiTestResult }>;
   toggleAdminConfig(input: AiConfigToggleInput): AiConfigSummary;
   getPublicStatus(): AiStatusResponse;
@@ -208,6 +211,47 @@ export function createAiService(deps: AiServiceDeps): AiService {
       };
       saveStored(next);
       return toSummary(next);
+    },
+
+    async listAdminModels(input: AiListModelsInput): Promise<AiListModelsResponse> {
+      const stored = loadStored();
+      let apiKey: string | null = null;
+      if (typeof input.apiKey === 'string' && input.apiKey.trim().length > 0) {
+        apiKey = input.apiKey.trim();
+      } else if (!input.clearApiKey) {
+        apiKey = resolvePlainKey(stored);
+      }
+
+      if (input.mode !== 'local' && !apiKey) {
+        throw new AppError(
+          400,
+          ERROR_CODES.AI_INVALID_CONFIG,
+          '请先填写 API Key（或保留已保存的密钥）后再获取模型列表',
+        );
+      }
+
+      try {
+        const models = await listAiProviderModels(
+          {
+            provider: input.provider,
+            baseUrl: input.baseUrl.trim(),
+            apiKey,
+            timeoutMs: 15_000,
+          },
+          fetchFn,
+        );
+        return {
+          models,
+          fetchedAt: Date.now(),
+        };
+      } catch (err) {
+        const rawMsg = err instanceof Error ? err.message : '获取模型列表失败';
+        throw new AppError(
+          502,
+          ERROR_CODES.AI_PROVIDER_ERROR,
+          redactSecretFromText(rawMsg, apiKey),
+        );
+      }
     },
 
     async testAdminConfig(): Promise<{ config: AiConfigSummary; result: AiTestResult }> {

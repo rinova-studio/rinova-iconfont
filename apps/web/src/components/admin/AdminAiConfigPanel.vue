@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type {
-  AiConfigSummary,
-  AiProvider,
-  AiServiceMode,
-  AiTestResult,
+import {
+  AI_ENDPOINT_PRESETS,
+  type AiConfigSummary,
+  type AiModelOption,
+  type AiProvider,
+  type AiServiceMode,
+  type AiTestResult,
 } from '@rinova/shared';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -14,6 +16,8 @@ import { formatDateTime } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+
+const CUSTOM_PRESET_ID = '__custom__';
 
 const AI_PROVIDER_OPTIONS: SelectOption[] = [
   { value: 'openai', label: 'OpenAI Chat Completions' },
@@ -30,11 +34,18 @@ const loading = ref(false);
 const saving = ref(false);
 const testing = ref(false);
 const toggling = ref(false);
+const fetchingModels = ref(false);
 
 const config = ref<AiConfigSummary | null>(null);
 const lastTest = ref<AiTestResult | null>(null);
 const lastTestElapsedMs = ref<number | null>(null);
 const errorMsg = ref('');
+
+const fetchedModels = ref<AiModelOption[]>([]);
+const fetchedModelsAt = ref<number | null>(null);
+const modelsError = ref('');
+const modelSearch = ref('');
+const manualModelMode = ref(false);
 
 const form = reactive({
   mode: 'cloud' as AiServiceMode,
@@ -53,6 +64,94 @@ const returnTo = computed(() => {
 const returnLabel = computed(() =>
   returnTo.value.includes('openCreator=ai-adjust') ? '返回 AI 调整' : '返回 AI 创作',
 );
+
+function normalizeUrl(url: string): string {
+  return url.trim().replace(/\/+$/, '').toLowerCase();
+}
+
+const visiblePresets = computed(() => {
+  if (form.mode === 'local') {
+    return AI_ENDPOINT_PRESETS.filter((p) => p.mode === 'local');
+  }
+  if (form.mode === 'cloud') {
+    return AI_ENDPOINT_PRESETS.filter((p) => p.mode === 'cloud');
+  }
+  return AI_ENDPOINT_PRESETS;
+});
+
+const endpointPresetOptions = computed<SelectOption[]>(() => [
+  ...visiblePresets.value.map((preset) => ({
+    value: preset.id,
+    label: `${preset.label}（${preset.baseUrl.replace(/^https?:\/\//, '')}）`,
+  })),
+  { value: CUSTOM_PRESET_ID, label: '自定义服务地址（手动填写）' },
+]);
+
+const activePresetId = computed(() => {
+  const normalized = normalizeUrl(form.baseUrl);
+  const matched = visiblePresets.value.find((p) => normalizeUrl(p.baseUrl) === normalized);
+  return matched ? matched.id : CUSTOM_PRESET_ID;
+});
+
+function selectEndpointPreset(presetId: string): void {
+  if (presetId === CUSTOM_PRESET_ID) {
+    return;
+  }
+  const preset = AI_ENDPOINT_PRESETS.find((p) => p.id === presetId);
+  if (!preset) {
+    return;
+  }
+  form.baseUrl = preset.baseUrl;
+  form.provider = preset.provider;
+  fetchedModels.value = [];
+  fetchedModelsAt.value = null;
+  modelsError.value = '';
+  modelSearch.value = '';
+}
+
+const filteredModels = computed(() => {
+  const q = modelSearch.value.trim().toLowerCase();
+  if (!q) {
+    return fetchedModels.value;
+  }
+  return fetchedModels.value.filter(
+    (m) =>
+      m.id.toLowerCase().includes(q) ||
+      (m.name ? m.name.toLowerCase().includes(q) : false),
+  );
+});
+
+const modelSelectOptions = computed<SelectOption[]>(() => {
+  const opts: SelectOption[] = filteredModels.value.map((m) => ({
+    value: m.id,
+    label: m.name && m.name !== m.id ? `${m.id}（${m.name}）` : m.id,
+    mono: true,
+  }));
+  const current = form.model.trim();
+  if (current && !opts.some((o) => o.value === current)) {
+    opts.unshift({
+      value: current,
+      label:
+        fetchedModels.value.length > 0
+          ? `${current}（当前已选）`
+          : `${current}（当前配置 · 点击右侧获取列表）`,
+      mono: true,
+    });
+  }
+  return opts;
+});
+
+const canFetchModels = computed(() => {
+  if (!form.baseUrl.trim() || fetchingModels.value) {
+    return false;
+  }
+  if (form.mode === 'local') {
+    return true;
+  }
+  const hasNewKey = form.apiKey.trim().length > 0;
+  const hasSavedKey = Boolean(config.value?.hasApiKey) && !form.clearApiKey;
+  return hasNewKey || hasSavedKey;
+});
 
 function syncFromConfig(cfg: AiConfigSummary): void {
   form.mode = cfg.mode;
@@ -86,27 +185,28 @@ const canEnable = computed(
 
 function selectMode(mode: AiServiceMode): void {
   form.mode = mode;
+  fetchedModels.value = [];
+  fetchedModelsAt.value = null;
+  modelsError.value = '';
+  modelSearch.value = '';
+
   if (mode === 'local') {
-    form.provider = 'ollama';
-    if (
-      !form.baseUrl ||
-      form.baseUrl.includes('openai.com') ||
-      form.baseUrl.includes('anthropic.com')
-    ) {
-      form.baseUrl = 'http://127.0.0.1:11434';
-    }
-    if (!form.model || form.model.startsWith('gpt-') || form.model.startsWith('claude-')) {
-      form.model = 'qwen2.5:14b';
+    const localMatch = AI_ENDPOINT_PRESETS.find(
+      (p) => p.mode === 'local' && normalizeUrl(p.baseUrl) === normalizeUrl(form.baseUrl),
+    );
+    if (!localMatch) {
+      const ollama = AI_ENDPOINT_PRESETS.find((p) => p.id === 'ollama')!;
+      form.provider = ollama.provider;
+      form.baseUrl = ollama.baseUrl;
     }
   } else if (mode === 'cloud') {
-    if (form.provider === 'ollama') {
-      form.provider = 'openai';
-    }
-    if (form.baseUrl.includes('127.0.0.1') || form.baseUrl.includes('localhost')) {
-      form.baseUrl =
-        form.provider === 'anthropic'
-          ? 'https://api.anthropic.com'
-          : 'https://api.openai.com/v1';
+    const cloudMatch = AI_ENDPOINT_PRESETS.find(
+      (p) => p.mode === 'cloud' && normalizeUrl(p.baseUrl) === normalizeUrl(form.baseUrl),
+    );
+    if (!cloudMatch) {
+      const openai = AI_ENDPOINT_PRESETS.find((p) => p.id === 'openai')!;
+      form.provider = openai.provider;
+      form.baseUrl = openai.baseUrl;
     }
   } else {
     form.provider = 'openai-compatible';
@@ -124,6 +224,40 @@ async function loadConfig(): Promise<void> {
     errorMsg.value = formatErrorMessage(error, '加载 AI 配置失败');
   } finally {
     loading.value = false;
+  }
+}
+
+async function fetchModels(): Promise<void> {
+  if (!form.baseUrl.trim()) {
+    modelsError.value = '请先选择或填写服务地址';
+    return;
+  }
+  fetchingModels.value = true;
+  modelsError.value = '';
+  modelSearch.value = '';
+  try {
+    const res = await aiApi.adminListModels({
+      mode: form.mode,
+      provider: form.provider,
+      baseUrl: form.baseUrl.trim(),
+      apiKey: form.apiKey.trim() || undefined,
+      clearApiKey: form.clearApiKey || undefined,
+    });
+    fetchedModels.value = res.models;
+    fetchedModelsAt.value = res.fetchedAt;
+    if (res.models.length === 0) {
+      modelsError.value = '服务已连通，但未返回可用模型列表；可检查权限或切换手动输入';
+      return;
+    }
+    manualModelMode.value = false;
+    if (!form.model.trim() || !res.models.some((m) => m.id === form.model.trim())) {
+      form.model = res.models[0]!.id;
+    }
+    toast.show(`已获取 ${res.models.length} 个可用模型`);
+  } catch (error) {
+    modelsError.value = formatErrorMessage(error, '获取模型列表失败，请检查服务地址与 API Key');
+  } finally {
+    fetchingModels.value = false;
   }
 }
 
@@ -271,6 +405,7 @@ onMounted(() => {
 
         <!-- Config form -->
         <div class="card-box ai-form-card">
+          <!-- 1. Service Mode -->
           <div class="field">
             <label class="field-label">接入模式</label>
             <div class="mode-cards">
@@ -281,7 +416,7 @@ onMounted(() => {
                 @click="selectMode('cloud')"
               >
                 <strong>云端 API</strong>
-                <span>OpenAI / Anthropic 官方接口</span>
+                <span>OpenAI / Claude / DeepSeek / 通义千问等主流云服务</span>
               </button>
               <button
                 type="button"
@@ -290,7 +425,7 @@ onMounted(() => {
                 @click="selectMode('local')"
               >
                 <strong>本地模型</strong>
-                <span>内网 Ollama / vLLM，无需外网密钥</span>
+                <span>内网 Ollama / LM Studio / vLLM，无需外网密钥</span>
               </button>
               <button
                 type="button"
@@ -299,12 +434,25 @@ onMounted(() => {
                 @click="selectMode('custom')"
               >
                 <strong>自定义网关</strong>
-                <span>企业内网 OpenAI 兼容代理</span>
+                <span>企业内网 OpenAI 兼容代理或自建聚合网关</span>
               </button>
             </div>
           </div>
 
+          <!-- 2. Provider Preset + Protocol -->
           <div class="grid-2">
+            <div class="field">
+              <label class="field-label">供应商服务地址预设</label>
+              <RSelect
+                id="ai-endpoint-preset"
+                :model-value="activePresetId"
+                :options="endpointPresetOptions"
+                aria-label="选择主流模型供应商服务地址"
+                data-testid="ai-endpoint-preset"
+                @update:model-value="selectEndpointPreset"
+              />
+            </div>
+
             <div class="field">
               <label class="field-label">接口协议</label>
               <RSelect
@@ -314,28 +462,24 @@ onMounted(() => {
                 @update:model-value="(val) => (form.provider = val as AiProvider)"
               />
             </div>
-
-            <div class="field">
-              <label class="field-label">模型名称</label>
-              <input
-                v-model="form.model"
-                type="text"
-                class="input mono"
-                placeholder="如 gpt-4o-mini / claude-sonnet-4-6 / qwen2.5:14b"
-              />
-            </div>
           </div>
 
+          <!-- 3. Editable Base URL -->
           <div class="field">
-            <label class="field-label">服务地址 (Base URL)</label>
+            <label class="field-label" for="ai-base-url">
+              服务地址 (Base URL · 可从上方预设选择，也可直接修改或填写自定义地址)
+            </label>
             <input
+              id="ai-base-url"
               v-model="form.baseUrl"
               type="text"
               class="input mono"
+              data-testid="ai-base-url-input"
               placeholder="https://api.openai.com/v1"
             />
           </div>
 
+          <!-- 4. API Key -->
           <div class="field">
             <div class="key-label-row">
               <label class="field-label">
@@ -365,6 +509,88 @@ onMounted(() => {
                 {{ form.clearApiKey ? '撤销清空' : '清空已存密钥' }}
               </button>
             </div>
+          </div>
+
+          <!-- 5. Model Selection (Auto-fetch + RSelect dropdown) -->
+          <div class="field">
+            <div class="key-label-row">
+              <label class="field-label">模型名称</label>
+              <div class="model-head-right">
+                <span v-if="fetchedModels.length > 0" class="tag tag-mint">
+                  已获取 {{ fetchedModels.length }} 个模型
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-flat btn-xs model-manual-toggle"
+                  @click="manualModelMode = !manualModelMode"
+                >
+                  {{ manualModelMode ? '切换回下拉选择' : '接口不支持拉取？手动填写' }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="!manualModelMode && fetchedModels.length > 8" class="search-box model-filter-box">
+              <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
+              <input
+                v-model="modelSearch"
+                type="text"
+                class="input"
+                :placeholder="`筛选已获取的 ${fetchedModels.length} 个模型（共匹配 ${filteredModels.length} 个）`"
+              />
+              <button
+                v-if="modelSearch"
+                type="button"
+                class="search-box-clear"
+                aria-label="清空模型筛选"
+                @click="modelSearch = ''"
+              >
+                <AppIcon name="close" :size="12" />
+              </button>
+            </div>
+
+            <div class="model-select-row">
+              <div class="model-control-wrap">
+                <RSelect
+                  v-if="!manualModelMode"
+                  v-model="form.model"
+                  :options="modelSelectOptions"
+                  mono
+                  placeholder="请先点击右侧「获取模型列表」"
+                  empty-text="未找到匹配的模型，请调整筛选词或重新获取"
+                  aria-label="选择模型名称"
+                  data-testid="ai-model-select"
+                />
+                <input
+                  v-else
+                  v-model="form.model"
+                  type="text"
+                  class="input mono"
+                  placeholder="输入自定义模型 ID，如 gpt-4o-mini"
+                />
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-ai-ghost"
+                data-testid="ai-fetch-models-btn"
+                :disabled="!canFetchModels"
+                :title="!canFetchModels && form.mode !== 'local' ? '请先填写服务地址与 API Key（或保留已存密钥）' : ''"
+                @click="fetchModels"
+              >
+                <AppIcon name="refresh" :size="14" />
+                <span>{{ fetchingModels ? '获取中...' : '获取模型列表' }}</span>
+              </button>
+            </div>
+
+            <div v-if="modelsError" class="form-error" role="alert">{{ modelsError }}</div>
+            <span v-else class="field-hint">
+              <template v-if="fetchedModelsAt">
+                已于 {{ formatDateTime(fetchedModelsAt) }} 从当前服务地址拉取模型列表；选中后请点击「保存配置」。
+              </template>
+              <template v-else>
+                填写服务地址与 API Key（本地模式免密）后，点击「获取模型列表」即可直接从下拉列表选择可用模型，无需手填。
+              </template>
+            </span>
           </div>
 
           <div class="ai-form-foot">
@@ -548,11 +774,38 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.key-input-row {
+.key-input-row,
+.model-select-row {
   display: flex;
   gap: 8px;
+  align-items: center;
+}
+
+.model-control-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.model-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.model-manual-toggle {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.model-manual-toggle:hover {
+  color: var(--violet);
+}
+
+.model-filter-box {
+  margin-bottom: 4px;
 }
 
 .ai-form-foot {
@@ -607,6 +860,11 @@ onMounted(() => {
 @media (max-width: 720px) {
   .mode-cards {
     grid-template-columns: 1fr;
+  }
+
+  .model-select-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>
