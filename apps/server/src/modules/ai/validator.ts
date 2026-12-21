@@ -95,7 +95,7 @@ export function parseCandidatesFromModelOutput(
   const list = Array.isArray(record.candidates)
     ? record.candidates
     : typeof record.svg === 'string'
-      ? [{ name: typeof record.name === 'string' ? record.name : 'ai-icon', svg: record.svg }]
+      ? [{ feature: record.summary, name: typeof record.name === 'string' ? record.name : 'ai-icon', svg: record.svg }]
       : [];
 
   const result: RawAiCandidate[] = [];

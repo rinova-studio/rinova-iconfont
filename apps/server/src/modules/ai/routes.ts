@@ -7,6 +7,7 @@ import {
   aiMutationSchema,
   aiConfigToggleSchema,
   aiConfigUpdateSchema,
+  aiEditIconSchema,
   aiEditRegionSchema,
   aiGenerateSchema,
   aiListModelsSchema,
@@ -128,18 +129,22 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     return { ok: true };
   });
 
-  app.post('/api/ai/edit-region', async (request, reply) => {
-    const input = parseInput(aiEditRegionSchema, request.body);
-    const controller = new AbortController();
-    const disconnect = () => controller.abort();
-    if (reply.raw.destroyed) return;
-    reply.raw.once('close', disconnect);
-    try {
-      return await aiService.editRegion(input, controller.signal);
-    } catch (error) {
-      if (!controller.signal.aborted) throw error;
-    } finally {
-      reply.raw.off('close', disconnect);
-    }
-  });
+  for (const path of ['/api/ai/edit-region', '/api/ai/edit-icon']) {
+    app.post(path, async (request, reply) => {
+      const input = path === '/api/ai/edit-region'
+        ? parseInput(aiEditRegionSchema, request.body)
+        : parseInput(aiEditIconSchema, request.body);
+      const controller = new AbortController();
+      const disconnect = () => controller.abort();
+      if (reply.raw.destroyed) return;
+      reply.raw.once('close', disconnect);
+      try {
+        return await aiService.editRegion(input, controller.signal);
+      } catch (error) {
+        if (!controller.signal.aborted) throw error;
+      } finally {
+        reply.raw.off('close', disconnect);
+      }
+    });
+  }
 }

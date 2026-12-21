@@ -56,3 +56,12 @@
 - `docs/milestones/03-workspace-usability/开发任务.md`
 - `docs/milestones/03-workspace-usability/develop/AI工作区与多模型.md`
 - `docs/milestones/03-workspace-usability/logs/develop/2026-12-22-jiuzhang-song-rina-ai-workspace.md`
+
+## 2026-12-22 07:16 · 开发 · Rina · master · 03 对话续改接口
+
+Jove 批准设计转开发，沿用 03 验收后补充。核对未提交的第 8 轮报告与专项脚本。第 7 轮漏传 samples 已由 QA 补全，单模型展示、originalSvg 字段和初始化登录均为测试适配，重连中间编译错误已在上步消除。该轮无待修产品缺陷，结论不外推到本次新增功能。
+
+- packages/shared/src/ai.ts、apps/server/src/modules/ai/{routes,service,validator,catalog.test}.ts 新增无框单图续改。框选接口仍强制选区。共用授权、净化、轮廓检查与取消，单测覆盖当前图形、无变化、越界及输入隔离。
+- 更新 docs/接口契约.md、本期开发任务.md 及本日志。
+
+待验证｜pnpm typecheck 和 pnpm build 通过，有 Vite 主包体积提示。开发未运行测试，未调用模型｜下一步接入工作台，交 Selina 用可控上游独立复核。

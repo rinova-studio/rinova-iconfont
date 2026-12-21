@@ -303,10 +303,12 @@ export const aiEditRegionSchema = z.object({
   prompt: z
     .string()
     .trim()
-    .min(2, '请描述选区内的修改要求')
+    .min(2, '请描述图标的修改要求')
     .max(400, '修改描述不能超过 400 个字符'),
 });
 
+export const aiEditIconSchema = aiEditRegionSchema.omit({ selection: true }).strict();
+export type AiEditIconInput = z.infer<typeof aiEditIconSchema>;
 export type AiEditRegionInput = z.infer<typeof aiEditRegionSchema>;
 
 export interface AiEditRegionResponse {

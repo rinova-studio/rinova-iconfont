@@ -7,6 +7,7 @@ import {
   type AiConfigSummary,
   type AiConfigToggleInput,
   type AiConfigUpdateInput,
+  type AiEditIconInput,
   type AiEditRegionInput,
   type AiEditRegionResponse,
   type AiGenerateInput,
@@ -58,7 +59,7 @@ export interface AiService {
     emit?: (event: AiGenerationEvent) => void,
     metrics?: GenerationMetrics,
   ): Promise<AiGenerateResponse>;
-  editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse>;
+  editRegion(input: AiEditRegionInput | AiEditIconInput, signal?: AbortSignal): Promise<AiEditRegionResponse>;
 }
 
 export interface AiServiceDeps {
@@ -71,14 +72,14 @@ export interface AiServiceDeps {
 function buildIconPrompt(streaming: boolean) {
   const intro = streaming ? '"concept":"给用户看的中文设计构思",' : '';
   return [
-    '你是专业的单色图标矢量设计师，只负责生成或局部修改 24x24 viewBox 的极简 SVG 图标。',
+    '你是专业的单色图标矢量设计师，只负责生成或修改 24x24 viewBox 的极简 SVG 图标。',
     '硬性输出约束：',
     '1. 只返回严格 JSON，JSON 外不附带文字或 Markdown。',
     '2. 每个 SVG 必须为 viewBox="0 0 24 24"、单色（仅使用 currentColor 或单一描边/填充）、无脚本、无外链、无滤镜、路径简洁适合字体编译。',
     '3. 生成多套候选时返回 {' +
       intro +
       '"candidates":[{"name":"简短中文名","feature":"一句简短中文造型特征","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}。',
-    '4. 局部修改时必须原封不动保留选区外的全部原有 SVG 元素，仅修改指定矩形选区内的局部图形，返回 {"summary":"修改说明","svg":"<svg ...>...</svg>"}。',
+    '4. 未指定选区时，在当前 SVG 上按本轮要求修改，保留未提及的细节和整体风格，返回一个含 summary 和 svg 的 JSON 对象。指定选区时必须原封不动保留选区外的全部原有 SVG 元素，仅修改指定矩形选区内的局部图形，返回 {"summary":"修改说明","svg":"<svg ...>...</svg>"}。',
   ].join('\n');
 }
 
@@ -273,7 +274,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     async editRegion(
-      input: AiEditRegionInput,
+      input: AiEditRegionInput | AiEditIconInput,
       signal?: AbortSignal,
     ): Promise<AiEditRegionResponse> {
       const { stored, apiKey } = catalog.ready(input);
@@ -284,7 +285,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         throw new AppError(
           400,
           ERROR_CODES.AI_INVALID_REQUEST,
-          '局部修改仅支持描述图标图形改动，请输入具体的局部视觉修改要求',
+          '请描述具体的图标视觉修改要求',
         );
       }
 
@@ -295,17 +296,23 @@ export function createAiService(deps: AiServiceDeps): AiService {
         throw new AppError(
           400,
           ERROR_CODES.AI_SVG_INVALID,
-          '当前图形不支持局部修改，请使用简单单色图形并检查边界',
+          '当前图形不支持 AI 调整，请使用简单单色图形并检查边界',
         );
       }
 
-      const { x, y, width, height } = input.selection;
+      const instructions = ['仅修改用户指定的特征，延续原稿的其余细节。'];
+      if ('selection' in input) {
+        const { x, y, width, height } = input.selection;
+        instructions.push(
+          `用户框选了局部区域：x=${x}, y=${y}, width=${width}, height=${height}。`,
+          '选区之外的所有既有 SVG 元素必须原封不动保留，仅修改选区内的局部图形。',
+        );
+      }
       const userPrompt = [
         '当前 24x24 单色 SVG 原稿如下：',
         baseValidated.svg,
-        `用户框选了局部区域：x=${x.toFixed(2)}, y=${y.toFixed(2)}, width=${width.toFixed(2)}, height=${height.toFixed(2)}（覆盖范围 x∈[${x.toFixed(2)}, ${(x + width).toFixed(2)}], y∈[${y.toFixed(2)}, ${(y + height).toFixed(2)}]）。`,
-        `局部修改指令：${input.prompt}`,
-        '硬性要求：选区之外的所有既有 SVG 元素必须原封不动保留，严禁整图重绘或移动选区外图形；仅修改选区内的局部图形。',
+        ...instructions,
+        `修改指令：${input.prompt}`,
         '严格返回 JSON：{"summary":"简短说明改动","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}',
       ].join('\n\n');
 
@@ -327,7 +334,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         completionText = res.text;
       } catch (err) {
         if (err instanceof AiStreamInterrupted && err.reason === 'effort_incompatible') throw err;
-        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, '局部修改连接失败，原图已保留');
+        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, '图标调整连接失败，原图已保留');
       }
       signal?.throwIfAborted();
       const parsedList = parseCandidatesFromModelOutput(completionText);
@@ -335,7 +342,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,
-          '模型未返回合法的局部修改 SVG，已保留原稿，请重试或调整框选范围',
+          '模型未返回合法的修改 SVG，已保留原稿，请调整说明后重试',
         );
       }
 
@@ -348,24 +355,25 @@ export function createAiService(deps: AiServiceDeps): AiService {
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,
-          '局部修改结果未通过安全或单色校验，已保留原稿',
+          '修改结果未通过安全或单色校验，已保留原稿',
         );
       }
 
-      const integrity = verifyRegionEditIntegrity(
-        baseValidated.outlines!,
-        editedValidated.outlines!,
-        input.selection,
-      );
-      if (!integrity.ok) {
-        throw new AppError(
-          422,
-          ERROR_CODES.AI_REGION_VIOLATION,
-          integrity.reason ?? '局部修改越界，已保留原稿并请重新框选',
-        );
+      const before = baseValidated.outlines!;
+      const after = editedValidated.outlines!;
+      if ('selection' in input) {
+        const integrity = verifyRegionEditIntegrity(before, after, input.selection);
+        if (!integrity.ok) {
+          throw new AppError(422, ERROR_CODES.AI_REGION_VIOLATION, integrity.reason!);
+        }
+      } else if (JSON.stringify(before) === JSON.stringify(after)) {
+        throw new AppError(422, ERROR_CODES.AI_SVG_INVALID, '图形没有有效变化，请调整说明');
       }
 
-      const summary = '已完成选区局部修改，请对比确认';
+      const feature = parsedList[0]?.feature;
+      const summary = feature && redactSecretFromText(feature, apiKey) === feature
+        ? feature
+        : 'selection' in input ? '已调整选区内的图形' : '已基于当前图形调整';
       return {
         svg: editedValidated.svg,
         repaired: editedValidated.repaired,

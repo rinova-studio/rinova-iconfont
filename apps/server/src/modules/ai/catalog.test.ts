@@ -1,4 +1,4 @@
-import { aiEditRegionSchema, type AiChange } from '@rinova/shared';
+import { aiEditIconSchema, aiEditRegionSchema, type AiChange } from '@rinova/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase, type SqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
@@ -198,3 +198,26 @@ it('M4 管理默认档位同步给成员，局部调整可显式选择或回到�
   await service.editRegion({ ...edit, modelKey: key });
   expect(body()).not.toHaveProperty('output_config');
 });
+
+it('续改只发送本轮工作副本与指令，选区接口拒绝丢失的边界', async () => {
+  const input = { svg: changed, prompt: '再加大圆圈', reasoningEffort: 'low' as const };
+  expect(aiEditRegionSchema.safeParse(input).success).toBe(false);
+  expect(aiEditIconSchema.safeParse(edit).success).toBe(false);
+  expect(aiEditIconSchema.safeParse({ ...input, history: [] }).success).toBe(false);
+  const next = changed.replace('r="3"', 'r="4"');
+  const fetchFn = vi.fn<AiFetchFn>(async () => answer(next));
+  const { service } = setup(fetchFn);
+  const result = await service.editRegion(aiEditIconSchema.parse(input));
+  expect(result.svg).toContain('r="4"');
+  const body = JSON.parse(String(fetchFn.mock.calls[0]![1].body));
+  expect(body.reasoning_effort).toBe('low');
+  expect(body.messages.at(-1).content).toContain('r="3"');
+  expect(body.messages.at(-1).content).not.toContain('用户框选');
+});
+it.each([original, changed.replace('cx="12"', 'cx="24"'), '<svg onload="alert(1)"/>'])(
+  '无框修改拒绝原样返回、越界和危险图形 %#', async (svg) => {
+    const { service } = setup(async () => answer(svg));
+    await expect(service.editRegion({ svg: original, prompt: edit.prompt }))
+      .rejects.toMatchObject({ code: 'AI_SVG_INVALID' });
+  },
+);
