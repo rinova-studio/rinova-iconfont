@@ -23,20 +23,19 @@
 
 ## 2026-12-22 · 推理强度（待验证）
 
-生成按钮旁使用「推理强度」下拉框。默认不传强度，服务商决定实际行为。浏览器按账号、服务模式、协议和模型分别记忆，选择默认会清除该项。加载和提交前获取模型能力，失效选项回到默认。生成中锁定选项，停止操作同时覆盖提交前的状态查询和生成流。
+管理页、AI 创作和局部调整均使用「默认、关闭、低、中、高」。取消模型名和服务地址白名单。初始值优先读取账号与连接下的个人偏好，再取管理员初始档。选择默认清除个人记忆且不传强度，关闭单独记忆。连接检测继续使用供应商默认。生成中锁定选项。
 
-| 支持的服务与协议 | 模型 | 页面可选项 |
+| 协议 | 关闭 | 低、中、高 |
 | --- | --- | --- |
-| DeepSeek | deepseek-flash、deepseek-v4-pro | 默认、低、高 |
-| OpenAI | GPT-5.2、5.4、5.4 mini、5.4 nano、5.5 及代码中列明的快照 | 默认、低、中、高 |
-| MiniMax Anthropic 兼容接口 | MiniMax-M4 | 默认、低、中、高 |
-| 其他端点、协议或未核实的模型 | 全部 | 仅默认 |
+| [OpenAI 与兼容 Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | reasoning_effort 为 none | reasoning_effort |
+| [Anthropic Messages 关闭](https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off)与[分档](https://platform.claude.com/docs/en/build-with-claude/effort) | thinking.type 为 disabled | output_config.effort |
+| [Ollama](https://docs.ollama.com/capabilities/thinking) | think 为 false | think |
 
-[DeepSeek 官方说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 映射到 high，故不重复显示中档。max 超出本次选择范围。[OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) 采用 reasoning_effort，已核实的模型请求省略自定义 temperature。档位依据 [GPT-5.2](https://developers.openai.com/api/docs/models/gpt-5.2)、[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)、[mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)、[nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano) 和 [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) 的模型页。
+各协议均能表达请求，分档值为 low、medium、high。Chat Completions 统一省略旧的按模型决定的自定义 temperature，以免与推理设置冲突。模型可能拒绝、忽略或映射参数，例如 Ollama 部分模型会把关闭映射到最低档。仅针对显式选择后 400、422 或响应体内明确指向推理字段的拒绝返回不兼容提示。保留通用错误和已净化的候选，不自动重发。生成日志的 effort 仅代表发送值。
 
 ## 待测试角色验证
 
-- 用模拟上游核对默认字段缺省、低中高实际传参、未知端点与非法档位拒绝。回归账号隔离、刷新记忆、切换模型、生成中停止与连续请求。
+- 用模拟上游核对默认字段缺省、关闭和低中高实际传参、自定义端点可选、非法枚举拒绝。回归账号隔离、刷新记忆、切换模型、生成中停止与连续请求。
 
 - 使用可控的模拟上游，覆盖三种协议、跨字节分片、延迟超过 45 秒、构思跨帧转义、缺失说明、异常内容过滤、危险 SVG 混入、部分成功和全部拒绝。
 - 验证首枚先显示、手动切换和精修不被覆盖、小屏滚动能随时停止，以及减少动画选项。
@@ -90,6 +89,6 @@
 
 2026-12-22 · 待测试。已观察到四案请求耗尽 16384 且没有候选，无法据此推算思考占比。按 [MiniMax 模型调用](https://platform.minimax.io/docs/guides/text-generation)和[模型档位说明](https://platform.minimax.io/docs/api-reference/text-openai-api)，M4 默认 max，平台只开放手选 low、medium、high。选择「默认」省略参数，供应商决定实际强度。降低档位可能减少思考开销，无法保证每次产出四枚。
 
-管理页模型默认、成员可用能力、创作与调整共用同一判断。仅允许指定 HTTPS 端点和确切模型，见[接口契约](../../../接口契约.md#post-apiaigenerate)。前端优先使用有效个人偏好，再使用管理员初始档。选择默认可清除个人偏好。服务端不强制补写管理初始档。流式、普通生成和局部调整走相同的 Anthropic 请求映射，四案 16384 和其他用途原有额度均不变。生成诊断中 `effort` 表示本次发送的档位，`default` 表示未发送，不代表上游实际使用量。
+管理页模型默认、成员可用能力、创作与调整共用同一判断。现已按统一协议映射，见[接口契约](../../../接口契约.md#post-apiaigenerate)。前端优先使用有效个人偏好，再使用管理员初始档。选择默认可清除个人偏好。服务端不强制补写管理初始档。流式、普通生成和局部调整走相同的 Anthropic 请求映射，四案 16384 和其他用途原有额度均不变。生成诊断中 `effort` 表示本次发送的档位，`default` 表示未发送，不代表上游实际使用量。
 
 测试交接覆盖管理默认变更、个人选择与清除、生成和重绘的请求体、非白名单端点或模型拒绝、额度及日志。用隔离配置和模拟上游，实际付费体验由 Jove 自行决定。

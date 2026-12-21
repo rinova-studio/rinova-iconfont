@@ -1,7 +1,6 @@
 import {
   ERROR_CODES,
   resolveChatEndpoint,
-  supportedEfforts,
   trimTrailingSlash,
   OPENAI_VERSIONED_PREFIX_RE,
   readAiFrames,
@@ -48,7 +47,7 @@ export type AiFetchFn = (
   text: () => Promise<string>;
 }>;
 
-export { resolveChatEndpoint, supportedEfforts };
+export { resolveChatEndpoint };
 
 export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): string {
   const base = trimTrailingSlash(baseUrl);
@@ -70,6 +69,39 @@ export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): st
   return OPENAI_VERSIONED_PREFIX_RE.test(root) ? `${root}/models` : `${root}/v1/models`;
 }
 
+function effortParams({ provider, reasoningEffort: effort }: AiCompletionRequest) {
+  if (!effort) return {};
+  if (provider === 'anthropic') {
+    return effort === 'off' ? { thinking: { type: 'disabled' } } : { output_config: { effort } };
+  }
+  if (provider === 'ollama') return { think: effort === 'off' ? false : effort };
+  return { reasoning_effort: effort === 'off' ? 'none' : effort };
+}
+
+// 只对本次确实发送的字段归因，禁止透传上游消息或根据 HTTP 状态猜测。
+function checkEffortError(req: AiCompletionRequest, payload: unknown) {
+  if (!req.reasoningEffort) return;
+  if (typeof payload === 'string') {
+    try { payload = JSON.parse(payload); } catch { /* 部分服务只返回纯文本 */ }
+  }
+  const outer = payload as { error?: unknown } | null;
+  const error = outer?.error ?? payload;
+  const detail = error as { param?: unknown; message?: unknown; code?: unknown } | null;
+  const message = typeof error === 'string' ? error : detail?.message;
+  const field = req.provider === 'anthropic'
+    ? req.reasoningEffort === 'off' ? /\bthinking(?:\.type)?\b/i : /\b(?:output_config(?:\.effort)?|effort)\b/i
+    : req.provider === 'ollama' ? /\bthink(?:ing)?\b/i : /\breasoning_effort\b/i;
+  const rejection = /unsupported|not (?:supported|allowed|permitted|recognized|a valid)|does not support|unknown (?:parameter|field|argument)|invalid (?:value|parameter|type|effort|reasoning_effort|think)|must be|cannot (?:be )?(?:disabled|turned off|unmarshal)|extra inputs|不支持|不允许|无效|无法关闭|不能关闭/i;
+  const param = typeof detail?.param === 'string' ? detail.param : '';
+  const code = typeof detail?.code === 'string' ? detail.code : '';
+  const text = typeof message === 'string' ? message.slice(0, 2048) : '';
+  if (param && !field.test(param)) return;
+  if ((field.test(param) && (/^(unsupported|invalid|unknown)_(parameter|value)$/.test(code) || rejection.test(text))) ||
+      text.split(/[。;\n]/).some(line => field.test(line) && rejection.test(line))) {
+    throw new AiStreamInterrupted('effort_incompatible');
+  }
+}
+
 function chatRequest(req: AiCompletionRequest, stream: boolean) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
@@ -84,9 +116,6 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     headers['anthropic-version'] = '2023-06-01';
     body = {
       model: req.model,
-      ...(req.reasoningEffort && supportedEfforts(req).includes(req.reasoningEffort)
-        ? { output_config: { effort: req.reasoningEffort } }
-        : {}),
       // M4 思考与正文共享额度。仅四案创作增加预算，连接检查和局部调整保持原值。
       max_tokens: req.generationCount === 4 && /^MiniMax-M4$/i.test(req.model) ? 16384 : 4096,
       system: req.systemPrompt,
@@ -111,8 +140,6 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     }
     body = {
       model: req.model,
-      ...(supportedEfforts(req).length ? {} : { temperature: 0.4 }),
-      ...(req.reasoningEffort ? { reasoning_effort: req.reasoningEffort } : {}),
       messages: [
         { role: 'system', content: req.systemPrompt },
         { role: 'user', content: req.userPrompt },
@@ -120,10 +147,11 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     };
   }
 
+  Object.assign(body, effortParams(req));
   if (req.metrics) {
     req.metrics.phase = 'connect';
     req.metrics.protocol = req.provider;
-    req.metrics.effort = body.output_config || body.reasoning_effort ? req.reasoningEffort : 'default';
+    req.metrics.effort = req.reasoningEffort ?? 'default';
     if (typeof body.max_tokens === 'number') req.metrics.budget = body.max_tokens;
   }
   if (stream) body.stream = true;
@@ -151,6 +179,7 @@ export async function callAiProvider(
     if (req.metrics) req.metrics.upstreamStatus = response.status;
     const rawText = await response.text();
     if (!response.ok) {
+      if ([400, 422].includes(response.status)) checkEffortError(req, rawText);
       const safeSnippet = redactSecretFromText(rawText.slice(0, 200), req.apiKey);
       throw new Error(`上游 AI 服务返回 HTTP ${response.status}：${safeSnippet || '请求失败'}`);
     }
@@ -163,9 +192,12 @@ export async function callAiProvider(
       throw new Error('上游 AI 服务返回了非 JSON 响应');
     }
 
+    if (parsed?.error != null || parsed?.type === 'error') {
+      checkEffortError(req, parsed);
+      throw new AiStreamInterrupted('provider');
+    }
     if (req.generationCount) {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new AiStreamInterrupted('format');
-      if (parsed.error != null) throw new AiStreamInterrupted('provider');
       const first = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
       const usage = parsed.usage as { output_tokens?: unknown; completion_tokens?: unknown } | undefined;
       checkStop(req, req.provider === 'anthropic' ? parsed.stop_reason
@@ -308,6 +340,7 @@ export async function listAiProviderModels(
 }
 
 const failures = {
+  effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   interrupted: '模型连接中断，请稍后重新生成',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
   format: '模型返回的方案格式不完整或无法解析，请重新生成',
@@ -351,7 +384,9 @@ export async function streamAiProvider(
   });
   if (req.metrics) req.metrics.upstreamStatus = response.status;
   if (!response.ok || !response.body) {
-    await response.body?.cancel().catch(() => {});
+    if (req.reasoningEffort && [400, 422].includes(response.status)) {
+      checkEffortError(req, await response.text().catch(() => ''));
+    } else await response.body?.cancel().catch(() => {});
     throw new AiStreamInterrupted(response.ok ? 'interrupted' : 'provider');
   }
 
@@ -360,7 +395,7 @@ export async function streamAiProvider(
   onConnected();
   const ollama = req.provider === 'ollama';
   const anthropic = req.provider === 'anthropic';
-  for await (const frame of readAiFrames(response.body, ollama)) {
+  for await (const frame of readAiFrames(response.body, ollama, data => checkEffortError(req, data))) {
     req.signal.throwIfAborted();
     if (req.metrics) req.metrics.frames++;
     if (!ollama && !anthropic && frame.trim() === '[DONE]') return;
@@ -371,7 +406,10 @@ export async function streamAiProvider(
       throw new AiStreamInterrupted('format');
     }
     if (!part || typeof part !== 'object' || Array.isArray(part)) throw new AiStreamInterrupted('format');
-    if (part.error != null || part.type === 'error') throw new AiStreamInterrupted('provider');
+    if (part.error != null || part.type === 'error') {
+      checkEffortError(req, part);
+      throw new AiStreamInterrupted('provider');
+    }
     const choice = part.choices?.[0];
     // 最后一帧可能同时含正文和终止原因。先交付完整候选，只读取公开文本。
     if (ollama) {

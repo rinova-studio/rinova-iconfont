@@ -83,8 +83,8 @@ it('两家同名模型按 key 路由，启用、默认和失效彼此隔离', as
     initial: null,
   };
   await expect(change({ ...draft, displayName: model })).rejects.toThrow('显示名');
-  await expect(change({ ...draft, initial: 'high' })).rejects.toThrow('强度');
-  const key = (await change(draft)).connections[1]!.models[0]!.key;
+
+  const key = (await change({ ...draft, initial: 'off' })).connections[1]!.models[0]!.key;
   await expect(change(draft)).rejects.toThrow('重复');
   await expect(change({ action: 'enable', key, enabled: true })).rejects.toThrow('检测');
   await change({ action: 'test', key });
@@ -190,7 +190,7 @@ it('M4 管理默认档位同步给成员，局部调整可显式选择或回到�
   await change({ action: 'enable', key, enabled: true });
   await change({ action: 'edit', key, displayName: '四案模型', initial: 'medium' });
   expect(service.getPublicStatus().models?.find(m => m.key === key)).toMatchObject({
-    initial: 'medium', reasoningEfforts: ['low', 'medium', 'high'],
+    initial: 'medium', reasoningEfforts: ['off', 'low', 'medium', 'high'],
   });
   await service.editRegion({ ...edit, modelKey: key, reasoningEffort: 'low' });
   const body = () => JSON.parse(String(fetchFn.mock.calls.at(-1)![1].body));

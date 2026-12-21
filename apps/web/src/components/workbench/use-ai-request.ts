@@ -41,7 +41,7 @@ export function useAiRequest(
     const m = model.value;
     const saved = m && restoreEffort(account.value, m);
     explicit = !!saved;
-    effort.value = saved ?? (m && validEffort(m, m.initial)) ?? '';
+    effort.value = saved ?? (m && validEffort(m.initial)) ?? '';
   }
   function setEffort(value: string) {
     if (!model.value) return;
@@ -52,9 +52,9 @@ export function useAiRequest(
   function update(next: AiStatusResponse, previous?: AiChoice) {
     status.value = next;
     const m = model.value;
-    if (!previous || !m || previous.reasoningEfforts.join() !== m.reasoningEfforts.join()) {
+    if (!previous || !m) {
       choose(m?.key ?? next.defaultKey ?? '');
-      if (previous) throw new Error('当前模型已停用或能力有变化，请确认模型和强度后重新提交。');
+      if (previous) throw new Error('当前模型已停用，请确认模型和强度后重新提交。');
     } else if (!explicit && previous.initial !== m.initial) {
       choose(m.key);
       throw new Error('默认强度已变更，请确认后重新提交。');
@@ -108,7 +108,7 @@ export function useAiRequest(
     count = rejected = 0;
     error.value = '';
     message.value = '正在确认模型';
-    const reasoningEffort = validEffort(previous, effort.value);
+    const reasoningEffort = validEffort(effort.value);
     try {
       const next = await aiApi.getStatus(signal);
       if (active !== token) return;

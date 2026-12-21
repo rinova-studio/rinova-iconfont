@@ -2,7 +2,6 @@
 import {
   AI_ENDPOINT_PRESETS,
   availableModels,
-  supportedEfforts,
   type AiCatalog,
   type AiChange,
   type AiManagedModel,
@@ -11,7 +10,7 @@ import {
   type AiProvider,
   type ReasoningEffort,
 } from '@rinova/shared';
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { aiApi } from '../../api/ai';
 import { ApiError } from '../../api/client';
@@ -136,19 +135,6 @@ function close() {
   error.value = '';
   void nextTick(() => trigger?.focus());
 }
-function efforts(model: string) {
-  return effortOptions({
-    reasoningEfforts: current.value
-      ? supportedEfforts({ ...current.value, model: model.trim() })
-      : [],
-  });
-}
-watch(
-  () => form.model,
-  () => {
-    if (!efforts(form.model).some((o) => o.value === form.initial)) form.initial = '';
-  },
-);
 async function perform(job: () => Promise<void>) {
   if (busy.value) return;
   busy.value = true;
@@ -363,9 +349,9 @@ function toggle(m: AiManagedModel) {
             >
           </div>
           <RSelect
-            :options="efforts(m.model)"
+            :options="effortOptions()"
             :model-value="m.initial ?? ''"
-            :disabled="busy || efforts(m.model).length === 1"
+            :disabled="busy"
             :aria-label="m.displayName + ' 默认推理强度'"
             @change="
               change({
@@ -442,14 +428,14 @@ function toggle(m: AiManagedModel) {
             <label
               >推理强度<RSelect
                 v-model="p.effort"
-                :options="effortOptions(choices.find((x) => x.key === p.key) ?? {})"
-                :disabled="!choices.find((x) => x.key === p.key)?.reasoningEfforts.length"
+                :options="effortOptions()"
+                :disabled="!p.key"
             /></label>
           </div>
         </div>
       </section>
     </div>
-    <p>预览仅显示已生效的模型。选择「默认」时请求不传强度。</p>
+    <p>预览仅显示已生效的模型。选择「默认」时请求不传强度。请按模型文档选择，服务商可能忽略设置，平台无法确认是否生效。</p>
     <RModal
       :open="!!dialog"
       size="sm"
@@ -581,8 +567,7 @@ function toggle(m: AiManagedModel) {
           <label
             >默认推理强度<RSelect
               v-model="form.initial"
-              :options="efforts(form.model)"
-              :disabled="efforts(form.model).length === 1"
+              :options="effortOptions()"
           /></label>
           <p>未知能力仅支持默认。添加后须通过连接及图标检测才能启用。</p>
         </template>

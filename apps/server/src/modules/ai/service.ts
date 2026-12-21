@@ -326,6 +326,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
         completionText = res.text;
       } catch (err) {
+        if (err instanceof AiStreamInterrupted && err.reason === 'effort_incompatible') throw err;
         throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, '局部修改连接失败，原图已保留');
       }
       signal?.throwIfAborted();

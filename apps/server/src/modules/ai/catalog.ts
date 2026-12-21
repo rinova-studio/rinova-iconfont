@@ -4,7 +4,6 @@ import {
   ERROR_CODES,
   availableModels,
   createUlid,
-  supportedEfforts,
   type AiCatalog,
   type AiChange,
   type AiConfigSummary,
@@ -113,10 +112,6 @@ function uniqueName(state: State, name: string, key?: string) {
     )
   )
     invalid('模型显示名已使用，请换一个名称');
-}
-function checkInitial(c: Connection, model: string, initial: ReasoningEffort | null) {
-  if (initial && !supportedEfforts({ ...c, model }).includes(initial))
-    invalid('该模型不支持此推理强度');
 }
 export function createCatalog(
   { sqlite, orm, secret, fetchFn }: AiServiceDeps,
@@ -286,8 +281,6 @@ export function createCatalog(
             }
             for (const m of next.models) {
               Object.assign(m, untested, { key: createUlid() });
-              if (m.initial && !supportedEfforts({ ...next, model: m.model }).includes(m.initial))
-                m.initial = null;
             }
           }
           Object.assign(prev, next);
@@ -297,7 +290,6 @@ export function createCatalog(
         if (!c) conflict();
         if (c.models.some((m) => m.model === input.model)) invalid('同一服务商下模型 ID 重复');
         uniqueName(state, input.displayName);
-        checkInitial(c, input.model, input.initial);
         c.models.push({
           ...untested,
           key: createUlid(),
@@ -320,7 +312,6 @@ export function createCatalog(
           if (!result.ok && m.key === state.defaultKey) clearDefault(state);
         } else if (input.action === 'edit') {
           uniqueName(state, input.displayName, m.key);
-          checkInitial(c, m.model, input.initial);
           m.displayName = input.displayName;
           m.initial = input.initial;
         } else if (input.action === 'default') {
@@ -431,12 +422,6 @@ export function createCatalog(
       const { c, m } = find(state, input.modelKey ?? state.defaultKey);
       if (!m.enabled || m.lastTestStatus !== 'passed') invalid('当前模型已停用，请重新选择');
       const stored = { baseUrl: endpoint(c.baseUrl), provider: c.provider, model: m.model };
-      if (input.reasoningEffort && !supportedEfforts(stored).includes(input.reasoningEffort))
-        throw new AppError(
-          400,
-          ERROR_CODES.AI_INVALID_REQUEST,
-          '当前模型不支持该推理强度，请重新选择',
-        );
       const apiKey = plain(c);
       if (!apiKey && c.mode !== 'local') invalid('请联系管理员配置密钥');
       return { stored, apiKey };

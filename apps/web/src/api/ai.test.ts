@@ -27,7 +27,7 @@ it('区分流中错误和异常断连，不展示上游错误原文', async () =
 });
 
 it.each([
-  ['output_limit', '达到输出上限'], ['format', '格式不完整'],
+  ['effort_incompatible', '不接受所选推理参数'], ['output_limit', '达到输出上限'], ['format', '格式不完整'],
   ['interrupted', '连接中断'], ['invalid', 'SVG 校验'],
 ])('保留先前的候选并呈现安全终止原因 %s', async (code, hint) => {
   const receive = vi.fn();

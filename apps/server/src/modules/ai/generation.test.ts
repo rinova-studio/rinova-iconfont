@@ -8,7 +8,7 @@ import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
-import { AiStreamInterrupted, callAiProvider, supportedEfforts, streamAiProvider, type AiFetchFn } from './provider.js';
+import { AiStreamInterrupted, callAiProvider, streamAiProvider, type AiFetchFn } from './provider.js';
 import { candidateStream } from './candidate-stream.js';
 import { aiRoutes } from './routes.js';
 import { createAiService } from './service.js';
@@ -44,8 +44,6 @@ it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG
     });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
-    await expect(service.generateCandidates({ prompt: '虎头', count: 2, reasoningEffort: 'high' }))
-      .rejects.toMatchObject({ statusCode: 400, code: 'AI_INVALID_REQUEST' });
     const events: AiGenerationEvent[] = [];
     const pending = service.generateCandidates({ prompt: '虎头', count: 2 }, request.signal,
       event => events.push(event));
@@ -152,16 +150,7 @@ it.each([undefined, '<svg/>', '{"secret":"private"}', 'sk-private', '过'.repeat
   },
 );
 
-it('按协议、官方端点与确切模型限定可选推理强度', () => {
-  const deepseek = { ...request, baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash' };
-  expect(supportedEfforts(deepseek)).toEqual(['low', 'high']);
-  expect(supportedEfforts({ ...deepseek, provider: 'openai-compatible', baseUrl: deepseek.baseUrl + '/v1' }))
-    .toEqual(['low', 'high']);
-  expect(supportedEfforts({ ...deepseek, baseUrl: 'https://example.invalid/v1' })).toEqual([]);
-  expect(supportedEfforts({ ...deepseek, model: 'deepseek-flash-local' })).toEqual([]);
-  expect(supportedEfforts({ ...deepseek, provider: 'ollama' })).toEqual([]);
-  expect(supportedEfforts({ ...request, baseUrl: 'https://api.openai.com/v1', model: 'gpt-5.4' }))
-    .toEqual(['low', 'medium', 'high']);
+it('拒绝平台五档以外的值', () => {
   expect(aiGenerateSchema.safeParse({ prompt: '虎头', reasoningEffort: 'max' }).success).toBe(false);
 });
 
@@ -286,18 +275,6 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
   }
 });
 
-it('仅为指定的 MiniMax Anthropic M4 端点开放三档', () => {
-  const baseUrl = 'https://api.minimax.cn/anthropic';
-  for (const url of [baseUrl, baseUrl + '/v1/', baseUrl + '/v1/messages',
-    'https://api.minimax.io/anthropic', 'https://api-us.minimax.io/anthropic']) {
-    expect(supportedEfforts({ ...minimax, baseUrl: url })).toEqual(['low', 'medium', 'high']);
-  }
-  expect(supportedEfforts(minimax)).toEqual([]);
-  expect(supportedEfforts({ ...minimax, baseUrl, model: 'MiniMax-M4-other' })).toEqual([]);
-  expect(supportedEfforts({ ...minimax, baseUrl, provider: 'openai-compatible' })).toEqual([]);
-  expect(supportedEfforts({ ...minimax, baseUrl: baseUrl + '/proxy' })).toEqual([]);
-});
-
 it.each([undefined, 'low', 'medium', 'high'] as const)('M4 流式与普通生成按选择传参 %s', async effort => {
   const metrics = { phase: 'prepare' as const, requested: 4, accepted: 0, rejected: 0, frames: 0 };
   const input = { ...minimax, baseUrl: 'https://api.minimax.cn/anthropic', reasoningEffort: effort, metrics };
@@ -312,4 +289,42 @@ it.each([undefined, 'low', 'medium', 'high'] as const)('M4 流式与普通生成
   await streamAiProvider(input, vi.fn(), vi.fn(), fetchFn);
   await callAiProvider(input, fetchFn);
   expect(metrics).toMatchObject({ effort: effort ?? 'default' });
+});
+
+it.each(['anthropic', 'openai', 'openai-compatible', 'ollama'] as const)(
+  '任意端点按协议映射默认、关闭、低、中、高 %s', async provider => {
+    for (const effort of [undefined, 'off', 'low', 'medium', 'high'] as const) {
+      const input = { ...request, provider, reasoningEffort: effort };
+      const fetchFn: AiFetchFn = async (_, init) => {
+        const body = JSON.parse(String(init.body));
+        const params = Object.fromEntries(Object.entries(body).filter(([k]) =>
+          ['think', 'thinking', 'output_config', 'reasoning_effort'].includes(k)));
+        const expected = !effort ? {} : provider === 'anthropic'
+          ? effort === 'off' ? { thinking: { type: 'disabled' } } : { output_config: { effort } }
+          : provider === 'ollama' ? { think: effort === 'off' ? false : effort }
+          : { reasoning_effort: effort === 'off' ? 'none' : effort };
+        expect(params).toEqual(expected);
+        if (!body.stream) return Response.json({});
+        return new Response(provider === 'ollama' ? '{"done":true}' :
+          provider === 'anthropic' ? frame({ type: 'message_stop' }) : 'data: [DONE]\n\n');
+      };
+      await callAiProvider(input, fetchFn);
+      await streamAiProvider(input, vi.fn(), vi.fn(), fetchFn);
+    }
+  });
+
+it('仅在明确拒绝本次推理参数时提示不兼容，不重发或泄漏正文', async () => {
+  const input = { ...request, reasoningEffort: 'off' as const };
+  const rejection = { error: { param: 'reasoning_effort', code: 'unsupported_value', message: 'private' } };
+  const fetchFn = vi.fn(async () => Response.json(rejection, { status: 400 }));
+  await expect(callAiProvider(input, fetchFn)).rejects.toMatchObject({ reason: 'effort_incompatible' });
+  expect(fetchFn).toHaveBeenCalledOnce();
+  const read = (res: Response) => streamAiProvider(input, vi.fn(), vi.fn(), async () => res);
+  await expect(read(new Response('event: error\n' + frame(rejection)))).rejects.toThrow('推理参数');
+  await expect(read(Response.json({ error: { param: 'temperature', message: 'Unsupported value when reasoning_effort is enabled' } }, { status: 400 })))
+    .rejects.toMatchObject({ reason: 'provider' });
+  await expect(read(Response.json(rejection, { status: 401 }))).rejects.toMatchObject({ reason: 'provider' });
+  await expect(read(Response.json({ error: 'unsupported parameter: temperature' }, { status: 400 })))
+    .rejects.toMatchObject({ reason: 'provider' });
+  await expect(streamAiProvider(request, vi.fn(), vi.fn(), fetchFn)).rejects.toMatchObject({ reason: 'provider' });
 });

@@ -19,6 +19,7 @@ import { AiFrameError, readAiFrames } from '@rinova/shared';
 import { failureKind, apiGet, apiPost, apiPut, apiRequest } from './client';
 
 const generationErrors = {
+  effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
   format: '模型返回的方案格式不完整或无法解析，请重新生成',
   interrupted: '模型连接中断，请稍后重新生成',

@@ -53,3 +53,13 @@
 - 补充 `apps/server/src/modules/ai/{catalog,generation}.test.ts`，同步 `docs/接口契约.md`、本里程碑 `开发任务.md`、[强度补充](../../develop/AI创作流式生成.md#minimax-m4-强度补充)及本日志。
 
 待验证｜修正新增单测可选字段类型后 pnpm typecheck、pnpm build 通过，Vite 提示分块超过 500 kB。5173 已提供含国内端点的新模块，3000 重载，代理健康响应正常｜未执行测试或付费请求，真实生成效果未知｜Selina 独立验证档位、默认省略、请求与日志，Jove 自行体验。
+
+## 2026-12-22 06:47 · 开发 · Rina · master · 03 验收后补充
+
+跳过 产品 / 设计：Jove 指定统一五档，取代之前的模型白名单，沿用现有选择器。
+
+- 核对三类协议官方说明。更新 `packages/shared/src/{ai,ai-stream}.ts` 和 `apps/server/src/modules/ai/{catalog,catalog.test,provider,generation.test,service}.ts`。移除域名和模型档位限制，默认省略，关闭显式映射，区分参数拒绝和其他异常。不再按模型设置 Chat Completions 温度，M4 预算保持原值。
+- 更新 `apps/web/src/api/{ai,ai.test}.ts`、`apps/web/src/components/admin/AdminAiConfigPanel.vue`、`apps/web/src/components/workbench/{AiWorkspace.vue,reasoning-effort.ts,reasoning-effort.test.ts,use-ai-request.ts}`。保留个人偏好隔离，说明静默忽略风险。
+- 同步 `docs/接口契约.md`、本期 `开发任务.md`、[开发说明](../../develop/AI创作流式生成.md)和本日志。原服务 3000 重载，5173 已提供关闭选项，代理健康响应正常。
+
+待验证｜pnpm typecheck、pnpm build 通过，Vite 有分块体积提示｜未运行测试、调用付费模型或改配置｜Selina 验证五档、兼容提示、无重发、停止与局部调整。

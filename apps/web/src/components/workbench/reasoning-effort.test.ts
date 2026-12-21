@@ -9,12 +9,11 @@ const deepseek: AiStatusResponse = {
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it('只展示服务端支持的档位，旧服务只显示默认', () => {
-  expect(effortOptions(deepseek).map(item => item.label)).toEqual(['默认', '低', '高']);
-  expect(effortOptions({ ...deepseek, reasoningEfforts: undefined })).toEqual([{ value: '', label: '默认' }]);
+it('统一展示默认、关闭与三档强度', () => {
+  expect(effortOptions().map(item => item.label)).toEqual(['默认', '关闭', '低', '中', '高']);
 });
 
-it('按用户和模型记忆，能力改变或选择默认时不回传旧档位', () => {
+it('按用户和模型记忆，关闭与默认独立', () => {
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: data.get.bind(data), setItem: data.set.bind(data), removeItem: data.delete.bind(data),
@@ -23,7 +22,8 @@ it('按用户和模型记忆，能力改变或选择默认时不回传旧档位'
   expect(restoreEffort('a', deepseek)).toBe('high');
   expect(restoreEffort('b', deepseek)).toBeUndefined();
   expect(restoreEffort('a', { ...deepseek, model: 'deepseek-v4-pro' })).toBeUndefined();
-  expect(restoreEffort('a', { ...deepseek, reasoningEfforts: ['low'] })).toBeUndefined();
+  saveEffort('a', deepseek, 'off');
+  expect(restoreEffort('a', deepseek)).toBe('off');
   saveEffort('a', deepseek, '');
   expect(restoreEffort('a', deepseek)).toBeUndefined();
 });

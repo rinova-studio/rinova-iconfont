@@ -1,6 +1,6 @@
 import type { AiCandidate } from './ai.js';
 
-export type AiGenerationError = 'provider' | 'interrupted' | 'invalid' | 'output_limit' | 'format';
+export type AiGenerationError = 'effort_incompatible' | 'provider' | 'interrupted' | 'invalid' | 'output_limit' | 'format';
 
 export type AiGenerationEvent =
   | { type: 'started' }
@@ -23,11 +23,13 @@ export class AiFrameError extends Error {
 export async function* readAiFrames(
   body: ReadableStream<Uint8Array>,
   ndjson = false,
+  onErrorFrame?: (data: string) => void,
 ): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let pending = '';
   let data = '';
+  let errorEvent = false;
   try {
     while (true) {
       const { value, done } = await reader.read().catch(() => {
@@ -47,12 +49,16 @@ export async function* readAiFrames(
         if (ndjson) {
           if (line.trim()) yield line;
         } else if (line === '') {
+          if (errorEvent) {
+            onErrorFrame?.(data);
+            throw new AiFrameError('provider');
+          }
           if (data) yield data.slice(0, -1);
           data = '';
         } else if (line.startsWith('data:')) {
           data += line.slice(5).replace(/^ /, '') + '\n';
         } else if (/^event:\s*error\s*$/.test(line)) {
-          throw new AiFrameError('provider');
+          errorEvent = true;
         }
       }
       if (done) break;

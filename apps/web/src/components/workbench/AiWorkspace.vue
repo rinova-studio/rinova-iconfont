@@ -573,9 +573,9 @@ async function save(action: 'stage' | 'save' | 'copy') {
             <label
               >推理强度<RSelect
                 :model-value="effort"
-                :options="effortOptions(model ?? {})"
+                :options="effortOptions()"
                 aria-label="推理强度"
-                :disabled="!!running || frozen || !model?.reasoningEfforts.length"
+                :disabled="!!running || frozen || !model"
                 @change="setEffort"
             /></label>
             <button v-if="running" class="btn" @click="stop">
@@ -585,6 +585,7 @@ async function save(action: 'stage' | 'save' | 'copy') {
               <AppIcon name="sparkle" />{{ patch ? '重绘选区' : active ? '再次生成' : '生成图标' }}
             </button>
           </div>
+          <p v-if="!proposal">请按模型文档选择强度。服务商可能忽略设置，平台无法确认是否生效。</p>
           <button v-if="patch && !editing && !proposal" :disabled="!!running" @click="mode(false)">
             返回图标描述
           </button>

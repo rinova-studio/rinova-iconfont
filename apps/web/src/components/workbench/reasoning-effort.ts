@@ -1,11 +1,11 @@
-import type { AiStatusResponse, ReasoningEffort } from '@rinova/shared';
+import { reasoningEffortSchema, type AiStatusResponse, type ReasoningEffort } from '@rinova/shared';
 
-const labels = { low: '低', medium: '中', high: '高' };
+const labels = { off: '关闭', low: '低', medium: '中', high: '高' };
 
-export function effortOptions(status: Pick<AiStatusResponse, 'reasoningEfforts'>) {
+export function effortOptions() {
   return [
     { value: '', label: '默认' },
-    ...(status.reasoningEfforts ?? []).map((value) => ({ value, label: labels[value] })),
+    ...reasoningEffortSchema.options.map((value) => ({ value, label: labels[value] })),
   ];
 }
 
@@ -26,14 +26,14 @@ function key(user: string, status: EffortContext) {
   );
 }
 
-export function validEffort(status: EffortContext, value: string | null) {
-  return status.reasoningEfforts?.find((option) => option === value);
+export function validEffort(value: string | null) {
+  return reasoningEffortSchema.options.find((option) => option === value);
 }
 
 export function restoreEffort(user: string, status: EffortContext): ReasoningEffort | undefined {
   if (!user || !status.model) return;
   try {
-    return validEffort(status, localStorage.getItem(key(user, status)));
+    return validEffort(localStorage.getItem(key(user, status)));
   } catch {
     return undefined;
   }
@@ -42,7 +42,7 @@ export function restoreEffort(user: string, status: EffortContext): ReasoningEff
 export function saveEffort(user: string, status: EffortContext, value: string) {
   if (!user || !status.model) return;
   try {
-    const effort = validEffort(status, value);
+    const effort = validEffort(value);
     if (effort) localStorage.setItem(key(user, status), effort);
     else localStorage.removeItem(key(user, status));
   } catch {

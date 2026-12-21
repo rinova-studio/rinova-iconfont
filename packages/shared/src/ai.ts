@@ -236,7 +236,7 @@ export interface AiTestResult {
   testedAt: number;
 }
 
-const reasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+export const reasoningEffortSchema = z.enum(['off', 'low', 'medium', 'high']);
 export type ReasoningEffort = z.infer<typeof reasoningEffortSchema>;
 
 export interface AiStatusResponse {
@@ -340,52 +340,6 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
     : `${base}/v1/chat/completions`;
 }
 
-// 按实际请求端点和模型共同判断，不从协议名称猜测服务商。
-const miniMaxMessagesEndpoints = new Set([
-  'https://api.minimax.cn/anthropic/v1/messages',
-  'https://api.minimax.io/anthropic/v1/messages',
-  'https://api-us.minimax.io/anthropic/v1/messages',
-]);
-
-const openAiEffortModels = new Set([
-  'gpt-5.2',
-  'gpt-5.2-2025-12-11',
-  'gpt-5.4',
-  'gpt-5.4-2026-03-05',
-  'gpt-5.4-mini',
-  'gpt-5.4-mini-2026-03-17',
-  'gpt-5.4-nano',
-  'gpt-5.4-nano-2026-03-17',
-  'gpt-5.5',
-  'gpt-5.5-2026-04-23',
-]);
-
-export function supportedEfforts(
-  config: Pick<AiConfigSummary, 'provider' | 'baseUrl' | 'model'>,
-): ReasoningEffort[] {
-  const { provider, baseUrl, model } = config;
-  const endpoint = resolveChatEndpoint(provider, baseUrl);
-  if (
-    provider === 'anthropic' &&
-    /^MiniMax-M4$/i.test(model) &&
-    miniMaxMessagesEndpoints.has(endpoint)
-  ) {
-    return ['low', 'medium', 'high'];
-  }
-  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
-  if (
-    endpoint === 'https://api.deepseek.com/v1/chat/completions' ||
-    endpoint === 'https://api.deepseek.com/chat/completions'
-  ) {
-    // DeepSeek 将 medium 映射为 high，界面只提供独立档位。
-    return ['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? ['low', 'high'] : [];
-  }
-  if (endpoint === 'https://api.openai.com/v1/chat/completions' && openAiEffortModels.has(model)) {
-    return ['low', 'medium', 'high'];
-  }
-  return [];
-}
-
 export interface AiChoice {
   key: string;
   connectionId: string;
@@ -469,7 +423,7 @@ export function availableModels(catalog: AiCatalog): AiChoice[] {
         connectionName: c.name,
         mode: c.mode,
         provider: c.provider,
-        reasoningEfforts: supportedEfforts({ ...c, model: m.model }),
+        reasoningEfforts: [...reasoningEffortSchema.options],
       })),
   );
 }
