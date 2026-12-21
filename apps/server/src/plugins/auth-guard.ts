@@ -93,9 +93,11 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
     if (bearer && options.tokensService) {
       const resolvedToken = options.tokensService.resolveToken(bearer);
       if (!resolvedToken) {
+        request.authFailure = 'invalid_token';
         throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '访问令牌无效或已失效，请重新认证');
       }
       if (!resolvedToken.isActive) {
+        request.authFailure = 'disabled_account';
         throw new AppError(401, ERROR_CODES.ACCOUNT_DISABLED, '账号已停用，无法访问');
       }
       if (!isReadOnlyTokenRoute(request.method.toUpperCase(), pathname)) {
@@ -113,14 +115,19 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
 
     const token = readCookie(request.headers.cookie, SESSION_COOKIE_NAME);
     if (!token) {
+      request.authFailure = 'missing_credentials';
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');
     }
 
-    const resolved = options.authService.resolveSession(token);
+    const resolved = options.authService.resolveSession(token, () => {
+      request.authFailure = 'expired_session';
+    });
     if (!resolved) {
+      request.authFailure ??= 'invalid_session';
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');
     }
     if (!resolved.isActive) {
+      request.authFailure = 'disabled_account';
       throw new AppError(401, ERROR_CODES.ACCOUNT_DISABLED, '账号已停用，无法访问');
     }
 

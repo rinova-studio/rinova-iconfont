@@ -23,6 +23,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -84,7 +85,7 @@ describe('useAuthStore', () => {
     expect(auth.user).toBeNull();
   });
 
-  it('falls back to an initialized state when status cannot be fetched', async () => {
+  it('keeps the deployment unconfirmed when status cannot be fetched', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -95,9 +96,10 @@ describe('useAuthStore', () => {
     const auth = useAuthStore();
     await auth.bootstrap();
 
-    expect(auth.initialized).toBe(true);
+    expect(auth.initialized).toBeNull();
     expect(auth.user).toBeNull();
-    expect(auth.bootstrapped).toBe(true);
+    expect(auth.unavailable).toBe(true);
+    expect(auth.bootstrapped).toBe(false);
   });
 
   it('sets the user and initialized flag after setup', async () => {
@@ -136,7 +138,7 @@ describe('useAuthStore', () => {
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe('/api/auth/logout');
   });
 
-  it('clears the user even when logout fails', async () => {
+  it('retains the user when logout fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -146,6 +148,73 @@ describe('useAuthStore', () => {
     const auth = useAuthStore();
     auth.setUser(ADMIN_USER);
     await expect(auth.logout()).rejects.toBeInstanceOf(ApiError);
-    expect(auth.user).toBeNull();
+    expect(auth.user).toEqual(ADMIN_USER);
   });
+});
+
+it.each([
+  () => jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 503),
+  () => jsonResponse({ error: { code: 'PROVIDER_ERROR' } }, 401),
+  () => new Response('bad gateway', { status: 401 }),
+  () => jsonResponse({ user: { role: 'admin' } }),
+  () => jsonResponse(null),
+  () => { throw new TypeError('offline'); },
+])('身份暂时不可用时阻止放行，并允许重新确认', async fail => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ initialized: true }))
+    .mockImplementationOnce(fail)
+    .mockResolvedValueOnce(jsonResponse({ initialized: true }))
+    .mockResolvedValueOnce(jsonResponse({ user: ADMIN_USER }));
+  vi.stubGlobal('fetch', fetchMock);
+  const auth = useAuthStore();
+  await Promise.all([auth.bootstrap(), auth.bootstrap()]);
+  expect(auth.bootstrapped).toBe(false);
+  expect(auth.unavailable).toBe(true);
+  expect(auth.user).toBeNull();
+  await auth.bootstrap();
+  expect(auth.user).toEqual(ADMIN_USER);
+  expect(auth.unavailable).toBe(false);
+  expect(fetchMock).toHaveBeenCalledTimes(4);
+});
+
+it('启动网络失败留下本地诊断，存储拒写也不影响重试', async () => {
+  const setItem = vi.fn();
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem });
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('private')));
+  const auth = useAuthStore();
+  await auth.bootstrap();
+  const raw = setItem.mock.calls[0]![1];
+  expect(JSON.parse(raw)[0]).toMatchObject({ stage: 'auth.status', result: 'network' });
+  expect(raw).not.toContain('private');
+  setItem.mockImplementation(() => { throw new Error(); });
+  await auth.bootstrap();
+  expect(auth.unavailable).toBe(true);
+});
+
+it('身份接口明确返回账号停用时确认未登录', async () => {
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ initialized: true }))
+    .mockResolvedValueOnce(jsonResponse({ error: { code: 'ACCOUNT_DISABLED' } }, 401)));
+  const auth = useAuthStore();
+  await auth.bootstrap();
+  expect(auth.bootstrapped).toBe(true);
+  expect(auth.user).toBeNull();
+  expect(auth.unavailable).toBe(false);
+});
+
+it('启动超时不跳登录，不在浏览器诊断中存储用户信息，最多保留一百条', async () => {
+  vi.useFakeTimers();
+  let raw = JSON.stringify(Array.from({ length: 100 }, () => ({})));
+  vi.stubGlobal('localStorage', { getItem: () => raw, setItem: (_: string, next: string) => { raw = next; } });
+  vi.stubGlobal('fetch', vi.fn((_: string, options: RequestInit) =>
+    new Promise((_, reject) => options.signal!.addEventListener('abort', () => reject(new Error('private'))))));
+  const auth = useAuthStore();
+  const pending = auth.bootstrap();
+  await vi.advanceTimersByTimeAsync(15000);
+  await pending;
+  expect(auth.bootstrapped).toBe(false);
+  expect(auth.unavailable).toBe(true);
+  expect(JSON.parse(raw)).toHaveLength(100);
+  expect(JSON.parse(raw).at(-1)).toMatchObject({ result: 'timeout' });
+  expect(raw).not.toContain('private');
 });

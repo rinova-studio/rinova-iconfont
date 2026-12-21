@@ -53,7 +53,7 @@ export function candidateStream(
       emit({ type: 'activity' });
     }
     if (!delta) return;
-    if (text.length + delta.length > 524288) throw new AiStreamInterrupted();
+    if (text.length + delta.length > 524288) throw new AiStreamInterrupted('format');
     const start = text.length;
     text += delta;
     // 只在外层数组内的对象闭合时尝试解析完整前缀。字符串中的大括号和转义引号不参与计数。
@@ -103,9 +103,10 @@ export function candidateStream(
     try {
       JSON.parse(json);
     } catch {
-      throw new AiStreamInterrupted();
+      throw new AiStreamInterrupted('format');
     }
     publish(json);
+    if (!delivered) throw new AiStreamInterrupted('format');
     return delivered;
   }
 

@@ -1,3 +1,4 @@
+import type { GenerationMetrics } from '../../diagnostics.js';
 import { initStrokeOutline } from '@rinova/svg-engine';
 import { validateAndRepairAiSvg } from './validator.js';
 import {
@@ -60,17 +61,23 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     const input = parseInput(aiGenerateSchema, request.body);
     const stream = request.headers.accept?.includes('text/event-stream');
     const controller = new AbortController();
+    const metrics: GenerationMetrics = {
+      phase: 'prepare', requested: input.count ?? 4, accepted: 0, rejected: 0, frames: 0,
+    };
+    request.logGeneration?.('started', metrics);
     const response = reply.raw;
-    if (response.destroyed) return;
+    if (response.destroyed) return request.logGeneration?.('client_closed', metrics);
     const disconnect = () => controller.abort();
     response.once('close', disconnect);
 
     // 等服务完成配置、输入检查后再发送首帧，保留原有 HTTP 错误处理。
     function send(event: AiGenerationEvent) {
       if (controller.signal.aborted || response.destroyed) return;
+      if (event.type === 'connected') request.logGeneration?.('connected', metrics);
       if (!response.headersSent) {
         reply.hijack();
         response.writeHead(200, {
+          'X-Request-Id': request.id,
           'Content-Type': 'text/event-stream; charset=utf-8',
           'Cache-Control': 'no-store, no-transform',
           'X-Accel-Buffering': 'no',
@@ -85,18 +92,21 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         input,
         controller.signal,
         stream ? send : undefined,
+        metrics,
       );
+      request.logGeneration?.(controller.signal.aborted ? 'client_closed' : 'success', metrics);
       if (!stream) return result;
       send({ type: 'done', rejectedCount: result.rejectedCount });
     } catch (error) {
-      if (controller.signal.aborted) return;
-      if (!response.headersSent) throw error;
+      if (controller.signal.aborted) return request.logGeneration?.('client_closed', metrics);
       const code =
         error instanceof AiStreamInterrupted
-          ? 'interrupted'
+          ? error.reason
           : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID
             ? 'invalid'
             : 'provider';
+      request.logGeneration?.(metrics.phase === 'prepare' ? 'request_failed' : code, metrics);
+      if (!response.headersSent) throw error;
       send({ type: 'error', code });
     } finally {
       response.off('close', disconnect);

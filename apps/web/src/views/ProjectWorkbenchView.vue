@@ -894,6 +894,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 onBeforeRouteLeave((to) => {
+  if (!auth.user && to.name === 'login') return true;
   if (bypassRouteGuard.value || !anyUnsaved.value) {
     return true;
   }

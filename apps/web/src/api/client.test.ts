@@ -341,3 +341,36 @@ describe('parseDownloadFilename', () => {
     expect(parseDownloadFilename('')).toBeNull();
   });
 });
+
+it.each([
+  [401, 'AI_PROVIDER_ERROR', false], [401, 'INVALID_CREDENTIALS', false],
+  [403, 'FORBIDDEN', false], [502, 'UNAUTHENTICATED', false],
+  [401, 'UNAUTHENTICATED', true], [401, 'ACCOUNT_DISABLED', true],
+] as const)('普通与下载请求仅处理明确的平台认证失败 %s %s', async (status, code, lost) => {
+  const handler = vi.fn();
+  setUnauthorizedHandler(handler);
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { code } }, status)));
+  await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+  await expect(apiDownload('/api/projects/archive')).rejects.toBeInstanceOf(ApiError);
+  expect(handler).toHaveBeenCalledTimes(lost ? 2 : 0);
+});
+
+it('上一次会话迟到的 401 不清除新会话', async () => {
+  const { sessionChanged } = await import('./client');
+  const handler = vi.fn();
+  setUnauthorizedHandler(handler);
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 401)));
+  const pending = apiGet('/api/projects');
+  sessionChanged();
+  await expect(pending).rejects.toBeInstanceOf(ApiError);
+  expect(handler).not.toHaveBeenCalled();
+});
+
+it('独立令牌失效不清除浏览器会话', async () => {
+  const handler = vi.fn();
+  setUnauthorizedHandler(handler);
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 401)));
+  await expect(apiRequest('/api/mcp', { headers: { Authorization: 'Bearer unit' } }))
+    .rejects.toBeInstanceOf(ApiError);
+  expect(handler).not.toHaveBeenCalled();
+});

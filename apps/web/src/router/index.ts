@@ -108,9 +108,19 @@ export const router = createRouter({
   routes,
 });
 
+// 冷启动失败时导航尚未确认，地址和目标只留在浏览器，重试依然走全部守卫。
+let pendingTarget = '/';
+export function retryBootstrap() {
+  return router.replace(pendingTarget);
+}
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
-  await auth.bootstrap();
+  if (!auth.bootstrapped) {
+    pendingTarget = to.fullPath;
+    await auth.bootstrap();
+    if (!auth.bootstrapped) return false;
+  }
 
   if (auth.initialized === false) {
     return to.name === 'setup' ? true : { name: 'setup' };
@@ -118,6 +128,8 @@ router.beforeEach(async (to) => {
 
   if (to.meta.publicAuth) {
     if (to.name === 'setup') {
+      if (auth.user) return { path: '/home' };
+      auth.logRedirect('initialized');
       return { name: 'login' };
     }
     if (to.name === 'login' && auth.user) {
@@ -128,6 +140,7 @@ router.beforeEach(async (to) => {
 
   if (to.matched.some((record) => record.meta.requiresAuth) && !auth.user) {
     const query = to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined;
+    auth.logRedirect();
     return { name: 'login', query };
   }
 

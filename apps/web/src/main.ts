@@ -23,12 +23,14 @@ setMaintenanceHandler((active) => {
   useRuntimeStore(pinia).setMaintenance(active);
 });
 
-setUnauthorizedHandler(() => {
+setUnauthorizedHandler((reason, trace) => {
   const auth = useAuthStore(pinia);
-  auth.clear();
+  if (!auth.user) return;
+  auth.clear(reason, trace);
   const current = router.currentRoute.value;
   if (current.name !== 'login' && current.name !== 'setup') {
-    useToastStore(pinia).show('登录状态已失效，请重新登录', 'danger');
+    auth.logRedirect();
+    useToastStore(pinia).show(reason === 'disabled_account' ? '该账号已停用' : '登录状态已失效，请重新登录', 'danger');
     void router.push({
       name: 'login',
       query: current.fullPath && current.fullPath !== '/' ? { redirect: current.fullPath } : undefined,

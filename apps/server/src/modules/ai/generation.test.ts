@@ -1,9 +1,14 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { registerDiagnostics } from '../../diagnostics.js';
 import { aiGenerateSchema, type AiGenerationEvent } from '@rinova/shared';
 import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
-import { AiStreamInterrupted, supportedEfforts, streamAiProvider, type AiFetchFn } from './provider.js';
+import { AiStreamInterrupted, callAiProvider, supportedEfforts, streamAiProvider, type AiFetchFn } from './provider.js';
 import { candidateStream } from './candidate-stream.js';
 import { aiRoutes } from './routes.js';
 import { createAiService } from './service.js';
@@ -172,4 +177,111 @@ it.each([undefined, 'low', 'high'] as const)('DeepSeek SSE 请求真实传参，
   expect(body).not.toHaveProperty('temperature');
   if (effort) expect(body.reasoning_effort).toBe(effort);
   else expect(body).not.toHaveProperty('reasoning_effort');
+});
+
+const minimax = {
+  ...request, provider: 'anthropic' as const, model: 'MiniMax-M4',
+  baseUrl: 'https://example.invalid/anthropic', generationCount: 4,
+};
+function frame(part: object) {
+  return 'data: ' + JSON.stringify(part) + '\n\n';
+}
+
+it.each([
+  ['MiniMax-M4', 4, 16384], ['MiniMax-M4', 1, 4096],
+  ['MiniMax-M4', undefined, 4096], ['MiniMax-M4-other', 4, 4096], ['claude', 4, 4096],
+] as const)('按模型和四案生成用途限定上限 %s %s', async (model, generationCount, limit) => {
+  const fetchFn: AiFetchFn = async (url, init) => {
+    expect(url).toBe(minimax.baseUrl + '/v1/messages');
+    const body = JSON.parse(String(init.body));
+    expect(body.max_tokens).toBe(limit);
+    expect(body).not.toHaveProperty('output_config');
+    expect(body).not.toHaveProperty('reasoning_effort');
+    return body.stream ? new Response(frame({ type: 'message_stop' })) :
+      Response.json({ content: [{ type: 'thinking', text: 'private' }, { type: 'text', text: '正文' }] });
+  };
+  const input = { ...minimax, model, generationCount };
+  await streamAiProvider(input, vi.fn(), vi.fn(), fetchFn);
+  expect(await callAiProvider(input, fetchFn)).toEqual({ text: '正文' });
+});
+
+it('区分 M4 输出上限，保留已完成的候选，统计累计输出且不暴露思考', async () => {
+  const accepted = vi.fn();
+  const stream = candidateStream(4, vi.fn(), accepted);
+  const metrics = { phase: 'prepare' as const, requested: 4, accepted: 0, rejected: 0, frames: 0 };
+  const input = { ...minimax, metrics };
+  const data = frame({ type: 'content_block_start', content_block: { type: 'thinking', text: 'private' } }) +
+    frame({ type: 'content_block_start', content_block: { type: 'text', text: '{"candidates":[' } }) +
+    frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: JSON.stringify(icon) + ',{' } }) +
+    frame({ type: 'message_delta', delta: { stop_reason: 'max_tokens' }, usage: { output_tokens: 16384 } }) +
+    frame({ type: 'message_stop' });
+  await expect(streamAiProvider(input, vi.fn(), stream.push, async () => new Response(data)))
+    .rejects.toMatchObject({ reason: 'output_limit' });
+  expect(accepted).toHaveBeenCalledTimes(1);
+  expect(metrics).toMatchObject({ budget: 16384, outputTokens: 16384, stop: 'max_tokens', frames: 4 });
+  expect(JSON.stringify(metrics)).not.toMatch(/private|svg|虎/);
+  await expect(callAiProvider(input, async () => Response.json({ stop_reason: 'max_tokens' })))
+    .rejects.toMatchObject({ statusCode: 502, details: { reason: 'output_limit' } });
+});
+
+it('末帧带正文时先交付候选，区分断流、格式错误和非长度原因', async () => {
+  const collect = vi.fn();
+  const read = (data: string) => streamAiProvider(request, vi.fn(), collect, async () => new Response(data));
+  await expect(read(frame({ choices: [{ delta: { content: '正文' }, finish_reason: 'length' }] })))
+    .rejects.toMatchObject({ reason: 'output_limit' });
+  expect(collect).toHaveBeenCalledWith('正文');
+  await expect(read(delta('部分'))).rejects.toMatchObject({ reason: 'interrupted' });
+  await expect(read('data: private\n\n')).rejects.toMatchObject({ reason: 'format' });
+  await expect(read(frame({ choices: [{ finish_reason: 'private' }] })))
+    .rejects.toMatchObject({ reason: 'provider' });
+  const stream = candidateStream(4, vi.fn(), vi.fn());
+  stream.push('{"candidates":[');
+  expect(() => stream.finish()).toThrow('格式不完整');
+});
+
+it('真实生成路由终帧与本地诊断关联，不写入用户输入、上游原文或凭据', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rinova-generation-'));
+  const app = Fastify({ genReqId: () => randomUUID(), requestIdHeader: false });
+  const sqlite = openSqliteDatabase(':memory:');
+  try {
+    runMigrations(sqlite);
+    registerDiagnostics(app, dir);
+    const fetchFn: AiFetchFn = async (_, init) => {
+      if (!JSON.parse(String(init.body)).stream) {
+        return Response.json({ content: [{ type: 'text', text: JSON.stringify(icon) }] });
+      }
+      const stream = frame({ type: 'content_block_delta', delta: {
+        type: 'text_delta', text: '{"candidates":[' + JSON.stringify(icon) + ',',
+      } }) + frame({ type: 'message_delta', delta: { stop_reason: 'max_tokens' },
+        usage: { output_tokens: 16384 }, detail: 'private' });
+      return new Response(stream);
+    };
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    service.updateAdminConfig({
+      provider: 'anthropic', mode: 'cloud', model: minimax.model, apiKey: 'sk-private-secret',
+      baseUrl: minimax.baseUrl,
+    });
+    await service.testAdminConfig();
+    service.toggleAdminConfig({ enabled: true });
+    app.register(aiRoutes, { aiService: service });
+    const response = await app.inject({
+      method: 'POST', url: '/api/ai/generate?name=private',
+      headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎' },
+    });
+    expect(response.body).toContain('"type":"candidate"');
+    expect(response.body).toContain('"code":"output_limit"');
+    expect(response.body).not.toContain('"type":"done"');
+    const raw = readFileSync(join(dir, 'diagnostics/events.jsonl'), 'utf8');
+    expect(raw).not.toMatch(/private|虎|svg|example.invalid|MiniMax/);
+    const rows = raw.trim().split('\n').map(line => JSON.parse(line));
+    expect(rows.map(r => r.result)).toEqual(['started', 'connected', 'output_limit']);
+    expect(rows.at(-1)).toMatchObject({
+      requestId: response.headers['x-request-id'], stop: 'max_tokens', budget: 16384,
+      outputTokens: 16384, accepted: 1, rejected: 0, requested: 4,
+    });
+  } finally {
+    await app.close();
+    sqlite.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

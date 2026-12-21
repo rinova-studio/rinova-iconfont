@@ -1,3 +1,4 @@
+import { beginTrace, record, type Trace, type Outcome } from './diagnostics';
 import type {
   AiCatalog,
   AiChange,
@@ -14,11 +15,13 @@ import type {
   AiStatusResponse,
   AiTestResult,
 } from '@rinova/shared';
-import { readAiFrames } from '@rinova/shared';
-import { apiGet, apiPost, apiPut, apiRequest } from './client';
+import { AiFrameError, readAiFrames } from '@rinova/shared';
+import { failureKind, apiGet, apiPost, apiPut, apiRequest } from './client';
 
 const generationErrors = {
-  interrupted: '模型输出中断或不完整，请重新生成',
+  output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
+  format: '模型返回的方案格式不完整或无法解析，请重新生成',
+  interrupted: '模型连接中断，请稍后重新生成',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',
   provider: '模型服务返回错误，请检查配置或稍后重试',
 };
@@ -26,48 +29,83 @@ const generationErrors = {
 export async function readGeneration(
   response: Response,
   receive: (event: AiGenerationEvent) => void,
+  trace: Trace = beginTrace(),
+  signal?: AbortSignal,
 ): Promise<void> {
+  const counts = { accepted: 0, rejected: 0 };
+  let result: Outcome = 'interrupted';
   if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+    record('ai.generate', 'invalid_response', trace, counts);
     await response.body?.cancel();
     throw new Error('服务未返回生成流，请检查服务版本');
   }
   let message = '生成连接中断，请重新生成';
   try {
     for await (const frame of readAiFrames(response.body)) {
+      if (signal?.aborted) break;
       const event = JSON.parse(frame) as AiGenerationEvent;
       if (event.type === 'error') {
-        message = generationErrors[event.code] ?? message;
+        if (typeof event.code === 'string' && Object.hasOwn(generationErrors, event.code)) {
+          result = event.code;
+          message = generationErrors[event.code];
+        } else result = 'invalid_response';
         break;
       }
+      if (event.type === 'started') record('ai.generate', 'started', trace, counts);
+      if (event.type === 'candidate') counts.accepted++;
+      if (event.type === 'rejected') counts.rejected++;
       receive(event);
-      if (event.type === 'done') return;
+      if (event.type === 'done') {
+        result = 'success';
+        return;
+      }
     }
-  } catch {
-    // 不将原始流、网络异常或 JSON 解析片段直接显示给用户。
+  } catch (error) {
+    if (error instanceof AiFrameError && error.reason === 'provider') {
+      result = 'provider';
+      message = generationErrors.provider;
+    }
+    if (error instanceof SyntaxError || (error instanceof AiFrameError && error.reason === 'format')) {
+      result = 'invalid_response';
+      message = '生成服务响应格式异常，请重新生成';
+    }
+  } finally {
+    record('ai.generate', signal?.aborted ? 'cancelled' : result, trace, counts);
   }
   throw new Error(message);
 }
 
 export const aiApi = {
-  streamGeneration(
+  async streamGeneration(
     input: AiGenerateInput,
     signal: AbortSignal,
     receive: (event: AiGenerationEvent) => void,
   ): Promise<void> {
-    return apiRequest(
-      '/api/ai/generate',
-      {
-        method: 'POST',
-        signal,
-        headers: { Accept: 'text/event-stream' },
-        body: JSON.stringify(input),
-      },
-      (response) => readGeneration(response, receive),
-    );
+    const trace = beginTrace();
+    try {
+      await apiRequest(
+        '/api/ai/generate',
+        {
+          method: 'POST', signal, headers: { Accept: 'text/event-stream' },
+          body: JSON.stringify(input),
+        },
+        response => readGeneration(response, receive, trace, signal),
+        trace,
+      );
+    } catch (error) {
+      if (!trace.status || trace.status >= 400) record('ai.generate', failureKind(error, signal), trace);
+      throw error;
+    }
   },
 
-  getStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
-    return apiRequest<AiStatusResponse>('/api/ai/status', { method: 'GET', signal });
+  async getStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
+    const trace = beginTrace();
+    try {
+      return await apiRequest<AiStatusResponse>('/api/ai/status', { method: 'GET', signal }, undefined, trace);
+    } catch (error) {
+      record('ai.status', failureKind(error, signal), trace);
+      throw error;
+    }
   },
 
   generate(input: AiGenerateInput): Promise<AiGenerateResponse> {

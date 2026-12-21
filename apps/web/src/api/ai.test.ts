@@ -23,5 +23,17 @@ it('区分流中错误和异常断连，不展示上游错误原文', async () =
   await expect(read('data: {"type":"started"}\n\n')).rejects.toThrow('连接中断');
   await expect(read('data: {"type":"error","code":"provider","message":"private"}\n\n'))
     .rejects.toThrow('模型服务返回错误');
-  await expect(read('data: private\n\n')).rejects.toThrow('连接中断');
+  await expect(read('data: private\n\n')).rejects.toThrow('响应格式异常');
+});
+
+it.each([
+  ['output_limit', '达到输出上限'], ['format', '格式不完整'],
+  ['interrupted', '连接中断'], ['invalid', 'SVG 校验'],
+])('保留先前的候选并呈现安全终止原因 %s', async (code, hint) => {
+  const receive = vi.fn();
+  const frames = 'data: {"type":"candidate","candidate":{"id":"1"}}\n\n' +
+    'data: ' + JSON.stringify({ type: 'error', code, extra: 'private' }) + '\n\n';
+  await expect(readGeneration(sse(frames), receive)).rejects.toThrow(hint);
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(receive.mock.calls[0]?.[0].type).toBe('candidate');
 });

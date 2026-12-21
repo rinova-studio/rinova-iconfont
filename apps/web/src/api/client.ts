@@ -1,3 +1,5 @@
+import { beginTrace, correlate, record, type Trace, type Outcome } from './diagnostics';
+
 export interface ApiErrorPayload {
   error?: {
     code?: string;
@@ -20,10 +22,44 @@ export class ApiError extends Error {
   }
 }
 
-let unauthorizedHandler: (() => void) | null = null;
+type AuthLoss = 'unauthenticated' | 'disabled_account';
+type UnauthorizedHandler = (reason: AuthLoss, trace: Trace) => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let sessionVersion = 0;
+
+export function sessionChanged() {
+  sessionVersion++;
+}
+
+export function authLoss(error: unknown): AuthLoss | undefined {
+  if (!(error instanceof ApiError) || error.status !== 401) return;
+  if (error.code === 'UNAUTHENTICATED') return 'unauthenticated';
+  if (error.code === 'ACCOUNT_DISABLED') return 'disabled_account';
+}
+
+export function failureKind(error: unknown, signal?: AbortSignal): Outcome {
+  if (signal?.aborted) return signal.reason?.name === 'TimeoutError' ? 'timeout' : 'cancelled';
+  if (!(error instanceof ApiError)) return 'invalid_response';
+  if (!error.status) return 'network';
+  if (error.status >= 500) return 'service_error';
+  return authLoss(error) ?? 'request_failed';
+}
+
+function notifyAuthLoss(path: string, error: ApiError, trace: Trace, version: number, download = false) {
+  const reason = authLoss(error);
+  if (!path.startsWith('/api/') || isAuthEndpoint(path) || version !== sessionVersion) return;
+  if (!reason) {
+    if (error.status === 401 || error.status >= 500) {
+      record(download ? 'auth.download' : 'auth.runtime', failureKind(error), trace);
+    }
+    return;
+  }
+  record(download ? 'auth.download' : 'auth.runtime', reason, trace);
+  unauthorizedHandler?.(reason, trace);
+}
 let maintenanceHandler: ((active: boolean) => void) | null = null;
 
-export function setUnauthorizedHandler(handler: (() => void) | null): void {
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   unauthorizedHandler = handler;
 }
 
@@ -65,7 +101,9 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   readSuccess?: (response: Response) => Promise<T>,
+  trace = beginTrace(),
 ): Promise<T> {
+  const version = sessionVersion;
   const headers = new Headers(options.headers);
   if (
     options.body !== undefined &&
@@ -83,7 +121,9 @@ export async function apiRequest<T>(
       ...options,
       headers,
     });
+    correlate(trace, response);
   } catch {
+    if (!isAuthEndpoint(path) && !options.signal?.aborted) record('auth.runtime', 'network', trace);
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
   }
 
@@ -120,13 +160,9 @@ export async function apiRequest<T>(
     if (isSiteRestoringResponse(response.status, error.code, data)) {
       notifyMaintenance(true);
     }
-    if (
-      response.status === 401 &&
-      error.code === 'UNAUTHENTICATED' &&
-      !isAuthEndpoint(path) &&
-      unauthorizedHandler
-    ) {
-      unauthorizedHandler();
+    // 独立 Bearer 令牌失效与浏览器 Cookie 会话无关。
+    if (!headers.has('Authorization') && options.credentials !== 'omit') {
+      notifyAuthLoss(path, error, trace, version);
     }
     throw error;
   }
@@ -221,6 +257,8 @@ export async function apiDownloadWithMeta(
   path: string,
   options: ApiDownloadOptions = {},
 ): Promise<ApiDownloadMetaResult> {
+  const version = sessionVersion;
+  const trace = beginTrace();
   const method = options.method ?? 'GET';
   const headers = new Headers();
   let body: string | undefined;
@@ -237,7 +275,9 @@ export async function apiDownloadWithMeta(
       headers,
       body,
     });
+    correlate(trace, response);
   } catch {
+    record('auth.download', 'network', trace);
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
   }
 
@@ -259,14 +299,7 @@ export async function apiDownloadWithMeta(
     if (isSiteRestoringResponse(response.status, error.code, data)) {
       notifyMaintenance(true);
     }
-    if (
-      response.status === 401 &&
-      error.code === 'UNAUTHENTICATED' &&
-      !isAuthEndpoint(path) &&
-      unauthorizedHandler
-    ) {
-      unauthorizedHandler();
-    }
+    notifyAuthLoss(path, error, trace, version, true);
     throw error;
   }
 

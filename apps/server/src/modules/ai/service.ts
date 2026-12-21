@@ -1,5 +1,6 @@
 import {
   ERROR_CODES,
+  AiFrameError,
   createUlid,
   suggestSlugFromFileName,
   type AiCandidate,
@@ -21,6 +22,7 @@ import {
 import { and, eq } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectIcons } from '../../db/schema.js';
+import type { GenerationMetrics } from '../../diagnostics.js';
 import { AppError } from '../../errors.js';
 import { redactSecretFromText } from './crypto.js';
 import { candidateStream } from './candidate-stream.js';
@@ -54,6 +56,7 @@ export interface AiService {
     input: AiGenerateInput,
     signal?: AbortSignal,
     emit?: (event: AiGenerationEvent) => void,
+    metrics?: GenerationMetrics,
   ): Promise<AiGenerateResponse>;
   editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse>;
 }
@@ -90,6 +93,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       input: AiGenerateInput,
       signal = new AbortController().signal,
       emit?: (event: AiGenerationEvent) => void,
+      metrics?: GenerationMetrics,
     ): Promise<AiGenerateResponse> {
       const { stored, apiKey } = catalog.ready(input);
       const engine = await initStrokeOutline();
@@ -149,6 +153,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
       }
       const request = {
+        metrics,
+        generationCount: count,
         provider: stored.provider,
         baseUrl: stored.baseUrl,
         model: stored.model,
@@ -189,16 +195,17 @@ export function createAiService(deps: AiServiceDeps): AiService {
             repaired: validated.repaired,
           };
         } catch {
+          if (metrics) metrics.rejected++;
           rejectedReasons.push('候选 SVG 校验未通过');
           emit?.({ type: 'rejected' });
           return;
         }
+        if (metrics) metrics.accepted++;
         candidates.push(candidate);
         emit?.({ type: 'candidate', candidate });
       }
 
       let received: number;
-      let connected = false;
       try {
         signal.throwIfAborted();
         if (emit) {
@@ -215,23 +222,27 @@ export function createAiService(deps: AiServiceDeps): AiService {
           await streamAiProvider(
             request,
             () => {
-              connected = true;
               emit({ type: 'connected' });
             },
             stream.push,
             fetchFn,
           );
+          signal.throwIfAborted();
+          if (metrics) metrics.phase = 'parse';
           received = stream.finish();
         } else {
           const result = await callAiProvider(request, fetchFn);
+          signal.throwIfAborted();
+          if (metrics) metrics.phase = 'parse';
           const raw = parseCandidatesFromModelOutput(result.text, true).slice(0, count);
+          if (!raw.length) throw new AiStreamInterrupted('format');
           raw.forEach(accept);
           received = raw.length;
         }
       } catch (error) {
-        if (error instanceof AiStreamInterrupted || (connected && error instanceof TypeError)) {
-          throw new AiStreamInterrupted();
-        }
+        signal.throwIfAborted();
+        if (error instanceof AiStreamInterrupted) throw error;
+        if (error instanceof AiFrameError) throw new AiStreamInterrupted(error.reason);
         throw new AppError(
           502,
           ERROR_CODES.AI_PROVIDER_ERROR,
@@ -239,6 +250,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
       }
 
+      if (metrics) metrics.phase = 'validate';
       const missingCount = Math.max(0, count - received);
       const rejectedCount = rejectedReasons.length + missingCount;
 

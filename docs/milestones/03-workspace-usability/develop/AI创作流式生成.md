@@ -41,3 +41,46 @@
 - 验证首枚先显示、手动切换和精修不被覆盖、小屏滚动能随时停止，以及减少动画选项。
 - 在连接前、接收中和首枚后停止，检查代理断连、上游取消、保留结果、立即重试、切换项目与组件卸载。
 - 覆盖 HTTP 拒绝、流中错误、缺失终帧、截断 JSON 和错误脱敏。回归旧 JSON、配置测试和局部修改。
+
+## 生成异常与登录保护
+
+2026-12-22 · 03 验收后补充 · 待独立测试
+
+### 模型与解析
+
+[MiniMax 的 Anthropic 兼容说明](https://platform.minimax.io/docs/api-reference/text-anthropic-api)列出 MiniMax-M4，思考与答复共用 `max_tokens`。原实现固定 4096，且不同终止方式共用同一条错误，无法根据旧提示还原某一次失败原因。仅 Anthropic 协议、模型 ID 完整匹配 MiniMax-M4（忽略大小写）、一次生成四枚时请求 16384，含默认四枚和普通 JSON 生成。按四案预留的预算并非官方极限，也不保证代理支持。模型别名、其他模型、连接测试和局部调整不提额。无自动重试，不调整推理参数。实际耗时和计费可能随模型输出增加。
+
+依照 [Anthropic SSE 事件顺序](https://platform.claude.com/docs/en/build-with-claude/streaming) 处理公开正文、终止原因及结束帧，累计输出用量取上游报告值。思考和签名不参与候选解析。末帧同时有正文和停止原因时先交付已闭合且通过校验的候选。正常结束后再检查完整 JSON。错误只传固定分类，主动停止仍中止请求、保留已展示方案。
+
+### 如何排查
+
+1. 在发生问题的浏览器和原站点打开开发者工具，进入「应用 → 本地存储」，查找 `rinova.diagnostics.v1`。也可在该站点控制台执行下面的只读命令。按时间找到失败行和 `requestId`，同一来源保留最近 100 条。无网络时仍可记录。关掉存储、清除站点数据或多页同时写入可能使部分记录缺失。
+
+   ```js
+   console.table(JSON.parse(localStorage.getItem('rinova.diagnostics.v1') || '[]'))
+   ```
+
+2. 在服务主机本地查看 `DATA_DIR/diagnostics/events.jsonl`。开发环境默认从仓库根执行下面的命令。服务第一次产生相关事件时创建文件，写入达到 1 MiB 前轮换，只另留上一卷 `events.jsonl.1`。服务重启不清理记录。诊断目录不开放 HTTP 读取。
+
+   ```sh
+   tail -n 40 apps/server/data/diagnostics/events.jsonl
+   grep -F -- '替换为请求标识' apps/server/data/diagnostics/events.jsonl*
+   ```
+
+3. 时间为 UTC，`elapsedMs` 为请求经过的毫秒数。服务端分配 `X-Request-Id`，未收到响应头或代理移除该头时，浏览器只有本地标识，可结合时间和阶段定位。不要分享 Cookie、密钥、个人资料、请求体或整份网络抓包。诊断不采集这些字段，也不记录原始路径、参数、模型正文、SVG、构思或私有推理。
+
+| 观察到的记录 | 解释 |
+| --- | --- |
+| `ai.generate` | 按 `started`、`connected` 和结果关联。看 `phase`、协议、上游状态、帧数、请求数、通过数、拒绝数。未返回数量可由请求数减去通过与拒绝数量得到。 |
+| `output_limit` | 明确收到 `max_tokens` 或 `length`。查看 `stop`、`budget`、`outputTokens`，上游未报告用量时不猜测。 |
+| `interrupted`、`format`、`provider`、`invalid` | 依次为连接或终帧缺失、格式错误、上游服务或其他终止、候选校验失败。服务器侧 `client_closed` 仅表示客户端连接已关闭，结合浏览器 `cancelled` 区分主动取消与掉线。 |
+| `auth.status`、`auth.me` | 浏览器区分 `network`、`timeout`、`service_error`、`invalid_response` 与明确的 `unauthenticated`、`disabled_account`。前四类保留地址、等待手动重试。 |
+| `auth.runtime`、`auth.download`、`auth.redirect` | 浏览器记录普通接口或下载失败与触发跳转的原因。仅当前会话明确失效或停用才被动退出。主动退出、整站恢复后的重新登录、初始化完成后的入口跳转单独区分。 |
+| 服务端认证失败 | `missing_credentials`、`invalid_session`、`expired_session`、`invalid_token`、`disabled_account` 分别表示未取得凭证、会话查无记录、查到已过期会话、令牌无效、账号停用。浏览器已删除过期 Cookie 或记录已清理时，服务端只能记录实际观察到的缺失或无效。 |
+
+### 测试交接
+
+- 使用隔离数据和受控模拟上游验证 M4 四案预算、其他模型与用途兼容、私有块过滤、部分合格后达到上限、断流和格式错误、手动停止、旧请求迟到及不自动重发。不得调用用户付费配置。
+- 分别在启动状态与身份查询阶段模拟网络错误、超时、后端重启、5xx、非 JSON、缺字段和非会话 401。确认受保护页面未挂载、原地址保留、重试能恢复并继续执行管理员权限检查。
+- 在有未保存操作时验证业务或供应商错误、下载失败、普通 403 和独立令牌失效均不跳登录。验证明确会话 401、停用、主动退出和跨会话迟到响应，检查无重复跳转。
+- 复核关联标识、日志脱敏、离线诊断、轮换、重启后回查及不可写时业务不受影响。

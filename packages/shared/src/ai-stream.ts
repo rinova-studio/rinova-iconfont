@@ -1,5 +1,7 @@
 import type { AiCandidate } from './ai.js';
 
+export type AiGenerationError = 'provider' | 'interrupted' | 'invalid' | 'output_limit' | 'format';
+
 export type AiGenerationEvent =
   | { type: 'started' }
   | { type: 'connected' }
@@ -9,7 +11,13 @@ export type AiGenerationEvent =
   | { type: 'candidate'; candidate: AiCandidate }
   | { type: 'rejected' }
   | { type: 'done'; rejectedCount: number }
-  | { type: 'error'; code: 'provider' | 'interrupted' | 'invalid' };
+  | { type: 'error'; code: AiGenerationError };
+
+export class AiFrameError extends Error {
+  constructor(readonly reason: 'interrupted' | 'format' | 'provider') {
+    super('无法读取生成流');
+  }
+}
 
 // SSE 以空行结束事件，Ollama 则每行一个 JSON 对象。只在完整帧上解析 JSON。
 export async function* readAiFrames(
@@ -22,14 +30,20 @@ export async function* readAiFrames(
   let data = '';
   try {
     while (true) {
-      const { value, done } = await reader.read();
-      pending += decoder.decode(value, { stream: !done });
+      const { value, done } = await reader.read().catch(() => {
+        throw new AiFrameError('interrupted');
+      });
+      try {
+        pending += decoder.decode(value, { stream: !done });
+      } catch {
+        throw new AiFrameError(done ? 'interrupted' : 'format');
+      }
       const lines = pending.split(/\r\n|\n|\r(?!$)/);
       pending = lines.pop() ?? '';
-      if (pending.length > 1_048_576) throw new Error('响应帧过大');
+      if (pending.length > 1_048_576) throw new AiFrameError('format');
       if (done && ndjson && pending.trim()) lines.push(pending);
       for (const line of lines) {
-        if (line.length + data.length > 1_048_576) throw new Error('响应帧过大');
+        if (line.length + data.length > 1_048_576) throw new AiFrameError('format');
         if (ndjson) {
           if (line.trim()) yield line;
         } else if (line === '') {
@@ -38,7 +52,7 @@ export async function* readAiFrames(
         } else if (line.startsWith('data:')) {
           data += line.slice(5).replace(/^ /, '') + '\n';
         } else if (/^event:\s*error\s*$/.test(line)) {
-          throw new Error('流式响应错误');
+          throw new AiFrameError('provider');
         }
       }
       if (done) break;

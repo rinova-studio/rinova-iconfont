@@ -6,7 +6,7 @@ import type {
 } from '@rinova/shared';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ApiError } from '../../api/client';
+import { authLoss } from '../../api/client';
 import { siteBackupApi } from '../../api/site-backup';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
@@ -76,10 +76,7 @@ const canRestore = computed(
 );
 
 function isSessionExpiredError(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    (error.status === 401 || error.code === 'UNAUTHENTICATED')
-  );
+  return Boolean(authLoss(error));
 }
 
 function resetSelection(): void {
@@ -192,7 +189,8 @@ async function submitRestore(): Promise<void> {
 
 function handleRelogin(): void {
   writeSiteRestoreNotice();
-  auth.clear();
+  auth.clear('site_restore');
+  auth.logRedirect();
   void router.push({ name: 'login', query: { redirect: '/admin' } });
 }
 

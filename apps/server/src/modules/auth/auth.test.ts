@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
@@ -262,6 +262,12 @@ describe('GET /api/auth/me and POST /api/auth/logout', () => {
     });
     expect(expired.statusCode).toBe(401);
     expect(orm.select().from(sessions).all()).toHaveLength(0);
+    const log = readFileSync(path.join(dataDir, 'diagnostics/events.jsonl'), 'utf8');
+    expect(log).toContain('invalid_session');
+    expect(log).toContain('expired_session');
+    expect(log).toContain(expired.headers['x-request-id']);
+    expect(log).not.toMatch(/forged-token|secret123|管理员|rinova_session/);
+    expect(log).not.toContain(cookie.split('=')[1]);
   });
 
   it('logs out by deleting the session and clearing the cookie', async () => {
@@ -290,4 +296,22 @@ describe('GET /api/auth/me and POST /api/auth/logout', () => {
     });
     expect(me.statusCode).toBe(401);
   });
+});
+
+it('诊断轮换、丢弃外部关联标识和查询串，不公开诊断文件', async () => {
+  const file = path.join(dataDir, 'diagnostics/events.jsonl');
+  const request = { url: '/api/auth/me?token=private', headers: { 'request-id': 'private' } };
+  const response = await app.inject(request);
+  expect(response.statusCode).toBe(401);
+  const row = JSON.parse(readFileSync(file, 'utf8'));
+  expect(row).toMatchObject({
+    stage: 'auth.me', result: 'missing_credentials', requestId: response.headers['x-request-id'],
+    elapsedMs: expect.any(Number), status: 401,
+  });
+  expect(JSON.stringify(row)).not.toContain('private');
+  writeFileSync(file, 'x'.repeat(1_048_576));
+  await app.inject(request);
+  expect(readFileSync(file + '.1', 'utf8')).toHaveLength(1_048_576);
+  expect(readFileSync(file, 'utf8').length).toBeLessThan(1024);
+  expect((await app.inject('/diagnostics/events.jsonl')).body).not.toContain('missing_credentials');
 });

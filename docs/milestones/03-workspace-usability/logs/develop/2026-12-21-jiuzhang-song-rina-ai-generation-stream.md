@@ -33,3 +33,14 @@
 - 同步 `docs/接口契约.md`、[03 补充](../../develop/AI创作流式生成.md) 和本日志。
 
 待验证｜pnpm typecheck、pnpm build 通过，5173 返回新版控件和存储模块，3000 已重载，直连及代理健康正常｜未执行测试或付费请求｜测试角色验证请求参数、切换与记忆、停止和异常处理。
+
+## 2026-12-22 06:30 · 开发 · Rina · master · 03 验收后补充
+
+跳过 产品 / 设计：Jove 明确要求直接修复 MiniMax-M4 四案创作、增加双端排障并防止接口异常触发退出。沿用既有主题组件和权限，不更改原验收范围。
+
+- 直接在原项目检查上游文档和代码。旧实现固定 4096 并合并多种终止原因，旧提示无法确认历史根因。四案 Anthropic MiniMax-M4 采用 16384，保留逐枚校验、取消及已发布结果。更新 `packages/shared/src/ai-stream.ts`、`apps/server/src/modules/ai/{candidate-stream,generation.test,provider,routes,service}.ts`、`apps/web/src/api/{ai,ai.test}.ts`。
+- 服务端分配请求标识、限制本地日志大小、分开标记会话缺失、无效、过期或停用，关闭含网址的默认请求日志。更新 `apps/server/src/{app,diagnostics,plugins/auth-guard,modules/auth/service,modules/auth/auth.test}.ts`。浏览器在 `apps/web/src/api/{client,client.test,diagnostics}.ts` 增加离线诊断和当前会话判断。
+- 身份未知时保留地址并阻止挂载，重试通过守卫后恢复。网络及普通服务异常保留当前用户。同步 `apps/web/src/App.vue`、`main.ts`、`router/index.ts`、`stores/{auth,auth.test}.ts`、`components/admin/AdminSiteBackupPanel.vue`、`components/layout/Masthead.vue`、`views/ProjectWorkbenchView.vue`。
+- 同步 `docs/接口契约.md`、`docs/架构设计.md`、本里程碑的 `开发任务.md`、[排障与验证说明](../../develop/AI创作流式生成.md#生成异常与登录保护)和本日志。原项目 5173 提供新版模块，3000 已自动重载，代理健康响应带请求标识。未动独立工作树、真实模型配置和他人测试文件。
+
+待验证｜修正首次检查发现的 UUID 类型问题后，pnpm typecheck 与 pnpm build 均通过，Vite 提示前端分块超过 500 kB｜开发未执行测试、未调用收费上游，旧故障无终帧证据｜测试角色 Selina 按增量说明验证终止分类、部分保留、主动停止、诊断脱敏与轮换、冷启动重试、运行中身份和未保存操作保护。

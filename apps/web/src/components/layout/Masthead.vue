@@ -172,8 +172,10 @@ async function logout(): Promise<void> {
   try {
     await auth.logout();
   } catch {
-    void 0;
+    toast.show('暂时无法确认退出，请检查连接后重试', 'danger');
+    return;
   }
+  auth.logRedirect();
   toast.show('已退出登录');
   await router.push('/login');
 }

@@ -1,0 +1,85 @@
+import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import type { AiGenerationError, AiProvider } from '@rinova/shared';
+
+export interface GenerationMetrics {
+  phase: 'prepare' | 'connect' | 'stream' | 'parse' | 'validate';
+  protocol?: AiProvider;
+  stop?: 'stop' | 'end_turn' | 'stop_sequence' | 'length' | 'max_tokens' | 'other';
+  budget?: number;
+  outputTokens?: number;
+  upstreamStatus?: number;
+  requested: number;
+  accepted: number;
+  rejected: number;
+  frames: number;
+}
+
+type AuthFailure = 'missing_credentials' | 'invalid_session' | 'expired_session' |
+  'invalid_token' | 'disabled_account';
+type GenerationResult = AiGenerationError | 'connected' | 'started' | 'success' |
+  'client_closed' | 'request_failed';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    authFailure?: AuthFailure;
+    logGeneration?: (result: GenerationResult, metrics: GenerationMetrics) => void;
+  }
+}
+
+const stages = new Map([
+  ['/api/auth/status', 'auth.status'], ['/api/auth/me', 'auth.me'],
+  ['/api/auth/login', 'auth.login'], ['/api/auth/logout', 'auth.logout'],
+  ['/api/auth/setup', 'auth.setup'], ['/api/ai/generate', 'ai.generate'],
+  ['/api/ai/status', 'ai.status'],
+]);
+
+// 单实例同步轮换，单条记录不含自由文本。写盘失败不能改变认证或生成结果。
+export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
+  const dir = join(dataDir, 'diagnostics');
+  const file = join(dir, 'events.jsonl');
+  let warned = false;
+  function write(record: object) {
+    try {
+      const line = JSON.stringify(record) + '\n';
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const size = statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+      if (size + Buffer.byteLength(line) > 1_048_576) renameSync(file, file + '.1');
+      appendFileSync(file, line, { mode: 0o600 });
+      warned = false;
+    } catch {
+      if (!warned) app.log.warn('无法写入本地排障记录，请检查数据目录权限和可用空间');
+      warned = true;
+    }
+  }
+
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('X-Request-Id', request.id);
+    const stage = stages.get(request.routeOptions.url ?? '');
+    if (stage !== 'ai.generate') return;
+    request.logGeneration = (result, m) => {
+      write({
+        time: new Date().toISOString(), requestId: request.id, stage, result,
+        elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
+        stop: m.stop, budget: m.budget, outputTokens: m.outputTokens,
+        upstreamStatus: m.upstreamStatus, frames: m.frames, requested: m.requested,
+        accepted: m.accepted, rejected: m.rejected,
+      });
+      if (result !== 'started' && result !== 'connected') request.logGeneration = undefined;
+    };
+  });
+
+  app.addHook('onResponse', async (request, reply) => {
+    const status = reply.statusCode;
+    const stage = stages.get(request.routeOptions.url ?? '');
+    if (stage === 'ai.generate' && !request.logGeneration) return;
+    if ((!stage || stage === 'ai.status') && status !== 401 && status < 500) return;
+    const result = request.authFailure ?? (status >= 500 ? 'service_error'
+      : status === 401 ? 'unauthorized' : status >= 400 ? 'request_failed' : 'success');
+    write({
+      time: new Date().toISOString(), requestId: request.id,
+      stage: stage ?? 'api', result, status, elapsedMs: Math.round(reply.elapsedTime),
+    });
+  });
+}

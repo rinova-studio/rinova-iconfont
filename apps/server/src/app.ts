@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import cookie from '@fastify/cookie';
@@ -13,6 +14,7 @@ import Fastify, {
 import type { AppConfig } from './config.js';
 import type { SqliteDatabase } from './db/client.js';
 import { createDatabaseConnectionHolder } from './db/connection-holder.js';
+import { registerDiagnostics } from './diagnostics.js';
 import { AppError, errorBody } from './errors.js';
 import { aiRoutes } from './modules/ai/routes.js';
 import { createAiService } from './modules/ai/service.js';
@@ -63,6 +65,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const { config } = options;
   const app = Fastify({
     logger: options.logger ?? true,
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
+    // Fastify 默认请求日志会写入完整 URL 和客户端地址。
+    disableRequestLogging: true,
     trustProxy: config.trustProxy,
     bodyLimit: config.maxUploadMb * 1024 * 1024,
   });
@@ -168,10 +174,11 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         .send(errorBody(error.code ?? ERROR_CODES.BAD_REQUEST, error.message));
     }
 
-    request.log.error({ err: error }, '未处理的服务器错误');
+    request.log.error({ statusCode: 500 }, '未处理的服务器错误');
     return reply.code(500).send(errorBody(ERROR_CODES.INTERNAL_ERROR, '服务器内部错误'));
   });
 
+  registerDiagnostics(app, config.dataDir);
   registerMaintenanceGuard(app);
   registerAuthGuard(app, { authService, tokensService });
 

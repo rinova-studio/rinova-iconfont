@@ -29,7 +29,7 @@ export interface AuthService {
   setupAdmin(input: SetupInput): Promise<SessionResult>;
   login(input: LoginInput): Promise<SessionResult>;
   logout(sessionId: string): void;
-  resolveSession(token: string): ResolvedSession | null;
+  resolveSession(token: string, onExpired?: () => void): ResolvedSession | null;
 }
 
 export interface AuthServiceDeps {
@@ -169,7 +169,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       orm.delete(sessions).where(eq(sessions.id, sessionId)).run();
     },
 
-    resolveSession(token: string): ResolvedSession | null {
+    resolveSession(token: string, onExpired?: () => void): ResolvedSession | null {
       const tokenHash = hashSessionToken(token);
       const row = orm
         .select({ session: sessions, user: users })
@@ -185,6 +185,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       const now = Date.now();
       if (row.session.expiresAt <= now) {
         orm.delete(sessions).where(eq(sessions.id, row.session.id)).run();
+        onExpired?.();
         return null;
       }
 

@@ -1,82 +1,130 @@
 import type { AuthUser, LoginInput, SetupInput } from '@rinova/shared';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { ApiError, apiGet, apiPost } from '../api/client';
+import { apiPost, apiRequest, authLoss, failureKind, sessionChanged } from '../api/client';
+import { beginTrace, record, type Outcome, type Trace } from '../api/diagnostics';
+
+function checkedUser(user: AuthUser | undefined): AuthUser {
+  if (!user || typeof user.id !== 'string' || !user.id || typeof user.username !== 'string' ||
+      typeof user.displayName !== 'string' || !['admin', 'member'].includes(user.role) ||
+      !(user.avatarPath === null || typeof user.avatarPath === 'string')) {
+    throw new Error('账号信息暂时不可用，请重试');
+  }
+  return user;
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const initialized = ref<boolean | null>(null);
   const user = ref<AuthUser | null>(null);
   const bootstrapped = ref(false);
+  const unavailable = ref(false);
+  const checking = ref(false);
   const isAdmin = computed(() => user.value?.role === 'admin');
+  let pending: Promise<void> | undefined;
+  let lastLoss: { reason: Outcome; trace: Trace } | undefined;
+
+  function logRedirect(reason?: Outcome) {
+    record('auth.redirect', reason ?? lastLoss?.reason ?? 'signed_out', lastLoss?.trace ?? beginTrace());
+  }
+
+  function clear(reason: Outcome = 'signed_out', trace = beginTrace()) {
+    sessionChanged();
+    lastLoss = { reason, trace };
+    user.value = null;
+  }
+
+  function signedIn(next: AuthUser) {
+    user.value = checkedUser(next);
+    sessionChanged();
+    lastLoss = undefined;
+    initialized.value = true;
+    bootstrapped.value = true;
+    unavailable.value = false;
+    return next;
+  }
+
+  async function restore(): Promise<void> {
+    let stage: 'auth.status' | 'auth.me' = 'auth.status';
+    let trace = beginTrace();
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const timer = setTimeout(() => controller.abort(new DOMException('超时', 'TimeoutError')), 15000);
+    const options = { signal, cache: 'no-store' as const };
+    try {
+      const status = await apiRequest<{ initialized: boolean }>('/api/auth/status', options, undefined, trace);
+      if (typeof status?.initialized !== 'boolean') throw new Error();
+      record(stage, 'success', trace);
+      if (status.initialized) {
+        stage = 'auth.me';
+        trace = beginTrace();
+        const me = await apiRequest<{ user: AuthUser }>('/api/auth/me', options, undefined, trace);
+        signedIn(me?.user);
+        record(stage, 'success', trace);
+      } else {
+        initialized.value = false;
+        bootstrapped.value = true;
+      }
+    } catch (error) {
+      // 只有已初始化平台的身份接口明确拒绝，才能确认未登录。
+      const reason = stage === 'auth.me' && !signal.aborted ? authLoss(error) : undefined;
+      if (reason) {
+        record(stage, reason, trace);
+        clear(reason, trace);
+        initialized.value = true;
+        bootstrapped.value = true;
+        return;
+      }
+      record(stage, authLoss(error) ? 'invalid_response' : failureKind(error, signal), trace);
+      unavailable.value = true;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async function bootstrap(): Promise<void> {
-    if (bootstrapped.value) {
-      return;
-    }
-    try {
-      const status = await apiGet<{ initialized: boolean }>('/api/auth/status');
-      initialized.value = status.initialized;
-      if (status.initialized) {
-        try {
-          const me = await apiGet<{ user: AuthUser }>('/api/auth/me');
-          user.value = me.user;
-        } catch (error) {
-          if (error instanceof ApiError && error.status === 401) {
-            user.value = null;
-          } else {
-            throw error;
-          }
-        }
-      }
-    } catch {
-      initialized.value = true;
-      user.value = null;
-    }
-    bootstrapped.value = true;
+    if (bootstrapped.value) return;
+    if (pending) return pending;
+    checking.value = true;
+    unavailable.value = false;
+    pending = restore().finally(() => {
+      checking.value = false;
+      pending = undefined;
+    });
+    return pending;
   }
 
   async function setup(input: SetupInput): Promise<AuthUser> {
     const response = await apiPost<{ user: AuthUser }>('/api/auth/setup', input);
-    user.value = response.user;
-    initialized.value = true;
-    bootstrapped.value = true;
-    return response.user;
+    return signedIn(response?.user);
   }
 
   async function login(input: LoginInput): Promise<AuthUser> {
     const response = await apiPost<{ user: AuthUser }>('/api/auth/login', input);
-    user.value = response.user;
-    initialized.value = true;
-    bootstrapped.value = true;
-    return response.user;
+    return signedIn(response?.user);
   }
 
   async function logout(): Promise<void> {
+    const trace = beginTrace();
     try {
-      await apiPost<void>('/api/auth/logout');
-    } finally {
-      user.value = null;
+      await apiRequest<void>('/api/auth/logout', { method: 'POST' }, undefined, trace);
+      if (trace.status !== 204) throw new Error();
+      record('auth.logout', 'success', trace);
+      clear('logout', trace);
+    } catch (error) {
+      record('auth.logout', failureKind(error), trace);
+      const reason = authLoss(error);
+      if (!reason) throw error;
+      clear(reason, trace);
     }
   }
 
   function setUser(next: AuthUser): void {
-    user.value = next;
-  }
-
-  function clear(): void {
-    user.value = null;
+    if (bootstrapped.value && user.value?.id !== next?.id) return;
+    user.value = checkedUser(next);
   }
 
   return {
-    initialized,
-    user,
-    bootstrapped,
-    isAdmin,
-    bootstrap,
-    setup,
-    login,
-    logout,
-    setUser,
-    clear,
+    initialized, user, bootstrapped, isAdmin, unavailable, checking,
+    bootstrap, setup, login, logout, setUser, clear, logRedirect,
   };
 });
