@@ -1,0 +1,27 @@
+import { expect, it, vi } from 'vitest';
+import { readGeneration } from './ai';
+
+function sse(data: string) {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const byte of new TextEncoder().encode(data)) controller.enqueue(Uint8Array.of(byte));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+}
+
+it('跨字节和 CRLF 分片读取完整状态，收到 done 后结束', async () => {
+  const receive = vi.fn();
+  await readGeneration(sse('data: {"type":"design","tags":["几何"]}\r\n\r\ndata: {"type":"done","rejectedCount":0}\n\n'), receive);
+  expect(receive).toHaveBeenCalledWith({ type: 'design', tags: ['几何'] });
+  expect(receive).toHaveBeenCalledTimes(2);
+});
+
+it('区分流中错误和异常断连，不展示上游错误原文', async () => {
+  const read = (data: string) => readGeneration(sse(data), vi.fn());
+  await expect(read('data: {"type":"started"}\n\n')).rejects.toThrow('连接中断');
+  await expect(read('data: {"type":"error","code":"provider","message":"private"}\n\n'))
+    .rejects.toThrow('模型服务返回错误');
+  await expect(read('data: private\n\n')).rejects.toThrow('连接中断');
+});

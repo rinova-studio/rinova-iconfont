@@ -1,4 +1,4 @@
-import type { AiModelOption, AiProvider } from '@rinova/shared';
+import { readAiFrames, type AiModelOption, type AiProvider } from '@rinova/shared';
 import { redactSecretFromText } from './crypto.js';
 
 export interface AiCompletionRequest {
@@ -8,6 +8,7 @@ export interface AiCompletionRequest {
   apiKey?: string | null;
   systemPrompt: string;
   userPrompt: string;
+  signal?: AbortSignal;
   timeoutMs?: number;
 }
 
@@ -25,7 +26,7 @@ export interface AiListModelsRequest {
 export type AiFetchFn = (
   url: string,
   init: RequestInit,
-) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
+) => Promise<{ ok: boolean; status: number; body?: ReadableStream<Uint8Array> | null; text: () => Promise<string> }>;
 
 function trimTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
@@ -72,19 +73,12 @@ export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): st
   return OPENAI_VERSIONED_PREFIX_RE.test(root) ? `${root}/models` : `${root}/v1/models`;
 }
 
-export async function callAiProvider(
-  req: AiCompletionRequest,
-  fetchFn: AiFetchFn = fetch,
-): Promise<AiCompletionResult> {
-  const timeoutMs = req.timeoutMs ?? 45_000;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
+function chatRequest(req: AiCompletionRequest, stream: boolean) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  let body: unknown;
+  let body: Record<string, unknown>;
 
   if (req.provider === 'anthropic') {
     if (req.apiKey) {
@@ -103,7 +97,7 @@ export async function callAiProvider(
     }
     body = {
       model: req.model,
-      stream: false,
+      stream,
       format: 'json',
       messages: [
         { role: 'system', content: req.systemPrompt },
@@ -124,12 +118,24 @@ export async function callAiProvider(
     };
   }
 
+  if (stream) body.stream = true;
+  return { url, headers, body };
+}
+
+export async function callAiProvider(
+  req: AiCompletionRequest,
+  fetchFn: AiFetchFn = fetch,
+): Promise<AiCompletionResult> {
+  const { url, headers, body } = chatRequest(req, false);
+  const controller = new AbortController();
+  const timer = req.signal ? undefined : setTimeout(() => controller.abort(), req.timeoutMs ?? 45_000);
+
   try {
     const response = await fetchFn(url, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-      signal: controller.signal,
+      signal: req.signal ?? controller.signal,
     });
     const rawText = await response.text();
     if (!response.ok) {
@@ -274,4 +280,53 @@ export async function listAiProviderModels(
   } finally {
     clearTimeout(timer);
   }
+}
+
+export class AiStreamInterrupted extends Error {}
+
+export async function streamAiProvider(
+  req: AiCompletionRequest & { signal: AbortSignal },
+  onConnected: () => void,
+  onDelta: (text: string) => void,
+  fetchFn: AiFetchFn = fetch,
+): Promise<void> {
+  const { url, headers, body } = chatRequest(req, true);
+  const response = await fetchFn(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal: req.signal,
+  });
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    throw new Error('模型未接受生成请求');
+  }
+
+  onConnected();
+  const ollama = req.provider === 'ollama';
+  const anthropic = req.provider === 'anthropic';
+  for await (const frame of readAiFrames(response.body, ollama)) {
+    req.signal.throwIfAborted();
+    if (!ollama && !anthropic && frame.trim() === '[DONE]') return;
+    const part = JSON.parse(frame);
+    if (part.error != null || part.type === 'error') throw new Error('模型返回错误');
+    const choice = part.choices?.[0];
+    const reason = ollama ? part.done_reason : anthropic ? part.delta?.stop_reason : choice?.finish_reason;
+    if (reason && !['stop', 'end_turn', 'stop_sequence'].includes(reason)) {
+      throw new AiStreamInterrupted();
+    }
+    // 仅提取最终答复通道。思考、签名、工具调用等内容均不拼入结果。
+    if (ollama) {
+      onDelta(typeof part.message?.content === 'string' ? part.message.content : '');
+      if (part.done === true) return;
+    } else if (anthropic) {
+      if (part.type === 'message_stop') return;
+      if (part.type === 'content_block_delta') {
+        onDelta(part.delta?.type === 'text_delta' ? part.delta.text : '');
+      }
+    } else if (choice?.delta) {
+      onDelta(typeof choice.delta.content === 'string' ? choice.delta.content : '');
+    }
+  }
+  throw new AiStreamInterrupted();
 }

@@ -10,6 +10,8 @@ import {
   type AiEditRegionResponse,
   type AiGenerateInput,
   type AiGenerateResponse,
+  type AiGenerationEvent,
+  designTags,
   type AiListModelsInput,
   type AiListModelsResponse,
   type AiProvider,
@@ -23,8 +25,10 @@ import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { projectIcons, systemSettings } from '../../db/schema.js';
 import { AppError } from '../../errors.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
-import { callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
+import { candidateStream } from './candidate-stream.js';
+import { AiStreamInterrupted, streamAiProvider, callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
 import {
+  type RawAiCandidate,
   isOffTopicIconPrompt,
   parseCandidatesFromModelOutput,
   validateAndRepairAiSvg,
@@ -66,7 +70,11 @@ export interface AiService {
   testAdminConfig(): Promise<{ config: AiConfigSummary; result: AiTestResult }>;
   toggleAdminConfig(input: AiConfigToggleInput): AiConfigSummary;
   getPublicStatus(): AiStatusResponse;
-  generateCandidates(input: AiGenerateInput): Promise<AiGenerateResponse>;
+  generateCandidates(
+    input: AiGenerateInput,
+    signal?: AbortSignal,
+    emit?: (event: AiGenerationEvent) => void,
+  ): Promise<AiGenerateResponse>;
   editRegion(input: AiEditRegionInput): Promise<AiEditRegionResponse>;
 }
 
@@ -355,7 +363,11 @@ export function createAiService(deps: AiServiceDeps): AiService {
       };
     },
 
-    async generateCandidates(input: AiGenerateInput): Promise<AiGenerateResponse> {
+    async generateCandidates(
+      input: AiGenerateInput,
+      signal = new AbortController().signal,
+      emit?: (event: AiGenerationEvent) => void,
+    ): Promise<AiGenerateResponse> {
       const { stored, apiKey } = ensureReadyConfig();
 
       if (isOffTopicIconPrompt(input.prompt)) {
@@ -407,50 +419,78 @@ export function createAiService(deps: AiServiceDeps): AiService {
         '严格返回 JSON：{"candidates":[{"name":"方案名称","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}',
       );
 
-      let completionText = '';
-      try {
-        const res = await callAiProvider(
-          {
-            provider: stored.provider,
-            baseUrl: stored.baseUrl,
-            model: stored.model,
-            apiKey,
-            systemPrompt: ICON_SYSTEM_PROMPT,
-            userPrompt: userPromptParts.join('\n\n'),
-          },
-          fetchFn,
+      if (emit) {
+        userPromptParts.push(
+          `在 candidates 之前添加 design 数组，选取 1 到 3 个公开设计标签（仅限：${designTags.join('、')}），不要输出推理过程。`,
         );
-        completionText = res.text;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '调用 AI 生成服务失败';
-        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, redactSecretFromText(msg, apiKey));
       }
-
-      const rawList = parseCandidatesFromModelOutput(completionText).slice(0, count);
+      const request = {
+        provider: stored.provider,
+        baseUrl: stored.baseUrl,
+        model: stored.model,
+        apiKey,
+        systemPrompt: ICON_SYSTEM_PROMPT,
+        userPrompt: userPromptParts.join('\n\n'),
+        signal,
+      };
       const candidates: AiCandidate[] = [];
       const rejectedReasons: string[] = [];
 
-      for (const raw of rawList) {
+      function accept(raw: RawAiCandidate) {
+        let candidate: AiCandidate;
         try {
+          if (redactSecretFromText(raw.svg, apiKey) !== raw.svg) throw new Error('候选包含敏感内容');
           const validated = validateAndRepairAiSvg(raw.svg);
+          const name = /[<>]/.test(raw.name) || redactSecretFromText(raw.name, apiKey) !== raw.name
+            ? `方案 ${candidates.length + 1}`
+            : raw.name;
           const suggested =
-            suggestSlugFromFileName(raw.name) ||
+            suggestSlugFromFileName(name) ||
             suggestSlugFromFileName(input.prompt) ||
             `ai-icon-${candidates.length + 1}`;
-          candidates.push({
+          candidate = {
             id: createUlid(),
-            name: raw.name,
+            name,
             suggestedSlug: suggested,
             svg: validated.svg,
             pathLength: validated.pathLength,
             repaired: validated.repaired,
-          });
-        } catch (err) {
-          rejectedReasons.push(err instanceof Error ? err.message : '候选 SVG 校验未通过');
+          };
+        } catch {
+          rejectedReasons.push('候选 SVG 校验未通过');
+          emit?.({ type: 'rejected' });
+          return;
         }
+        candidates.push(candidate);
+        emit?.({ type: 'candidate', candidate });
       }
 
-      const missingCount = Math.max(0, count - rawList.length);
+      let received: number;
+      let connected = false;
+      try {
+        signal.throwIfAborted();
+        if (emit) {
+          emit({ type: 'started' });
+          const stream = candidateStream(count, emit, accept);
+          await streamAiProvider(request, () => {
+            connected = true;
+            emit({ type: 'connected' });
+          }, stream.push, fetchFn);
+          received = stream.finish();
+        } else {
+          const result = await callAiProvider(request, fetchFn);
+          const raw = parseCandidatesFromModelOutput(result.text).slice(0, count);
+          raw.forEach(accept);
+          received = raw.length;
+        }
+      } catch (error) {
+        if (error instanceof AiStreamInterrupted || (connected && error instanceof TypeError)) {
+          throw new AiStreamInterrupted();
+        }
+        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, 'AI 生成请求失败，请检查服务配置或稍后重试');
+      }
+
+      const missingCount = Math.max(0, count - received);
       const rejectedCount = rejectedReasons.length + missingCount;
 
       if (candidates.length === 0) {

@@ -14,7 +14,7 @@ import type {
   ReleaseSummary,
   SourceIconItem,
 } from '@rinova/shared';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { aiApi } from '../../api/ai';
 import { projectsApi } from '../../api/projects';
@@ -145,6 +145,13 @@ const aiStyleHint = ref('线性 1.75px 极简几何，统一 24×24 网格');
 const referenceIconId = ref('');
 const aiGenerating = ref(false);
 const submittedPrompt = ref('');
+const generationStatus = ref('');
+const designSummary = ref('');
+const acceptedCount = ref(0);
+const rejectedCount = ref(0);
+const outputCharacters = ref(0);
+const responseChunks = ref(0);
+let generation: AbortController | undefined;
 const elapsedSeconds = ref(0);
 watch(aiGenerating, (pending, _, onCleanup) => {
   if (!pending) return;
@@ -427,34 +434,84 @@ function goAdminAiConfig(): void {
   });
 }
 
+function stopGeneration() {
+  if (!generation) return;
+  generation.abort();
+  generation = undefined;
+  aiGenerating.value = false;
+  generationStatus.value = '已停止生成';
+}
+
+watch([activeAddTab, () => props.mode, () => props.project.id], stopGeneration, { flush: 'sync' });
+onBeforeUnmount(stopGeneration);
+
 async function generateCandidates(): Promise<void> {
-  if (!aiPrompt.value.trim()) {
-    aiError.value = '请输入想要创作的图标描述';
-    return;
-  }
+  if (generation || !aiPrompt.value.trim()) return;
+  const controller = new AbortController();
+  generation = controller;
   aiError.value = '';
   submittedPrompt.value = aiPrompt.value.trim();
+  generationStatus.value = '正在提交描述';
+  designSummary.value = '';
+  acceptedCount.value = 0;
+  rejectedCount.value = 0;
+  outputCharacters.value = 0;
+  responseChunks.value = 0;
   aiGenerating.value = true;
   try {
-    const res = await aiApi.generate({
+    await aiApi.streamGeneration({
       prompt: submittedPrompt.value,
       style: aiStyleHint.value.trim() || undefined,
       count: 4,
       projectId: props.project.id,
       referenceIconId: referenceIconId.value || undefined,
+    }, controller.signal, event => {
+      if (generation !== controller) return;
+      switch (event.type) {
+        case 'started':
+          generationStatus.value = '正在连接模型';
+          break;
+        case 'connected':
+          generationStatus.value = '模型已连接，等待回复';
+          break;
+        case 'activity':
+          generationStatus.value = '模型正在回复';
+          responseChunks.value = event.chunks;
+          break;
+        case 'output':
+          generationStatus.value = '正在接收图标方案';
+          outputCharacters.value = event.characters;
+          break;
+        case 'design':
+          designSummary.value = event.tags.join(' · ');
+          break;
+        case 'candidate':
+          acceptedCount.value++;
+          if (acceptedCount.value === 1) {
+            candidates.value = [event.candidate];
+            selectCandidate(event.candidate);
+          } else {
+            candidates.value.push(event.candidate);
+          }
+          break;
+        case 'rejected':
+          rejectedCount.value++;
+          break;
+        case 'done':
+          rejectedCount.value = event.rejectedCount;
+          generationStatus.value = '生成完成';
+          break;
+      }
     });
-    if (!res.candidates.length) {
-      aiError.value = '未返回可用候选，请调整描述后重试';
-      return;
-    }
-    candidates.value = res.candidates;
-    if (res.candidates[0]) {
-      selectCandidate(res.candidates[0]);
-    }
   } catch (error) {
+    if (generation !== controller) return;
+    generationStatus.value = '生成未完成';
     aiError.value = formatErrorMessage(error, 'AI 生成失败，请调整描述或稍后重试');
   } finally {
-    aiGenerating.value = false;
+    if (generation === controller) {
+      generation = undefined;
+      aiGenerating.value = false;
+    }
   }
 }
 
@@ -1539,26 +1596,40 @@ onMounted(() => {
               <div v-if="aiError" class="form-error" role="alert">{{ aiError }}</div>
 
               <button
+                v-if="aiGenerating"
+                type="button"
+                class="btn btn-block generation-stop"
+                @click="stopGeneration"
+              >
+                <span aria-hidden="true">■</span> 停止生成 · {{ elapsedSeconds }} 秒
+              </button>
+              <button
+                v-else
                 type="button"
                 class="btn btn-ai btn-block"
-                :disabled="aiGenerating || !aiPrompt.trim()"
+                :disabled="!aiPrompt.trim()"
                 @click="generateCandidates"
               >
                 <AppIcon name="sparkle" :size="14" />
-                <span v-if="aiGenerating">等待候选返回 · 已等待 {{ elapsedSeconds }} 秒</span>
-                <span v-else>生成 4 枚单色候选图标</span>
+                <span>生成 4 枚单色候选图标</span>
               </button>
 
-              <div v-if="aiGenerating" class="generation-status" role="status">
-                <strong>已提交描述 · 请求生成 4 枚单色图标</strong>
+              <div v-if="generationStatus" class="generation-status" :class="{ pending: aiGenerating }">
                 <div class="generation-prompt">「{{ submittedPrompt }}」</div>
-                <div>候选方案将一次返回，首枚会自动载入画布。</div>
+                <strong role="status">{{ generationStatus }}</strong>
+                <div v-if="designSummary">设计方向 · {{ designSummary }}</div>
+                <div class="mono">
+                  <template v-if="aiGenerating && outputCharacters">已接收 {{ outputCharacters }} 字符 · </template>
+                  <template v-else-if="aiGenerating && responseChunks">收到 {{ responseChunks }} 个回复片段 · </template>
+                  {{ acceptedCount }} 枚通过校验
+                  <template v-if="rejectedCount"> · {{ rejectedCount }} 枚未采用</template>
+                </div>
               </div>
 
               <!-- 4 candidates grid with 58px hero + simultaneous 16/24/32px previews -->
-              <div v-else-if="candidates.length > 0" class="candidates-wrap">
+              <div v-if="candidates.length > 0" class="candidates-wrap">
                 <div class="candidates-head">
-                  <span class="field-label">{{ aiError ? '上次候选' : '已生成' }} {{ candidates.length }} 枚（点击送入画布精修）</span>
+                  <span class="field-label">{{ acceptedCount ? '本次候选' : '上次候选' }} {{ candidates.length }} 枚（点击送入画布精修）</span>
                 </div>
 
                 <div class="candidates-grid">
@@ -2560,7 +2631,17 @@ onMounted(() => {
   margin-top: 6px;
 }
 
+.generation-stop {
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-subtle);
+  color: var(--accent);
+}
+
 .generation-status {
+  flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -2582,7 +2663,7 @@ onMounted(() => {
   text-overflow: ellipsis;
 }
 
-.generation-status::after {
+.generation-status.pending::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -2597,7 +2678,7 @@ onMounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .generation-status::after { animation: none; width: 100%; }
+  .generation-status.pending::after { animation: none; width: 100%; }
 }
 
 .candidates-wrap {

@@ -61,7 +61,11 @@ function isAuthEndpoint(path: string): boolean {
   return path.startsWith('/api/auth/');
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  readSuccess?: (response: Response) => Promise<T>,
+): Promise<T> {
   const headers = new Headers(options.headers);
   if (
     options.body !== undefined &&
@@ -81,6 +85,11 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
+  }
+
+  if (response.ok && readSuccess) {
+    notifyMaintenance(false);
+    return readSuccess(response);
   }
 
   if (response.status === 204) {
