@@ -87,6 +87,16 @@ article{border-top:1px solid var(--border)}.line{gap:10px}article h2{color:var(-
 @media(max-width:860px){.focus .work{min-height:460px}.focus .work:has(.matrix){min-height:578px}}
 @media(min-width:1051px) and (max-width:1170px){.position,.dimension{font-size:10px}.dimension small{display:none}}
 @media(max-width:1050px) and (min-width:861px){.briefhead h1{font-size:16px}.form .opt{font-size:12px}.artboard{max-width:calc(100cqw - 125px)}}
+.dock .labeled{width:auto;gap:5px;font-weight:550;color:var(--fg)}
+@media(max-width:655px){
+ .dock .labeled{width:54px;gap:3px;font-size:12px}
+}
+@media(max-width:400px){
+ .dock button{width:28px}.dock i{margin:0 1px}.dock .labeled{width:50px}
+}
+@media(max-width:359px){
+ .dock button{width:25px}.dock .labeled{width:46px;gap:2px}.dock output{min-width:32px}.dock i{margin:0}.dock svg{width:15px}
+}
 </style>
 <body><main></main><div role="status" id="toast" hidden></div>
 <script>
@@ -206,9 +216,9 @@ function compose(){
 const lock=()=>!have()||proposal||original
 function dock(){
  return `<div class="dock">${tool('move','move','移动图标',!boxMode,lock())}${btn('box',ico('box')+'局部精修','crop '+(boxMode?'on':''),'框选局部精修',!have()||original)}<i></i>
- ${tool('turn','turn','顺时针旋转 90°',false,lock())}${tool('flip','flip','水平翻转',false,lock())}<i></i>
+ ${btn('turn',ico('turn')+'90°','labeled','顺时针旋转 90°',lock())}${tool('flip','flip','水平翻转',false,lock())}<i></i>
  ${tool('minus','minus','缩小',false,lock()||T().scale<=50)}<output>${T().scale}%</output>${tool('plus','plus','放大',false,lock()||T().scale>=140)}
- <i></i>${tool('undo','undo','撤销',false,lock()||!past[selected].length)}${tool('redo','redo','重做',false,lock()||!future[selected].length)}${tool('reset','reset','复位',false,lock())}</div>`
+ <i></i>${tool('undo','undo','撤销',false,lock()||!past[selected].length)}${tool('redo','redo','重做',false,lock()||!future[selected].length)}${btn('reset',ico('reset')+'复位','labeled','复位',lock())}</div>`
 }
 function crop(){
  if(!boxMode)return ''
