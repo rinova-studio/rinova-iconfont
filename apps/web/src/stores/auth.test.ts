@@ -218,3 +218,32 @@ it('启动超时不跳登录，不在浏览器诊断中存储用户信息，最�
   expect(JSON.parse(raw).at(-1)).toMatchObject({ result: 'timeout' });
   expect(raw).not.toContain('private');
 });
+
+it.each(['setup', 'signed-out', 'signed-in'])('重连时保留同一提示，确认后收起 %s', async state => {
+  let resolveStatus!: (response: Response) => void;
+  const status = new Promise<Response>(resolve => { resolveStatus = resolve; });
+  const fetchMock = vi.fn()
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockResolvedValueOnce(jsonResponse(null))
+    .mockReturnValueOnce(status)
+    .mockResolvedValueOnce(state === 'signed-out'
+      ? jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 401)
+      : jsonResponse({ user: ADMIN_USER }));
+  vi.stubGlobal('fetch', fetchMock);
+  const auth = useAuthStore();
+  await auth.bootstrap();
+  await auth.bootstrap();
+  expect(auth.unavailable).toBe(true);
+  const attempts = [auth.bootstrap(), auth.bootstrap()];
+  expect(auth.checking).toBe(true);
+  expect(auth.unavailable).toBe(true);
+  expect(auth.bootstrapped).toBe(false);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  resolveStatus(jsonResponse({ initialized: state !== 'setup' }));
+  await Promise.all(attempts);
+  expect(auth.unavailable).toBe(false);
+  expect(auth.bootstrapped).toBe(true);
+  expect(auth.user).toEqual(state === 'signed-in' ? ADMIN_USER : null);
+  await auth.bootstrap();
+  expect(fetchMock).toHaveBeenCalledTimes(state === 'setup' ? 3 : 4);
+});

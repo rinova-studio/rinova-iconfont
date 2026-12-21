@@ -63,3 +63,12 @@
 - 同步 `docs/接口契约.md`、本期 `开发任务.md`、[开发说明](../../develop/AI创作流式生成.md)和本日志。原服务 3000 重载，5173 已提供关闭选项，代理健康响应正常。
 
 待验证｜pnpm typecheck、pnpm build 通过，Vite 有分块体积提示｜未运行测试、调用付费模型或改配置｜Selina 验证五档、兼容提示、无重发、停止与局部调整。
+
+## 2026-12-22 06:54 · 开发 · Rina · master · 03 登录保护补充
+
+跳过 产品 / 设计：Jove 指定将全屏提示改为轻量重连弹窗，沿用平台主题与按钮。
+
+- `apps/web/src/App.vue` 和 `apps/web/src/components/layout/AuthReconnect.vue` 在冷启动时保持中性背景，延迟显示等待文字。失败后显示单个原生 dialog，焦点进入重连按钮，Esc 或收起后可再打开，窄屏限制宽高。浏览器 online 或手动重试仍走原守卫，不轮询、不刷新页面。运行中普通接口异常继续保留已挂载页面。
+- `apps/web/src/stores/auth.ts`、`apps/web/src/stores/auth.test.ts` 保留重连中的提示并合并并发请求，确认身份、明确未登录或待初始化后收起。同步本期 `开发任务.md` 和本日志。接口未变。
+
+待验证｜pnpm typecheck、pnpm build 通过，Vite 有分块体积提示。原项目 5173 已提供新组件｜开发未运行测试｜Selina 验证焦点、窄屏、手动与联网重试、地址保留、未授权隔离和编辑状态。

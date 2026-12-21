@@ -84,9 +84,10 @@ export const useAuthStore = defineStore('auth', () => {
   async function bootstrap(): Promise<void> {
     if (bootstrapped.value) return;
     if (pending) return pending;
+    // 重连期间保留同一个提示，确认身份或初始化状态后再收起。
     checking.value = true;
-    unavailable.value = false;
     pending = restore().finally(() => {
+      if (bootstrapped.value) unavailable.value = false;
       checking.value = false;
       pending = undefined;
     });

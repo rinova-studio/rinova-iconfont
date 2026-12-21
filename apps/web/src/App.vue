@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 import RToast from './components/base/RToast.vue';
-import RButton from './components/base/RButton.vue';
-import BrandLogo from './components/base/BrandLogo.vue';
-import { retryBootstrap } from './router';
+import AuthReconnect from './components/layout/AuthReconnect.vue';
 import { useAuthStore } from './stores/auth';
 
 const auth = useAuthStore();
@@ -11,16 +9,11 @@ const route = useRoute();
 </script>
 
 <template>
-  <main v-if="!auth.bootstrapped" class="auth-pending" role="status" aria-live="polite">
-    <BrandLogo :size="32" />
-    <template v-if="auth.unavailable">
-      <h1>暂时无法确认登录状态</h1>
-      <p>请检查网络或稍后重试。连接恢复后将继续打开当前页面。</p>
-      <RButton variant="primary" :disabled="auth.checking" @click="retryBootstrap">重新连接</RButton>
-    </template>
-    <p v-else>正在确认登录状态…</p>
+  <RouterView v-if="auth.bootstrapped && (!route.meta.requiresAuth || auth.user)" />
+  <main v-if="!auth.bootstrapped" class="auth-pending">
+    <AuthReconnect v-if="auth.unavailable" />
+    <span v-else role="status">正在确认登录状态…</span>
   </main>
-  <RouterView v-else-if="!route.meta.requiresAuth || auth.user" />
   <RToast />
 </template>
 
@@ -28,13 +21,15 @@ const route = useRoute();
 .auth-pending {
   min-height: 100dvh;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 16px;
-  padding: var(--pad);
-  text-align: center;
-  background: var(--bg-vellum);
+  place-items: center;
+  background: var(--bg-subtle);
+  color: var(--ink-2);
 }
-.auth-pending h1 { font-size: 22px; }
-.auth-pending p { color: var(--ink-2); }
+.auth-pending > span {
+  animation: auth-wait 0s 450ms backwards;
+}
+@keyframes auth-wait {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
 </style>
