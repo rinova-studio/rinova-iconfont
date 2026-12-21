@@ -105,6 +105,8 @@ article{border-top:1px solid var(--border)}.line{gap:10px}article h2{color:var(-
 .snapshot small{font:11px/1.45 "PingFang SC",sans-serif}.options select{font:13px "PingFang SC",sans-serif}.snapshot{white-space:normal}.snapshot b{line-height:1.4}.link{flex:none}.flow>.answer{margin-top:10px}.editing .samples .baricons span,.editing .samples .baricons i{display:flex}
 @media(max-width:860px){.focus .workspace{display:block}.focus .work{height:100dvh}.workspace{padding-bottom:165px}.options select{font-size:12px}.tabs{overflow-x:auto}.talk .flow{overscroll-behavior:contain}}
 @media(max-width:360px){.options select{max-width:116px}.ver{padding-inline:5px}.snapshot{gap:7px}.composer{padding-inline:8px}.options label{gap:3px}}
+.topic [data-do="latest"]{visibility:hidden}
+.topic.history [data-do="latest"]{visibility:visible}
 </style>
 <body><main></main><div role="status" id="toast" hidden></div>
 <script>
@@ -357,7 +359,7 @@ function compose(){
  <div class="write"><textarea maxlength="180" placeholder="基于 ${title(version())} 继续修改眼神或耳朵…" aria-label="修改描述" ${busy()?'readonly':''}>${esc(draft)}</textarea>
  ${busy()?btn('stop',ico('stop',16),'send','停止'):btn('start',ico('send',17),'send','发送',!draft.trim())}</div>
  <div class="options"><select aria-label="模型" id="model" ${busy()?'disabled':''}>${['DeepSeek Flash','GPT-5 mini','Gemini Pro'].map(x=>`<option ${model===x?'selected':''}>${x}</option>`).join('')}</select>
- <label>推理强度<select aria-label="推理强度" id="power" ${busy()?'disabled':''}>${['默认','低',...(model==='GPT-5 mini'?['中']:[]),'高'].map(x=>`<option ${power===x?'selected':''}>${x}</option>`).join('')}</select></label></div></div></aside>`
+ <label>推理强度<select aria-label="推理强度" id="power" ${busy()?'disabled':''}>${['默认','关闭','低','中','高'].map(x=>`<option ${power===x?'selected':''}>${x}</option>`).join('')}</select></label></div></div></aside>`
 }
 function head(){
  return header()+`<div class="demos"><span>预设演示 · 不调用模型</span>${btn('first',editing?'载入草稿':'从选稿开始')}${btn('full','三轮示例')}</div></div>
@@ -369,17 +371,35 @@ function head(){
 function comparison(){
  return `<div class="board ruled ${inverse?'light':''}"><div class="boardtitle"><b>版本对比</b></div><div class="views">${btn('compare:'+compare,ico('cross')+'关闭对比')}</div><div class="duo">${[compare,version()].map((j,k)=>`<div><b>${title(j)} · ${k?'当前':chat().list[j].label}</b>${glyph(selected,'100%',k?T():chat().list[j].t)}</div>`).join('')}</div><div class="dock">${btn('restore:'+compare,ico('undo')+'回退到 '+title(compare)+' 继续改','yes')}${btn('compare:'+compare,'保留当前')}</div></div>`
 }
+let followLatest=true
+function syncLatest(){
+ const flow=$('.flow')
+ if(!flow?.clientHeight)return
+ followLatest=flow.scrollHeight-flow.clientHeight-flow.scrollTop<=2
+ $('.topic').classList.toggle('history',!followLatest)
+}
+const flowSize=new ResizeObserver(()=>{
+ const flow=$('.flow')
+ if(followLatest)flow.scrollTop=flow.scrollHeight
+ syncLatest()
+})
 function render(bottom=false){
+ flowSize.disconnect()
  const y=$('.flow')?.scrollTop||0
  root.className=(focus?'focus ':'')+(editing?'editing':'')
  root.innerHTML=head()+`<section class="workspace">${compose()}<div class="work">${compare>=0?comparison():studio()}${specimens()}</div></section>`+(layer?drawer():'')
- const flow=$('.flow');flow.scrollTop=bottom?flow.scrollHeight:y
+ const flow=$('.flow')
+ if(bottom)followLatest=true
+ flow.scrollTop=followLatest?flow.scrollHeight:y
+ flow.addEventListener('scroll',syncLatest,{passive:true})
+ flowSize.observe(flow)
+ syncLatest()
  if(busy())document.querySelectorAll('.work button').forEach(b=>b.disabled=true)
 }
 function action(str){
  const [key,arg]=str.split(':'),n=Number(arg)
  if(key==='stop'){clearTimeout(timer);draft=sending;sending='';phase='done';render(true);return notify('已停止，保留当前版本')}
- if(key==='latest'){const f=$('.flow');f.scrollTop=f.scrollHeight;return}
+ if(key==='latest'){const f=$('.flow');f.scrollTop=f.scrollHeight;syncLatest();return}
  if(busy())return notify('请先停止当前调整')
  if(key==='first')return init(false)
  if(key==='full'){if(editing)sessions.true={threads,selected,transforms,past,future,draft};editing=false;return init()}
