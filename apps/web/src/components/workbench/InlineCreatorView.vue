@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {
+  AdminIconifyCatalogItem,
   AiCandidate,
   AiStatusResponse,
   CopyAnalyzeItemResult,
@@ -19,6 +20,7 @@ import { useRouter } from 'vue-router';
 import { effortOptions, restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 import { aiApi } from '../../api/ai';
 import { projectsApi } from '../../api/projects';
+import { catalogAction, filterCatalog } from './iconify-catalog';
 import { sourcesApi } from '../../api/sources';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
@@ -228,6 +230,30 @@ const externalSelectedKeys = ref<string[]>([]);
 const externalFetching = ref(false);
 const externalError = ref('');
 
+const externalInput = ref<HTMLInputElement>();
+const sourcesLoading = ref(false);
+const sourcesError = ref('');
+const offlineMode = ref(false);
+const catalogOpen = ref(false);
+const catalogInput = ref<HTMLInputElement>();
+const catalogQuery = ref('');
+const catalogItems = ref<AdminIconifyCatalogItem[]>([]);
+const catalogLoading = ref(false);
+const catalogError = ref('');
+const choosingPrefix = ref('');
+const catalogMatches = computed(() => filterCatalog(catalogItems.value, catalogQuery.value));
+let searchVersion = 0;
+
+function resetExternalResults() {
+  searchVersion++;
+  externalSearching.value = false;
+  externalResults.value = [];
+  externalSelectedKeys.value = [];
+  externalError.value = '';
+}
+
+watch(selectedSourceFilter, resetExternalResults, { flush: 'sync' });
+
 const customSourceOpen = ref(false);
 const customSourceMode = ref<'url' | 'json' | 'zip'>('url');
 const customSourceUrl = ref('');
@@ -415,11 +441,74 @@ async function loadAiStatus(): Promise<void> {
 }
 
 async function loadExternalSources(): Promise<void> {
+  sourcesLoading.value = true;
+  sourcesError.value = '';
   try {
     const res = await sourcesApi.listMine();
+    offlineMode.value = res.offlineMode;
     externalSources.value = res.sources.filter((s) => s.enabled);
-  } catch {
-    void 0;
+  } catch (error) {
+    sourcesError.value = formatErrorMessage(error, '加载已启用图库失败');
+  } finally {
+    sourcesLoading.value = false;
+  }
+}
+
+async function loadCatalog() {
+  if (catalogLoading.value || offlineMode.value) return;
+  catalogLoading.value = true;
+  catalogError.value = '';
+  catalogItems.value = [];
+  try {
+    catalogItems.value = (await sourcesApi.listCatalog('')).items;
+  } catch (error) {
+    catalogError.value = formatErrorMessage(error, '加载 Iconify 目录失败');
+  } finally {
+    catalogLoading.value = false;
+  }
+}
+
+async function toggleCatalog() {
+  catalogOpen.value = !catalogOpen.value;
+  if (!catalogOpen.value) return;
+  customSourceOpen.value = false;
+  catalogQuery.value = '';
+  void loadCatalog();
+  await nextTick();
+  catalogInput.value?.focus();
+}
+
+async function chooseLibrary(item: AdminIconifyCatalogItem) {
+  const action = catalogAction(item);
+  if (choosingPrefix.value || offlineMode.value || action === 'unavailable') return;
+  choosingPrefix.value = item.prefix;
+  catalogError.value = '';
+  try {
+    let id = item.sourceId;
+    if (action === 'enable') {
+      const { source } = await sourcesApi.enableIconify(item.prefix);
+      id = source.id;
+      item.enabled = true;
+      item.sourceId = id;
+      externalSources.value = [...externalSources.value.filter(s => s.id !== id), source];
+      toast.show(`已启用「${source.name}」`);
+    }
+    if (action === 'enable' || !externalSources.value.some(s => s.id === id)) {
+      await loadExternalSources();
+    }
+    if (!id || !externalSources.value.some(s => s.id === id)) {
+      catalogError.value = '图库列表已变化，请刷新目录后重试';
+      return;
+    }
+    selectedSourceFilter.value = id;
+    catalogOpen.value = false;
+    await nextTick();
+    externalInput.value?.focus();
+    externalInput.value?.select();
+  } catch (error) {
+    catalogError.value = formatErrorMessage(error, '启用图库失败');
+  } finally {
+    choosingPrefix.value = '';
   }
 }
 
@@ -957,6 +1046,7 @@ async function searchExternal(): Promise<void> {
     externalError.value = '当前没有可用的外部图标库';
     return;
   }
+  const version = ++searchVersion;
   externalSearching.value = true;
   externalError.value = '';
   try {
@@ -966,12 +1056,13 @@ async function searchExternal(): Promise<void> {
       limit: 48,
       start: 0,
     });
+    if (version !== searchVersion) return;
     externalResults.value = res.results;
     externalSelectedKeys.value = [];
   } catch (error) {
-    externalError.value = formatErrorMessage(error, '外部图标检索失败');
+    if (version === searchVersion) externalError.value = formatErrorMessage(error, '外部图标检索失败');
   } finally {
-    externalSearching.value = false;
+    if (version === searchVersion) externalSearching.value = false;
   }
 }
 
@@ -2072,9 +2163,21 @@ onMounted(() => {
               aria-label="筛选图标来源库"
               style="width: 220px"
             />
+            <button
+              type="button"
+              class="btn"
+              :class="{ 'btn-selected': catalogOpen }"
+              :aria-expanded="catalogOpen"
+              :disabled="sourcesLoading || customSourceBusy || !!choosingPrefix || !!sourcesError"
+              @click="toggleCatalog"
+            >
+              <AppIcon name="plus" :size="13" />
+              添加图标库
+            </button>
             <div class="search-box ext-search">
               <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
               <input
+                ref="externalInput"
                 v-model="externalQuery"
                 type="text"
                 class="input"
@@ -2094,7 +2197,8 @@ onMounted(() => {
               type="button"
               class="btn"
               :class="{ 'btn-selected': customSourceOpen }"
-              @click="customSourceOpen = !customSourceOpen"
+              :disabled="!!choosingPrefix || sourcesLoading"
+              @click="catalogOpen = false; customSourceOpen = !customSourceOpen"
             >
               <AppIcon name="plus" :size="13" />
               <span>自定义图库</span>
@@ -2108,6 +2212,58 @@ onMounted(() => {
               {{ externalFetching ? '拉取中...' : `加入待入库清单 (${externalSelectedKeys.length})` }}
             </button>
           </div>
+
+          <div v-if="sourcesError" class="form-error" role="alert">
+            {{ sourcesError }}
+            <button type="button" class="btn" @click="loadExternalSources">刷新已启用图库</button>
+          </div>
+          <div v-else-if="sourcesLoading" class="field-hint" role="status">正在刷新已启用图库…</div>
+          <section v-if="catalogOpen" class="card-box custom-src-box" aria-label="Iconify 在线目录">
+            <div v-if="offlineMode" class="field-hint">
+              离线模式下无法访问 Iconify 在线目录。请从上方选择已同步的图库，或通过自定义图库导入本地文件。
+            </div>
+            <template v-else>
+              <div class="custom-src-row">
+                <strong>Iconify 在线目录</strong>
+                <input
+                  ref="catalogInput"
+                  v-model="catalogQuery"
+                  class="input ext-search"
+                  type="search"
+                  aria-label="搜索图标库名称或前缀"
+                  placeholder="搜索图库名称或前缀，如 Lucide、Ant Design"
+                />
+              </div>
+              <div v-if="catalogError" class="form-error" role="alert">
+                {{ catalogError }}
+                <button type="button" class="btn" @click="loadCatalog">刷新目录</button>
+              </div>
+              <div v-if="catalogLoading" class="field-hint" role="status">正在加载 Iconify 在线目录…</div>
+              <div v-else-if="catalogMatches.length" class="catalog-list">
+                <div v-for="item in catalogMatches" :key="item.prefix" class="catalog-row">
+                  <div>
+                    <strong>{{ item.name }}</strong>
+                    <div class="field-hint">
+                      {{ item.prefix }} · {{ item.total }} 枚 · {{ item.licenseSpdx || item.licenseTitle || '许可未知' }}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn"
+                    :disabled="!!choosingPrefix || catalogAction(item) === 'unavailable'"
+                    @click="chooseLibrary(item)"
+                  >
+                    {{ choosingPrefix === item.prefix ? '处理中…'
+                      : catalogAction(item) === 'select' ? '已启用 · 选择'
+                      : catalogAction(item) === 'enable' ? '启用并选择' : '信息不全，暂不可用' }}
+                  </button>
+                </div>
+              </div>
+              <div v-else-if="!catalogError" class="field-hint" role="status">
+                {{ catalogItems.length ? '未找到匹配的图库，请换个名称或前缀。' : 'Iconify 目录暂时为空。' }}
+              </div>
+            </template>
+          </section>
 
           <!-- Inline Custom Icon Library Form (URL / Local JSON / Local ZIP) -->
           <div v-if="customSourceOpen" class="card-box custom-src-box">
@@ -3007,6 +3163,22 @@ onMounted(() => {
 .ext-search {
   flex: 1;
   min-width: 220px;
+}
+
+.catalog-list {
+  max-height: min(36vh, 360px);
+  overflow-y: auto;
+}
+
+.catalog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
 .custom-src-box {
