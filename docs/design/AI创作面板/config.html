@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 配置 · Rinova Iconfont 设计演示</title>
+<style>
+*{box-sizing:border-box}body{--ink:#171c26;--muted:#535e70;--border:#e1e6ee;--grey:#f6f8fa;--blue:#33599a;--pale:#ebf0f7;--mono:"SF Mono",Menlo,monospace;margin:0;background:white;color:var(--ink);font:14px/1.55 "Helvetica Neue",-apple-system,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:7px;border:none;background:none;padding:0;cursor:pointer;transition:color .16s,background .16s,border-color .16s}button:disabled{cursor:default;opacity:.43}button:focus-visible,.pad:focus-visible{outline:2px solid #33599a;outline-offset:-2px}button:enabled:hover{background:var(--grey);color:var(--blue)}button:enabled:active{filter:brightness(.93)}
+svg{flex:none;display:block}.tiger{fill:currentColor;pointer-events:none}small{font:11px/1.4 var(--mono);color:var(--muted)}h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:15px}
+header,.brand,nav,nav>*,.profile,.profile span,.crumb,.trail,.back,.demos,.tabs,.tabs>*,.line,h1,h2,.state,.briefhead,.submit,.opt,.views,.boardtitle,.dimension,.dock,.toolbar,.tl,.baricons,.baricons span,.sizes,.local,.item{display:flex;align-items:center}
+header,.crumb,.tabs{padding:0 30px;border-bottom:1px solid var(--border);white-space:nowrap}
+header{height:58px;gap:32px;border-top:3px solid var(--blue)}.brand{gap:11px;font-weight:800;letter-spacing:.04em;font-size:15px}nav{gap:4px}nav>*{padding:0 16px;color:#535e70;font-weight:500;height:44px}nav strong{background:var(--blue);color:white;font-weight:700}.profile{margin-left:auto;gap:28px}.profile span{gap:7px;font-size:13px}.profile small{padding:1px 5px;background:var(--grey)}.profile i,.state:before{content:"";width:6px;height:6px;border-radius:50%;background:#1f7a4d}
+header{background:white}.tabs{gap:30px;height:49px;background:white;color:var(--muted)}.tabs b{height:100%;color:var(--blue);border-bottom:2px solid}.tabs aside{margin-left:auto;font-size:12px}
+body{background:var(--grey);font-size:14px}section{max-width:1480px;margin:auto;padding:24px 3vw 42px}.row,.btn,.mark,label,.tag,.toggle,summary{display:flex;align-items:center;gap:9px}.spread{justify-content:space-between}h1{gap:10px;font-size:22px}h2{gap:8px;font-size:16px}p,aside,summary{color:var(--muted);font-size:13px}p{margin-top:4px}.btn,select,input{background:white;border:1px solid #ced7e4;border-radius:4px;padding:0 13px;height:35px;color:var(--ink);font:inherit;font-size:13px}.btn:hover,select:hover{border-color:var(--blue)}.primary,.primary:enabled:hover{color:white;background:var(--blue);border-color:var(--blue)}.primary:enabled:hover{background:#234880}
+.grid{display:grid;grid-template-columns:246px 1fr;margin:22px 0;border:1px solid var(--border);background:white;border-radius:7px;overflow:hidden}.side{border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 12px;gap:6px;background:#fbfcfe}.side h2{margin:0 9px 10px}.provider{justify-content:start;width:100%;text-align:left;gap:11px;padding:14px 12px;border-radius:5px}.provider.active{color:var(--blue);background:#e8eff9;box-shadow:inset 3px 0 var(--blue)}.mark{width:36px;height:36px;justify-content:center;border-radius:9px;background:#18212f;color:white;font-size:19px;font-weight:700}.m1{background:#416de8}.m2{background:linear-gradient(135deg,#406fd4,#8874c6 65%,#eb927f)}.provider aside{margin-top:2px;font-size:12px}.provider>svg{margin-left:auto}.side footer{margin:auto 8px 0;padding-top:18px;border-top:1px solid var(--border)}footer strong{display:block;margin:5px 0;overflow-wrap:anywhere}.link{color:var(--blue);font-size:13px;gap:5px;padding:4px}
+.panel{min-width:0;padding:22px 26px}.connection{margin:16px 0 23px;display:grid;grid-template-columns:1.5fr 1fr;gap:14px;padding:14px 18px;background:#f5f8fc;border:1px solid #e3eaf4;border-radius:4px}.connection div+div{border-left:1px solid #dbe3ee;padding-left:24px}.connection small{display:block;color:#222e41;font-size:13px;margin-top:5px;overflow-wrap:anywhere}.green{color:#217353;font-size:12px;display:inline-flex;align-items:center;gap:5px}.green:before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
+.table{margin-top:12px}.tr{display:grid;align-items:center;grid-template-columns:minmax(165px,1.7fr) minmax(120px,1fr) 80px 108px 56px;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}.tr:first-child{background:var(--grey);font-size:12px;color:var(--muted);padding-block:9px;border:none}.tr:last-child{border-bottom:1px solid var(--border)}.tr:hover:not(:first-child){background:#fafcff}.tr b,.tr small{display:block;overflow-wrap:anywhere}.tr small{margin-top:3px}.tr>*:last-child{justify-self:end}.tr select{width:108px}.toggle{width:34px;height:19px;padding:3px;border-radius:14px;background:#b7c1ce}.toggle:after{content:"";background:white;width:13px;height:13px;border-radius:50%}.toggle.on,.toggle.on:enabled:hover{background:var(--blue);justify-content:end}.toggle:not(.on):enabled:hover{background:#8898b4}
+.tag{background:var(--pale);color:var(--blue);font-size:12px;padding:4px 8px;border-radius:3px;justify-self:start;gap:5px}.tr button{justify-self:start}.tr .link{padding-inline:0}select{cursor:pointer;padding:0 8px;min-width:0}select:disabled{color:#606c7e;background:#f6f8fa}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:13px}.scene{border-radius:6px;background:white;border:1px solid var(--border);padding:18px;display:grid;grid-template-columns:100px 1fr;align-items:center;gap:20px}.art{height:100px;border:1px solid #dbe4f2;background:radial-gradient(#c8d5e9 .75px,transparent 1px) 0 0/11px 11px,#f1f5fb;display:grid;place-items:center;color:#1e3455;border-radius:4px}.fields{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:11px}label{display:grid;gap:5px;color:var(--muted);font-size:12px;min-width:0}label>*{width:100%}.scene b{color:var(--blue)}dialog{border:none;border-radius:8px;padding:25px;width:min(430px,94vw);color:inherit;box-shadow:0 20px 70px #13234230}dialog::backdrop{background:#152b4a50}dialog label{margin:16px 0}dialog .end{justify-content:end;margin-top:23px}#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1d304e;color:white;padding:10px 18px;border-radius:5px;z-index:5}.err{color:#ab4035}
+@media(max-width:1080px){.grid{grid-template-columns:190px 1fr}.panel{padding:18px}.scene{grid-template-columns:68px 1fr;gap:12px}.art{height:76px}.profile span:first-child{display:none}.side{padding:16px 6px}.tr{padding-inline:7px}}
+@media(max-width:930px){.grid,.preview{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(3,1fr);padding:8px;border-bottom:1px solid var(--border)}.side h2,.profile{display:none}.side footer{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding-top:5px}.tabs{overflow:auto;gap:20px}.tabs aside{display:none}header,.tabs{padding-inline:14px}}
+@media(max-width:680px){nav span,.provider>svg,.provider aside,.subtle{display:none}.provider{justify-content:center;flex-direction:column;padding:7px 1px;gap:3px;font-size:12px}.mark{width:28px;height:28px}.mark svg{width:21px}.panel{padding:14px}.connection{display:block;padding:12px}.connection div+div{border:none;padding:10px 0 0}.tr:first-child{display:none}.tr{grid-template-columns:1fr auto auto;padding:12px 0}.tr div{grid-column:span 2}.tr select{grid-row:2}.tr button.toggle{grid-row:1;grid-column:3;justify-self:end}.tr select:before{content:"强度"}.scene{display:block;padding:14px}.art{display:none}.fields{grid-template-columns:1fr 100px}header{justify-content:space-between;gap:5px}.tabs{font-size:12px;gap:15px}.btn{padding-inline:9px}section{padding-top:16px}.grid{margin-top:12px}h1{font-size:18px}.side footer{flex-wrap:wrap}.side footer button{margin-left:auto}.panel h2{font-size:14px}summary{font-size:12px}}
+@media(min-width:931px) and (max-height:850px){section{padding-top:14px}.grid{margin:12px 0}.panel{padding:14px 20px}.tr{padding-block:8px}.connection{padding-block:9px;margin:10px 0 13px}.scene{padding:11px;grid-template-columns:80px 1fr}.art{height:80px}.preview{margin-top:8px}.fields{margin-top:4px}.provider{padding-block:10px}}
+#key{min-width:0;flex:1}.scene>div,.panel,.grid,.side{min-width:0}
+</style>
+<body><main></main><dialog></dialog><div id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s), root=$('main')
+const paths={
+ user:'M8 8a4 4 0 1 1 8 0a4 4 0 1 1-8 0M4 21a8 7 0 0 1 16 0',
+ cart:'M2 4h3l3 12h11l3-9H6M10 20a1 1 0 1 1-2 0a1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0a1 1 0 1 1 2 0',
+ theme:'M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h2a5 5 0 0 0 4-6Q19 3 12 3ZM7 12h1M10 8h1M15 8h1',
+ spark:'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z M20 2v5m-2.5-2.5h5',
+ play:'M6 4L20 12 6 20Z', stop:'M6 6H18V18H6Z', plus:'M5 12H19M12 5V19', minus:'M5 12H19',
+ left:'M15 5L8 12 15 19',right:'M9 5L16 12 9 19', arrow:'M3 12H21M14 5L21 12 14 19',
+ send:'M5 19L19 5M6 5H19V18', down:'M6 9L12 15 18 9', ok:'M4 12L9 17 20 6',
+ cross:'M6 6L18 18M18 6L6 18', edit:'M4 20L9 19 21 7 17 3 5 15Z M14 6L18 10',
+ reset:'M4 10a8 8 0 1 1 1 7M4 4V10H10',turn:'M8 4A9 9 0 1 1 4 8M8 10V4H2',
+ grid:'M3 3H21V21H3Z M3 9H21M3 15H21M9 3V21M15 3V21',
+ contrast:'M12 3a9 9 0 1 1-.01 0M12 3V21M9 4V20M6 6V18',
+ stack:'M2 7L12 2 22 7 12 12ZM2 12L12 17 22 12M2 17L12 22 22 17',
+ sliders:'M3 7H8M12 7H21M3 17H14M18 17H21M8 5h4v4H8ZM14 15h4v4h-4Z',
+ image:'M3 4H21V20H3ZM3 16l6-6 5 5 3-3 4 4M16 8h.2',
+ box:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M8 8H16V16H8Z',
+ download:'M12 3V15M7 10L12 15 17 10M4 15V20H20V15',
+ pencil:'M5 18H19M4 12L14 2 18 6 8 16H4Z',
+ trash:'M4 6H20M9 3H15M6 6L7 21H17L18 6M10 10V17M14 10V17',
+ list:'M4 5H10V11H4ZM14 5H20V11H14ZM4 15H10V21H4ZM14 15H20V21H14Z'
+}
+function ico(k,n=17){return `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`}
+function mirror(d){return `<path d="${d}"/><path transform="translate(100 0) scale(-1 1)" d="${d}"/>`}
+function art(i){
+const p=d=>`<path d="${d}"/>`
+if(i===0)return mirror('M50.12 9Q37 9 30 14Q12 1 5 13Q1 20 10 34L5 49L18 46L5 57L18 58L10 66L30 82L36 80L33 91L50.12 96V89L40 87L43 78L50.12 74V69L38 75L27 70L32 64L22 65L28 55L18 53L26 48L16 39L22 30L15 24L15 16L28 22L38 17L44 28L37 25L42 34L50 39Z M22 35L40 41L45 55L35 50L32 44Z M29 51L36 55L40 62L33 59Z M24 26L34 29L39 36Z')+p('M39 61Q50 56 61 61L50 73ZM44 79L50 76L56 79L50 83Z M47 16H53V48H47Z')
+}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const logo=`<svg viewBox="0 0 26 26" width="26" height="26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V7H9ZM9 12H18V18H9ZM9 20H18L25 25H15Z"/><path d="M20 1H25V18H20Z" fill="#33599a"/></svg>`
+
+const head=`<header><div class="brand">${logo}RINOVA ICONFONT</div>
+ <nav><span>首页</span><span>项目管理</span><strong>平台管理</strong></nav>
+ <div class="profile"><span>${ico('cart',18)} 图标篮 <small>0</small></span><span>${ico('theme')} 外观</span><span><i></i>${ico('user')} Jove · 管理员</span></div></header>`
+const providers=['OpenAI','DeepSeek','Gemini']
+const levels=['默认','低','中','高']
+const initial=[
+ {url:'https://api.openai.com/v1',items:[['GPT-5','gpt-5','0123',2,true],['GPT-5 mini','gpt-5-mini','0123',1,true],['GPT-4.1','gpt-4.1','0',0,false]]},
+ {url:'https://api.deepseek.com',items:[['DeepSeek Chat','deepseek-chat','0',0,true],['DeepSeek Reasoner','deepseek-reasoner','0',0,true]]},
+ {url:'https://generativelanguage.googleapis.com/v1beta',items:[['Gemini 3 Pro','gemini-3-pro-preview','013',3,true],['Gemini Flash','gemini-2.5-flash','0',0,false]]}
+]
+let data,p,def,choices,timer
+function reset(){data=structuredClone(initial);p=0;def=data[0].items[0];choices=[null,null];render()}
+function mark(i){return '<span class="mark m'+i+'"><svg width="26" height="26" viewBox="0 0 32 32" fill="white">'+[
+ Array.from({length:6},(_,n)=>'<path transform="rotate('+n*60+' 16 16)" d="M10 12V9a7 7 0 0 1 13-2L25 11 16 16" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/>').join(''),
+ '<path d="M2 11Q7 9 12 14T22 16Q20 9 28 7L26 12 31 11Q29 16 25 17Q21 27 11 23Q4 20 2 11M8 14Q12 21 19 20Z" fill-rule="evenodd"/>',
+ '<path d="M16 1Q17 15 31 16Q17 17 16 31Q15 17 1 16Q15 15 16 1"/>'][i]+'</svg></span>'}
+function effort(m,v,handler){return '<select aria-label="推理强度" '+(m[2].length===1?'disabled ':'')+'onchange="'+handler+'">'+[...m[2]].map(k=>'<option value="'+k+'" '+(k==v?'selected':'')+'>'+(m[2].length===1?'仅默认':levels[k])+'</option>').join('')+'</select>'}
+function notify(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,2600)}
+function owner(m){return data.findIndex(x=>x.items.includes(m))}
+const enabled=()=>data.flatMap(x=>x.items.filter(m=>m[4]))
+function update(s){choices=choices.map(c=>c&&c.m[4]?c:null);render();notify(s)}
+function setDefault(i){def=data[p].items[i];choices=[null,null];update('平台默认已更新，两个预览已切换到新默认')}
+function toggle(i){const m=data[p].items[i];if(m===def)return notify('请先将其他已启用模型设为平台默认');m[4]=!m[4];update(m[4]?'两个场景均可选择该模型':'该模型已从两个场景移除')}
+function change(i,v){const m=data[p].items[i];m[3]=+v;choices.forEach(c=>{if(c?.m===m)c.v=null});update('默认推理强度已同步至预览')}
+function pick(j,i){choices[j]={m:enabled()[i],v:null};render()}
+function scene(j){
+const c=choices[j],m=c?.m||def
+return `<div class="scene"><div class="art">${j?'<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H6a5 5 0 0 1 0-10 6 6 0 0 1 12 0 5 5 0 0 1 0 10h-1M12 20V10m-4 4 4-4 4 4"/><rect x="6" y="8" width="12" height="14" stroke="#638bc9" stroke-width=".5" stroke-dasharray="1 1"/></svg>':'<svg width="58" height="58" viewBox="0 0 100 100" fill="currentColor">'+art(0)+'</svg>'}</div>
+<div><div class="spread row"><b class="row">${ico(j?'box':'spark')}${j?'AI 调整':'AI 创作'}</b><aside>${m===def?'平台默认':providers[owner(m)]}</aside></div>
+<div class="fields"><label>模型<select onchange="pick(${j},this.value)">${data.map((x,i)=>x.items.some(a=>a[4])?`<optgroup label="${providers[i]}">${x.items.filter(a=>a[4]).map(a=>`<option value="${enabled().indexOf(a)}" ${a===m?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`:'').join('')}</select></label>
+<label>推理强度${effort(m,c?.v??m[3],`choices[${j}]={m:choices[${j}]?.m||def,v:+this.value}`)}</label></div></div></div>`}
+
+function render(){
+const x=data[p]
+root.innerHTML=head+`<div class="tabs"><span>成员账号管理</span><span>备份与恢复</span><span>离线同步设置</span><b>${ico('spark',14)} AI 配置</b><aside>交互演示 · 未连接真实服务</aside></div>
+<section><div class="row spread"><h1>AI 图标服务 <span class="tag">演示数据</span></h1><button class="btn" onclick="reset()">${ico('reset',15)}重置示例</button></div>
+<p>每个服务商共用一套连接配置。已启用的模型可用于 AI 创作和 AI 调整。</p>
+<div class="grid"><div class="side"><h2>服务商</h2>${data.map((a,i)=>`<button class="provider ${i===p?'active':''}" onclick="p=${i};render()">${mark(i)}<div><b>${providers[i]}</b><aside>已启用 ${a.items.filter(m=>m[4]).length} / ${a.items.length} 个模型</aside></div>${ico('right',14)}</button>`).join('')}
+<footer><aside>全平台默认模型</aside><strong>${esc(def[0])}</strong><button class="link" onclick="p=owner(def);render()">${providers[owner(def)]} ${ico('arrow',15)}</button></footer></div>
+<div class="panel"><div class="row spread"><h2>${providers[p]} <span class="green">已配置</span></h2><button class="btn" onclick="connection()">${ico('sliders',15)}编辑连接</button></div>
+<div class="connection"><div><aside>接口地址</aside><small>${esc(x.url)}</small></div><div><aside>API 密钥 · 模拟</aside><small>•••• •••• •••• ${x.key||'DEMO'}</small></div></div>
+<div class="row spread"><h2>模型列表</h2><button class="btn primary" onclick="model()">${ico('plus',15)}添加模型</button></div>
+<div class="table"><div class="tr"><span>显示名 / 模型 ID</span><span>默认推理强度</span><span>启用</span><span>平台默认</span><span>操作</span></div>
+${x.items.map((m,i)=>`<div class="tr"><div><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div>${effort(m,m[3],`change(${i},this.value)`)}
+<button class="toggle ${m[4]?'on':''}" role="switch" aria-label="启用 ${esc(m[0])}" aria-checked="${m[4]}" onclick="toggle(${i})"></button>
+${m===def?`<span class="tag">${ico('ok',14)}平台默认</span>`:`<button class="link" onclick="setDefault(${i})" ${m[4]?'':'disabled'}>设为默认</button>`}
+<button class="link" onclick="model(${i})">${ico('edit',14)}编辑</button></div>`).join('')}</div></div></div>
+<div class="row spread"><h2>用户端预览 <span class="tag">${enabled().length} 个模型可用</span></h2><button class="link" onclick="choices=[null,null];render()">恢复平台默认 ${ico('reset',14)}</button></div>
+<div class="preview">${scene(0)}${scene(1)}</div><p>试着分别切换模型，查看可用的推理强度。档位为示例，选择「默认」时沿用服务商设置。刷新页面将重置演示。</p></section>`
+}
+const dialog=$('dialog')
+function openForm(title,content,save){
+dialog.innerHTML=`<form autocomplete="off"><div class="row spread"><h2>${title}</h2><button type="button" class="link" onclick="dialog.close()" aria-label="关闭">${ico('cross')}</button></div>${content}<p class="err" role="alert"></p><div class="row end"><button class="btn" type="button" onclick="dialog.close()">取消</button><button class="btn primary">保存配置</button></div></form>`
+dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const error=save();if(error){$('.err').textContent=error;return}dialog.close();update('演示配置已更新')}
+dialog.showModal()
+}
+function connection(){
+const x=data[p]
+openForm(providers[p]+' · 编辑连接',`<p>更改后将用于此服务商下的所有模型。</p><label>接口地址<input id="url" type="url" maxlength="120" required value="${esc(x.url)}"></label>
+<label>模拟密钥<div class="row"><input id="key" value="•••• •••• ${x.key||'DEMO'}" readonly><button type="button" class="btn" onclick="$('#key').value='•••• •••• D'+Math.floor(100+Math.random()*900)">模拟更换</button></div></label><p>仅展示模拟密钥。请勿在地址中填写任何凭据，演示不会发起连接。</p>`,()=>{
+const url=new URL($('#url').value)
+if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)return '请填写不含凭据、查询参数或片段的 HTTP(S) 地址'
+x.url=$('#url').value;x.key=$('#key').value.slice(-4)
+})
+}
+function model(i){
+const list=data[p].items,m=list[i]||['','','0',0,true]
+openForm((list[i]?'编辑':'添加')+'模型 · '+providers[p],`<label>模型 ID<input id="mid" maxlength="48" required pattern="[a-zA-Z0-9._:\\/\\-]+" value="${esc(m[1])}" ${list[i]?'readonly':''} placeholder="输入示例模型 ID"></label><label>显示名<input id="name" maxlength="24" required value="${esc(m[0])}" placeholder="用户选择时看到的名称"></label>
+<label>默认推理强度${effort(m,m[3],'')}</label><p>${list[i]?'修改将同步到两个用户端预览。':'新模型将自动启用。未知模型仅沿用服务商默认强度。'}</p>`,()=>{
+const id=$('#mid').value,name=$('#name').value.trim()
+if(!name||!id.trim())return '请填写模型 ID 和显示名'
+if(data.some(x=>x.items.some(a=>a!==m&&a[0]===name)))return '显示名已使用，请换一个名称'
+if(list.some(a=>a!==m&&a[1]===id))return '当前服务商已有此模型'
+m[0]=name;m[1]=id;m[3]=+dialog.querySelector('select').value
+if(!list[i])list.push(m)
+choices.forEach(c=>{if(c?.m===m)c.v=null})
+})
+}
+reset()
+</script></body></html>
