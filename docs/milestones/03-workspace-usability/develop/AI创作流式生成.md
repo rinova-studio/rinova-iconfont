@@ -21,7 +21,21 @@
 
 模型按提示在最终答复首字段写公开构思。服务端只从该字段取汉字、数字、空格和常用中文标点，最多 120 字。超长、出现不支持的字符或代码时隐藏说明，保留候选生成。前端按每次收到的最新文本更新，不模拟打字，不追加第二次模型请求。
 
+## 2026-12-22 · 推理强度（待验证）
+
+生成按钮旁使用「推理强度」下拉框。默认不传强度，服务商决定实际行为。浏览器按账号、服务模式、协议和模型分别记忆，选择默认会清除该项。加载和提交前获取模型能力，失效选项回到默认。生成中锁定选项，停止操作同时覆盖提交前的状态查询和生成流。
+
+| 已确认的官方 Chat Completions 服务 | 模型 | 页面可选项 |
+| --- | --- | --- |
+| DeepSeek | deepseek-flash、deepseek-v4-pro | 默认、低、高 |
+| OpenAI | GPT-5.2、5.4、5.4 mini、5.4 nano、5.5 及代码中列明的快照 | 默认、低、中、高 |
+| 其他端点、协议或未核实的模型 | 全部 | 仅默认 |
+
+[DeepSeek 官方说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 映射到 high，故不重复显示中档。max 超出本次选择范围。[OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) 采用 reasoning_effort，已核实的模型请求省略自定义 temperature。档位依据 [GPT-5.2](https://developers.openai.com/api/docs/models/gpt-5.2)、[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)、[mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)、[nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano) 和 [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) 的模型页。
+
 ## 待测试角色验证
+
+- 用模拟上游核对默认字段缺省、低中高实际传参、未知端点与非法档位拒绝。回归账号隔离、刷新记忆、切换模型、生成中停止与连续请求。
 
 - 使用可控的模拟上游，覆盖三种协议、跨字节分片、延迟超过 45 秒、构思跨帧转义、缺失说明、异常内容过滤、危险 SVG 混入、部分成功和全部拒绝。
 - 验证首枚先显示、手动切换和精修不被覆盖、小屏滚动能随时停止，以及减少动画选项。

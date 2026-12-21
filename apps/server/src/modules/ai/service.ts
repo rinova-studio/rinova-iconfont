@@ -25,7 +25,7 @@ import { projectIcons, systemSettings } from '../../db/schema.js';
 import { AppError } from '../../errors.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
 import { candidateStream } from './candidate-stream.js';
-import { AiStreamInterrupted, streamAiProvider, callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
+import { AiStreamInterrupted, supportedEfforts, streamAiProvider, callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
 import {
   type RawAiCandidate,
   isOffTopicIconPrompt,
@@ -361,6 +361,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const stored = loadStored();
       return {
         enabled: stored.enabled && stored.lastTestStatus === 'passed',
+        reasoningEfforts: supportedEfforts(stored),
         mode: stored.mode,
         provider: stored.provider,
         model: stored.model,
@@ -373,6 +374,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
       emit?: (event: AiGenerationEvent) => void,
     ): Promise<AiGenerateResponse> {
       const { stored, apiKey } = ensureReadyConfig();
+
+      if (input.reasoningEffort && !supportedEfforts(stored).includes(input.reasoningEffort)) {
+        throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '当前模型不支持该推理强度，请重新选择');
+      }
 
       if (isOffTopicIconPrompt(input.prompt)) {
         throw new AppError(
@@ -431,6 +436,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         baseUrl: stored.baseUrl,
         model: stored.model,
         apiKey,
+        reasoningEffort: input.reasoningEffort,
         systemPrompt: buildIconPrompt(Boolean(emit)),
         userPrompt: userPromptParts.join('\n\n'),
         signal,

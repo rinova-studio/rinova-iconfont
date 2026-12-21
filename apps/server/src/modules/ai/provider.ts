@@ -1,4 +1,4 @@
-import { readAiFrames, type AiModelOption, type AiProvider } from '@rinova/shared';
+import { readAiFrames, type AiModelOption, type AiProvider, type ReasoningEffort } from '@rinova/shared';
 import { redactSecretFromText } from './crypto.js';
 
 export interface AiCompletionRequest {
@@ -8,6 +8,7 @@ export interface AiCompletionRequest {
   apiKey?: string | null;
   systemPrompt: string;
   userPrompt: string;
+  reasoningEffort?: ReasoningEffort;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -73,6 +74,32 @@ export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): st
   return OPENAI_VERSIONED_PREFIX_RE.test(root) ? `${root}/models` : `${root}/v1/models`;
 }
 
+// 按实际 Chat Completions 端点和模型共同判断，不从协议名称猜测服务商。
+const openAiEffortModels = new Set([
+  'gpt-5.2', 'gpt-5.2-2025-12-11',
+  'gpt-5.4', 'gpt-5.4-2026-03-05',
+  'gpt-5.4-mini', 'gpt-5.4-mini-2026-03-17',
+  'gpt-5.4-nano', 'gpt-5.4-nano-2026-03-17',
+  'gpt-5.5', 'gpt-5.5-2026-04-23',
+]);
+
+export function supportedEfforts(
+  config: Pick<AiCompletionRequest, 'provider' | 'baseUrl' | 'model'>,
+): ReasoningEffort[] {
+  const { provider, baseUrl, model } = config;
+  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
+  const endpoint = resolveChatEndpoint(provider, baseUrl);
+  if (endpoint === 'https://api.deepseek.com/v1/chat/completions' ||
+      endpoint === 'https://api.deepseek.com/chat/completions') {
+    // DeepSeek 将 medium 映射为 high，界面只提供独立档位。
+    return ['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? ['low', 'high'] : [];
+  }
+  if (endpoint === 'https://api.openai.com/v1/chat/completions' && openAiEffortModels.has(model)) {
+    return ['low', 'medium', 'high'];
+  }
+  return [];
+}
+
 function chatRequest(req: AiCompletionRequest, stream: boolean) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
@@ -110,7 +137,8 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     }
     body = {
       model: req.model,
-      temperature: 0.4,
+      ...(supportedEfforts(req).length ? {} : { temperature: 0.4 }),
+      ...(req.reasoningEffort ? { reasoning_effort: req.reasoningEffort } : {}),
       messages: [
         { role: 'system', content: req.systemPrompt },
         { role: 'user', content: req.userPrompt },

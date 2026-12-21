@@ -60,8 +60,8 @@ export const aiApi = {
     }, response => readGeneration(response, receive));
   },
 
-  getStatus(): Promise<AiStatusResponse> {
-    return apiGet<AiStatusResponse>('/api/ai/status');
+  getStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
+    return apiRequest<AiStatusResponse>('/api/ai/status', { method: 'GET', signal });
   },
 
   generate(input: AiGenerateInput): Promise<AiGenerateResponse> {

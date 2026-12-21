@@ -1,9 +1,9 @@
-import type { AiGenerationEvent } from '@rinova/shared';
+import { aiGenerateSchema, type AiGenerationEvent } from '@rinova/shared';
 import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
-import { AiStreamInterrupted, streamAiProvider, type AiFetchFn } from './provider.js';
+import { AiStreamInterrupted, supportedEfforts, streamAiProvider, type AiFetchFn } from './provider.js';
 import { candidateStream } from './candidate-stream.js';
 import { aiRoutes } from './routes.js';
 import { createAiService } from './service.js';
@@ -39,6 +39,8 @@ it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG
     });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
+    await expect(service.generateCandidates({ prompt: '虎头', count: 2, reasoningEffort: 'high' }))
+      .rejects.toMatchObject({ statusCode: 400, code: 'AI_INVALID_REQUEST' });
     const events: AiGenerationEvent[] = [];
     const pending = service.generateCandidates({ prompt: '虎头', count: 2 }, request.signal,
       event => events.push(event));
@@ -144,3 +146,30 @@ it.each([undefined, '<svg/>', '{"secret":"private"}', 'sk-private', '过'.repeat
     expect(accept).toHaveBeenCalledOnce();
   },
 );
+
+it('按协议、官方端点与确切模型限定可选推理强度', () => {
+  const deepseek = { ...request, baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash' };
+  expect(supportedEfforts(deepseek)).toEqual(['low', 'high']);
+  expect(supportedEfforts({ ...deepseek, provider: 'openai-compatible', baseUrl: deepseek.baseUrl + '/v1' }))
+    .toEqual(['low', 'high']);
+  expect(supportedEfforts({ ...deepseek, baseUrl: 'https://example.invalid/v1' })).toEqual([]);
+  expect(supportedEfforts({ ...deepseek, model: 'deepseek-flash-local' })).toEqual([]);
+  expect(supportedEfforts({ ...deepseek, provider: 'ollama' })).toEqual([]);
+  expect(supportedEfforts({ ...request, baseUrl: 'https://api.openai.com/v1', model: 'gpt-5.4' }))
+    .toEqual(['low', 'medium', 'high']);
+  expect(aiGenerateSchema.safeParse({ prompt: '虎头', reasoningEffort: 'max' }).success).toBe(false);
+});
+
+it.each([undefined, 'low', 'high'] as const)('DeepSeek SSE 请求真实传参，默认省略字段 %s', async effort => {
+  let body: Record<string, unknown> = {};
+  await streamAiProvider({
+    ...request, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', reasoningEffort: effort,
+  }, vi.fn(), vi.fn(), async (_, init) => {
+    body = JSON.parse(String(init.body));
+    return new Response('data: [DONE]\n\n');
+  });
+  expect(body.stream).toBe(true);
+  expect(body).not.toHaveProperty('temperature');
+  if (effort) expect(body.reasoning_effort).toBe(effort);
+  else expect(body).not.toHaveProperty('reasoning_effort');
+});

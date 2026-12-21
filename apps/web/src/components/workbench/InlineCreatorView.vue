@@ -16,6 +16,7 @@ import type {
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { effortOptions, restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 import { aiApi } from '../../api/ai';
 import { projectsApi } from '../../api/projects';
 import { sourcesApi } from '../../api/sources';
@@ -139,6 +140,19 @@ const aiStatus = ref<AiStatusResponse>({
   model: '',
 });
 const aiStatusLoading = ref(true);
+const effortUser = computed(() => auth.user?.id ?? '');
+const effortChoices = computed(() => effortOptions(aiStatus.value));
+const selectedEffort = ref('');
+watch([effortUser, () => aiStatus.value.model, () => aiStatus.value.mode, () => aiStatus.value.provider,
+  () => aiStatus.value.reasoningEfforts?.join(',')], () => {
+  selectedEffort.value = restoreEffort(effortUser.value, aiStatus.value) ?? '';
+}, { immediate: true, flush: 'sync' });
+
+function chooseEffort(value: string) {
+  selectedEffort.value = validEffort(aiStatus.value, value) ?? '';
+  saveEffort(effortUser.value, aiStatus.value, selectedEffort.value);
+}
+
 const aiPrompt = ref('');
 const promptTextareaRef = ref<HTMLTextAreaElement | null>(null);
 const aiStyleHint = ref('线性 1.75px 极简几何，统一 24×24 网格');
@@ -449,18 +463,27 @@ async function generateCandidates(): Promise<void> {
   generation = controller;
   aiError.value = '';
   submittedPrompt.value = aiPrompt.value.trim();
-  generationStatus.value = '正在提交描述';
+  const style = aiStyleHint.value.trim() || undefined;
+  const reference = referenceIconId.value || undefined;
+  generationStatus.value = '正在确认模型';
   designSummary.value = '';
   acceptedCount.value = 0;
   rejectedCount.value = 0;
   aiGenerating.value = true;
   try {
+    // 管理员可能在另一个窗口切换模型。生成前刷新能力，停止时一并取消。
+    const current = await aiApi.getStatus(controller.signal);
+    if (generation !== controller) return;
+    aiStatus.value = current;
+    const reasoningEffort = validEffort(current, selectedEffort.value);
+    generationStatus.value = '正在提交描述';
     await aiApi.streamGeneration({
+      ...(reasoningEffort ? { reasoningEffort } : {}),
       prompt: submittedPrompt.value,
-      style: aiStyleHint.value.trim() || undefined,
+      style,
       count: 4,
       projectId: props.project.id,
-      referenceIconId: referenceIconId.value || undefined,
+      referenceIconId: reference,
     }, controller.signal, event => {
       if (generation !== controller) return;
       switch (event.type) {
@@ -1589,24 +1612,37 @@ onMounted(() => {
 
               <div v-if="aiError" class="form-error" role="alert">{{ aiError }}</div>
 
-              <button
-                v-if="aiGenerating"
-                type="button"
-                class="btn btn-block generation-stop"
-                @click="stopGeneration"
-              >
-                <span aria-hidden="true">■</span> 停止生成 · {{ elapsedSeconds }} 秒
-              </button>
-              <button
-                v-else
-                type="button"
-                class="btn btn-ai btn-block"
-                :disabled="!aiPrompt.trim()"
-                @click="generateCandidates"
-              >
-                <AppIcon name="sparkle" :size="14" />
-                <span>生成 4 枚单色候选图标</span>
-              </button>
+              <div class="generation-actions" :class="{ pending: aiGenerating }">
+                <div class="effort-control" :title="effortChoices.length === 1 ? '当前模型仅使用服务商默认设置' : undefined">
+                  <label class="field-label" for="generation-effort">推理强度</label>
+                  <RSelect
+                    id="generation-effort"
+                    :model-value="selectedEffort"
+                    :options="effortChoices"
+                    :disabled="aiGenerating || aiStatusLoading || effortChoices.length === 1"
+                    aria-label="推理强度"
+                    @update:model-value="chooseEffort"
+                  />
+                </div>
+                <button
+                  v-if="aiGenerating"
+                  type="button"
+                  class="btn btn-block generation-stop"
+                  @click="stopGeneration"
+                >
+                  <span aria-hidden="true">■</span> 停止生成 · {{ elapsedSeconds }} 秒
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="btn btn-ai btn-block"
+                  :disabled="!aiPrompt.trim()"
+                  @click="generateCandidates"
+                >
+                  <AppIcon name="sparkle" :size="14" />
+                  <span>生成 4 枚单色候选图标</span>
+                </button>
+              </div>
 
               <div v-if="generationStatus" class="generation-status" :class="{ pending: aiGenerating }">
                 <div class="generation-prompt">「{{ submittedPrompt }}」</div>
@@ -2623,11 +2659,31 @@ onMounted(() => {
   margin-top: 6px;
 }
 
-.generation-stop {
+.generation-actions {
   flex: none;
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.generation-actions.pending {
   position: sticky;
   top: 0;
   z-index: 1;
+  background: var(--bg);
+}
+
+.effort-control {
+  display: grid;
+  gap: 6px;
+}
+
+.generation-actions .btn {
+  padding-inline: 6px;
+}
+
+.generation-stop {
   background: var(--bg-subtle);
   color: var(--accent);
 }

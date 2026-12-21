@@ -23,3 +23,13 @@
 - 同步 `docs/接口契约.md`、[03 补充](../../develop/AI创作流式生成.md) 与本日志。
 
 待验证｜pnpm typecheck 和 pnpm build 通过，5173 已返回新版组件，3000 已重载，直连与代理健康正常｜未执行测试或真实模型请求｜测试角色验证逐步显示、缺失或拒绝说明、逐枚校验、停止和异常恢复。
+
+## 2026-12-22 04:48 · 开发 · Rina · master · 03 验收后补充
+
+跳过 产品 / 设计：Jove 指定在生成按钮旁直接增加推理强度，复用 RSelect。
+
+- 只读核对当前模型及官方接口说明。更新 `packages/shared/src/ai.ts`、`apps/server/src/modules/ai/{service,provider,generation.test}.ts`，按实际端点和模型返回档位、校验并映射上游参数。
+- 更新 `apps/web/src/api/ai.ts`、`apps/web/src/components/workbench/{InlineCreatorView.vue,reasoning-effort.ts,reasoning-effort.test.ts}`，记忆有效选择并在提交前刷新能力。
+- 同步 `docs/接口契约.md`、[03 补充](../../develop/AI创作流式生成.md) 和本日志。
+
+待验证｜pnpm typecheck、pnpm build 通过，5173 返回新版控件和存储模块，3000 已重载，直连及代理健康正常｜未执行测试或付费请求｜测试角色验证请求参数、切换与记忆、停止和异常处理。

@@ -245,7 +245,11 @@ export interface AiTestResult {
   testedAt: number;
 }
 
+const reasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+export type ReasoningEffort = z.infer<typeof reasoningEffortSchema>;
+
 export interface AiStatusResponse {
+  reasoningEfforts?: ReasoningEffort[];
   enabled: boolean;
   mode: AiServiceMode;
   provider: AiProvider;
@@ -253,6 +257,7 @@ export interface AiStatusResponse {
 }
 
 export const aiGenerateSchema = z.object({
+  reasoningEffort: reasoningEffortSchema.optional(),
   prompt: z
     .string()
     .trim()
