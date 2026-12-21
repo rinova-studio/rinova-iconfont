@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { retryBootstrap } from '../../router';
+import { reconnect as reconnectSession } from '../../router';
 import { useAuthStore } from '../../stores/auth';
 import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
@@ -24,10 +24,10 @@ async function minimize() {
 }
 
 async function reconnect() {
-  if (auth.bootstrapped || auth.checking || reconnecting.value) return;
+  if (!auth.unavailable || auth.checking || reconnecting.value) return;
   reconnecting.value = true;
   try {
-    await retryBootstrap();
+    await reconnectSession();
   } finally {
     reconnecting.value = false;
   }
@@ -44,12 +44,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button v-if="collapsed" ref="reopen" class="btn" type="button" @click="show">
+  <button v-if="collapsed" ref="reopen" class="btn reopen" type="button" @click="show">
     <AppIcon name="refresh" />{{ reconnecting ? '正在重新连接…' : '查看连接提示' }}
   </button>
   <dialog
     ref="dialog"
     class="reconnect"
+    data-auth-reconnect
+    @keydown.stop
     aria-labelledby="reconnect-title"
     aria-describedby="reconnect-description"
     @cancel.prevent="minimize"
@@ -59,7 +61,9 @@ onBeforeUnmount(() => {
       <div>
         <h2 id="reconnect-title">暂时无法确认登录状态</h2>
         <p id="reconnect-description" role="status">
-          {{ reconnecting ? '正在重新连接，请稍候…' : '请检查网络。连接成功后会继续打开当前页面。' }}
+          {{ reconnecting ? '正在重新连接，请稍候…' : auth.user
+            ? '当前页面已保留。请检查网络，重新连接后再试。'
+            : '请检查网络。连接成功后会继续打开当前页面。' }}
         </p>
       </div>
     </div>
@@ -79,6 +83,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.reopen {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 125;
+  background: var(--bg);
+  box-shadow: 0 4px 18px rgba(var(--shadow-rgb), 0.12);
+}
 .reconnect {
   margin: auto;
   width: min(384px, calc(100vw - 32px));
@@ -90,7 +102,7 @@ onBeforeUnmount(() => {
   color: var(--ink);
   box-shadow: 0 12px 36px rgba(var(--shadow-rgb), 0.1);
 }
-.reconnect::backdrop { background: rgba(var(--shadow-rgb), 0.035); }
+.reconnect::backdrop { background: rgba(var(--shadow-rgb), 0.08); }
 .summary { display: flex; align-items: flex-start; gap: 12px; }
 .symbol {
   display: grid;

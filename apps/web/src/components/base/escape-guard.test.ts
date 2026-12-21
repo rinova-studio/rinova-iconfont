@@ -35,3 +35,10 @@ describe('shouldCloseOverlayOnEscape', () => {
     expect(shouldCloseOverlayOnEscape({ key: 'Escape', defaultPrevented: false }, 'modal', empty)).toBe(true);
   });
 });
+
+it('重连对话框在上层时 Escape 不关闭底层弹窗、抽屉或工作台', () => {
+  const root = mockRoot(['dialog[data-auth-reconnect][open]']);
+  const key = { key: 'Escape', defaultPrevented: false };
+  expect(shouldCloseOverlayOnEscape(key, 'drawer', root)).toBe(false);
+  expect(shouldCloseOverlayOnEscape(key, 'modal', root)).toBe(false);
+});

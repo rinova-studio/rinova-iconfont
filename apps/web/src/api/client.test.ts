@@ -8,6 +8,7 @@ import {
   apiPost,
   apiRequest,
   parseDownloadFilename,
+  setConnectionIssueHandler,
   setMaintenanceHandler,
   setUnauthorizedHandler,
 } from './client';
@@ -22,6 +23,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 afterEach(() => {
   vi.unstubAllGlobals();
   setUnauthorizedHandler(null);
+  setConnectionIssueHandler(null);
   setMaintenanceHandler(null);
 });
 
@@ -373,4 +375,27 @@ it('独立令牌失效不清除浏览器会话', async () => {
   await expect(apiRequest('/api/mcp', { headers: { Authorization: 'Bearer unit' } }))
     .rejects.toBeInstanceOf(ApiError);
   expect(handler).not.toHaveBeenCalled();
+});
+
+it('运行中断网和通用网关错误通知会话复核，认证自身、取消和业务错误不递归触发', async () => {
+  const verify = vi.fn();
+  setConnectionIssueHandler(verify);
+  const cancelled = new AbortController();
+  cancelled.abort();
+  vi.stubGlobal('fetch', vi.fn()
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockResolvedValueOnce(jsonResponse({ error: { code: 'SERVICE_UNAVAILABLE' } }, 503))
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockRejectedValueOnce(cancelled.signal.reason)
+    .mockResolvedValueOnce(jsonResponse({ error: { code: 'AI_PROVIDER_ERROR' } }, 502))
+    .mockRejectedValueOnce(new TypeError('offline')));
+  await expect(apiGet('/api/projects')).rejects.toBeInstanceOf(ApiError);
+  await expect(apiDownload('/api/projects/archive')).rejects.toBeInstanceOf(ApiError);
+  expect(verify).toHaveBeenCalledTimes(2);
+  await expect(apiGet('/api/auth/me')).rejects.toBeInstanceOf(ApiError);
+  await expect(apiRequest('/api/projects', { signal: cancelled.signal })).rejects.toBeInstanceOf(ApiError);
+  await expect(apiPost('/api/ai/generate')).rejects.toBeInstanceOf(ApiError);
+  await expect(apiRequest('/api/mcp', { headers: { Authorization: 'Bearer unit' } }))
+    .rejects.toBeInstanceOf(ApiError);
+  expect(verify).toHaveBeenCalledTimes(2);
 });

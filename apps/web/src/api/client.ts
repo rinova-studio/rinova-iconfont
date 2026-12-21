@@ -51,12 +51,29 @@ function notifyAuthLoss(path: string, error: ApiError, trace: Trace, version: nu
   if (!reason) {
     if (error.status === 401 || error.status >= 500) {
       record(download ? 'auth.download' : 'auth.runtime', failureKind(error), trace);
+      if (['REQUEST_FAILED', 'INTERNAL_ERROR', 'SERVICE_UNAVAILABLE', 'BAD_GATEWAY', 'GATEWAY_TIMEOUT'].includes(error.code)) {
+        connectionIssue(path, version);
+      }
     }
     return;
   }
   record(download ? 'auth.download' : 'auth.runtime', reason, trace);
   unauthorizedHandler?.(reason, trace);
 }
+
+let connectionIssueHandler: (() => void) | null = null;
+
+export function setConnectionIssueHandler(handler: (() => void) | null) {
+  connectionIssueHandler = handler;
+}
+
+function connectionIssue(path: string, version: number) {
+  // 会话复核本身不能递归触发复核。
+  if (version === sessionVersion && path.startsWith('/api/') && !isAuthEndpoint(path)) {
+    connectionIssueHandler?.();
+  }
+}
+
 let maintenanceHandler: ((active: boolean) => void) | null = null;
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
@@ -114,6 +131,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
+  const sessionRequest = !headers.has('Authorization') && options.credentials !== 'omit';
   let response: Response;
   try {
     response = await fetch(path, {
@@ -123,7 +141,10 @@ export async function apiRequest<T>(
     });
     correlate(trace, response);
   } catch {
-    if (!isAuthEndpoint(path) && !options.signal?.aborted) record('auth.runtime', 'network', trace);
+    if (!isAuthEndpoint(path) && (!options.signal?.aborted || options.signal.reason?.name === 'TimeoutError')) {
+      record('auth.runtime', options.signal?.aborted ? 'timeout' : 'network', trace);
+      if (sessionRequest) connectionIssue(path, version);
+    }
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
   }
 
@@ -143,10 +164,12 @@ export async function apiRequest<T>(
     try {
       data = await response.json();
     } catch {
+      if (sessionRequest && response.ok && !options.signal?.aborted) connectionIssue(path, version);
       data = null;
     }
   } else {
     data = await response.text();
+    if (sessionRequest && response.ok && contentType.includes('text/html')) connectionIssue(path, version);
   }
 
   if (!response.ok) {
@@ -161,7 +184,7 @@ export async function apiRequest<T>(
       notifyMaintenance(true);
     }
     // 独立 Bearer 令牌失效与浏览器 Cookie 会话无关。
-    if (!headers.has('Authorization') && options.credentials !== 'omit') {
+    if (sessionRequest) {
       notifyAuthLoss(path, error, trace, version);
     }
     throw error;
@@ -278,6 +301,7 @@ export async function apiDownloadWithMeta(
     correlate(trace, response);
   } catch {
     record('auth.download', 'network', trace);
+    connectionIssue(path, version);
     throw new ApiError(0, 'NETWORK_ERROR', '无法连接服务器，请检查网络或稍后重试');
   }
 

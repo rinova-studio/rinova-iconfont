@@ -29,6 +29,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function clear(reason: Outcome = 'signed_out', trace = beginTrace()) {
     sessionChanged();
+    unavailable.value = false;
     lastLoss = { reason, trace };
     user.value = null;
   }
@@ -43,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
     return next;
   }
 
-  async function restore(): Promise<void> {
+  async function restore(previous: AuthUser | null): Promise<void> {
     let stage: 'auth.status' | 'auth.me' = 'auth.status';
     let trace = beginTrace();
     const controller = new AbortController();
@@ -51,21 +52,38 @@ export const useAuthStore = defineStore('auth', () => {
     const timer = setTimeout(() => controller.abort(new DOMException('超时', 'TimeoutError')), 15000);
     const options = { signal, cache: 'no-store' as const };
     try {
-      const status = await apiRequest<{ initialized: boolean }>('/api/auth/status', options, undefined, trace);
-      if (typeof status?.initialized !== 'boolean') throw new Error();
-      record(stage, 'success', trace);
-      if (status.initialized) {
-        stage = 'auth.me';
-        trace = beginTrace();
-        const me = await apiRequest<{ user: AuthUser }>('/api/auth/me', options, undefined, trace);
-        signedIn(me?.user);
+      if (!previous) {
+        const status = await apiRequest<{ initialized: boolean }>('/api/auth/status', options, undefined, trace);
+        if (typeof status?.initialized !== 'boolean') throw new Error();
         record(stage, 'success', trace);
-      } else {
-        initialized.value = false;
-        bootstrapped.value = true;
+        if (!status.initialized) {
+          initialized.value = false;
+          bootstrapped.value = true;
+          unavailable.value = false;
+          return;
+        }
+        trace = beginTrace();
       }
+      stage = 'auth.me';
+      const me = await apiRequest<{ user: AuthUser }>('/api/auth/me', options, undefined, trace);
+      // 登录、退出或个人资料更新后，旧请求不得覆盖新状态。
+      if (previous !== user.value) return;
+      const next = checkedUser(me?.user);
+      if (previous && next.id !== previous.id) {
+        record(stage, 'account_changed', trace);
+        clear('account_changed', trace);
+        return;
+      }
+      if (previous) {
+        // 原地核实权限，不重建用户对象或干扰表单编辑。
+        previous.role = next.role;
+        unavailable.value = false;
+      } else {
+        signedIn(next);
+      }
+      record(stage, 'success', trace);
     } catch (error) {
-      // 只有已初始化平台的身份接口明确拒绝，才能确认未登录。
+      if (previous !== user.value) return;
       const reason = stage === 'auth.me' && !signal.aborted ? authLoss(error) : undefined;
       if (reason) {
         record(stage, reason, trace);
@@ -81,17 +99,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function bootstrap(): Promise<void> {
-    if (bootstrapped.value) return;
+  function check(previous: AuthUser | null) {
     if (pending) return pending;
-    // 重连期间保留同一个提示，确认身份或初始化状态后再收起。
     checking.value = true;
-    pending = restore().finally(() => {
-      if (bootstrapped.value) unavailable.value = false;
+    pending = restore(previous).finally(() => {
       checking.value = false;
       pending = undefined;
     });
     return pending;
+  }
+
+  async function bootstrap(): Promise<void> {
+    if (!bootstrapped.value) await check(null);
+  }
+
+  async function verifySession(): Promise<void> {
+    if (bootstrapped.value && user.value) await check(user.value);
   }
 
   async function setup(input: SetupInput): Promise<AuthUser> {
@@ -126,6 +149,6 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     initialized, user, bootstrapped, isAdmin, unavailable, checking,
-    bootstrap, setup, login, logout, setUser, clear, logRedirect,
+    bootstrap, verifySession, setup, login, logout, setUser, clear, logRedirect,
   };
 });

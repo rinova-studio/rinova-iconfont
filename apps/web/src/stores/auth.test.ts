@@ -247,3 +247,64 @@ it.each(['setup', 'signed-out', 'signed-in'])('重连时保留同一提示，确
   await auth.bootstrap();
   expect(fetchMock).toHaveBeenCalledTimes(state === 'setup' ? 3 : 4);
 });
+
+it('已登录页面与重连提示可同时存在，重连失败和恢复都保留当前用户对象', async () => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ user: ADMIN_USER }))
+    .mockResolvedValueOnce(jsonResponse({}, 503))
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockResolvedValueOnce(jsonResponse({ user: ADMIN_USER }));
+  vi.stubGlobal('fetch', fetchMock);
+  const auth = useAuthStore();
+  await auth.login({ username: 'admin', password: 'secret123' });
+  const original = auth.user;
+  await Promise.all([auth.verifySession(), auth.verifySession()]);
+  expect(auth.bootstrapped).toBe(true);
+  expect(auth.user).toBe(original);
+  expect(auth.unavailable).toBe(true);
+  await auth.verifySession();
+  expect(auth.unavailable).toBe(true);
+  expect(auth.user).toBe(original);
+  await auth.verifySession();
+  expect(auth.unavailable).toBe(false);
+  expect(auth.user).toBe(original);
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+    '/api/auth/login', '/api/auth/me', '/api/auth/me', '/api/auth/me',
+  ]);
+});
+
+it.each([
+  () => jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 401),
+  () => jsonResponse({ error: { code: 'ACCOUNT_DISABLED' } }, 401),
+  () => jsonResponse({ user: { ...ADMIN_USER, id: 'another-account' } }),
+])('重连确认会话失效、停用或切换账号时不再展示旧页面', async respond => {
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ user: ADMIN_USER }))
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockImplementationOnce(respond));
+  const auth = useAuthStore();
+  await auth.login({ username: 'admin', password: 'secret123' });
+  await auth.verifySession();
+  expect(auth.unavailable).toBe(true);
+  await auth.verifySession();
+  expect(auth.user).toBeNull();
+  expect(auth.unavailable).toBe(false);
+});
+
+it('迟到的会话复核不能恢复已退出账号或覆盖新会话', async () => {
+  let resolve!: (response: Response) => void;
+  const result = new Promise<Response>(r => { resolve = r; });
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(jsonResponse({ user: ADMIN_USER }))
+    .mockReturnValueOnce(result)
+    .mockResolvedValueOnce(jsonResponse({ user: { ...ADMIN_USER, id: 'new' } })));
+  const auth = useAuthStore();
+  await auth.login({ username: 'admin', password: 'secret123' });
+  const checking = auth.verifySession();
+  auth.clear();
+  await auth.login({ username: 'new', password: 'secret123' });
+  resolve(jsonResponse({ error: { code: 'UNAUTHENTICATED' } }, 401));
+  await checking;
+  expect(auth.user?.id).toBe('new');
+  expect(auth.unavailable).toBe(false);
+});

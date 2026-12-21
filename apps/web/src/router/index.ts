@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import AppLayout from '../components/layout/AppLayout.vue';
 import AdminView from '../views/AdminView.vue';
@@ -109,17 +110,42 @@ export const router = createRouter({
 });
 
 // 冷启动失败时导航尚未确认，地址和目标只留在浏览器，重试依然走全部守卫。
-let pendingTarget = '/';
-export function retryBootstrap() {
-  return router.replace(pendingTarget);
+let pendingTarget = router.options.history.location;
+export const pendingRouteName = shallowRef(router.resolve(pendingTarget).name);
+
+export async function reconnect() {
+  const auth = useAuthStore();
+  if (!auth.bootstrapped) {
+    await router.replace(pendingTarget);
+    return;
+  }
+
+  // 已挂载页面只复核当前身份，不重放导航、编辑操作或生成请求。
+  if (!auth.user) return;
+  await auth.verifySession();
+  const current = router.currentRoute.value;
+  if (!auth.user && current.meta.requiresAuth) {
+    auth.logRedirect();
+    await router.replace({ name: 'login', query: { redirect: current.fullPath } });
+  } else if (current.meta.requiresAdmin && !auth.isAdmin) {
+    await router.replace('/home');
+  }
 }
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   const auth = useAuthStore();
   if (!auth.bootstrapped) {
     pendingTarget = to.fullPath;
+    pendingRouteName.value = to.name;
     await auth.bootstrap();
     if (!auth.bootstrapped) return false;
+  } else if (
+    auth.user && from.meta.requiresAuth && to.meta.requiresAuth && from.path !== to.path &&
+    !(from.meta.requiresAdmin && !auth.isAdmin)
+  ) {
+    // 切页前确认会话。临时不可用时取消本次导航，原组件继续留在原地址。
+    await auth.verifySession();
+    if (auth.unavailable) return false;
   }
 
   if (auth.initialized === false) {

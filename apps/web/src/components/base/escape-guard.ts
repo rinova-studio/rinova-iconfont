@@ -25,7 +25,7 @@ export function shouldCloseOverlayOnEscape(
   if (event.key !== 'Escape' || event.defaultPrevented) {
     return false;
   }
-  if (hasActivePopperLayer(root)) {
+  if (root?.querySelector('dialog[data-auth-reconnect][open]') || hasActivePopperLayer(root)) {
     return false;
   }
   if (kind === 'drawer' && hasActiveModalLayer(root)) {

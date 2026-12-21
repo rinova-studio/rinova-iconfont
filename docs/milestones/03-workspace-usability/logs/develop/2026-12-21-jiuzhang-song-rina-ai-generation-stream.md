@@ -72,3 +72,13 @@
 - `apps/web/src/stores/auth.ts`、`apps/web/src/stores/auth.test.ts` 保留重连中的提示并合并并发请求，确认身份、明确未登录或待初始化后收起。同步本期 `开发任务.md` 和本日志。接口未变。
 
 待验证｜pnpm typecheck、pnpm build 通过，Vite 有分块体积提示。原项目 5173 已提供新组件｜开发未运行测试｜Selina 验证焦点、窄屏、手动与联网重试、地址保留、未授权隔离和编辑状态。
+
+## 2026-12-22 07:00 · 开发 · Rina · master · 03 重连覆盖层修正
+
+跳过 产品 / 设计：Jove 实测发现重连背景白屏，指定修复运行中页面保留与冷启动骨架。原根组件让路由与弹窗互斥，运行中也没有复核入口。
+
+- `apps/web/src/App.vue`、`components/layout/{AuthReconnect,RouteSkeleton}.vue` 将弹窗独立于页面渲染。首次导航未确认时复用品牌、导航和登录布局，仅按路由名称选取不可交互的静态骨架。已进入的页面保留原组件，收起后只留浮动入口。更新 `components/base/{escape-guard,escape-guard.test}.ts`，避免 Esc 同时影响底层抽屉、弹窗和工作台。
+- `apps/web/src/main.ts`、`router/index.ts`、`api/{client,client.test,diagnostics}.ts`、`stores/{auth,auth.test}.ts` 在断网、通用连接异常和受保护路径切换时合并会话复核。临时失败保留当前身份和地址，复核成功时不替换用户对象、不自动重发业务或跳转。明确失效、停用、换号或失去管理权限时隔离原内容。补充并发、恢复、过期、独立凭证和旧响应保护单测。
+- 同步 `docs/架构设计.md`、本期 `开发任务.md` 和本日志。无接口变更，无页面或敏感内容缓存。整页刷新无法保留内存中的未保存内容。
+
+待验证｜修正新增诊断结果枚举遗漏后 pnpm typecheck、pnpm build 均通过，Vite 提示分块体积。核对原项目 5173 返回的新模板中页面和弹窗分开判断，骨架和复核逻辑均可加载，代理健康响应正常｜开发未执行测试或浏览器交互验收｜Selina 验证运行中断线、失败切页、未保存状态、收起和恢复、真实失效、冷启动与刷新各路由骨架、窄屏和键盘。

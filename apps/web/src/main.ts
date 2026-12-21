@@ -3,8 +3,8 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import './assets/tokens.css';
 import './assets/base.css';
-import { setMaintenanceHandler, setUnauthorizedHandler } from './api/client';
-import { router } from './router';
+import { setConnectionIssueHandler, setMaintenanceHandler, setUnauthorizedHandler } from './api/client';
+import { reconnect, router } from './router';
 import { useAuthStore } from './stores/auth';
 import { useRuntimeStore } from './stores/runtime';
 import { useThemeStore } from './stores/theme';
@@ -37,5 +37,13 @@ setUnauthorizedHandler((reason, trace) => {
     });
   }
 });
+
+function checkConnection() {
+  const auth = useAuthStore(pinia);
+  if (auth.user && !auth.checking && !auth.unavailable) void reconnect();
+}
+
+setConnectionIssueHandler(checkConnection);
+window.addEventListener('offline', checkConnection);
 
 app.mount('#app');

@@ -5,7 +5,7 @@ type Stage = 'auth.status' | 'auth.me' | 'auth.redirect' | 'auth.logout' | 'auth
   'auth.download' | 'ai.generate' | 'ai.status';
 export type Outcome = AiGenerationError | 'success' | 'network' | 'timeout' | 'service_error' |
   'invalid_response' | 'unauthenticated' | 'disabled_account' | 'request_failed' |
-  'cancelled' | 'logout' | 'site_restore' | 'initialized' | 'started' | 'signed_out';
+  'account_changed' | 'cancelled' | 'logout' | 'site_restore' | 'initialized' | 'started' | 'signed_out';
 
 export interface Trace {
   requestId: string;
