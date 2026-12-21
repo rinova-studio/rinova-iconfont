@@ -505,3 +505,84 @@ describe('updateSource', () => {
     expect(error.code).toBe('SOURCE_NOT_FOUND');
   });
 });
+
+describe('成员只读 Iconify 预览', () => {
+  it('按相同概念取真实样例，合并重复请求，不新增或启用图库', async () => {
+    const before = listSources(orm);
+    const names = ['home-outlined', 'search-outlined', 'user-outlined', 'setting-outlined'];
+    const mock = createFetchMock(url => {
+      if (url.includes('/collection?')) return jsonResponse({
+        prefix: 'ant-design', categories: { main: names }, uncategorized: ['home-outlined', 'other'],
+      });
+      return jsonResponse({
+        prefix: 'ant-design', width: 1024, height: 1024,
+        icons: Object.fromEntries(names.map(name => [name, { body: '<path d="M1 1h8v8z"/>' }])),
+      });
+    });
+    const service = createService(mock);
+    const load = () => service.previewIconify({ mode: 'samples', prefix: 'ant-design', samples: ['other'] });
+    const [first, second] = await Promise.all([load(), load()]);
+    expect(first.total).toBe(5);
+    expect(first.icons.map(icon => icon.name)).toEqual(names);
+    expect(first.icons[0]?.svg).toContain('viewBox="0 0 1024 1024"');
+    expect(second).toEqual(first);
+    expect(await load()).toEqual(first);
+    expect(mock.calls).toHaveLength(2);
+    expect(listSources(orm)).toEqual(before);
+  });
+
+  it('合并分类后分页，过滤危险 SVG，缺少同类时优先采用本库样例', async () => {
+    const filler = Array.from({ length: 24 }, (_, index) => 'a-' + index);
+    const mock = createFetchMock(url => url.includes('/collection?')
+      ? jsonResponse({ prefix: 'demo', uncategorized: filler, categories: { shop: ['cart', 'star', 'star'] } })
+      : jsonResponse({ prefix: 'demo', icons: {
+          cart: { body: '<script>alert(1)</script><circle cx="8" cy="8" r="6"/>' },
+          star: { body: '<circle cx="8" cy="8" r="6"/>' },
+        } }));
+    const service = createService(mock);
+    const result = await service.previewIconify({ mode: 'browse', prefix: 'demo', query: '', page: 2 });
+    expect(result.total).toBe(26);
+    expect(result.icons[0]).toEqual({ name: 'cart', svg: null });
+    expect(result.icons[1]?.svg).toContain('<circle');
+    const samples = await service.previewIconify({ mode: 'samples', prefix: 'demo', samples: ['star'] });
+    expect(samples.icons.map(icon => icon.name)).toEqual(['star']);
+    const empty = await service.previewIconify({ mode: 'browse', prefix: 'demo', query: 'missing', page: 1 });
+    expect(empty.icons).toEqual([]);
+    expect(mock.calls).toHaveLength(3);
+  });
+
+  it('跨库搜索复用中文词典，按前缀去重并限制样例数，离线禁止外联', async () => {
+    const mock = createFetchMock(() => jsonResponse({
+      icons: ['ep:shopping-cart', 'ep:shopping-cart', 'bad:path/x', 'lucide:shopping-cart',
+        'ep:cart-1', 'ep:cart-2', 'ep:cart-3', 'ep:cart-4'], total: 1200,
+    }));
+    const data = await createService(mock).compareIconify('购物车');
+    expect(data.query).toBe('cart');
+    expect(data.limited).toBe(true);
+    expect(data.groups).toEqual([
+      { prefix: 'ep', names: ['shopping-cart', 'cart-1', 'cart-2', 'cart-3'] },
+      { prefix: 'lucide', names: ['shopping-cart'] },
+    ]);
+    const offline = createService({ ...mock, offlineMode: true });
+    await expect(offline.compareIconify('cart')).rejects.toMatchObject({ statusCode: 503 });
+    await expect(offline.previewIconify({ mode: 'browse', prefix: 'ep', query: '', page: 1 }))
+      .rejects.toMatchObject({ statusCode: 503 });
+    expect(mock.calls).toHaveLength(1);
+  });
+});
+
+it('预览响应前缀不匹配时不缓存，重试重新获取', async () => {
+  let first = true;
+  const mock = createFetchMock(() => {
+    if (first) {
+      first = false;
+      return jsonResponse({ prefix: 'other', uncategorized: ['wrong'] });
+    }
+    return jsonResponse({ prefix: 'ep', uncategorized: [] });
+  });
+  const service = createService(mock);
+  const browse = () => service.previewIconify({ mode: 'browse', prefix: 'ep', query: '', page: 1 });
+  await expect(browse()).rejects.toMatchObject({ code: 'SOURCE_INVALID_RESPONSE' });
+  expect((await browse()).total).toBe(0);
+  expect(mock.calls).toHaveLength(2);
+});

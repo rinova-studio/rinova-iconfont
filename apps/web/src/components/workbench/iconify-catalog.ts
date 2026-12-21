@@ -14,3 +14,13 @@ export function catalogAction(item: Pick<AdminIconifyCatalogItem, 'enabled' | 's
   if (item.enabled) return item.sourceId ? 'select' : 'unavailable';
   return item.canEnable ? 'enable' : 'unavailable';
 }
+
+const priority = ['lucide', 'ep', 'ant-design', 'tabler', 'mdi', 'ph'];
+
+export function orderCatalog<T extends Pick<AdminIconifyCatalogItem, 'prefix'>>(items: T[]) {
+  const rank = ({ prefix }: T) => {
+    const index = priority.indexOf(prefix);
+    return index < 0 ? priority.length : index;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}

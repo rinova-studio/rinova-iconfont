@@ -23,6 +23,7 @@ import {
   mapIconifyCatalogItem,
   type IconifyCollectionMetadataInput,
 } from './iconify-metadata.js';
+import { createIconifyPreview } from './iconify-preview.js';
 import { resolveSourcePrefix } from './mapping.js';
 import {
   getSourceById,
@@ -65,7 +66,7 @@ export interface AdminSourcesServiceDeps {
   zipLimits?: Partial<CustomZipLimits>;
 }
 
-export interface AdminSourcesService {
+export interface AdminSourcesService extends ReturnType<typeof createIconifyPreview> {
   listAdminSources(): AdminSourcesResponse;
   getIconifyCatalog(query?: string): Promise<AdminIconifyCatalogResponse>;
   enableIconifySource(prefix: string): Promise<IconSourceItem>;
@@ -144,6 +145,7 @@ export function createAdminSourcesService(
   }
 
   return {
+    ...createIconifyPreview(deps),
     listAdminSources(): AdminSourcesResponse {
       const sources = listSources(orm);
       return {

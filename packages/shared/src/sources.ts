@@ -179,3 +179,25 @@ export const updateSourceScheduleSchema = z.object({
 });
 
 export type UpdateSourceScheduleInput = z.infer<typeof updateSourceScheduleSchema>;
+
+const previewPrefix = z.string().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const previewName = z.string().max(128).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const previewQuery = z.string().trim().max(100);
+export const iconifyCompareSchema = z.object({ query: previewQuery.min(1) });
+export const iconifyPreviewSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('samples'), prefix: previewPrefix, samples: z.array(previewName).max(8) }),
+  z.object({ mode: z.literal('matches'), prefix: previewPrefix, names: z.array(previewName).min(1).max(4) }),
+  z.object({ mode: z.literal('browse'), prefix: previewPrefix, query: previewQuery, page: z.number().int().min(1).max(10000) }),
+]);
+export const ICONIFY_PREVIEW_PAGE_SIZE = 24;
+export type IconifyPreviewInput = z.infer<typeof iconifyPreviewSchema>;
+export interface IconifyPreviewResponse {
+  query: string;
+  total: number;
+  icons: { name: string; svg: string | null }[];
+}
+export interface IconifyCompareResponse {
+  query: string;
+  limited: boolean;
+  groups: { prefix: string; names: string[] }[];
+}

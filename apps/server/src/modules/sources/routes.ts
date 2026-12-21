@@ -1,4 +1,6 @@
 import {
+  iconifyCompareSchema,
+  iconifyPreviewSchema,
   sourceFetchIconsSchema,
   sourceSearchSchema,
   updateSearchScopeSchema,
@@ -53,6 +55,17 @@ export async function sourcesRoutes(
   });
 
   if (adminSourcesService) {
+    app.post('/api/sources/iconify/preview', async (request) => {
+      requireAuthUser(request);
+      return adminSourcesService.previewIconify(parseInput(iconifyPreviewSchema, request.body));
+    });
+
+    app.post('/api/sources/iconify/compare', async (request) => {
+      requireAuthUser(request);
+      const { query } = parseInput(iconifyCompareSchema, request.body);
+      return adminSourcesService.compareIconify(query);
+    });
+
     app.get<{ Querystring: { q?: string } }>(
       '/api/sources/iconify/catalog',
       async (request) => {

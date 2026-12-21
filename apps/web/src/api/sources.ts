@@ -5,6 +5,9 @@ import {
   type AdminSourcesResponse,
   type CustomSourceImportResponse,
   type CustomUrlSourceRequest,
+  type IconifyCompareResponse,
+  type IconifyPreviewInput,
+  type IconifyPreviewResponse,
   type MemberSourcesResponse,
   type OfflineSyncSettingInput,
   type OfflineSyncSettingResponse,
@@ -58,6 +61,14 @@ export const sourcesApi = {
     return apiGet<AdminIconifyCatalogResponse>(
       `/api/sources/iconify/catalog${buildCatalogQuery(q)}`,
     );
+  },
+
+  previewIconify(input: IconifyPreviewInput): Promise<IconifyPreviewResponse> {
+    return apiPost('/api/sources/iconify/preview', input);
+  },
+
+  compareIconify(query: string): Promise<IconifyCompareResponse> {
+    return apiPost('/api/sources/iconify/compare', { query });
   },
 
   enableIconify(prefix: string): Promise<AdminSourceResponse> {

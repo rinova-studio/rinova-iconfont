@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { catalogAction, filterCatalog } from './iconify-catalog';
+import { catalogAction, filterCatalog, orderCatalog } from './iconify-catalog';
 
 it('按名称或前缀搜索完整目录，包含尚未启用的图库', () => {
   const ant = { prefix: 'ant-design', name: 'Ant Design Icons' };
@@ -18,4 +18,10 @@ it('已启用项优先直接选择，未启用项检查元数据', () => {
   expect(catalogAction({ ...item, sourceId: null })).toBe('unavailable');
   expect(catalogAction({ ...item, enabled: false })).toBe('unavailable');
   expect(catalogAction({ ...item, enabled: false, canEnable: true })).toBe('enable');
+});
+
+it('优先并排展示三组常用图库，不改写原始目录', () => {
+  const items = ['abc', 'ant-design', 'ep', 'lucide', 'xyz'].map(prefix => ({ prefix }));
+  expect(orderCatalog(items).map(item => item.prefix)).toEqual(['lucide', 'ep', 'ant-design', 'abc', 'xyz']);
+  expect(items[0]?.prefix).toBe('abc');
 });
