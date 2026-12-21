@@ -5,7 +5,20 @@ import {
   isIdentityMatrix,
 } from '@rinova/shared';
 import { expect, it } from 'vitest';
-import { acceptPatch, board, commit, inverse, render, same, travel, workspace } from './ai-canvas';
+import {
+  revise,
+  restoreVersion,
+  atLatest,
+  sendsMessage,
+  acceptPatch,
+  board,
+  commit,
+  inverse,
+  render,
+  same,
+  travel,
+  workspace,
+} from './ai-canvas';
 
 const item = {
   id: '1',
@@ -57,4 +70,37 @@ it('非标准画板归一到 24 格并保持原比例', () => {
   });
   expect(rendered).toContain('viewBox="0 0 24 24"');
   expect(rendered).toContain('matrix(0.5 0 0 0.5 0 6)');
+});
+
+it('返回初稿再续改保留旧分支、各版手调与其他候选', () => {
+  const w = workspace(item),
+    other = workspace(item);
+  revise(w, '缩小', '小圆', item.svg.replace('r="6"', 'r="3"'));
+  commit(w, { ...w.current, transform });
+  const hand = render(w.current);
+  revise(w, '放大', '大圆', item.svg.replace('r="6"', 'r="7"'));
+  travel(w, true);
+  expect(w.current.version).toBe(2);
+  expect(render(w.current)).toBe(hand);
+  travel(w, false);
+  expect(w.current.version).toBe(3);
+  restoreVersion(w, 1);
+  revise(w, '微调', '另一版', item.svg.replace('r="6"', 'r="5"'));
+  expect(w.versions.map((v) => v.parent)).toEqual([undefined, 1, 2, 1]);
+  restoreVersion(w, 2);
+  expect(render(w.current)).toBe(hand);
+  expect(w.redo).toEqual([]);
+  expect(other.versions).toHaveLength(1);
+  expect(render(other.current)).toBe(item.svg);
+});
+it('最新消息使用两像素容差，组字或换行时不发出请求', () => {
+  const el = { clientHeight: 100, scrollTop: 98, scrollHeight: 200 };
+  expect(atLatest(el)).toBe(true);
+  expect(atLatest({ ...el, scrollTop: 97.9 })).toBe(false);
+  expect(atLatest({ ...el, scrollHeight: 90, scrollTop: 0 })).toBe(true);
+  const e = { key: 'Enter', shiftKey: false, keyCode: 13, isComposing: false };
+  expect(sendsMessage(e)).toBe(true);
+  expect(sendsMessage({ ...e, shiftKey: true })).toBe(false);
+  expect(sendsMessage({ ...e, keyCode: 229 })).toBe(false);
+  expect(sendsMessage({ ...e, isComposing: true })).toBe(false);
 });

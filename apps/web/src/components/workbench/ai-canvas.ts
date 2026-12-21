@@ -10,13 +10,39 @@ import {
   type Matrix2D,
 } from '@rinova/shared';
 
+export interface Revision {
+  id: number;
+  parent?: number;
+  prompt: string;
+  summary: string;
+  base: Snapshot;
+  working: Snapshot;
+}
 export interface Snapshot {
+  version?: number;
   svg: string;
   transform: IconTransform;
 }
-export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM) {
+export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM, prompt = '') {
   const initial = { svg: candidate.svg, transform: { ...transform } };
-  return { candidate, initial, current: initial, undo: [] as Snapshot[], redo: [] as Snapshot[] };
+  const versions: Revision[] = [
+    {
+      id: 1,
+      prompt,
+      summary: prompt ? candidate.feature || '初稿' : '已载入草稿副本',
+      base: initial,
+      working: initial,
+    },
+  ];
+  return {
+    candidate,
+    initial,
+    current: initial as Snapshot,
+    versions,
+    draft: '',
+    undo: [] as Snapshot[],
+    redo: [] as Snapshot[],
+  };
 }
 export type Workspace = ReturnType<typeof workspace>;
 export function same(a: Snapshot, b: Snapshot) {
@@ -32,13 +58,47 @@ export function commit(w: Workspace, next: Snapshot) {
   w.undo.push(w.current);
   if (w.undo.length > 80) w.undo.shift();
   w.redo = [];
+  setCurrent(w, next);
+}
+function setCurrent(w: Workspace, next: Snapshot) {
   w.current = next;
+  w.versions[(next.version ?? 1) - 1]!.working = next;
+}
+export function revise(w: Workspace, prompt: string, summary: string, svg: string) {
+  const id = w.versions.length + 1;
+  const next = { ...acceptPatch(svg, w.current.transform), version: id };
+  if (same(w.current, next)) return;
+  w.versions.push({
+    id,
+    parent: w.current.version ?? 1,
+    prompt,
+    summary,
+    base: next,
+    working: next,
+  });
+  commit(w, next);
+}
+export function restoreVersion(w: Workspace, id: number) {
+  const target = w.versions[id - 1];
+  if (!target || id === (w.current.version ?? 1)) return;
+  // 切换分支不覆盖任一版本的手调副本，也不沿用另一条分支的撤销栈。
+  setCurrent(w, target.working);
+  w.undo = [];
+  w.redo = [];
+}
+export function atLatest(el: Pick<HTMLElement, 'scrollHeight' | 'scrollTop' | 'clientHeight'>) {
+  return el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
+}
+export function sendsMessage(
+  e: Pick<KeyboardEvent, 'key' | 'isComposing' | 'keyCode' | 'shiftKey'>,
+) {
+  return e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229;
 }
 export function travel(w: Workspace, back: boolean) {
   const target = (back ? w.undo : w.redo).pop();
   if (!target) return;
   (back ? w.redo : w.undo).push(w.current);
-  w.current = target;
+  setCurrent(w, target);
 }
 export function inverse(t: Matrix2D): Matrix2D {
   const { a, b, c, d, e, f } = t,

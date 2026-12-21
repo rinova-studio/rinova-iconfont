@@ -5,6 +5,7 @@ import type {
   AiConfigSummary,
   AiConfigToggleInput,
   AiConfigUpdateInput,
+  AiEditIconInput,
   AiEditRegionInput,
   AiEditRegionResponse,
   AiGenerateInput,
@@ -121,6 +122,13 @@ export const aiApi = {
   },
   change(revision: number, change: AiChange): Promise<AiCatalog> {
     return apiPost('/api/admin/ai-config/catalog', { revision, change });
+  },
+  editIcon(input: AiEditIconInput, signal?: AbortSignal): Promise<AiEditRegionResponse> {
+    return apiRequest('/api/ai/edit-icon', {
+      method: 'POST',
+      signal,
+      body: JSON.stringify(input),
+    });
   },
   editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse> {
     return apiRequest('/api/ai/edit-region', {

@@ -6,7 +6,7 @@ import {
   type IconItem,
   type IconTransform,
 } from '@rinova/shared';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { projectsApi } from '../../api/projects';
 import { aiApi } from '../../api/ai';
@@ -15,13 +15,16 @@ import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
+import RModal from '../base/RModal.vue';
 import RSelect from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
 import AiModelPicker from '../AiModelPicker.vue';
+import AiConversation from './AiConversation.vue';
 import AiGlyph from './AiGlyph.vue';
 import { effortOptions } from './reasoning-effort';
 import {
-  acceptPatch,
+  revise,
+  restoreVersion,
   commit,
   render,
   same,
@@ -38,6 +41,7 @@ const props = defineProps<{
   icon?: IconItem | null;
   manual: boolean;
   visible: boolean;
+  review?: boolean;
   staged: string[];
   locked: boolean;
 }>();
@@ -46,10 +50,15 @@ const router = useRouter(),
   auth = useAuthStore(),
   toast = useToastStore();
 const name = ref(props.icon?.displayName ?? '');
+const replacing = ref(false),
+  retainedConcept = ref('');
 const description = ref(''),
   style = ref(''),
-  reference = ref(''),
-  instruction = ref('');
+  reference = ref('');
+const inset = ref(0),
+  canvas = ref<HTMLElement>();
+const summary = ref(''),
+  compareId = ref<number>();
 const concept = ref(''),
   proposal = ref(''),
   previous = ref(false);
@@ -57,7 +66,7 @@ const items = ref<Workspace[]>([]);
 const index = ref(0);
 const active = computed(() => items.value[index.value]);
 const editing = computed(() => !!props.icon);
-const region = ref(editing.value && !props.manual),
+const region = ref(false),
   selection = ref<AiRegionSelection>();
 const grid = ref(true),
   dark = ref(false),
@@ -70,6 +79,7 @@ const size = ref(20),
 const saving = ref(false),
   saveError = ref('');
 const pad = ref<HTMLElement>();
+const drag = ref<{ x: number; y: number; id: number; start: Snapshot }>();
 const {
   status,
   models,
@@ -98,10 +108,12 @@ const {
       original.value = false;
       selection.value = undefined;
     }
-    items.value.push(workspace(event.candidate));
+    items.value.push(workspace(event.candidate, DEFAULT_TRANSFORM, description.value.trim()));
   },
-  (svg) => {
+  (svg, text) => {
+    summary.value = text;
     proposal.value = svg;
+    showCanvas();
     original.value = false;
   },
 );
@@ -128,18 +140,37 @@ function initialize() {
       ]
     : [];
   proposal.value = '';
+  compareId.value = undefined;
+  previous.value = false;
+  description.value = concept.value = '';
   selection.value = undefined;
   index.value = 0;
 }
 initialize();
-const dirty = computed(
+const changed = computed(
   () =>
     !!proposal.value ||
     items.value.some((w) => !same(w.initial, w.current)) ||
     name.value.trim() !== (props.icon?.displayName ?? ''),
 );
+const pending = computed(
+  () =>
+    !!proposal.value ||
+    !!running.value ||
+    previous.value ||
+    items.value.some((w) => !!w.draft.trim()),
+);
+const dirty = computed(
+  () =>
+    changed.value ||
+    pending.value ||
+    items.value.some((w) => w.versions.length > 1) ||
+    (!editing.value &&
+      (!!items.value.length || !!description.value.trim() || !!style.value || !!reference.value)),
+);
 defineExpose({
   dirty,
+  pending,
   discard() {
     cancel();
     initialize();
@@ -156,27 +187,68 @@ watch([svg, index, () => props.manual], () => {
 const candidates = computed(() =>
   Array.from({ length: 4 }, (_, i) => (items.value[i] ? render(items.value[i]!.current) : '')),
 );
-const patch = computed(() => editing.value || region.value || !!proposal.value);
-const comparing = computed(() => !!proposal.value);
+const subject = computed(() => (previous.value ? undefined : active.value));
+const draft = computed({
+  get: () => subject.value?.draft ?? description.value,
+  set(value: string) {
+    if (subject.value) subject.value.draft = value;
+    else description.value = value;
+  },
+});
+const version = computed(() => current.value?.version ?? 1);
+const compared = computed(() =>
+  compareId.value ? active.value?.versions[compareId.value - 1] : undefined,
+);
+const comparing = computed(() => !!proposal.value || !!compared.value);
 const pair = computed(() =>
-  proposal.value ? [svg.value, proposal.value] : [initial.value, svg.value],
+  proposal.value
+    ? [svg.value, proposal.value]
+    : [compared.value ? render(compared.value.working) : initial.value, svg.value],
 );
-const frozen = computed(
-  () => props.locked || saving.value || running.value === 'patch' || comparing.value,
-);
-const locked = computed(
-  () => frozen.value || original.value || (previous.value && !!running.value) || !active.value,
-);
+const blocked = computed(() => props.locked || saving.value || !!proposal.value);
+const frozen = computed(() => blocked.value || running.value === 'patch' || !!compared.value);
+const locked = computed(() => frozen.value || original.value || previous.value || !active.value);
 const canSend = computed(
   () =>
     !!model.value &&
     !loading.value &&
     !running.value &&
     !frozen.value &&
-    (patch.value
-      ? !!selection.value && !!svg.value && instruction.value.trim().length >= 2 && !original.value
-      : description.value.trim().length >= 2),
+    !original.value &&
+    (!region.value || !!selection.value) &&
+    draft.value.trim().length >= 2,
 );
+const sendLabel = computed(() =>
+  !subject.value ? '生成图标' : region.value ? '重绘选区' : '发送修改',
+);
+function showCanvas() {
+  if (window.matchMedia('(max-width:860px)').matches)
+    void nextTick(() => canvas.value?.scrollIntoView({ block: 'start' }));
+}
+function compare(id: number) {
+  if (running.value || blocked.value || drag.value) return;
+  original.value = false;
+  compareId.value = id === compareId.value ? undefined : id;
+  if (compareId.value) showCanvas();
+}
+function restore(id: number) {
+  if (running.value || blocked.value || drag.value || !active.value) return;
+  restoreVersion(active.value, id);
+  compareId.value = undefined;
+  select(index.value);
+  showCanvas();
+}
+function newBatch() {
+  if (running.value || frozen.value || drag.value) return;
+  if (!previous.value) {
+    retainedConcept.value = concept.value;
+    concept.value = '';
+  } else concept.value = retainedConcept.value;
+  previous.value = !previous.value;
+  selection.value = undefined;
+  original.value = region.value = false;
+  message.value = error.value = '';
+}
 const readout = computed(() =>
   selection.value
     ? selection.value.width + ' × ' + selection.value.height + ' / 24 × 24'
@@ -195,27 +267,35 @@ watch(
   [() => props.visible, () => props.manual],
   () => {
     end();
+    replacing.value = false;
     cancel();
     focus.value = false;
     original.value = false;
-    selection.value = undefined;
-    region.value = !!proposal.value || (editing.value && !props.manual);
+    compareId.value = undefined;
+    if (props.manual) {
+      region.value = false;
+      selection.value = undefined;
+    }
     if (props.visible && !props.manual) void load();
   },
-  { flush: 'sync' },
+  { flush: 'sync', immediate: true },
 );
-function send() {
-  if (!canSend.value || drag.value) return;
+function send(confirmed = false) {
+  replacing.value = false;
+  if (!canSend.value || drag.value || !props.visible || props.manual) return;
+  if (previous.value && !confirmed) {
+    replacing.value = true;
+    return;
+  }
   saveError.value = '';
-  if (patch.value && selection.value) {
+  if (subject.value) {
     void submit({
       kind: 'patch',
       svg: svg.value,
-      selection: { ...selection.value },
-      prompt: instruction.value.trim(),
+      selection: selection.value ? { ...selection.value } : undefined,
+      prompt: draft.value.trim(),
     });
   } else {
-    previous.value = !!items.value.length;
     concept.value = '';
     void submit({
       kind: 'create',
@@ -230,15 +310,20 @@ function decide(accept: boolean) {
   const w = active.value;
   if (!proposal.value || !w) return;
   if (accept) {
-    commit(w, acceptPatch(proposal.value, w.current.transform));
+    revise(w, w.draft.trim(), summary.value, proposal.value);
+    w.draft = '';
     selection.value = undefined;
-    region.value = editing.value;
+    region.value = false;
   }
   proposal.value = '';
-  message.value = accept ? '已接受修改，可撤销或继续编辑。' : '已放弃本次修改。';
+  message.value = accept ? '' : '已放弃本次修改。';
 }
 function select(i: number) {
   if (!items.value[i] || frozen.value || drag.value) return;
+  if (previous.value && running.value) return;
+  if (previous.value) concept.value = retainedConcept.value;
+  if (!running.value) message.value = error.value = '';
+  previous.value = false;
   index.value = i;
   selection.value = undefined;
   original.value = false;
@@ -261,7 +346,12 @@ function history(action: 'reset' | 'undo' | 'redo') {
   if (!w || locked.value || drag.value) return;
   selection.value = undefined;
   if (action === 'reset')
-    commit(w, editing.value ? { ...w.current, transform: { ...DEFAULT_TRANSFORM } } : w.initial);
+    commit(
+      w,
+      props.manual
+        ? { ...w.current, transform: { ...DEFAULT_TRANSFORM } }
+        : w.versions[version.value - 1]!.base,
+    );
   else travel(w, action === 'undo');
 }
 function rotate() {
@@ -305,7 +395,7 @@ function point(e: PointerEvent) {
     y: grid(((e.clientY - r.top) * 24) / r.height),
   };
 }
-const drag = ref<{ x: number; y: number; id: number; start: Snapshot }>();
+
 function down(e: PointerEvent) {
   if (locked.value || !active.value || drag.value || e.button !== 0) return;
   pad.value!.focus({ preventScroll: true });
@@ -351,9 +441,10 @@ function end(e?: PointerEvent) {
 function escape(e: KeyboardEvent) {
   if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
   if (drag.value) end();
+  else if (compared.value) compareId.value = undefined;
   else if (focus.value) focus.value = false;
   else if (original.value) original.value = false;
-  else if (comparing.value) decide(false);
+  else if (proposal.value) decide(false);
   else if (region.value && !running.value) {
     selection.value = undefined;
     region.value = false;
@@ -446,23 +537,20 @@ async function save(action: 'stage' | 'save' | 'copy') {
 }
 </script>
 <template>
-  <div class="studio" :class="{ focus }">
-    <aside>
-      <header>
-        <h2>
-          <AppIcon name="sparkle" :size="20" />
-          {{ manual ? '手动微调' : editing ? 'AI 局部调整' : '图标创作' }}
-        </h2>
-        <div v-if="!manual" class="picker">
-          <AiModelPicker
-            :model-value="key"
-            :models="models"
-            :default-key="status?.defaultKey"
-            :disabled="!!running || frozen"
-            @update:model-value="choose"
-          />
-        </div>
-      </header>
+  <div
+    class="studio"
+    :class="{ focus, chatting: !manual, reviewing: review && !running }"
+    :style="{ '--inset': inset + 'px' }"
+  >
+    <RModal :open="replacing" title="开始新创作？" size="sm" @close="replacing = false">
+      <p>首枚新方案通过校验后，当前四案的对话、分支和手调将被替换。核对清单中的副本会保留。</p>
+      <template #footer>
+        <button class="btn" @click="replacing = false">取消</button>
+        <button class="btn btn-blue" @click="send(true)">确认生成</button>
+      </template>
+    </RModal>
+    <aside v-if="manual">
+      <header><h2>手动微调</h2></header>
       <div class="form">
         <label v-if="editing"
           >显示名称<input
@@ -507,152 +595,180 @@ async function save(action: 'stage' | 'save' | 'copy') {
           /></label>
           <p>拖动画布或用方向键微调。按住 Shift 可每次移动 1 格。</p>
         </template>
-        <template v-else>
-          <div v-if="!model && !loading" class="notice" data-testid="ai-disabled-notice">
-            AI 服务暂不可用，请联系管理员启用模型。
-            <button @click="load">刷新</button>
-            <button v-if="auth.isAdmin" @click="configure">前往 AI 配置</button>
-          </div>
-          <template v-if="!patch">
-            <label
-              >图标描述<textarea
-                v-model="description"
-                class="textarea"
-                maxlength="400"
-                placeholder="描述用途、轮廓和希望保留的细节"
-                :disabled="!!running || frozen"
-                @keydown.meta.enter.prevent="send"
-                @keydown.ctrl.enter.prevent="send"
-              />
-            </label>
-            <div class="two">
-              <label
-                >风格偏好<input
-                  v-model="style"
-                  class="input"
-                  placeholder="自由探索"
-                  maxlength="120"
-                  :disabled="!!running || frozen"
-              /></label>
-              <label
-                >参考图标<RSelect
-                  v-model="reference"
-                  :options="referenceOptions"
-                  aria-label="参考图标"
-                  :disabled="!!running || frozen"
-              /></label>
-            </div>
-            <p>仅发送描述、风格和所选的单枚参考图标。</p>
-          </template>
-          <template v-else>
-            <div>
-              <div class="between">
-                <b>重绘区域</b><button :disabled="frozen" @click="mode(true)">重新框选</button
-                ><button :disabled="frozen" @click="selection = undefined">清除</button>
-              </div>
-              <div class="notice mono"><AppIcon name="crop" /> {{ readout }}</div>
-            </div>
-            <label
-              >修改说明<textarea
-                v-model="instruction"
-                class="textarea"
-                maxlength="400"
-                :disabled="frozen"
-                placeholder="描述选区内要修改的内容"
-                @keydown.meta.enter.prevent="send"
-                @keydown.ctrl.enter.prevent="send"
-              />
-            </label>
-            <p>将发送当前图形、选区和说明。请框住完整的局部图形，框外部分会保持不变。</p>
-          </template>
-          <div v-if="proposal" class="two">
-            <button class="btn" @click="decide(false)">放弃修改</button
-            ><button class="btn btn-blue" @click="decide(true)">接受修改</button>
-          </div>
-          <div v-else class="two action">
-            <label
-              >推理强度<RSelect
-                :model-value="effort"
-                :options="effortOptions()"
-                aria-label="推理强度"
-                :disabled="!!running || frozen || !model"
-                @change="setEffort"
-            /></label>
-            <button v-if="running" class="btn" @click="stop">
-              {{ stopLabel }} · {{ elapsed }}s
-            </button>
-            <button v-else class="btn btn-blue" :disabled="!canSend" @click="send">
-              <AppIcon name="sparkle" />{{ patch ? '重绘选区' : active ? '再次生成' : '生成图标' }}
-            </button>
-          </div>
-          <p v-if="!proposal">请按模型文档选择强度。服务商可能忽略设置，平台无法确认是否生效。</p>
-          <button v-if="patch && !editing && !proposal" :disabled="!!running" @click="mode(false)">
-            返回图标描述
-          </button>
-        </template>
+        <p v-else>请先接受或放弃当前提案。</p>
       </div>
-      <section class="feedback">
-        <strong v-if="!manual"
-          ><AppIcon name="sparkle" /> {{ patch ? '调整说明' : '设计构思' }}</strong
-        >
-        <p role="status">{{ loading ? '正在读取模型' : message }}</p>
-        <p v-if="!patch && concept" class="concept">{{ concept }}</p>
-        <p v-if="error && !saving" role="alert">{{ error }}</p>
-      </section>
     </aside>
-    <footer>
-      <p v-if="saveError" role="alert">{{ saveError }}</p>
-      <div v-if="active" class="result">
-        <AiGlyph :svg="editing ? initial : svg" :size="42" />
-        <div>
-          <b>{{ active.candidate.name }}</b
-          ><small>{{ editing ? '上次保存 · ' : '' }}{{ active.candidate.suggestedSlug }}</small>
-        </div>
-        <button v-if="!editing" aria-label="下载 SVG" :disabled="locked" @click="download">
-          <AppIcon name="download" />
+    <AiConversation
+      v-else
+      v-model="draft"
+      v-model:inset="inset"
+      :subject="subject"
+      :version="version"
+      :comparing="compareId"
+      :editing="editing"
+      :busy="!!running"
+      :blocked="blocked"
+      :can-send="canSend"
+      :region="region"
+      :concept="concept"
+      :elapsed="elapsed"
+      :send-label="sendLabel"
+      :stop-label="stopLabel"
+      @stop="stop"
+      @send="send()"
+      @compare="compare"
+      @restore="restore"
+    >
+      <template #actions>
+        <button
+          v-if="!editing && active"
+          class="minor"
+          :disabled="frozen || !!running"
+          @click="newBatch"
+        >
+          {{ previous ? '返回上批' : '新创作' }}
         </button>
-      </div>
-      <button
-        v-if="editing"
-        class="btn btn-blue"
-        :disabled="!dirty || locked"
-        @click="save('save')"
-      >
-        {{ saving ? '正在保存' : '保存到草稿' }}
-      </button>
-      <button v-if="editing" :disabled="locked" @click="save('copy')">另存为新图标</button>
-      <button v-else class="btn btn-blue" :disabled="locked" @click="save('stage')">
-        <AppIcon name="plus" />加入核对清单
-      </button>
-    </footer>
-    <main :class="{ dark }">
+      </template>
+      <template #intro>
+        <div v-if="!subject" class="intro">
+          <b>想画一枚什么样的图标？</b>
+          <p>描述用途和造型，最多生成四个方向。只发送本轮描述、风格和你选中的单枚参考。</p>
+          <div class="two">
+            <label
+              >风格偏好<input
+                v-model="style"
+                class="input"
+                placeholder="自由探索"
+                maxlength="120"
+                :disabled="!!running || frozen"
+            /></label>
+            <label
+              >参考图标<RSelect
+                v-model="reference"
+                :options="referenceOptions"
+                aria-label="参考图标"
+                :disabled="!!running || frozen"
+            /></label>
+          </div>
+          <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入清单的副本会保留。</p>
+        </div>
+        <details v-if="editing" class="rename">
+          <summary>显示名称 · {{ name || icon?.slug }}</summary>
+          <input
+            aria-label="显示名称"
+            v-model="name"
+            class="input"
+            maxlength="40"
+            :disabled="frozen"
+            :placeholder="icon?.slug"
+          />
+        </details>
+        <p v-if="subject" class="scope-note">
+          只发送本轮说明、当前图形及选区。未框选时，请对照确认其他细节。
+        </p>
+        <div v-if="!model && !loading" class="notice" data-testid="ai-disabled-notice">
+          AI 服务暂不可用，请联系管理员启用模型。
+          <button @click="load">刷新</button>
+          <button v-if="auth.isAdmin" @click="configure">前往 AI 配置</button>
+        </div>
+      </template>
+      <template #feedback>
+        <div class="feedback">
+          <p v-if="(running === 'patch' || proposal) && subject" class="mine">
+            {{ subject.draft }}
+          </p>
+          <p v-if="running === 'create' && !subject" class="mine">{{ description }}</p>
+          <p v-if="!subject && concept">{{ concept }}</p>
+          <p v-if="proposal">{{ summary }}，请在画布对比后确认。</p>
+          <p v-if="message || loading" role="status">{{ loading ? '正在读取模型' : message }}</p>
+          <p v-if="error" role="alert">{{ error }}</p>
+        </div>
+      </template>
+      <template v-if="proposal || region || compared || original" #hints>
+        <template v-if="proposal">
+          <button @click="decide(false)">放弃修改</button>
+          <button @click="decide(true)">接受修改</button>
+        </template>
+        <button v-else-if="compared" @click="compareId = undefined">
+          收起对比 · 保留 V{{ version }}
+        </button>
+        <button v-else-if="original" @click="original = false">返回当前版本</button>
+        <template v-else>
+          <span>{{ readout }}</span>
+          <button :disabled="!!running" @click="mode(false)">退出框选</button>
+        </template>
+      </template>
+      <template #options>
+        <div class="picker">
+          <AiModelPicker
+            :model-value="key"
+            :models="models"
+            :default-key="status?.defaultKey"
+            :disabled="!!running || frozen || loading"
+            @update:model-value="choose"
+          />
+        </div>
+        <label
+          class="effort"
+          title="请按模型文档选择强度。服务商可能忽略设置，平台无法确认是否生效。"
+        >
+          推理强度<RSelect
+            :model-value="effort"
+            :options="effortOptions()"
+            size="sm"
+            aria-label="推理强度"
+            :disabled="!!running || frozen || !model || loading"
+            @change="setEffort"
+          />
+        </label>
+      </template>
+    </AiConversation>
+    <main :class="{ dark }" ref="canvas">
+      <p v-if="saveError" class="save-error" role="alert">{{ saveError }}</p>
       <div class="stage">
         <div class="bar">
           <div class="heading">
-            <small v-if="!editing" :class="{ previous }"
-              >{{ previous ? '上次候选' : '方案' }} 0{{ index + 1 }}</small
-            >
+            <small v-if="active">{{ previous ? '上次候选' : 'V' + version }}</small>
             <b>{{
               original
                 ? '原图'
-                : proposal
-                  ? '前后对比'
-                  : editing
-                    ? region
-                      ? '局部重绘'
-                      : '整体微调'
+                : compared
+                  ? '版本对比'
+                  : proposal
+                    ? '前后对比'
                     : active?.candidate.name || '图标画布'
             }}</b>
-            <span>{{
-              region ? '拖动重选区域' : editing ? '拖动调整位置' : active?.candidate.feature
-            }}</span>
+            <span>{{ region ? '拖动框选完整图形' : active?.candidate.feature }}</span>
           </div>
           <div class="tools">
+            <button v-if="compared" @click="compareId = undefined">关闭对比</button>
+            <template v-else-if="!proposal && !focus">
+              <button
+                v-if="!editing && active"
+                aria-label="下载 SVG"
+                :disabled="locked"
+                @click="download"
+              >
+                <AppIcon name="download" />
+              </button>
+              <button v-if="editing" :disabled="locked" @click="save('copy')">另存为新图标</button>
+              <button
+                v-if="editing"
+                class="btn btn-blue"
+                :disabled="!changed || locked"
+                @click="save('save')"
+              >
+                {{ saving ? '正在保存' : '保存到草稿' }}
+              </button>
+              <button v-else class="btn btn-blue" :disabled="locked" @click="save('stage')">
+                <AppIcon name="plus" />加入核对清单
+              </button>
+            </template>
             <button v-if="running" class="canvas-stop" @click="stop">
               {{ stopLabel }} {{ elapsed }}s
             </button>
             <button
-              :disabled="!active || comparing || running === 'patch'"
+              :disabled="!active || previous || comparing || running === 'patch'"
               :aria-pressed="original"
               @click="original = !original"
             >
@@ -675,11 +791,13 @@ async function save(action: 'stage' | 'save' | 'copy') {
         </div>
         <div
           class="space"
-          :class="{ compare: proposal }"
-          :data-testid="proposal ? 'ai-region-compare' : 'ai-canvas'"
+          :class="{ compare: comparing }"
+          :data-testid="
+            proposal ? 'ai-region-compare' : compared ? 'ai-history-compare' : 'ai-canvas'
+          "
         >
           <div
-            v-if="!proposal"
+            v-if="!comparing"
             ref="pad"
             class="board"
             :class="{ grid, region, locked }"
@@ -705,13 +823,27 @@ async function save(action: 'stage' | 'save' | 'copy') {
               }"
             />
           </div>
-          <div v-for="(image, n) in proposal ? pair : []" :key="n" class="board" :class="{ grid }">
-            <AiGlyph :svg="image" /><b>{{ n ? '修改后' : '修改前' }}</b>
+          <div v-for="(image, n) in comparing ? pair : []" :key="n" class="board" :class="{ grid }">
+            <AiGlyph :svg="image" /><b>{{
+              compared
+                ? n
+                  ? 'V' + version + ' · 当前'
+                  : 'V' + compared.id + ' · 历史'
+                : n
+                  ? '修改后'
+                  : '修改前'
+            }}</b>
           </div>
         </div>
         <div class="bottom">
           <small>24 × 24　SVG</small>
-          <div v-if="proposal" class="toolbar">
+          <div v-if="compared" class="toolbar">
+            <button class="btn btn-blue" @click="restore(compared.id)">
+              回退到 V{{ compared.id }} 继续改
+            </button>
+            <button @click="compareId = undefined">保留当前</button>
+          </div>
+          <div v-else-if="proposal" class="toolbar">
             <button @click="decide(false)">放弃修改</button
             ><button class="btn btn-blue" @click="decide(true)">接受修改</button>
           </div>
@@ -773,7 +905,7 @@ async function save(action: 'stage' | 'save' | 'copy') {
           v-for="(image, i) in candidates"
           :key="i"
           :aria-pressed="!!image && index === i"
-          :disabled="!image || frozen"
+          :disabled="!image || frozen || (previous && !!running)"
           @click="select(i)"
           @keydown="switchItem($event, i)"
         >
@@ -811,7 +943,7 @@ async function save(action: 'stage' | 'save' | 'copy') {
               :key="i"
               :aria-label="n + 'px 方案 ' + (i + 1)"
               :aria-pressed="!!image && i === index"
-              :disabled="!image || frozen"
+              :disabled="!image || frozen || (previous && !!running)"
               @click="select(i)"
             >
               <AiGlyph v-if="image" :svg="image" :size="n" /><span v-else>·</span>
@@ -830,11 +962,14 @@ async function save(action: 'stage' | 'save' | 'copy') {
                 expanded = false;
               "
             >
-              {{ n }}</button>px
+              {{ n }}</button
+            >px
             <button :aria-pressed="expanded" @click="expanded = !expanded">
               {{ expanded ? '收起' : '全部' }}
             </button> </template
-          ><small v-else>{{ proposal ? '修改前 → 修改后' : '已保存 → 当前' }}</small>
+          ><small v-else>{{
+            proposal ? '修改前 → 修改后' : compared ? '历史 → 当前' : '已保存 → 当前'
+          }}</small>
           <button
             aria-label="切换实际尺寸背景"
             :aria-pressed="sampleDark"

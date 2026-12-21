@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import type {
   AiChoice,
   AiGenerationEvent,
@@ -13,10 +13,10 @@ import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 
 type Request =
   | { kind: 'create'; prompt: string; style?: string; projectId: string; referenceIconId?: string }
-  | { kind: 'patch'; prompt: string; selection: AiRegionSelection; svg: string };
+  | { kind: 'patch'; prompt: string; selection?: AiRegionSelection; svg: string };
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
-  propose: (svg: string) => void,
+  propose: (svg: string, summary: string) => void,
 ) {
   const auth = useAuthStore();
   const status = ref<AiStatusResponse>();
@@ -115,14 +115,15 @@ export function useAiRequest(
       update(next, previous);
       const params = { modelKey: previous.key, ...(reasoningEffort ? { reasoningEffort } : {}) };
       if (input.kind === 'patch') {
-        message.value = '正在重绘选区';
-        const result = await aiApi.editRegion(
-          { svg: input.svg, prompt: input.prompt, selection: input.selection, ...params },
-          signal,
-        );
+        message.value = input.selection ? '正在重绘选区' : '正在调整当前图标';
+        const edit = { svg: input.svg, prompt: input.prompt, ...params };
+        const result = input.selection
+          ? await aiApi.editRegion({ ...edit, selection: input.selection }, signal)
+          : await aiApi.editIcon(edit, signal);
         if (active !== token) return;
-        propose(result.svg);
-        message.value = '请对比修改前后，接受后可继续编辑。';
+        if (!result?.svg || typeof result.svg !== 'string') throw new Error('未收到可用的图形');
+        propose(result.svg, result.summary);
+        message.value = '';
         return;
       }
       message.value = '正在提交描述';
@@ -195,8 +196,8 @@ export function useAiRequest(
     loading.value = false;
     stop();
   }
-  onMounted(load);
-  onBeforeUnmount(cancel);
+
+  onScopeDispose(cancel);
   return {
     status,
     models,

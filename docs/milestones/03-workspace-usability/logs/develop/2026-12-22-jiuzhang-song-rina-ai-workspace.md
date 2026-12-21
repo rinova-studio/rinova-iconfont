@@ -65,3 +65,15 @@ Jove 批准设计转开发，沿用 03 验收后补充。核对未提交的第 8
 - 更新 docs/接口契约.md、本期开发任务.md 及本日志。
 
 待验证｜pnpm typecheck 和 pnpm build 通过，有 Vite 主包体积提示。开发未运行测试，未调用模型｜下一步接入工作台，交 Selina 用可控上游独立复核。
+
+## 2026-12-22 07:26 · 开发 · Rina · master · 03 对话工作台
+
+按 Jove 批准的对话设计、34–46 号矢量稿与 chat.html 交互，在原项目开发。未引入演示图形、模型、历史或延时。保留第 8 轮未提交测试文件与结论。
+
+- apps/web/src/components/workbench/AiConversation.vue、AiWorkspace.vue、ai-workspace.css 接入固定输入、模型与五档强度、消息定位、画布对照、分支和窄屏。建议只填入，框选和无框均需先接受，换批前确认。历史只保存在当前工作台。
+- apps/web/src/api/ai.ts、components/workbench/{use-ai-request.ts,ai-canvas.ts} 按发送时的工作图选择接口，沿用首轮流式、逐枚校验、取消和过期响应隔离。历史按创建顺序记录父级，回退保留各分支工作副本。
+- apps/web/src/components/workbench/InlineCreatorView.vue、apps/web/src/views/ProjectWorkbenchView.vue 支持创作与已有草稿切换，未保存保护覆盖两侧。修正复核中发现的保存回调时序，保存一侧后直接恢复另一侧未完成的编辑，仅刷新列表。
+- apps/web/src/components/workbench/{ai-canvas.test.ts,use-ai-request.test.ts} 补回退续改、手调、候选隔离、滚动容差、组字、停止迟到和无框参数、框选失败不降级。
+- docs/{README,架构设计}.md、本期 README.md、开发任务.md、develop/AI工作区与多模型.md 和本日志同步开发状态。接口契约已随上一步更新。
+
+待验证｜pnpm typecheck、pnpm build 通过，前端主包 714.62 kB 有体积提示。原项目 5173 编译模块已包含对话、两类续改与回退，3000 进程已重载，服务和代理健康响应均为 200。开发没有运行测试、浏览器验收或付费模型请求，未改真实配置。请 Selina 独立复核 E1–E6 和原流程，尤其是实际模型保留细节、切换与保存冲突、320/390 px 键盘、手调和分支恢复、停止及异常。旧再生成和调整标题的定位步骤需适配。

@@ -81,6 +81,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   close: [];
   saved: [createdOrUpdatedCount: number];
+  refresh: [];
 }>();
 
 const toast = useToastStore();
@@ -99,9 +100,45 @@ const activeEditTab = ref<CreatorEditTab>(
   props.mode === 'edit' && props.initialTab === 'manual' ? 'manual' : 'ai-adjust',
 );
 
-const studio = ref<InstanceType<typeof AiWorkspace>>();
+const mode = ref(props.mode);
+const targetIcon = ref(props.targetIcon);
+const creation = ref<InstanceType<typeof AiWorkspace>>();
+const adjustment = ref<InstanceType<typeof AiWorkspace>>();
+const studio = computed(() => (mode.value === 'edit' ? adjustment.value : creation.value));
 const showReview = ref(false);
-const showStudio = computed(() => props.mode === 'edit' || activeAddTab.value === 'ai');
+const creating = computed(() => mode.value === 'add' && activeAddTab.value === 'ai');
+const editing = computed(() => mode.value === 'edit');
+const targets = computed(() => props.existingIcons.map(i => ({
+  value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug,
+})));
+function pickTarget(id: string) {
+  targetIcon.value = props.existingIcons.find(i => i.id === id) ?? null;
+}
+const visitedCreation = ref(mode.value === 'add');
+function activate(next: 'add' | 'edit') {
+  if (next === 'add') visitedCreation.value = true;
+  showReview.value = false;
+  mode.value = next;
+  activeEditTab.value = 'ai-adjust';
+  activeAddTab.value = 'ai';
+}
+function switchMode() {
+  if (studio.value?.saving || committingChecklist.value || analyzingChecklist.value) return;
+  activate(editing.value ? 'add' : 'edit');
+}
+// 保存事件发生在提交锁释放前。仅刷新图标列表，避免重新挂载另一侧未保存的工作区。
+function finishEdit() {
+  if (!creation.value?.dirty && !stagedItems.value.length) return emit('saved', 1);
+  targetIcon.value = null;
+  activate('add');
+  emit('refresh');
+}
+function finishAdd(count: number) {
+  if (adjustment.value?.dirty) activate('edit');
+  else if (creation.value?.pending || (activeAddTab.value !== 'ai' && creation.value?.dirty)) activate('add');
+  else return emit('saved', count);
+  emit('refresh');
+}
 const svgPasteCode = ref('');
 const svgPasteName = ref('');
 const svgDragOver = ref(false);
@@ -194,10 +231,11 @@ const targetGroupOptions = computed<SelectOption[]>(() => [
   })),
 ]);
 
-const hasUnsavedWork = computed(() => !!studio.value?.dirty || !!stagedItems.value.length);
+const hasUnsavedWork = computed(() => !!creation.value?.dirty || !!adjustment.value?.dirty || !!stagedItems.value.length);
 function discardUnsavedWork() {
   stagedItems.value = [];
-  studio.value?.discard();
+  creation.value?.discard();
+  adjustment.value?.discard();
 }
 defineExpose({ hasUnsavedWork, discardUnsavedWork });
 function moveTab(e: KeyboardEvent) {
@@ -613,6 +651,7 @@ async function commitChecklist(): Promise<void> {
       toast.show(`已成功写入 ${createdCount} 个图标到项目草稿`);
     }
     if (skippedItems.length > 0) {
+      if (createdCount) emit('refresh');
       const success = new Set(
         res.results.filter((r) => r.status !== 'skipped').map((r) => toCommit[r.index]?.clientKey),
       );
@@ -627,7 +666,7 @@ async function commitChecklist(): Promise<void> {
     } else {
       stagedItems.value = [];
 
-      emit('saved', createdCount);
+      finishAdd(createdCount);
     }
   } catch (error) {
     checklistError.value = formatErrorMessage(error, '写入项目草稿失败');
@@ -824,7 +863,7 @@ async function commitProjectCopy(): Promise<void> {
     if (res.failedCount > 0) {
       copyError.value = `部分图标导入失败（${res.failedCount} 项），请核对后重试`;
     } else {
-      emit('saved', res.createdCount);
+      finishAdd(res.createdCount);
     }
   } catch (error) {
     copyError.value = formatErrorMessage(error, '跨项目导入失败');
@@ -833,12 +872,16 @@ async function commitProjectCopy(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  if (props.mode === 'add') {
+let sourcesRequested = false;
+function prepareSources() {
+  if (!sourcesRequested && mode.value === 'add') {
+    sourcesRequested = true;
     void loadExternalSources();
     void loadOtherProjects();
   }
-});
+}
+onMounted(prepareSources);
+watch(mode, prepareSources);
 </script>
 
 <template>
@@ -938,7 +981,10 @@ onMounted(() => {
         </button>
       </div>
 
-      <div v-if="mode === 'edit' && targetIcon" class="rail-target">
+      <button v-if="editing || (creating && existingIcons.length)" class="rail-tab switch-mode" @click="switchMode">
+        {{editing ? 'AI 创作' : '编辑已有图标'}}
+      </button>
+      <div v-if="editing && targetIcon" class="rail-target">
         <span class="rail-target-k mono">正在编辑</span>
         <strong class="rail-target-name">{{ targetIcon.displayName }}</strong>
         <span class="rail-target-slug mono">{{ targetIcon.slug }}</span>
@@ -956,21 +1002,25 @@ onMounted(() => {
     <div id="bench" class="creator-bench">
       <div class="creator-body">
         <AiWorkspace
-          v-show="showStudio"
-          ref="studio"
-          :key="project.id + '-' + (targetIcon?.id ?? 'new')"
-          :project-id="project.id"
-          :icons="existingIcons"
-          :icon="targetIcon"
-          :visible="showStudio"
-          :manual="mode === 'edit' && activeEditTab === 'manual'"
+          v-if="visitedCreation" v-show="creating" ref="creation" :key="project.id + '-new'"
+          :project-id="project.id" :icons="existingIcons"
+          :visible="creating" :manual="false" :review="showReview"
           :staged="stagedItems.map((i) => i.svg)"
           :locked="analyzingChecklist || committingChecklist"
-          @stage="stage"
-          @saved="emit('saved', 1)"
-          @close="emit('close')"
-          @adjust="activeEditTab = 'ai-adjust'"
+          @stage="stage" @close="emit('close')"
         />
+        <AiWorkspace
+          v-if="targetIcon" v-show="editing" ref="adjustment" :key="project.id + '-' + targetIcon.id"
+          :project-id="project.id" :icons="existingIcons" :icon="targetIcon"
+          :visible="editing" :manual="activeEditTab === 'manual'"
+          :staged="[]" :locked="false"
+          @saved="finishEdit" @close="emit('close')" @adjust="activeEditTab = 'ai-adjust'"
+        />
+        <div v-else-if="editing" class="target-picker">
+          <h2>编辑已有图标</h2>
+          <p>从本项目选择一枚草稿图标。创作会话会保留在当前工作台。</p>
+          <RSelect :options="targets" aria-label="选择草稿图标" placeholder="选择草稿图标" @change="pickTarget"/>
+        </div>
         <!-- ==================== LOCAL SVG UPLOAD / DRAG-DROP / PASTE ==================== -->
         <div v-if="mode === 'add' && activeAddTab === 'svg'" class="creator-single-col">
           <div
@@ -1496,6 +1546,17 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.target-picker {
+  margin: auto;
+  width: min(400px, 90%);
+  display: grid;
+  gap: 16px;
+}
+.creator-rail .switch-mode { color: var(--accent); flex-shrink: 0 }
+.creator-rail .review { flex-shrink: 0 }
+@media (max-width: 655px) {
+  .creator-rail .rail-tabs { justify-content: flex-start; gap: 14px }
+}
 .creator-shell {
   height: 100%;
   min-height: 0;

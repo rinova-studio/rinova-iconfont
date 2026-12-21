@@ -1179,6 +1179,7 @@ onBeforeUnmount(() => {
         "
         @close="requestCloseCreator"
         @saved="closeCreator(true)"
+        @refresh="loadIcons"
       />
 
       <!-- Draft Specimen Wall + Non-modal Right Inspector -->
