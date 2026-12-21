@@ -144,6 +144,17 @@ const promptTextareaRef = ref<HTMLTextAreaElement | null>(null);
 const aiStyleHint = ref('线性 1.75px 极简几何，统一 24×24 网格');
 const referenceIconId = ref('');
 const aiGenerating = ref(false);
+const submittedPrompt = ref('');
+const elapsedSeconds = ref(0);
+watch(aiGenerating, (pending, _, onCleanup) => {
+  if (!pending) return;
+  const start = performance.now();
+  elapsedSeconds.value = 0;
+  const timer = window.setInterval(() => {
+    elapsedSeconds.value = Math.floor((performance.now() - start) / 1000);
+  }, 1000);
+  onCleanup(() => window.clearInterval(timer));
+}, { flush: 'sync' });
 const aiError = ref('');
 const candidates = ref<AiCandidate[]>([]);
 const activeCandidateId = ref<string | null>(null);
@@ -422,15 +433,20 @@ async function generateCandidates(): Promise<void> {
     return;
   }
   aiError.value = '';
+  submittedPrompt.value = aiPrompt.value.trim();
   aiGenerating.value = true;
   try {
     const res = await aiApi.generate({
-      prompt: aiPrompt.value.trim(),
+      prompt: submittedPrompt.value,
       style: aiStyleHint.value.trim() || undefined,
       count: 4,
       projectId: props.project.id,
       referenceIconId: referenceIconId.value || undefined,
     });
+    if (!res.candidates.length) {
+      aiError.value = '未返回可用候选，请调整描述后重试';
+      return;
+    }
     candidates.value = res.candidates;
     if (res.candidates[0]) {
       selectCandidate(res.candidates[0]);
@@ -1529,13 +1545,20 @@ onMounted(() => {
                 @click="generateCandidates"
               >
                 <AppIcon name="sparkle" :size="14" />
-                <span>{{ aiGenerating ? '正在生成并校验 SVG 合规性...' : '生成 4 枚单色候选图标' }}</span>
+                <span v-if="aiGenerating">等待候选返回 · 已等待 {{ elapsedSeconds }} 秒</span>
+                <span v-else>生成 4 枚单色候选图标</span>
               </button>
 
+              <div v-if="aiGenerating" class="generation-status" role="status">
+                <strong>已提交描述 · 请求生成 4 枚单色图标</strong>
+                <div class="generation-prompt">「{{ submittedPrompt }}」</div>
+                <div>候选方案将一次返回，首枚会自动载入画布。</div>
+              </div>
+
               <!-- 4 candidates grid with 58px hero + simultaneous 16/24/32px previews -->
-              <div v-if="candidates.length > 0" class="candidates-wrap">
+              <div v-else-if="candidates.length > 0" class="candidates-wrap">
                 <div class="candidates-head">
-                  <span class="field-label">候选方案（点击送入右侧 24×24 画布精修）</span>
+                  <span class="field-label">{{ aiError ? '上次候选' : '已生成' }} {{ candidates.length }} 枚（点击送入画布精修）</span>
                 </div>
 
                 <div class="candidates-grid">
@@ -2535,6 +2558,46 @@ onMounted(() => {
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 6px;
+}
+
+.generation-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.generation-status strong {
+  color: var(--accent);
+}
+
+.generation-prompt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.generation-status::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 30%;
+  height: 3px;
+  background: var(--accent);
+  animation: candidate-scan 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes candidate-scan {
+  to { transform: translateX(233%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generation-status::after { animation: none; width: 100%; }
 }
 
 .candidates-wrap {
