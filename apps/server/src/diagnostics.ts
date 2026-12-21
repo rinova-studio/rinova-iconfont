@@ -1,11 +1,12 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import type { AiGenerationError, AiProvider } from '@rinova/shared';
+import type { AiGenerationError, AiProvider, ReasoningEffort } from '@rinova/shared';
 
 export interface GenerationMetrics {
   phase: 'prepare' | 'connect' | 'stream' | 'parse' | 'validate';
   protocol?: AiProvider;
+  effort?: ReasoningEffort | 'default';
   stop?: 'stop' | 'end_turn' | 'stop_sequence' | 'length' | 'max_tokens' | 'other';
   budget?: number;
   outputTokens?: number;
@@ -62,7 +63,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
       write({
         time: new Date().toISOString(), requestId: request.id, stage, result,
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
-        stop: m.stop, budget: m.budget, outputTokens: m.outputTokens,
+        stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
         upstreamStatus: m.upstreamStatus, frames: m.frames, requested: m.requested,
         accepted: m.accepted, rejected: m.rejected,
       });

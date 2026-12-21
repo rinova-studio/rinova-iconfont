@@ -25,10 +25,11 @@
 
 生成按钮旁使用「推理强度」下拉框。默认不传强度，服务商决定实际行为。浏览器按账号、服务模式、协议和模型分别记忆，选择默认会清除该项。加载和提交前获取模型能力，失效选项回到默认。生成中锁定选项，停止操作同时覆盖提交前的状态查询和生成流。
 
-| 已确认的官方 Chat Completions 服务 | 模型 | 页面可选项 |
+| 支持的服务与协议 | 模型 | 页面可选项 |
 | --- | --- | --- |
 | DeepSeek | deepseek-flash、deepseek-v4-pro | 默认、低、高 |
 | OpenAI | GPT-5.2、5.4、5.4 mini、5.4 nano、5.5 及代码中列明的快照 | 默认、低、中、高 |
+| MiniMax Anthropic 兼容接口 | MiniMax-M4 | 默认、低、中、高 |
 | 其他端点、协议或未核实的模型 | 全部 | 仅默认 |
 
 [DeepSeek 官方说明](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 映射到 high，故不重复显示中档。max 超出本次选择范围。[OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) 采用 reasoning_effort，已核实的模型请求省略自定义 temperature。档位依据 [GPT-5.2](https://developers.openai.com/api/docs/models/gpt-5.2)、[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4)、[mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)、[nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano) 和 [GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) 的模型页。
@@ -84,3 +85,11 @@
 - 分别在启动状态与身份查询阶段模拟网络错误、超时、后端重启、5xx、非 JSON、缺字段和非会话 401。确认受保护页面未挂载、原地址保留、重试能恢复并继续执行管理员权限检查。
 - 在有未保存操作时验证业务或供应商错误、下载失败、普通 403 和独立令牌失效均不跳登录。验证明确会话 401、停用、主动退出和跨会话迟到响应，检查无重复跳转。
 - 复核关联标识、日志脱敏、离线诊断、轮换、重启后回查及不可写时业务不受影响。
+
+## MiniMax-M4 强度补充
+
+2026-12-22 · 待测试。已观察到四案请求耗尽 16384 且没有候选，无法据此推算思考占比。按 [MiniMax 模型调用](https://platform.minimax.io/docs/guides/text-generation)和[模型档位说明](https://platform.minimax.io/docs/api-reference/text-openai-api)，M4 默认 max，平台只开放手选 low、medium、high。选择「默认」省略参数，供应商决定实际强度。降低档位可能减少思考开销，无法保证每次产出四枚。
+
+管理页模型默认、成员可用能力、创作与调整共用同一判断。仅允许指定 HTTPS 端点和确切模型，见[接口契约](../../../接口契约.md#post-apiaigenerate)。前端优先使用有效个人偏好，再使用管理员初始档。选择默认可清除个人偏好。服务端不强制补写管理初始档。流式、普通生成和局部调整走相同的 Anthropic 请求映射，四案 16384 和其他用途原有额度均不变。生成诊断中 `effort` 表示本次发送的档位，`default` 表示未发送，不代表上游实际使用量。
+
+测试交接覆盖管理默认变更、个人选择与清除、生成和重绘的请求体、非白名单端点或模型拒绝、额度及日志。用隔离配置和模拟上游，实际付费体验由 Jove 自行决定。

@@ -340,7 +340,13 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
     : `${base}/v1/chat/completions`;
 }
 
-// 按实际 Chat Completions 端点和模型共同判断，不从协议名称猜测服务商。
+// 按实际请求端点和模型共同判断，不从协议名称猜测服务商。
+const miniMaxMessagesEndpoints = new Set([
+  'https://api.minimax.cn/anthropic/v1/messages',
+  'https://api.minimax.io/anthropic/v1/messages',
+  'https://api-us.minimax.io/anthropic/v1/messages',
+]);
+
 const openAiEffortModels = new Set([
   'gpt-5.2',
   'gpt-5.2-2025-12-11',
@@ -358,8 +364,15 @@ export function supportedEfforts(
   config: Pick<AiConfigSummary, 'provider' | 'baseUrl' | 'model'>,
 ): ReasoningEffort[] {
   const { provider, baseUrl, model } = config;
-  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
   const endpoint = resolveChatEndpoint(provider, baseUrl);
+  if (
+    provider === 'anthropic' &&
+    /^MiniMax-M4$/i.test(model) &&
+    miniMaxMessagesEndpoints.has(endpoint)
+  ) {
+    return ['low', 'medium', 'high'];
+  }
+  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
   if (
     endpoint === 'https://api.deepseek.com/v1/chat/completions' ||
     endpoint === 'https://api.deepseek.com/chat/completions'

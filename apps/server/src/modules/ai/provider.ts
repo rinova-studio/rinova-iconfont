@@ -84,6 +84,9 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     headers['anthropic-version'] = '2023-06-01';
     body = {
       model: req.model,
+      ...(req.reasoningEffort && supportedEfforts(req).includes(req.reasoningEffort)
+        ? { output_config: { effort: req.reasoningEffort } }
+        : {}),
       // M4 思考与正文共享额度。仅四案创作增加预算，连接检查和局部调整保持原值。
       max_tokens: req.generationCount === 4 && /^MiniMax-M4$/i.test(req.model) ? 16384 : 4096,
       system: req.systemPrompt,
@@ -120,6 +123,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
   if (req.metrics) {
     req.metrics.phase = 'connect';
     req.metrics.protocol = req.provider;
+    req.metrics.effort = body.output_config || body.reasoning_effort ? req.reasoningEffort : 'default';
     if (typeof body.max_tokens === 'number') req.metrics.budget = body.max_tokens;
   }
   if (stream) body.stream = true;

@@ -44,3 +44,12 @@
 - 同步 `docs/接口契约.md`、`docs/架构设计.md`、本里程碑的 `开发任务.md`、[排障与验证说明](../../develop/AI创作流式生成.md#生成异常与登录保护)和本日志。原项目 5173 提供新版模块，3000 已自动重载，代理健康响应带请求标识。未动独立工作树、真实模型配置和他人测试文件。
 
 待验证｜修正首次检查发现的 UUID 类型问题后，pnpm typecheck 与 pnpm build 均通过，Vite 提示前端分块超过 500 kB｜开发未执行测试、未调用收费上游，旧故障无终帧证据｜测试角色 Selina 按增量说明验证终止分类、部分保留、主动停止、诊断脱敏与轮换、冷启动重试、运行中身份和未保存操作保护。
+
+## 2026-12-22 06:38 · 开发 · Rina · master · 03 验收后补充
+
+跳过 产品 / 设计：Jove 指定为 MiniMax-M4 开放现有默认、低、中、高选择并自行体验。已知四案耗尽 16384，没有推理占比证据。
+
+- 核对官方说明及原项目只读配置投影，命中一条启用的国内 Anthropic 兼容 M4。通过 `packages/shared/src/ai.ts` 共用能力同步管理、创作和调整。更新 `apps/server/src/modules/ai/provider.ts` 的 output_config.effort 映射与 `apps/server/src/diagnostics.ts` 的档位记录，不改额度或配置。
+- 补充 `apps/server/src/modules/ai/{catalog,generation}.test.ts`，同步 `docs/接口契约.md`、本里程碑 `开发任务.md`、[强度补充](../../develop/AI创作流式生成.md#minimax-m4-强度补充)及本日志。
+
+待验证｜修正新增单测可选字段类型后 pnpm typecheck、pnpm build 通过，Vite 提示分块超过 500 kB。5173 已提供含国内端点的新模块，3000 重载，代理健康响应正常｜未执行测试或付费请求，真实生成效果未知｜Selina 独立验证档位、默认省略、请求与日志，Jove 自行体验。

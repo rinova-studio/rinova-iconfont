@@ -285,3 +285,31 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it('仅为指定的 MiniMax Anthropic M4 端点开放三档', () => {
+  const baseUrl = 'https://api.minimax.cn/anthropic';
+  for (const url of [baseUrl, baseUrl + '/v1/', baseUrl + '/v1/messages',
+    'https://api.minimax.io/anthropic', 'https://api-us.minimax.io/anthropic']) {
+    expect(supportedEfforts({ ...minimax, baseUrl: url })).toEqual(['low', 'medium', 'high']);
+  }
+  expect(supportedEfforts(minimax)).toEqual([]);
+  expect(supportedEfforts({ ...minimax, baseUrl, model: 'MiniMax-M4-other' })).toEqual([]);
+  expect(supportedEfforts({ ...minimax, baseUrl, provider: 'openai-compatible' })).toEqual([]);
+  expect(supportedEfforts({ ...minimax, baseUrl: baseUrl + '/proxy' })).toEqual([]);
+});
+
+it.each([undefined, 'low', 'medium', 'high'] as const)('M4 流式与普通生成按选择传参 %s', async effort => {
+  const metrics = { phase: 'prepare' as const, requested: 4, accepted: 0, rejected: 0, frames: 0 };
+  const input = { ...minimax, baseUrl: 'https://api.minimax.cn/anthropic', reasoningEffort: effort, metrics };
+  const fetchFn: AiFetchFn = async (_, init) => {
+    const body = JSON.parse(String(init.body));
+    expect(body.max_tokens).toBe(16384);
+    expect(body).not.toHaveProperty('reasoning_effort');
+    if (effort) expect(body.output_config).toEqual({ effort });
+    else expect(body).not.toHaveProperty('output_config');
+    return body.stream ? new Response(frame({ type: 'message_stop' })) : Response.json({ content: [] });
+  };
+  await streamAiProvider(input, vi.fn(), vi.fn(), fetchFn);
+  await callAiProvider(input, fetchFn);
+  expect(metrics).toMatchObject({ effort: effort ?? 'default' });
+});

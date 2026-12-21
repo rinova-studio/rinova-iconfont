@@ -172,3 +172,29 @@ it.each([
     aiEditRegionSchema.safeParse({ ...edit, selection: { ...selection, x: 20 } }).success,
   ).toBe(false);
 });
+
+it('M4 管理默认档位同步给成员，局部调整可显式选择或回到供应商默认', async () => {
+  const fetchFn = vi.fn<AiFetchFn>(async () =>
+    Response.json({ content: [{ type: 'text', text: JSON.stringify({ svg: changed }) }] }));
+  const { service, change } = setup(fetchFn);
+  const state = await change({
+    action: 'connection', name: 'M4', provider: 'anthropic', mode: 'cloud',
+    baseUrl: 'https://api.minimax.cn/anthropic', apiKey: 'unit-key',
+  });
+  const connectionId = state.connections[1]!.id;
+  const catalog = await change({
+    action: 'add', connectionId, model: 'MiniMax-M4', displayName: '四案模型', initial: 'low',
+  });
+  const key = catalog.connections[1]!.models[0]!.key;
+  await change({ action: 'test', key });
+  await change({ action: 'enable', key, enabled: true });
+  await change({ action: 'edit', key, displayName: '四案模型', initial: 'medium' });
+  expect(service.getPublicStatus().models?.find(m => m.key === key)).toMatchObject({
+    initial: 'medium', reasoningEfforts: ['low', 'medium', 'high'],
+  });
+  await service.editRegion({ ...edit, modelKey: key, reasoningEffort: 'low' });
+  const body = () => JSON.parse(String(fetchFn.mock.calls.at(-1)![1].body));
+  expect(body()).toMatchObject({ output_config: { effort: 'low' }, max_tokens: 4096 });
+  await service.editRegion({ ...edit, modelKey: key });
+  expect(body()).not.toHaveProperty('output_config');
+});
