@@ -1403,11 +1403,32 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           nextGroupId = input.groupId;
         }
 
+        const adjustment = input.adjustment;
+        const graphic: Partial<typeof row> = {};
+        if (adjustment) {
+          graphic.transformJson = JSON.stringify(adjustment.transform);
+          if (adjustment.svg) {
+            const svg = sanitizeOrThrow(adjustment.svg).sanitizedSvg;
+            if (analyzeSvgColors(svg).isMulticolor)
+              throw new AppError(400, ERROR_CODES.AI_SVG_INVALID, '调整结果必须为单色');
+            if (row.mode === 'font' && row.monochromeSvg) {
+              graphic.monochromeSvg = svg;
+              graphic.monochromeStale = false;
+            } else {
+              graphic.originalSvg = svg;
+              graphic.isMulticolor = false;
+              graphic.monochromeSvg = null;
+              graphic.monochromeStale = false;
+              graphic.graphicHash = computeGraphicHash(svg);
+            }
+          }
+        }
         const nextDisplayName =
           input.displayName !== undefined ? input.displayName : row.displayName;
         const nextKeywordsJson =
           input.keywords !== undefined ? JSON.stringify(input.keywords) : row.keywordsJson;
         const changed =
+          (Object.keys(graphic) as (keyof typeof row)[]).some((key) => graphic[key] !== row[key]) ||
           renamed ||
           nextDisplayName !== row.displayName ||
           nextKeywordsJson !== row.keywordsJson ||
@@ -1419,6 +1440,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
         orm
           .update(projectIcons)
           .set({
+            ...graphic,
             slug: nextSlug,
             displayName: nextDisplayName,
             keywordsJson: nextKeywordsJson,
@@ -1453,6 +1475,7 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
 
         return toIconItem({
           ...row,
+          ...graphic,
           slug: nextSlug,
           displayName: nextDisplayName,
           keywordsJson: nextKeywordsJson,

@@ -1,6 +1,9 @@
+import { initStrokeOutline } from '@rinova/svg-engine';
+import { validateAndRepairAiSvg } from './validator.js';
 import {
   type AiGenerationEvent,
   ERROR_CODES,
+  aiMutationSchema,
   aiConfigToggleSchema,
   aiConfigUpdateSchema,
   aiEditRegionSchema,
@@ -19,6 +22,12 @@ export interface AiRoutesOptions {
 
 export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): Promise<void> {
   const { aiService } = options;
+
+  app.get('/api/admin/ai-config/catalog', async () => aiService.getCatalog());
+  app.post('/api/admin/ai-config/catalog', async (request) => {
+    const { revision, change } = parseInput(aiMutationSchema, request.body);
+    return aiService.mutate(revision, change);
+  });
 
   app.get('/api/admin/ai-config', async () => {
     return { config: aiService.getAdminConfig() };
@@ -72,15 +81,22 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     }
 
     try {
-      const result = await aiService.generateCandidates(input, controller.signal, stream ? send : undefined);
+      const result = await aiService.generateCandidates(
+        input,
+        controller.signal,
+        stream ? send : undefined,
+      );
       if (!stream) return result;
       send({ type: 'done', rejectedCount: result.rejectedCount });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (!response.headersSent) throw error;
-      const code = error instanceof AiStreamInterrupted ? 'interrupted'
-        : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID ? 'invalid'
-        : 'provider';
+      const code =
+        error instanceof AiStreamInterrupted
+          ? 'interrupted'
+          : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID
+            ? 'invalid'
+            : 'provider';
       send({ type: 'error', code });
     } finally {
       response.off('close', disconnect);
@@ -88,8 +104,32 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     }
   });
 
-  app.post('/api/ai/edit-region', async (request) => {
+  app.post('/api/ai/check-canvas', async (request) => {
+    const { svg } = parseInput(aiEditRegionSchema.pick({ svg: true }), request.body);
+    try {
+      validateAndRepairAiSvg(svg, await initStrokeOutline(), true);
+    } catch {
+      throw new AppError(
+        422,
+        ERROR_CODES.AI_SVG_INVALID,
+        '图形超出画板或不符合单色图标规范，请调整位置、缩放或图形。',
+      );
+    }
+    return { ok: true };
+  });
+
+  app.post('/api/ai/edit-region', async (request, reply) => {
     const input = parseInput(aiEditRegionSchema, request.body);
-    return aiService.editRegion(input);
+    const controller = new AbortController();
+    const disconnect = () => controller.abort();
+    if (reply.raw.destroyed) return;
+    reply.raw.once('close', disconnect);
+    try {
+      return await aiService.editRegion(input, controller.signal);
+    } catch (error) {
+      if (!controller.signal.aborted) throw error;
+    } finally {
+      reply.raw.off('close', disconnect);
+    }
   });
 }

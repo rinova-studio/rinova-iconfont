@@ -13,19 +13,23 @@ import {
   type AiGenerationEvent,
   type AiListModelsInput,
   type AiListModelsResponse,
-  type AiProvider,
-  type AiServiceMode,
+  type AiCatalog,
+  type AiChange,
   type AiStatusResponse,
   type AiTestResult,
-  type AiTestStatus,
 } from '@rinova/shared';
 import { and, eq } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
-import { projectIcons, systemSettings } from '../../db/schema.js';
+import { projectIcons } from '../../db/schema.js';
 import { AppError } from '../../errors.js';
-import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
+import { redactSecretFromText } from './crypto.js';
 import { candidateStream } from './candidate-stream.js';
-import { AiStreamInterrupted, supportedEfforts, streamAiProvider, callAiProvider, listAiProviderModels, type AiFetchFn } from './provider.js';
+import {
+  AiStreamInterrupted,
+  streamAiProvider,
+  callAiProvider,
+  type AiFetchFn,
+} from './provider.js';
 import {
   type RawAiCandidate,
   isOffTopicIconPrompt,
@@ -34,35 +38,12 @@ import {
   verifyRegionEditIntegrity,
 } from './validator.js';
 
-const AI_CONFIG_SETTING_KEY = 'ai_config';
-
-interface StoredAiConfig {
-  enabled: boolean;
-  mode: AiServiceMode;
-  provider: AiProvider;
-  baseUrl: string;
-  model: string;
-  encryptedApiKey: string | null;
-  lastTestStatus: AiTestStatus;
-  lastTestedAt: number | null;
-  lastTestMessage: string | null;
-  updatedAt: number | null;
-}
-
-const DEFAULT_STORED_CONFIG: StoredAiConfig = {
-  enabled: false,
-  mode: 'cloud',
-  provider: 'openai',
-  baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini',
-  encryptedApiKey: null,
-  lastTestStatus: 'untested',
-  lastTestedAt: null,
-  lastTestMessage: null,
-  updatedAt: null,
-};
+import { createCatalog } from './catalog.js';
+import { initStrokeOutline } from '@rinova/svg-engine';
 
 export interface AiService {
+  getCatalog(): AiCatalog;
+  mutate(revision: number, change: AiChange): Promise<AiCatalog>;
   getAdminConfig(): AiConfigSummary;
   updateAdminConfig(input: AiConfigUpdateInput): AiConfigSummary;
   listAdminModels(input: AiListModelsInput): Promise<AiListModelsResponse>;
@@ -74,7 +55,7 @@ export interface AiService {
     signal?: AbortSignal,
     emit?: (event: AiGenerationEvent) => void,
   ): Promise<AiGenerateResponse>;
-  editRegion(input: AiEditRegionInput): Promise<AiEditRegionResponse>;
+  editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse>;
 }
 
 export interface AiServiceDeps {
@@ -91,295 +72,31 @@ function buildIconPrompt(streaming: boolean) {
     '硬性输出约束：',
     '1. 只返回严格 JSON，JSON 外不附带文字或 Markdown。',
     '2. 每个 SVG 必须为 viewBox="0 0 24 24"、单色（仅使用 currentColor 或单一描边/填充）、无脚本、无外链、无滤镜、路径简洁适合字体编译。',
-    '3. 生成多套候选时返回 {' + intro + '"candidates":[{"name":"简短中文名","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}。',
+    '3. 生成多套候选时返回 {' +
+      intro +
+      '"candidates":[{"name":"简短中文名","feature":"一句简短中文造型特征","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}。',
     '4. 局部修改时必须原封不动保留选区外的全部原有 SVG 元素，仅修改指定矩形选区内的局部图形，返回 {"summary":"修改说明","svg":"<svg ...>...</svg>"}。',
   ].join('\n');
 }
 
 const ICON_SYSTEM_PROMPT = buildIconPrompt(false);
 
-function toSummary(stored: StoredAiConfig): AiConfigSummary {
-  return {
-    enabled: stored.enabled,
-    mode: stored.mode,
-    provider: stored.provider,
-    baseUrl: stored.baseUrl,
-    model: stored.model,
-    hasApiKey: Boolean(stored.encryptedApiKey),
-    lastTestStatus: stored.lastTestStatus,
-    lastTestedAt: stored.lastTestedAt,
-    lastTestMessage: stored.lastTestMessage,
-    updatedAt: stored.updatedAt,
-  };
-}
-
 export function createAiService(deps: AiServiceDeps): AiService {
-  const { orm, secret, fetchFn } = deps;
-
-  function loadStored(): StoredAiConfig {
-    const row = orm
-      .select()
-      .from(systemSettings)
-      .where(eq(systemSettings.key, AI_CONFIG_SETTING_KEY))
-      .get();
-    if (!row) {
-      return { ...DEFAULT_STORED_CONFIG };
-    }
-    try {
-      const parsed = JSON.parse(row.valueJson) as Partial<StoredAiConfig>;
-      return {
-        ...DEFAULT_STORED_CONFIG,
-        ...parsed,
-        updatedAt: parsed.updatedAt ?? row.updatedAt,
-      };
-    } catch {
-      return { ...DEFAULT_STORED_CONFIG };
-    }
-  }
-
-  function saveStored(config: StoredAiConfig): void {
-    const now = config.updatedAt ?? Date.now();
-    const payload = JSON.stringify({ ...config, updatedAt: now });
-    orm
-      .insert(systemSettings)
-      .values({
-        key: AI_CONFIG_SETTING_KEY,
-        valueJson: payload,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: systemSettings.key,
-        set: {
-          valueJson: payload,
-          updatedAt: now,
-        },
-      })
-      .run();
-  }
-
-  function resolvePlainKey(stored: StoredAiConfig): string | null {
-    if (!stored.encryptedApiKey) {
-      return null;
-    }
-    try {
-      return decryptSecret(stored.encryptedApiKey, secret);
-    } catch {
-      throw new AppError(
-        500,
-        ERROR_CODES.AI_INVALID_CONFIG,
-        '已保存的 AI 密钥无法解密，请重新填写并保存密钥',
-      );
-    }
-  }
-
-  function ensureReadyConfig(): { stored: StoredAiConfig; apiKey: string | null } {
-    const stored = loadStored();
-    if (!stored.enabled) {
-      throw new AppError(400, ERROR_CODES.AI_DISABLED, 'AI 图标创作服务未启用，请联系管理员配置并启用');
-    }
-    if (stored.lastTestStatus !== 'passed') {
-      throw new AppError(400, ERROR_CODES.AI_NOT_TESTED, 'AI 服务尚未通过连接与合规测试');
-    }
-    const apiKey = resolvePlainKey(stored);
-    if (stored.mode !== 'local' && !apiKey) {
-      throw new AppError(400, ERROR_CODES.AI_INVALID_CONFIG, '云端或自定义 AI 服务缺少 API 密钥');
-    }
-    return { stored, apiKey };
-  }
-
+  const { orm, fetchFn } = deps;
+  const catalog = createCatalog(deps, ICON_SYSTEM_PROMPT);
   return {
-    getAdminConfig(): AiConfigSummary {
-      return toSummary(loadStored());
-    },
-
-    updateAdminConfig(input: AiConfigUpdateInput): AiConfigSummary {
-      const prev = loadStored();
-      let encryptedApiKey = prev.encryptedApiKey;
-      if (input.clearApiKey) {
-        encryptedApiKey = null;
-      } else if (typeof input.apiKey === 'string' && input.apiKey.trim().length > 0) {
-        encryptedApiKey = encryptSecret(input.apiKey.trim(), secret);
-      }
-
-      if (input.mode !== 'local' && !encryptedApiKey) {
-        throw new AppError(
-          400,
-          ERROR_CODES.AI_INVALID_CONFIG,
-          '云端或自定义兼容服务需要填写 API 密钥（本地模式可免密）',
-        );
-      }
-
-      const next: StoredAiConfig = {
-        enabled: false,
-        mode: input.mode,
-        provider: input.provider,
-        baseUrl: input.baseUrl.trim(),
-        model: input.model.trim(),
-        encryptedApiKey,
-        lastTestStatus: 'untested',
-        lastTestedAt: null,
-        lastTestMessage: '配置已变更，请重新测试连接并通过 SVG 合规校验后再启用',
-        updatedAt: Date.now(),
-      };
-      saveStored(next);
-      return toSummary(next);
-    },
-
-    async listAdminModels(input: AiListModelsInput): Promise<AiListModelsResponse> {
-      const stored = loadStored();
-      let apiKey: string | null = null;
-      if (typeof input.apiKey === 'string' && input.apiKey.trim().length > 0) {
-        apiKey = input.apiKey.trim();
-      } else if (!input.clearApiKey) {
-        apiKey = resolvePlainKey(stored);
-      }
-
-      if (input.mode !== 'local' && !apiKey) {
-        throw new AppError(
-          400,
-          ERROR_CODES.AI_INVALID_CONFIG,
-          '请先填写 API Key（或保留已保存的密钥）后再获取模型列表',
-        );
-      }
-
-      try {
-        const models = await listAiProviderModels(
-          {
-            provider: input.provider,
-            baseUrl: input.baseUrl.trim(),
-            apiKey,
-            timeoutMs: 15_000,
-          },
-          fetchFn,
-        );
-        return {
-          models,
-          fetchedAt: Date.now(),
-        };
-      } catch (err) {
-        const rawMsg = err instanceof Error ? err.message : '获取模型列表失败';
-        throw new AppError(
-          502,
-          ERROR_CODES.AI_PROVIDER_ERROR,
-          redactSecretFromText(rawMsg, apiKey),
-        );
-      }
-    },
-
-    async testAdminConfig(): Promise<{ config: AiConfigSummary; result: AiTestResult }> {
-      const stored = loadStored();
-      const apiKey = resolvePlainKey(stored);
-      if (stored.mode !== 'local' && !apiKey) {
-        throw new AppError(400, ERROR_CODES.AI_INVALID_CONFIG, '请先填写 API 密钥后再测试连接');
-      }
-
-      const testedAt = Date.now();
-      let connected = false;
-      let svgCompliant = false;
-      let sampleSvg: string | undefined;
-      let message = '';
-
-      try {
-        const completion = await callAiProvider(
-          {
-            provider: stored.provider,
-            baseUrl: stored.baseUrl,
-            model: stored.model,
-            apiKey,
-            systemPrompt: ICON_SYSTEM_PROMPT,
-            userPrompt:
-              '请返回一个极简加号（plus）单色 24x24 SVG 图标，严格按 {"candidates":[{"name":"plus","svg":"<svg ...>"}]} JSON 格式输出。',
-            timeoutMs: 30_000,
-          },
-          fetchFn,
-        );
-        connected = true;
-
-        const parsed = parseCandidatesFromModelOutput(completion.text);
-        if (parsed.length === 0) {
-          message = '服务连接成功，但模型未按约定 JSON 格式返回 SVG 候选';
-        } else {
-          try {
-            const validated = validateAndRepairAiSvg(parsed[0]!.svg);
-            svgCompliant = true;
-            sampleSvg = validated.svg;
-            message = '连接成功，返回的单色 SVG 已通过结构、安全与字体兼容性校验';
-          } catch (svgErr) {
-            const reason = svgErr instanceof Error ? svgErr.message : 'SVG 校验未通过';
-            message = `服务连接成功，但返回图形不合规：${reason}`;
-          }
-        }
-      } catch (err) {
-        connected = false;
-        const rawMsg = err instanceof Error ? err.message : '连接测试失败';
-        message = redactSecretFromText(rawMsg, apiKey);
-      }
-
-      const ok = connected && svgCompliant;
-      const next: StoredAiConfig = {
-        ...stored,
-        enabled: ok ? stored.enabled : false,
-        lastTestStatus: ok ? 'passed' : 'failed',
-        lastTestedAt: testedAt,
-        lastTestMessage: message,
-        updatedAt: testedAt,
-      };
-      saveStored(next);
-
-      return {
-        config: toSummary(next),
-        result: {
-          connected,
-          svgCompliant,
-          ok,
-          message,
-          sampleSvg,
-          testedAt,
-        },
-      };
-    },
-
-    toggleAdminConfig(input: AiConfigToggleInput): AiConfigSummary {
-      const stored = loadStored();
-      if (input.enabled && stored.lastTestStatus !== 'passed') {
-        throw new AppError(
-          400,
-          ERROR_CODES.AI_NOT_TESTED,
-          '请先执行「测试连接」并确认返回合规 SVG 后再启用服务',
-        );
-      }
-      const next: StoredAiConfig = {
-        ...stored,
-        enabled: input.enabled,
-        updatedAt: Date.now(),
-      };
-      saveStored(next);
-      return toSummary(next);
-    },
-
-    getPublicStatus(): AiStatusResponse {
-      const stored = loadStored();
-      return {
-        enabled: stored.enabled && stored.lastTestStatus === 'passed',
-        reasoningEfforts: supportedEfforts(stored),
-        mode: stored.mode,
-        provider: stored.provider,
-        model: stored.model,
-      };
-    },
-
+    ...catalog,
     async generateCandidates(
       input: AiGenerateInput,
       signal = new AbortController().signal,
       emit?: (event: AiGenerationEvent) => void,
     ): Promise<AiGenerateResponse> {
-      const { stored, apiKey } = ensureReadyConfig();
-
-      if (input.reasoningEffort && !supportedEfforts(stored).includes(input.reasoningEffort)) {
-        throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '当前模型不支持该推理强度，请重新选择');
-      }
-
-      if (isOffTopicIconPrompt(input.prompt)) {
+      const { stored, apiKey } = catalog.ready(input);
+      const engine = await initStrokeOutline();
+      if (
+        isOffTopicIconPrompt(input.prompt) ||
+        (input.style && input.style.trim().length > 1 && isOffTopicIconPrompt(input.style))
+      ) {
         throw new AppError(
           400,
           ERROR_CODES.AI_INVALID_REQUEST,
@@ -403,12 +120,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
             ),
           )
           .get();
-        if (refRow) {
-          referenceSvg =
-            refRow.mode === 'font' && refRow.monochromeSvg
-              ? refRow.monochromeSvg
-              : refRow.originalSvg;
-        }
+        if (!refRow)
+          throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '参考图标已不可用，请重新选择');
+        referenceSvg =
+          refRow.mode === 'font' && refRow.monochromeSvg
+            ? refRow.monochromeSvg
+            : refRow.originalSvg;
       }
 
       const count = Math.min(4, Math.max(1, input.count ?? 4));
@@ -447,11 +164,14 @@ export function createAiService(deps: AiServiceDeps): AiService {
       function accept(raw: RawAiCandidate) {
         let candidate: AiCandidate;
         try {
-          if (redactSecretFromText(raw.svg, apiKey) !== raw.svg) throw new Error('候选包含敏感内容');
-          const validated = validateAndRepairAiSvg(raw.svg);
-          const name = /[<>]/.test(raw.name) || redactSecretFromText(raw.name, apiKey) !== raw.name
-            ? `方案 ${candidates.length + 1}`
-            : raw.name;
+          if (redactSecretFromText(raw.svg, apiKey) !== raw.svg)
+            throw new Error('候选包含敏感内容');
+          const validated = validateAndRepairAiSvg(raw.svg, engine);
+          const name =
+            !/^[\p{L}\p{N} ·_-]{1,40}$/u.test(raw.name) ||
+            redactSecretFromText(raw.name, apiKey) !== raw.name
+              ? `方案 ${candidates.length + 1}`
+              : raw.name;
           const suggested =
             suggestSlugFromFileName(name) ||
             suggestSlugFromFileName(input.prompt) ||
@@ -459,6 +179,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
           candidate = {
             id: createUlid(),
             name,
+            feature:
+              raw.feature && redactSecretFromText(raw.feature, apiKey) === raw.feature
+                ? raw.feature
+                : undefined,
             suggestedSlug: suggested,
             svg: validated.svg,
             pathLength: validated.pathLength,
@@ -479,15 +203,28 @@ export function createAiService(deps: AiServiceDeps): AiService {
         signal.throwIfAborted();
         if (emit) {
           emit({ type: 'started' });
-          const stream = candidateStream(count, emit, accept);
-          await streamAiProvider(request, () => {
-            connected = true;
-            emit({ type: 'connected' });
-          }, stream.push, fetchFn);
+          const stream = candidateStream(
+            count,
+            (event) => {
+              if (event.type === 'concept' && apiKey && event.text.includes(apiKey))
+                emit({ type: 'concept', text: '' });
+              else emit(event);
+            },
+            accept,
+          );
+          await streamAiProvider(
+            request,
+            () => {
+              connected = true;
+              emit({ type: 'connected' });
+            },
+            stream.push,
+            fetchFn,
+          );
           received = stream.finish();
         } else {
           const result = await callAiProvider(request, fetchFn);
-          const raw = parseCandidatesFromModelOutput(result.text).slice(0, count);
+          const raw = parseCandidatesFromModelOutput(result.text, true).slice(0, count);
           raw.forEach(accept);
           received = raw.length;
         }
@@ -495,7 +232,11 @@ export function createAiService(deps: AiServiceDeps): AiService {
         if (error instanceof AiStreamInterrupted || (connected && error instanceof TypeError)) {
           throw new AiStreamInterrupted();
         }
-        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, 'AI 生成请求失败，请检查服务配置或稍后重试');
+        throw new AppError(
+          502,
+          ERROR_CODES.AI_PROVIDER_ERROR,
+          'AI 生成请求失败，请检查服务配置或稍后重试',
+        );
       }
 
       const missingCount = Math.max(0, count - received);
@@ -519,8 +260,13 @@ export function createAiService(deps: AiServiceDeps): AiService {
       };
     },
 
-    async editRegion(input: AiEditRegionInput): Promise<AiEditRegionResponse> {
-      const { stored, apiKey } = ensureReadyConfig();
+    async editRegion(
+      input: AiEditRegionInput,
+      signal?: AbortSignal,
+    ): Promise<AiEditRegionResponse> {
+      const { stored, apiKey } = catalog.ready(input);
+      const engine = await initStrokeOutline();
+      signal?.throwIfAborted();
 
       if (isOffTopicIconPrompt(input.prompt)) {
         throw new AppError(
@@ -532,12 +278,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
       let baseValidated;
       try {
-        baseValidated = validateAndRepairAiSvg(input.svg);
+        baseValidated = validateAndRepairAiSvg(input.svg, engine, true);
       } catch (err) {
         throw new AppError(
           400,
           ERROR_CODES.AI_SVG_INVALID,
-          err instanceof Error ? err.message : '当前画板 SVG 不合法',
+          '当前图形不支持局部修改，请使用简单单色图形并检查边界',
         );
       }
 
@@ -559,6 +305,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
             baseUrl: stored.baseUrl,
             model: stored.model,
             apiKey,
+            signal,
+            reasoningEffort: input.reasoningEffort,
             systemPrompt: ICON_SYSTEM_PROMPT,
             userPrompt,
           },
@@ -566,10 +314,9 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
         completionText = res.text;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '调用 AI 局部修改服务失败';
-        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, redactSecretFromText(msg, apiKey));
+        throw new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, '局部修改连接失败，原图已保留');
       }
-
+      signal?.throwIfAborted();
       const parsedList = parseCandidatesFromModelOutput(completionText);
       if (parsedList.length === 0) {
         throw new AppError(
@@ -581,18 +328,20 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
       let editedValidated;
       try {
-        editedValidated = validateAndRepairAiSvg(parsedList[0]!.svg);
+        const svg = parsedList[0]!.svg;
+        if (redactSecretFromText(svg, apiKey) !== svg) throw new Error();
+        editedValidated = validateAndRepairAiSvg(svg, engine, true);
       } catch (err) {
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,
-          err instanceof Error ? err.message : '局部修改结果未通过安全或单色校验，已保留原稿',
+          '局部修改结果未通过安全或单色校验，已保留原稿',
         );
       }
 
       const integrity = verifyRegionEditIntegrity(
-        baseValidated.svg,
-        editedValidated.svg,
+        baseValidated.outlines!,
+        editedValidated.outlines!,
         input.selection,
       );
       if (!integrity.ok) {
@@ -603,16 +352,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
       }
 
-      let summary = '已完成选区局部修改，请对比确认';
-      try {
-        const rawJson = JSON.parse(completionText) as { summary?: unknown };
-        if (typeof rawJson.summary === 'string' && rawJson.summary.trim()) {
-          summary = rawJson.summary.trim().slice(0, 120);
-        }
-      } catch {
-        void 0;
-      }
-
+      const summary = '已完成选区局部修改，请对比确认';
       return {
         svg: editedValidated.svg,
         repaired: editedValidated.repaired,

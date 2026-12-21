@@ -166,6 +166,7 @@ export const AI_ENDPOINT_PRESETS: readonly AiEndpointPreset[] = [
 ] as const;
 
 export const aiListModelsSchema = z.object({
+  connectionId: z.string().min(1).optional(),
   mode: aiServiceModeSchema,
   provider: aiProviderSchema,
   baseUrl: z
@@ -173,10 +174,7 @@ export const aiListModelsSchema = z.object({
     .trim()
     .min(1, '请填写服务地址')
     .max(500, '服务地址不能超过 500 个字符')
-    .refine(
-      (value) => /^https?:\/\//i.test(value),
-      '服务地址必须以 http:// 或 https:// 开头',
-    ),
+    .refine((value) => /^https?:\/\//i.test(value), '服务地址必须以 http:// 或 https:// 开头'),
   apiKey: z.string().max(500, '密钥长度过长').optional(),
   clearApiKey: z.boolean().optional(),
 });
@@ -202,15 +200,8 @@ export const aiConfigUpdateSchema = z.object({
     .trim()
     .min(1, '请填写接口地址')
     .max(500, '接口地址不能超过 500 个字符')
-    .refine(
-      (value) => /^https?:\/\//i.test(value),
-      '接口地址必须以 http:// 或 https:// 开头',
-    ),
-  model: z
-    .string()
-    .trim()
-    .min(1, '请填写模型名称')
-    .max(120, '模型名称不能超过 120 个字符'),
+    .refine((value) => /^https?:\/\//i.test(value), '接口地址必须以 http:// 或 https:// 开头'),
+  model: z.string().trim().min(1, '请填写模型名称').max(120, '模型名称不能超过 120 个字符'),
   apiKey: z.string().max(500, '密钥长度过长').optional(),
   clearApiKey: z.boolean().optional(),
 });
@@ -249,6 +240,9 @@ const reasoningEffortSchema = z.enum(['low', 'medium', 'high']);
 export type ReasoningEffort = z.infer<typeof reasoningEffortSchema>;
 
 export interface AiStatusResponse {
+  models?: AiChoice[];
+  defaultKey?: string | null;
+  connectionId?: string;
   reasoningEfforts?: ReasoningEffort[];
   enabled: boolean;
   mode: AiServiceMode;
@@ -257,6 +251,7 @@ export interface AiStatusResponse {
 }
 
 export const aiGenerateSchema = z.object({
+  modelKey: z.string().min(1).optional(),
   reasoningEffort: reasoningEffortSchema.optional(),
   prompt: z
     .string()
@@ -276,6 +271,7 @@ export interface AiCandidate {
   name: string;
   suggestedSlug: string;
   svg: string;
+  feature?: string;
   pathLength: number;
   repaired: boolean;
 }
@@ -288,16 +284,20 @@ export interface AiGenerateResponse {
   usedReference: boolean;
 }
 
-export const aiRegionSelectionSchema = z.object({
-  x: z.number().min(0).max(24),
-  y: z.number().min(0).max(24),
-  width: z.number().min(1).max(24),
-  height: z.number().min(1).max(24),
-});
+export const aiRegionSelectionSchema = z
+  .object({
+    x: z.number().min(0).max(24),
+    y: z.number().min(0).max(24),
+    width: z.number().min(1).max(24),
+    height: z.number().min(1).max(24),
+  })
+  .refine((r) => r.x + r.width <= 24 && r.y + r.height <= 24, '选区超出画板');
 
 export type AiRegionSelection = z.infer<typeof aiRegionSelectionSchema>;
 
 export const aiEditRegionSchema = z.object({
+  modelKey: z.string().min(1).optional(),
+  reasoningEffort: reasoningEffortSchema.optional(),
   svg: z.string().min(1, '请提供当前画板 SVG').max(200_000, 'SVG 内容过大'),
   selection: aiRegionSelectionSchema,
   prompt: z
@@ -313,4 +313,150 @@ export interface AiEditRegionResponse {
   svg: string;
   repaired: boolean;
   summary: string;
+}
+
+export function trimTrailingSlash(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+export const OPENAI_VERSIONED_PREFIX_RE = /(?:\/v\d+(?:alpha|beta)?(?:\/openai)?|\/openai)$/i;
+
+export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): string {
+  const base = trimTrailingSlash(baseUrl);
+  if (provider === 'anthropic') {
+    if (base.endsWith('/messages')) {
+      return base;
+    }
+    return /\/v\d+$/i.test(base) ? `${base}/messages` : `${base}/v1/messages`;
+  }
+  if (provider === 'ollama') {
+    return base.endsWith('/api/chat') ? base : `${base}/api/chat`;
+  }
+  if (base.endsWith('/chat/completions')) {
+    return base;
+  }
+  return OPENAI_VERSIONED_PREFIX_RE.test(base)
+    ? `${base}/chat/completions`
+    : `${base}/v1/chat/completions`;
+}
+
+// 按实际 Chat Completions 端点和模型共同判断，不从协议名称猜测服务商。
+const openAiEffortModels = new Set([
+  'gpt-5.2',
+  'gpt-5.2-2025-12-11',
+  'gpt-5.4',
+  'gpt-5.4-2026-03-05',
+  'gpt-5.4-mini',
+  'gpt-5.4-mini-2026-03-17',
+  'gpt-5.4-nano',
+  'gpt-5.4-nano-2026-03-17',
+  'gpt-5.5',
+  'gpt-5.5-2026-04-23',
+]);
+
+export function supportedEfforts(
+  config: Pick<AiConfigSummary, 'provider' | 'baseUrl' | 'model'>,
+): ReasoningEffort[] {
+  const { provider, baseUrl, model } = config;
+  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
+  const endpoint = resolveChatEndpoint(provider, baseUrl);
+  if (
+    endpoint === 'https://api.deepseek.com/v1/chat/completions' ||
+    endpoint === 'https://api.deepseek.com/chat/completions'
+  ) {
+    // DeepSeek 将 medium 映射为 high，界面只提供独立档位。
+    return ['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? ['low', 'high'] : [];
+  }
+  if (endpoint === 'https://api.openai.com/v1/chat/completions' && openAiEffortModels.has(model)) {
+    return ['low', 'medium', 'high'];
+  }
+  return [];
+}
+
+export interface AiChoice {
+  key: string;
+  connectionId: string;
+  connectionName: string;
+  displayName: string;
+  model: string;
+  mode: AiServiceMode;
+  provider: AiProvider;
+  reasoningEfforts: ReasoningEffort[];
+  initial: ReasoningEffort | null;
+}
+export interface AiManagedModel {
+  key: string;
+  model: string;
+  displayName: string;
+  initial: ReasoningEffort | null;
+  enabled: boolean;
+  lastTestStatus: AiTestStatus;
+  lastTestMessage: string | null;
+  lastTestedAt: number | null;
+}
+export interface AiConnection {
+  id: string;
+  name: string;
+  baseUrl: string;
+  mode: AiServiceMode;
+  provider: AiProvider;
+  hasApiKey: boolean;
+  models: AiManagedModel[];
+}
+export interface AiCatalog {
+  revision: number;
+  enabled: boolean;
+  defaultKey: string | null;
+  connections: AiConnection[];
+}
+const label = z.string().trim().min(1).max(120);
+export const aiChangeSchema = z.discriminatedUnion('action', [
+  aiListModelsSchema.extend({ action: z.literal('connection'), name: label }),
+  z.object({
+    action: z.literal('add'),
+    connectionId: label,
+    model: label,
+    displayName: label,
+    initial: reasoningEffortSchema.nullable(),
+  }),
+  z.object({
+    action: z.literal('edit'),
+    key: label,
+    displayName: label,
+    initial: reasoningEffortSchema.nullable(),
+  }),
+  z.object({ action: z.literal('test'), key: label }),
+  z.object({
+    action: z.literal('enable'),
+    key: label,
+    enabled: z.boolean(),
+    makeDefault: z.boolean().optional(),
+  }),
+  z.object({ action: z.literal('default'), key: label }),
+  z.object({ action: z.literal('service'), enabled: z.boolean() }),
+]);
+export type AiChange = z.infer<typeof aiChangeSchema>;
+export const aiMutationSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  change: aiChangeSchema,
+});
+export function availableModels(catalog: AiCatalog): AiChoice[] {
+  if (!catalog.enabled) return [];
+  return catalog.connections.flatMap((c) =>
+    c.models
+      .filter(
+        (m) => m.enabled && m.lastTestStatus === 'passed' && (c.hasApiKey || c.mode === 'local'),
+      )
+      .map((m) => ({
+        key: m.key,
+        model: m.model,
+        displayName: m.displayName,
+        initial: m.initial,
+        connectionId: c.id,
+        connectionName: c.name,
+        mode: c.mode,
+        provider: c.provider,
+        reasoningEfforts: supportedEfforts({ ...c, model: m.model }),
+      })),
+  );
 }

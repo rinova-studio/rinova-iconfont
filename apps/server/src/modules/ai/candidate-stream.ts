@@ -40,7 +40,7 @@ export function candidateStream(
   }
 
   function publish(json: string) {
-    const parsed = parseCandidatesFromModelOutput(json).slice(0, count);
+    const parsed = parseCandidatesFromModelOutput(json,true).slice(0, count);
     for (const raw of parsed.slice(delivered)) {
       accept(raw);
       delivered++;

@@ -341,7 +341,7 @@ defineExpose({
         <div class="edit-ai-row">
           <button
             type="button"
-            class="btn btn-ai-ghost edit-ai-btn"
+            class="btn edit-ai-btn"
             @click="emit('openAiAdjust')"
           >
             <AppIcon name="sparkle" :size="14" />
@@ -726,6 +726,7 @@ defineExpose({
 }
 
 .edit-ai-btn {
+  color:var(--accent);
   flex: 1;
 }
 

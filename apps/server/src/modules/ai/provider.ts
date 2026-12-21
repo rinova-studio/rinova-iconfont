@@ -1,4 +1,15 @@
-import { readAiFrames, type AiModelOption, type AiProvider, type ReasoningEffort } from '@rinova/shared';
+import {
+  resolveChatEndpoint,
+  supportedEfforts,
+  trimTrailingSlash,
+  OPENAI_VERSIONED_PREFIX_RE,
+} from '@rinova/shared';
+import {
+  readAiFrames,
+  type AiModelOption,
+  type AiProvider,
+  type ReasoningEffort,
+} from '@rinova/shared';
 import { redactSecretFromText } from './crypto.js';
 
 export interface AiCompletionRequest {
@@ -27,32 +38,14 @@ export interface AiListModelsRequest {
 export type AiFetchFn = (
   url: string,
   init: RequestInit,
-) => Promise<{ ok: boolean; status: number; body?: ReadableStream<Uint8Array> | null; text: () => Promise<string> }>;
+) => Promise<{
+  ok: boolean;
+  status: number;
+  body?: ReadableStream<Uint8Array> | null;
+  text: () => Promise<string>;
+}>;
 
-function trimTrailingSlash(url: string): string {
-  return url.replace(/\/+$/, '');
-}
-
-const OPENAI_VERSIONED_PREFIX_RE = /(?:\/v\d+(?:alpha|beta)?(?:\/openai)?|\/openai)$/i;
-
-export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): string {
-  const base = trimTrailingSlash(baseUrl);
-  if (provider === 'anthropic') {
-    if (base.endsWith('/messages')) {
-      return base;
-    }
-    return /\/v\d+$/i.test(base) ? `${base}/messages` : `${base}/v1/messages`;
-  }
-  if (provider === 'ollama') {
-    return base.endsWith('/api/chat') ? base : `${base}/api/chat`;
-  }
-  if (base.endsWith('/chat/completions')) {
-    return base;
-  }
-  return OPENAI_VERSIONED_PREFIX_RE.test(base)
-    ? `${base}/chat/completions`
-    : `${base}/v1/chat/completions`;
-}
+export { resolveChatEndpoint, supportedEfforts };
 
 export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): string {
   const base = trimTrailingSlash(baseUrl);
@@ -72,32 +65,6 @@ export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): st
     return root;
   }
   return OPENAI_VERSIONED_PREFIX_RE.test(root) ? `${root}/models` : `${root}/v1/models`;
-}
-
-// 按实际 Chat Completions 端点和模型共同判断，不从协议名称猜测服务商。
-const openAiEffortModels = new Set([
-  'gpt-5.2', 'gpt-5.2-2025-12-11',
-  'gpt-5.4', 'gpt-5.4-2026-03-05',
-  'gpt-5.4-mini', 'gpt-5.4-mini-2026-03-17',
-  'gpt-5.4-nano', 'gpt-5.4-nano-2026-03-17',
-  'gpt-5.5', 'gpt-5.5-2026-04-23',
-]);
-
-export function supportedEfforts(
-  config: Pick<AiCompletionRequest, 'provider' | 'baseUrl' | 'model'>,
-): ReasoningEffort[] {
-  const { provider, baseUrl, model } = config;
-  if (provider !== 'openai' && provider !== 'openai-compatible') return [];
-  const endpoint = resolveChatEndpoint(provider, baseUrl);
-  if (endpoint === 'https://api.deepseek.com/v1/chat/completions' ||
-      endpoint === 'https://api.deepseek.com/chat/completions') {
-    // DeepSeek 将 medium 映射为 high，界面只提供独立档位。
-    return ['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? ['low', 'high'] : [];
-  }
-  if (endpoint === 'https://api.openai.com/v1/chat/completions' && openAiEffortModels.has(model)) {
-    return ['low', 'medium', 'high'];
-  }
-  return [];
 }
 
 function chatRequest(req: AiCompletionRequest, stream: boolean) {
@@ -156,10 +123,13 @@ export async function callAiProvider(
 ): Promise<AiCompletionResult> {
   const { url, headers, body } = chatRequest(req, false);
   const controller = new AbortController();
-  const timer = req.signal ? undefined : setTimeout(() => controller.abort(), req.timeoutMs ?? 45_000);
+  const timer = req.signal
+    ? undefined
+    : setTimeout(() => controller.abort(), req.timeoutMs ?? 45_000);
 
   try {
     const response = await fetchFn(url, {
+      redirect: 'error',
       method: 'POST',
       headers,
       body: JSON.stringify(body),
@@ -181,9 +151,8 @@ export async function callAiProvider(
     if (req.provider === 'anthropic') {
       const content = Array.isArray(parsed.content) ? parsed.content : [];
       const textParts = content
-        .filter(
-          (item): item is { type: string; text?: string } =>
-            Boolean(item && typeof item === 'object'),
+        .filter((item): item is { type: string; text?: string } =>
+          Boolean(item && typeof item === 'object'),
         )
         .map((item) => item.text ?? '')
         .join('\n')
@@ -258,6 +227,7 @@ export async function listAiProviderModels(
 
   try {
     const response = await fetchFn(url, {
+      redirect: 'error',
       method: 'GET',
       headers,
       signal: controller.signal,
@@ -320,6 +290,7 @@ export async function streamAiProvider(
 ): Promise<void> {
   const { url, headers, body } = chatRequest(req, true);
   const response = await fetchFn(url, {
+    redirect: 'error',
     method: 'POST',
     headers,
     body: JSON.stringify(body),
@@ -339,7 +310,11 @@ export async function streamAiProvider(
     const part = JSON.parse(frame);
     if (part.error != null || part.type === 'error') throw new Error('模型返回错误');
     const choice = part.choices?.[0];
-    const reason = ollama ? part.done_reason : anthropic ? part.delta?.stop_reason : choice?.finish_reason;
+    const reason = ollama
+      ? part.done_reason
+      : anthropic
+        ? part.delta?.stop_reason
+        : choice?.finish_reason;
     if (reason && !['stop', 'end_turn', 'stop_sequence'].includes(reason)) {
       throw new AiStreamInterrupted();
     }

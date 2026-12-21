@@ -8,4 +8,4 @@ export {
 } from './color.js';
 export type { SvgColorAnalysis } from './color.js';
 export { applyTransformToSvg } from './transform-svg.js';
-export { initStrokeOutline, outlineStrokes } from './stroke-outline.js';
+export { initStrokeOutline, outlineStrokes, outlineWithEngine } from './stroke-outline.js';

@@ -1,4 +1,6 @@
 import type {
+  AiCatalog,
+  AiChange,
   AiConfigSummary,
   AiConfigToggleInput,
   AiConfigUpdateInput,
@@ -52,12 +54,16 @@ export const aiApi = {
     signal: AbortSignal,
     receive: (event: AiGenerationEvent) => void,
   ): Promise<void> {
-    return apiRequest('/api/ai/generate', {
-      method: 'POST',
-      signal,
-      headers: { Accept: 'text/event-stream' },
-      body: JSON.stringify(input),
-    }, response => readGeneration(response, receive));
+    return apiRequest(
+      '/api/ai/generate',
+      {
+        method: 'POST',
+        signal,
+        headers: { Accept: 'text/event-stream' },
+        body: JSON.stringify(input),
+      },
+      (response) => readGeneration(response, receive),
+    );
   },
 
   getStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
@@ -68,8 +74,21 @@ export const aiApi = {
     return apiPost<AiGenerateResponse>('/api/ai/generate', input);
   },
 
-  editRegion(input: AiEditRegionInput): Promise<AiEditRegionResponse> {
-    return apiPost<AiEditRegionResponse>('/api/ai/edit-region', input);
+  checkCanvas(svg: string): Promise<{ ok: boolean }> {
+    return apiPost('/api/ai/check-canvas', { svg });
+  },
+  catalog(): Promise<AiCatalog> {
+    return apiGet('/api/admin/ai-config/catalog');
+  },
+  change(revision: number, change: AiChange): Promise<AiCatalog> {
+    return apiPost('/api/admin/ai-config/catalog', { revision, change });
+  },
+  editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse> {
+    return apiRequest('/api/ai/edit-region', {
+      method: 'POST',
+      signal,
+      body: JSON.stringify(input),
+    });
   },
 
   adminGetConfig(): Promise<{ config: AiConfigSummary }> {

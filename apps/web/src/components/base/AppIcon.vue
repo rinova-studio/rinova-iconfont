@@ -1,5 +1,6 @@
 <script setup lang="ts">
 export type AppIconName =
+  | 'move' | 'flip' | 'grid' | 'focus' | 'redo'
   | 'search'
   | 'copy'
   | 'check'
@@ -45,6 +46,11 @@ withDefaults(
 );
 
 const PATHS: Record<AppIconName, string> = {
+  move:'<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
+  flip:'<path d="M12 2v20M9 5L2 18h7zM15 5l7 13h-7z"/>',
+  grid:'<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  focus:'<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>',
+  redo:'<path d="M17 8h4V4M21 8a8 8 0 1 0-2 9"/>',
   search:
     '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   copy:

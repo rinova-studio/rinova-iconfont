@@ -1,0 +1,174 @@
+import { aiEditRegionSchema, type AiChange } from '@rinova/shared';
+import { afterEach, expect, it, vi } from 'vitest';
+import { createOrm, openSqliteDatabase, type SqliteDatabase } from '../../db/client.js';
+import { runMigrations } from '../../db/migrate.js';
+import { systemSettings } from '../../db/schema.js';
+import { encryptSecret } from './crypto.js';
+import type { AiFetchFn } from './provider.js';
+import { createAiService } from './service.js';
+
+const secret = 'test-session';
+const baseUrl = 'https://api.openai.com/v1';
+const model = 'gpt-5.4';
+const original =
+  '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" fill="none" stroke="currentColor"/><circle cx="12" cy="12" r="2"/></svg>';
+const changed = original.replace('r="2"', 'r="3"');
+const selection = { x: 8, y: 8, width: 8, height: 8 };
+const edit = { prompt: '加大圆圈', svg: original, selection };
+const answer = (svg: string) =>
+  Response.json({ choices: [{ message: { content: JSON.stringify({ svg }) } }] });
+let db: SqliteDatabase;
+function setup(fetchFn: AiFetchFn = async () => answer(changed), enabled = true) {
+  db = openSqliteDatabase(':memory:');
+  runMigrations(db);
+  const orm = createOrm(db);
+  const valueJson = JSON.stringify({
+    provider: 'openai',
+    mode: 'cloud',
+    baseUrl,
+    model,
+    enabled,
+    lastTestStatus: 'passed',
+    encryptedApiKey: encryptSecret('sk-original-connection', secret),
+    lastTestedAt: 5,
+    updatedAt: 6,
+  });
+  orm.insert(systemSettings).values({ key: 'ai_config', valueJson, updatedAt: 6 }).run();
+  const service = createAiService({ orm, sqlite: db, secret, fetchFn });
+  const change = (input: AiChange) => service.mutate(service.getCatalog().revision, input);
+  return { service, change, orm, valueJson };
+}
+afterEach(() => db?.close());
+it('读取旧记录不写库，保留关闭态与密文，成员看不到端点', async () => {
+  const { service, change, orm, valueJson } = setup(undefined, false);
+  expect(service.getPublicStatus()).toMatchObject({ enabled: false, models: [] });
+  expect(service.getCatalog().connections[0]).toMatchObject({
+    hasApiKey: true,
+    models: [{ model, enabled: false }],
+  });
+  expect(
+    orm
+      .select()
+      .from(systemSettings)
+      .all()
+      .find((x) => x.key === 'ai_config')?.valueJson,
+  ).toBe(valueJson);
+  await expect(change({ action: 'enable', key: 'legacy', enabled: true })).rejects.toThrow('默认');
+  await change({ action: 'enable', key: 'legacy', enabled: true, makeDefault: true });
+  expect(service.getPublicStatus().enabled).toBe(false);
+  await change({ action: 'service', enabled: true });
+  expect(JSON.stringify(service.getPublicStatus())).not.toMatch(/https|apiKey|sk-original/i);
+  expect(JSON.stringify(service.getCatalog())).not.toMatch(/sk-original|encryptedApiKey/);
+  expect(() =>
+    service.updateAdminConfig({ provider: 'openai', baseUrl, mode: 'local', model }),
+  ).toThrow('更新');
+});
+it('两家同名模型按 key 路由，启用、默认和失效彼此隔离', async () => {
+  const fetchFn = vi.fn<AiFetchFn>(async () => answer(changed));
+  const { service, change } = setup(fetchFn);
+  const second = {
+    action: 'connection' as const,
+    name: '本地服务',
+    provider: 'openai-compatible' as const,
+    mode: 'local' as const,
+    baseUrl: 'http://localhost:11434/v1',
+  };
+  const state = await change(second);
+  const connectionId = state.connections[1]!.id;
+  const draft = {
+    action: 'add' as const,
+    connectionId,
+    model,
+    displayName: '本机图标',
+    initial: null,
+  };
+  await expect(change({ ...draft, displayName: model })).rejects.toThrow('显示名');
+  await expect(change({ ...draft, initial: 'high' })).rejects.toThrow('强度');
+  const key = (await change(draft)).connections[1]!.models[0]!.key;
+  await expect(change(draft)).rejects.toThrow('重复');
+  await expect(change({ action: 'enable', key, enabled: true })).rejects.toThrow('检测');
+  await change({ action: 'test', key });
+  await change({ action: 'enable', key, enabled: true });
+  expect(service.getPublicStatus().defaultKey).toBe('legacy');
+  await change({ action: 'default', key });
+  await expect(change({ action: 'enable', key, enabled: false })).rejects.toThrow('平台默认');
+  await service.generateCandidates({ prompt: '圆形按钮', count: 1, modelKey: key });
+  expect(fetchFn.mock.calls.at(-1)?.[0]).toContain('localhost');
+  await service.editRegion({ ...edit, modelKey: 'legacy', reasoningEffort: 'high' });
+  const [url, options] = fetchFn.mock.calls.at(-1)!;
+  expect(url).toContain('api.openai.com');
+  expect(JSON.parse(String(options.body))).toMatchObject({ model, reasoning_effort: 'high' });
+  expect(options.headers).toMatchObject({ Authorization: 'Bearer sk-original-connection' });
+  await change({ action: 'default', key: 'legacy' });
+  await change({ ...second, connectionId, baseUrl: 'http://localhost:1234/v1' });
+  expect(service.getPublicStatus().models).toHaveLength(1);
+  await expect(service.editRegion({ ...edit, modelKey: key })).rejects.toThrow('模型');
+  expect(fetchFn).toHaveBeenCalledTimes(3);
+});
+it('地址变更不能带出原密钥，迟到检测不能覆盖新配置', async () => {
+  let resolve!: (res: Response) => void;
+  const fetchFn = vi.fn<AiFetchFn>(
+    () =>
+      new Promise<Response>((done) => {
+        resolve = done;
+      }),
+  );
+  const { service, change } = setup(fetchFn);
+  const other = {
+    connectionId: 'legacy',
+    mode: 'cloud' as const,
+    provider: 'openai' as const,
+    baseUrl: 'https://other.invalid/v1',
+  };
+  await expect(service.listAdminModels(other)).rejects.toThrow('密钥');
+  await expect(change({ ...other, action: 'connection', name: '新的连接' })).rejects.toThrow(
+    '密钥',
+  );
+  expect(fetchFn).not.toHaveBeenCalled();
+  const pending = change({ action: 'test', key: 'legacy' });
+  await change({ action: 'service', enabled: false });
+  resolve(answer(changed));
+  await expect(pending).rejects.toMatchObject({ statusCode: 409 });
+  expect(service.getPublicStatus().enabled).toBe(false);
+});
+it('已连接但返回危险内容不允许启用', async () => {
+  const { service, change } = setup(async () => answer('<svg><script/></svg>'));
+  const result = await change({ action: 'test', key: 'legacy' });
+  expect(result.connections[0]!.models[0]).toMatchObject({
+    lastTestStatus: 'failed',
+    enabled: false,
+  });
+  expect(service.getPublicStatus().models).toHaveLength(0);
+});
+it('重绘中止信号贯通，运行中的请求固定提交时的身份', async () => {
+  const controller = new AbortController();
+  let started!: () => void;
+  const ready = new Promise<void>((r) => {
+    started = r;
+  });
+  const { service, change } = setup(async (_, init) => {
+    expect(init.signal).toBe(controller.signal);
+    expect(JSON.parse(String(init.body))).not.toHaveProperty('reasoning_effort');
+    started();
+    return new Promise((_, reject) =>
+      init.signal!.addEventListener('abort', () => reject(init.signal!.reason)),
+    );
+  });
+  const pending = service.editRegion(edit, controller.signal);
+  await ready;
+  await change({ action: 'service', enabled: false });
+  controller.abort();
+  await expect(pending).rejects.toThrow();
+});
+it.each([
+  changed.replace('x="2"', 'x="1"'),
+  changed.replace('</svg>', '<path d="M1 1h3v3z"/></svg>'),
+  changed.replace('<circle', '<circle transform="translate(4 0)"'),
+  original,
+])('拒绝框外变化和无变化 %#', async (svg) => {
+  const { service } = setup(async () => answer(svg));
+  await expect(service.editRegion(edit)).rejects.toMatchObject({ code: 'AI_REGION_VIOLATION' });
+  expect(
+    aiEditRegionSchema.safeParse({ ...edit, selection: { ...selection, x: 20 } }).success,
+  ).toBe(false);
+});

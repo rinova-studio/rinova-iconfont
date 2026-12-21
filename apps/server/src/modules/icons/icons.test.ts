@@ -562,3 +562,25 @@ describe('GET /api/projects/:id/icons', () => {
     expect(missingProject.json()).toMatchObject({ error: { code: 'PROJECT_NOT_FOUND' } });
   });
 });
+
+it('名称、工作图形和变换在同一版本中保存，冲突时全部保留', async () => {
+  const projectId = await createProject();
+  const first = (await commit(projectId, { svg: SVG_HOME, slug: 'home' })).json<IconBody>().icon;
+  const url = `/api/projects/${projectId}/icons/${first.id}`;
+  const headers = { cookie: adminCookie };
+  const update = (displayName: string, svg: string) => app.inject({
+    method: 'PATCH', url, headers,
+    payload: {
+      expectedVersion: first.version, displayName,
+      adjustment: { svg, transform: { ...first.transform, flipH: true, rotate: 90 } },
+    },
+  });
+  const saved = (await update('新图形', SVG_EDIT)).json<IconBody>().icon;
+  expect(saved).toMatchObject({
+    version: first.version + 1, sourceMeta: first.sourceMeta,
+    unicode: first.unicode, displayName: '新图形', transform: { flipH: true, rotate: 90 },
+  });
+  expect(saved.originalSvg).toContain('<rect');
+  expect((await update('过期修改', SVG_HOME)).statusCode).toBe(409);
+  expect((await app.inject({method:'GET',url,headers})).json<IconBody>().icon).toEqual(saved);
+});

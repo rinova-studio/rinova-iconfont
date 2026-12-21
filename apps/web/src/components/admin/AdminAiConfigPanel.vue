@@ -1,870 +1,852 @@
 <script setup lang="ts">
 import {
   AI_ENDPOINT_PRESETS,
-  type AiConfigSummary,
+  availableModels,
+  supportedEfforts,
+  type AiCatalog,
+  type AiChange,
+  type AiManagedModel,
   type AiModelOption,
-  type AiProvider,
   type AiServiceMode,
-  type AiTestResult,
+  type AiProvider,
+  type ReasoningEffort,
 } from '@rinova/shared';
-import { computed, onMounted, reactive, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { aiApi } from '../../api/ai';
-import { useToastStore } from '../../stores/toast';
+import { ApiError } from '../../api/client';
 import { formatErrorMessage } from '../../utils/error-messages';
-import { formatDateTime } from '../../utils/format';
+import { effortOptions } from '../workbench/reasoning-effort';
+import AiModelPicker from '../AiModelPicker.vue';
+import RSelect from '../base/RSelect.vue';
+import RSwitch from '../base/RSwitch.vue';
+import RModal from '../base/RModal.vue';
 import AppIcon from '../base/AppIcon.vue';
-import RSelect, { type SelectOption } from '../base/RSelect.vue';
-import SvgGlyph from '../SvgGlyph.vue';
-
-const CUSTOM_PRESET_ID = '__custom__';
-
-const AI_PROVIDER_OPTIONS: SelectOption[] = [
-  { value: 'openai', label: 'OpenAI Chat Completions' },
-  { value: 'openai-compatible', label: 'OpenAI Compatible' },
-  { value: 'anthropic', label: 'Anthropic Messages API' },
-  { value: 'ollama', label: 'Ollama Local API' },
-];
 
 const route = useRoute();
-const router = useRouter();
-const toast = useToastStore();
-
-const loading = ref(false);
-const saving = ref(false);
-const testing = ref(false);
-const toggling = ref(false);
-const fetchingModels = ref(false);
-
-const config = ref<AiConfigSummary | null>(null);
-const lastTest = ref<AiTestResult | null>(null);
-const lastTestElapsedMs = ref<number | null>(null);
-const errorMsg = ref('');
-
-const fetchedModels = ref<AiModelOption[]>([]);
-const fetchedModelsAt = ref<number | null>(null);
-const modelsError = ref('');
-const modelSearch = ref('');
-const manualModelMode = ref(false);
-
+const returnTo = computed(() =>
+  typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/workbench/')
+    ? route.query.returnTo
+    : '',
+);
+const catalog = ref<AiCatalog>({ revision: 0, enabled: false, connections: [], defaultKey: null });
+const active = ref('');
+const current = computed(() => catalog.value.connections.find((c) => c.id === active.value));
+const owner = computed(() =>
+  catalog.value.connections.find((c) => c.models.some((m) => m.key === catalog.value.defaultKey)),
+);
+const primary = computed(() => owner.value?.models.find((m) => m.key === catalog.value.defaultKey));
+const choices = computed(() => availableModels(catalog.value));
+const previews = reactive(['AI 创作', 'AI 调整'].map((title) => ({ title, key: '', effort: '' })));
+function selectPreview(p: (typeof previews)[number], key: string) {
+  p.key = key;
+  p.effort = choices.value.find((m) => m.key === key)?.initial ?? '';
+}
+function reset() {
+  previews.forEach((p) =>
+    selectPreview(p, choices.value.length ? (catalog.value.defaultKey ?? '') : ''),
+  );
+}
+function sync(next: AiCatalog) {
+  const prev = choices.value;
+  const changed = next.defaultKey !== catalog.value.defaultKey;
+  catalog.value = next;
+  active.value = current.value?.id ?? next.connections[0]?.id ?? '';
+  for (const p of previews) {
+    const m = choices.value.find((x) => x.key === p.key);
+    if (changed || !m) selectPreview(p, next.enabled ? (next.defaultKey ?? '') : '');
+    else if (prev.find((x) => x.key === p.key)?.initial !== m.initial) selectPreview(p, m.key);
+  }
+}
+const busy = ref(false),
+  error = ref(''),
+  dialog = ref<'connection' | 'model' | ''>(''),
+  editing = ref('');
 const form = reactive({
+  name: '',
   mode: 'cloud' as AiServiceMode,
   provider: 'openai' as AiProvider,
-  baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini',
+  baseUrl: '',
   apiKey: '',
   clearApiKey: false,
+  model: '',
+  displayName: '',
+  initial: '',
 });
-
-const returnTo = computed(() => {
-  const raw = typeof route.query.returnTo === 'string' ? route.query.returnTo : '';
-  return raw.startsWith('/') ? raw : '';
-});
-
-const returnLabel = computed(() =>
-  returnTo.value.includes('openCreator=ai-adjust') ? '返回 AI 调整' : '返回 AI 创作',
+const modes = [
+  { value: 'cloud', label: '云端' },
+  { value: 'local', label: '本地（可免密）' },
+  { value: 'custom', label: '自定义兼容' },
+];
+const protocols = ['openai', 'openai-compatible', 'anthropic', 'ollama'].map((value) => ({
+  value,
+  label: value,
+}));
+const presets = computed(() =>
+  AI_ENDPOINT_PRESETS.filter((p) => p.mode === form.mode || form.mode === 'custom'),
 );
-
-function normalizeUrl(url: string): string {
-  return url.trim().replace(/\/+$/, '').toLowerCase();
-}
-
-const visiblePresets = computed(() => {
-  if (form.mode === 'local') {
-    return AI_ENDPOINT_PRESETS.filter((p) => p.mode === 'local');
-  }
-  if (form.mode === 'cloud') {
-    return AI_ENDPOINT_PRESETS.filter((p) => p.mode === 'cloud');
-  }
-  return AI_ENDPOINT_PRESETS;
-});
-
-const endpointPresetOptions = computed<SelectOption[]>(() => [
-  ...visiblePresets.value.map((preset) => ({
-    value: preset.id,
-    label: `${preset.label}（${preset.baseUrl.replace(/^https?:\/\//, '')}）`,
-  })),
-  { value: CUSTOM_PRESET_ID, label: '自定义服务地址（手动填写）' },
-]);
-
-const activePresetId = computed(() => {
-  const normalized = normalizeUrl(form.baseUrl);
-  const matched = visiblePresets.value.find((p) => normalizeUrl(p.baseUrl) === normalized);
-  return matched ? matched.id : CUSTOM_PRESET_ID;
-});
-
-function selectEndpointPreset(presetId: string): void {
-  if (presetId === CUSTOM_PRESET_ID) {
-    return;
-  }
-  const preset = AI_ENDPOINT_PRESETS.find((p) => p.id === presetId);
-  if (!preset) {
-    return;
-  }
-  form.baseUrl = preset.baseUrl;
-  form.provider = preset.provider;
-  fetchedModels.value = [];
-  fetchedModelsAt.value = null;
-  modelsError.value = '';
-  modelSearch.value = '';
-}
-
-const filteredModels = computed(() => {
-  const q = modelSearch.value.trim().toLowerCase();
-  if (!q) {
-    return fetchedModels.value;
-  }
-  return fetchedModels.value.filter(
-    (m) =>
-      m.id.toLowerCase().includes(q) ||
-      (m.name ? m.name.toLowerCase().includes(q) : false),
-  );
-});
-
-const modelSelectOptions = computed<SelectOption[]>(() => {
-  const opts: SelectOption[] = filteredModels.value.map((m) => ({
-    value: m.id,
-    label: m.name && m.name !== m.id ? `${m.id}（${m.name}）` : m.id,
-    mono: true,
-  }));
-  const current = form.model.trim();
-  if (current && !opts.some((o) => o.value === current)) {
-    opts.unshift({
-      value: current,
-      label:
-        fetchedModels.value.length > 0
-          ? `${current}（当前已选）`
-          : `${current}（当前配置 · 点击右侧获取列表）`,
-      mono: true,
-    });
-  }
-  return opts;
-});
-
-const canFetchModels = computed(() => {
-  if (!form.baseUrl.trim() || fetchingModels.value) {
-    return false;
-  }
-  if (form.mode === 'local') {
-    return true;
-  }
-  const hasNewKey = form.apiKey.trim().length > 0;
-  const hasSavedKey = Boolean(config.value?.hasApiKey) && !form.clearApiKey;
-  return hasNewKey || hasSavedKey;
-});
-
-function syncFromConfig(cfg: AiConfigSummary): void {
-  form.mode = cfg.mode;
-  form.provider = cfg.provider;
-  form.baseUrl = cfg.baseUrl;
-  form.model = cfg.model;
+const preset = ref('');
+function usePreset(id: string) {
+  preset.value = id;
+  const p = presets.value.find((x) => x.id === id);
+  if (!p) return;
+  form.baseUrl = p.baseUrl;
+  form.provider = p.provider;
   form.apiKey = '';
-  form.clearApiKey = false;
+  if (!editing.value) form.name = p.label;
 }
-
-const isDirty = computed(() => {
-  if (!config.value) {
-    return false;
-  }
-  return (
-    form.mode !== config.value.mode ||
-    form.provider !== config.value.provider ||
-    form.baseUrl.trim() !== config.value.baseUrl ||
-    form.model.trim() !== config.value.model ||
-    form.apiKey.trim().length > 0 ||
-    form.clearApiKey
-  );
-});
-
-const canEnable = computed(
-  () =>
-    Boolean(config.value) &&
-    !isDirty.value &&
-    config.value!.lastTestStatus === 'passed',
+const fetched = ref<AiModelOption[]>([]);
+const search = ref('');
+const filtered = computed(() =>
+  fetched.value
+    .filter((m) =>
+      (m.id + ' ' + (m.name ?? '')).toLowerCase().includes(search.value.trim().toLowerCase()),
+    )
+    .map((m) => ({ value: m.id, label: m.name && m.name !== m.id ? m.id + ' · ' + m.name : m.id })),
 );
-
-function selectMode(mode: AiServiceMode): void {
-  form.mode = mode;
-  fetchedModels.value = [];
-  fetchedModelsAt.value = null;
-  modelsError.value = '';
-  modelSearch.value = '';
-
-  if (mode === 'local') {
-    const localMatch = AI_ENDPOINT_PRESETS.find(
-      (p) => p.mode === 'local' && normalizeUrl(p.baseUrl) === normalizeUrl(form.baseUrl),
-    );
-    if (!localMatch) {
-      const ollama = AI_ENDPOINT_PRESETS.find((p) => p.id === 'ollama')!;
-      form.provider = ollama.provider;
-      form.baseUrl = ollama.baseUrl;
-    }
-  } else if (mode === 'cloud') {
-    const cloudMatch = AI_ENDPOINT_PRESETS.find(
-      (p) => p.mode === 'cloud' && normalizeUrl(p.baseUrl) === normalizeUrl(form.baseUrl),
-    );
-    if (!cloudMatch) {
-      const openai = AI_ENDPOINT_PRESETS.find((p) => p.id === 'openai')!;
-      form.provider = openai.provider;
-      form.baseUrl = openai.baseUrl;
-    }
-  } else {
-    form.provider = 'openai-compatible';
-  }
+const field = ref<HTMLInputElement>();
+let trigger: HTMLElement | null = null;
+function open(kind: 'connection' | 'model', id = '') {
+  trigger = document.activeElement as HTMLElement;
+  editing.value = id;
+  error.value = '';
+  fetched.value = [];
+  search.value = '';
+  const c = current.value,
+    m = c?.models.find((x) => x.key === id);
+  Object.assign(form, {
+    name: c && id ? c.name : '',
+    mode: c && id ? c.mode : 'cloud',
+    provider: c && id ? c.provider : 'openai',
+    baseUrl: c && id ? c.baseUrl : '',
+    apiKey: '',
+    clearApiKey: false,
+    model: m?.model ?? '',
+    displayName: m?.displayName ?? '',
+    initial: m?.initial ?? '',
+  });
+  preset.value = presets.value.find((p) => p.baseUrl === form.baseUrl)?.id ?? '';
+  dialog.value = kind;
+  void nextTick(() => field.value?.focus());
 }
-
-async function loadConfig(): Promise<void> {
-  loading.value = true;
-  errorMsg.value = '';
+function close() {
+  if (busy.value) return;
+  form.apiKey = '';
+  dialog.value = '';
+  error.value = '';
+  void nextTick(() => trigger?.focus());
+}
+function efforts(model: string) {
+  return effortOptions({
+    reasoningEfforts: current.value
+      ? supportedEfforts({ ...current.value, model: model.trim() })
+      : [],
+  });
+}
+watch(
+  () => form.model,
+  () => {
+    if (!efforts(form.model).some((o) => o.value === form.initial)) form.initial = '';
+  },
+);
+async function perform(job: () => Promise<void>) {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = '';
   try {
-    const res = await aiApi.adminGetConfig();
-    config.value = res.config;
-    syncFromConfig(res.config);
-  } catch (error) {
-    errorMsg.value = formatErrorMessage(error, '加载 AI 配置失败');
+    await job();
+  } catch (e) {
+    error.value = formatErrorMessage(e, '操作失败，请重试');
+    if (e instanceof ApiError && e.status === 409) {
+      try {
+        sync(await aiApi.catalog());
+        error.value = '已刷新配置，请核对后重新操作';
+      } catch {
+        error.value = '配置有变化，请刷新页面';
+      }
+    }
   } finally {
-    loading.value = false;
+    busy.value = false;
   }
 }
-
-async function fetchModels(): Promise<void> {
-  if (!form.baseUrl.trim()) {
-    modelsError.value = '请先选择或填写服务地址';
-    return;
-  }
-  fetchingModels.value = true;
-  modelsError.value = '';
-  modelSearch.value = '';
-  try {
-    const res = await aiApi.adminListModels({
-      mode: form.mode,
-      provider: form.provider,
-      baseUrl: form.baseUrl.trim(),
-      apiKey: form.apiKey.trim() || undefined,
-      clearApiKey: form.clearApiKey || undefined,
-    });
-    fetchedModels.value = res.models;
-    fetchedModelsAt.value = res.fetchedAt;
-    if (res.models.length === 0) {
-      modelsError.value = '服务已连通，但未返回可用模型列表；可检查权限或切换手动输入';
+function load() {
+  return perform(async () => sync(await aiApi.catalog()));
+}
+onMounted(load);
+async function change(input: AiChange) {
+  await perform(async () => {
+    const next = await aiApi.change(catalog.value.revision, input);
+    sync(next);
+    if (input.action === 'connection' && !input.connectionId)
+      active.value = next.connections.at(-1)!.id;
+  });
+  if (!busy.value && !error.value && dialog.value) close();
+}
+function list() {
+  const c = current.value!;
+  void perform(async () => {
+    fetched.value = (
+      await aiApi.adminListModels({
+        connectionId: c.id,
+        baseUrl: c.baseUrl,
+        mode: c.mode,
+        provider: c.provider,
+      })
+    ).models;
+    if (!fetched.value.length) error.value = '未返回模型，请手动输入 ID';
+  });
+}
+const nameError = computed(() => {
+  if (!form.displayName.trim()) return '请填写显示名';
+  return catalog.value.connections.some((c) =>
+    c.models.some(
+      (m) =>
+        m.key !== editing.value &&
+        m.displayName.toLowerCase() === form.displayName.trim().toLowerCase(),
+    ),
+  )
+    ? '此显示名已被使用'
+    : '';
+});
+const idError = computed(() =>
+  !form.model.trim()
+    ? '请填写模型 ID'
+    : !editing.value && current.value?.models.some((m) => m.model === form.model.trim())
+      ? '同服务商下模型 ID 重复'
+      : '',
+);
+function save() {
+  if (busy.value) return;
+  if (dialog.value === 'connection') {
+    const { mode, provider, baseUrl, apiKey, clearApiKey, name } = form;
+    if (!name.trim() || !baseUrl.trim()) {
+      error.value = '请填写服务商名称和地址';
       return;
     }
-    manualModelMode.value = false;
-    if (!form.model.trim() || !res.models.some((m) => m.id === form.model.trim())) {
-      form.model = res.models[0]!.id;
-    }
-    toast.show(`已获取 ${res.models.length} 个可用模型`);
-  } catch (error) {
-    modelsError.value = formatErrorMessage(error, '获取模型列表失败，请检查服务地址与 API Key');
-  } finally {
-    fetchingModels.value = false;
-  }
-}
-
-async function saveConfig(): Promise<void> {
-  saving.value = true;
-  errorMsg.value = '';
-  lastTest.value = null;
-  lastTestElapsedMs.value = null;
-  try {
-    const res = await aiApi.adminUpdateConfig({
-      mode: form.mode,
-      provider: form.provider,
-      baseUrl: form.baseUrl.trim(),
-      model: form.model.trim(),
-      apiKey: form.apiKey.trim() || undefined,
-      clearApiKey: form.clearApiKey || undefined,
+    void change({
+      action: 'connection',
+      connectionId: editing.value || undefined,
+      name,
+      mode,
+      provider,
+      baseUrl,
+      apiKey,
+      clearApiKey,
     });
-    config.value = res.config;
-    syncFromConfig(res.config);
-    toast.show('AI 配置已保存（核心配置变更已重置测试状态，请先执行连接测试）');
-  } catch (error) {
-    errorMsg.value = formatErrorMessage(error, '保存 AI 配置失败');
-  } finally {
-    saving.value = false;
+  } else {
+    if (idError.value || nameError.value || !current.value) return;
+    const values = {
+      displayName: form.displayName,
+      initial: (form.initial || null) as ReasoningEffort | null,
+    };
+    void change(
+      editing.value
+        ? { action: 'edit', key: editing.value, ...values }
+        : { action: 'add', connectionId: current.value.id, model: form.model, ...values },
+    );
   }
 }
-
-async function testConnection(): Promise<void> {
-  if (isDirty.value) {
-    errorMsg.value = '存在未保存的配置改动，请先保存后再执行测试';
+function moveProvider(e: KeyboardEvent) {
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key) || busy.value) return;
+  e.preventDefault();
+  const list = catalog.value.connections;
+  const from = list.findIndex((c) => c.id === active.value);
+  const next =
+    (from + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1) + list.length) % list.length;
+  active.value = list[next]!.id;
+  ((e.currentTarget as HTMLElement).children[next] as HTMLElement)?.focus();
+}
+function toggle(m: AiManagedModel) {
+  if (m.key === catalog.value.defaultKey) {
+    error.value = '请先将其他已启用模型设为平台默认。只剩默认模型时可关闭全局服务。';
     return;
   }
-  testing.value = true;
-  errorMsg.value = '';
-  const startedAt = Date.now();
-  try {
-    const res = await aiApi.adminTestConfig();
-    lastTestElapsedMs.value = Math.max(1, Date.now() - startedAt);
-    config.value = res.config;
-    lastTest.value = res.result;
-    if (res.result.ok) {
-      toast.show('AI 连接与 SVG 合规测试通过，现在可启用服务');
-    } else {
-      errorMsg.value = res.result.message;
-    }
-  } catch (error) {
-    errorMsg.value = formatErrorMessage(error, '测试连接失败');
-  } finally {
-    testing.value = false;
-  }
+  void change({ action: 'enable', key: m.key, enabled: !m.enabled });
 }
-
-async function toggleEnabled(): Promise<void> {
-  if (!config.value) {
-    return;
-  }
-  const next = !config.value.enabled;
-  toggling.value = true;
-  errorMsg.value = '';
-  try {
-    const res = await aiApi.adminToggleConfig({ enabled: next });
-    config.value = res.config;
-    toast.show(next ? '已开启平台 AI 图标服务' : '已关闭平台 AI 图标服务');
-  } catch (error) {
-    errorMsg.value = formatErrorMessage(error, '切换 AI 服务开关失败');
-  } finally {
-    toggling.value = false;
-  }
-}
-
-onMounted(() => {
-  void loadConfig();
-});
 </script>
-
 <template>
-  <div class="ai-config-root ai-skin" data-testid="admin-ai-config">
-    <!-- Full-width concentric radial-arc purple AI band -->
-    <header class="ai-band ai-config-band">
-      <div class="ai-band-left">
-        <div class="ai-title-row">
-          <span class="ai-spark"><AppIcon name="sparkle" :size="16" /></span>
-          <h2>AI 图标服务</h2>
-          <span v-if="config" class="tag" :class="config.enabled ? 'tag-ai' : ''">
-            {{ config.enabled ? '已启用' : '已关闭' }}
-          </span>
-          <span
-            v-if="config"
-            class="tag"
-            :class="{
-              'tag-mint': config.lastTestStatus === 'passed',
-              'tag-danger': config.lastTestStatus === 'failed',
-            }"
-          >
-            {{
-              config.lastTestStatus === 'passed'
-                ? '测试已通过'
-                : config.lastTestStatus === 'failed'
-                  ? '测试失败'
-                  : '尚未测试'
-            }}
-          </span>
-        </div>
-        <p class="field-hint">
-          为团队项目草稿提供单色 24×24 SVG 图标生成与画布局部 AI 修改能力。密钥在服务端使用 AES-256-GCM 加密落盘，永不回显明文。
-        </p>
+  <div class="ai-admin" data-testid="admin-ai-config">
+    <header>
+      <div>
+        <h2>AI 图标服务</h2>
+        <p>每家服务商共用一套连接配置。通过检测并启用后，模型可用于 AI 创作和 AI 调整。</p>
       </div>
-
-      <div class="ai-band-right">
-        <button
-          v-if="returnTo"
-          type="button"
-          class="btn btn-ai-ghost"
-          @click="router.push(returnTo)"
+      <div class="line">
+        <RouterLink v-if="returnTo" :to="returnTo"
+          >返回{{ returnTo.includes('ai-adjust') ? 'AI 调整' : 'AI 创作' }}</RouterLink
         >
-          <AppIcon name="back" :size="14" />
-          <span>{{ returnLabel }}</span>
-        </button>
-
-        <button
-          v-if="config"
-          type="button"
-          class="btn"
-          :class="config.enabled ? '' : 'btn-ai'"
-          :disabled="toggling || (!config.enabled && !canEnable)"
-          :title="!config.enabled && !canEnable ? '需先保存配置并通过连接与 SVG 合规测试后方可开启' : ''"
-          @click="toggleEnabled"
-        >
-          {{ toggling ? '切换中...' : config.enabled ? '关闭 AI 服务' : '启用 AI 服务' }}
-        </button>
+        <button class="btn btn-sm" :disabled="busy" @click="load">刷新</button>
+        全局服务
+        <RSwitch
+          aria-label="全局服务"
+          :model-value="catalog.enabled"
+          :disabled="busy || !primary"
+          @change="change({ action: 'service', enabled: $event })"
+        />
       </div>
     </header>
-
-    <div class="ai-config-body">
-      <div v-if="loading && !config" class="field-hint">正在加载 AI 配置...</div>
-
-      <template v-else-if="config">
-        <!-- Purple-bordered data minimization privacy notice -->
-        <div class="ai-privacy-notice" role="note">
-          <AppIcon name="sparkle" :size="14" />
-          <span>外部服务仅应收到必要描述、选区和你允许的参考图形，不发送整个项目库。</span>
+    <p v-if="busy && !dialog" role="status">正在处理，请稍候…</p>
+    <p v-if="error && !dialog" role="alert">{{ error }}</p>
+    <div class="config">
+      <aside>
+        <header>
+          <h3>服务商</h3>
+          <button :disabled="busy" @click="open('connection')">＋ 添加服务商</button>
+        </header>
+        <nav @keydown="moveProvider">
+          <button
+            v-for="c in catalog.connections"
+            :key="c.id"
+            :aria-pressed="active === c.id"
+            :disabled="busy"
+            :title="c.name"
+            @click="
+              active = c.id;
+              error = '';
+            "
+          >
+            <i>{{ c.name.slice(0, 1) }}</i><span
+              ><b>{{ c.name }}</b
+              ><small
+                >已启用 {{ c.models.filter((m) => m.enabled).length }} /
+                {{ c.models.length }} 个模型</small
+              ></span
+            >
+          </button>
+        </nav>
+        <button v-if="owner" class="primary" :disabled="busy" @click="active = owner.id">
+          <small>全平台默认模型</small><b>{{ primary?.displayName }}</b
+          >{{ owner.name }}
+        </button>
+        <p v-else>首次启用时请指定平台默认，再开启全局服务。</p>
+      </aside>
+      <main v-if="current">
+        <header>
+          <h3>{{ current.name }}</h3>
+          <button class="btn btn-sm" :disabled="busy" @click="open('connection', current.id)">
+            <AppIcon name="sliders" /> 编辑连接
+          </button>
+        </header>
+        <div class="summary">
+          <div>
+            <small>接口地址 · {{ current.provider }}</small
+            ><span class="mono">{{ current.baseUrl }}</span>
+          </div>
+          <div>
+            <small>API 密钥</small
+            >{{ current.hasApiKey ? '已配置' : current.mode === 'local' ? '本地免密' : '未配置' }}
+          </div>
         </div>
-
-        <div v-if="errorMsg" class="form-error" role="alert">{{ errorMsg }}</div>
-
-        <!-- Config form -->
-        <div class="card-box ai-form-card">
-          <!-- 1. Service Mode -->
-          <div class="field">
-            <label class="field-label">接入模式</label>
-            <div class="mode-cards">
-              <button
-                type="button"
-                class="mode-card"
-                :class="{ active: form.mode === 'cloud' }"
-                @click="selectMode('cloud')"
-              >
-                <strong>云端 API</strong>
-                <span>OpenAI / Claude / DeepSeek / 通义千问等主流云服务</span>
-              </button>
-              <button
-                type="button"
-                class="mode-card"
-                :class="{ active: form.mode === 'local' }"
-                @click="selectMode('local')"
-              >
-                <strong>本地模型</strong>
-                <span>内网 Ollama / LM Studio / vLLM，无需外网密钥</span>
-              </button>
-              <button
-                type="button"
-                class="mode-card"
-                :class="{ active: form.mode === 'custom' }"
-                @click="selectMode('custom')"
-              >
-                <strong>自定义网关</strong>
-                <span>企业内网 OpenAI 兼容代理或自建聚合网关</span>
-              </button>
-            </div>
+        <header>
+          <h3>模型列表</h3>
+          <button class="btn btn-blue" :disabled="busy" @click="open('model')">＋ 添加模型</button>
+        </header>
+        <p v-if="!current.models.length">
+          添加模型后，点击「测试连接」检测连通性和图标合规性。检测将请求该模型。
+        </p>
+        <div v-else class="row labels">
+          <span>显示名 / 模型 ID</span><span>默认推理强度</span><span>启用</span
+          ><span>平台默认</span><span>操作</span>
+        </div>
+        <div v-for="m in current.models" :key="m.key" class="row">
+          <div>
+            <b :title="m.displayName">{{ m.displayName }}</b
+            ><small class="mono">{{ m.model }}</small>
+            <small
+              :class="{
+                good: m.lastTestStatus === 'passed',
+                failed: m.lastTestStatus === 'failed',
+              }"
+              >{{
+                m.lastTestMessage || (m.lastTestStatus === 'passed' ? '已通过检测' : '待测试')
+              }}</small
+            >
           </div>
-
-          <!-- 2. Provider Preset + Protocol -->
-          <div class="grid-2">
-            <div class="field">
-              <label class="field-label">供应商服务地址预设</label>
-              <RSelect
-                id="ai-endpoint-preset"
-                :model-value="activePresetId"
-                :options="endpointPresetOptions"
-                aria-label="选择主流模型供应商服务地址"
-                data-testid="ai-endpoint-preset"
-                @update:model-value="selectEndpointPreset"
-              />
-            </div>
-
-            <div class="field">
-              <label class="field-label">接口协议</label>
-              <RSelect
-                :model-value="form.provider"
-                :options="AI_PROVIDER_OPTIONS"
-                aria-label="接口协议"
-                @update:model-value="(val) => (form.provider = val as AiProvider)"
-              />
-            </div>
+          <RSelect
+            :options="efforts(m.model)"
+            :model-value="m.initial ?? ''"
+            :disabled="busy || efforts(m.model).length === 1"
+            :aria-label="m.displayName + ' 默认推理强度'"
+            @change="
+              change({
+                action: 'edit',
+                key: m.key,
+                displayName: m.displayName,
+                initial: ($event || null) as ReasoningEffort | null,
+              })
+            "
+          />
+          <RSwitch
+            :model-value="m.enabled"
+            :disabled="busy || !primary || m.lastTestStatus !== 'passed'"
+            :aria-label="'启用 ' + m.displayName"
+            @change="toggle(m)"
+          />
+          <span v-if="primary?.key === m.key" class="badge">✓ 平台默认</span>
+          <button
+            v-else-if="!primary"
+            :disabled="busy || m.lastTestStatus !== 'passed'"
+            @click="change({ action: 'enable', key: m.key, enabled: true, makeDefault: true })"
+          >
+            启用并设为默认
+          </button>
+          <button
+            v-else
+            :disabled="busy || !m.enabled"
+            @click="change({ action: 'default', key: m.key })"
+          >
+            设为默认
+          </button>
+          <div class="line">
+            <button
+              :disabled="busy"
+              title="将请求此模型生成一枚测试图标"
+              @click="change({ action: 'test', key: m.key })"
+            >
+              测试连接</button
+            ><button :disabled="busy" @click="open('model', m.key)">编辑</button>
           </div>
-
-          <!-- 3. Editable Base URL -->
-          <div class="field">
-            <label class="field-label" for="ai-base-url">
-              服务地址 (Base URL · 可从上方预设选择，也可直接修改或填写自定义地址)
-            </label>
-            <input
-              id="ai-base-url"
-              v-model="form.baseUrl"
-              type="text"
-              class="input mono"
+        </div>
+      </main>
+      <main v-else>
+        <h3>{{ busy ? '正在读取配置' : '尚未添加服务商' }}</h3>
+        <p>添加云端、本地或自定义兼容服务，再为它配置模型。</p>
+      </main>
+    </div>
+    <header>
+      <h3>
+        用户端预览　<span class="badge">{{ choices.length }} 个模型可用</span>
+      </h3>
+      <button @click="reset">恢复平台默认 ↺</button>
+    </header>
+    <div class="previews">
+      <section v-for="p in previews" :key="p.title">
+        <AppIcon :name="p.title === 'AI 创作' ? 'sparkle' : 'crop'" :size="42" />
+        <div>
+          <header>
+            <strong>{{ p.title }}</strong
+            ><small>{{
+              p.key && p.key === catalog.defaultKey
+                ? '平台默认'
+                : choices.find((x) => x.key === p.key)?.connectionName
+            }}</small>
+          </header>
+          <div class="pair">
+            <label
+              >模型<AiModelPicker
+                :model-value="p.key"
+                :models="choices"
+                :default-key="catalog.defaultKey"
+                @update:model-value="selectPreview(p, $event)"
+            /></label>
+            <label
+              >推理强度<RSelect
+                v-model="p.effort"
+                :options="effortOptions(choices.find((x) => x.key === p.key) ?? {})"
+                :disabled="!choices.find((x) => x.key === p.key)?.reasoningEfforts.length"
+            /></label>
+          </div>
+        </div>
+      </section>
+    </div>
+    <p>预览仅显示已生效的模型。选择「默认」时请求不传强度。</p>
+    <RModal
+      :open="!!dialog"
+      size="sm"
+      :title="
+        dialog === 'connection'
+          ? editing
+            ? '编辑连接'
+            : '添加服务商'
+          : editing
+            ? '编辑模型'
+            : '添加模型'
+      "
+      @close="close"
+    >
+      <form class="config-form" :inert="busy" @submit.prevent="save">
+        <template v-if="dialog === 'connection'">
+          <label
+            >服务商名称<input ref="field" v-model="form.name" maxlength="120" class="input"
+          /></label>
+          <label
+            >服务模式<RSelect
+              :model-value="form.mode"
+              :options="modes"
+              @change="
+                form.mode = $event as AiServiceMode;
+                preset = '';
+                form.apiKey = '';
+                form.baseUrl = '';
+              "
+          /></label>
+          <label
+            >服务地址预设<RSelect
+              :model-value="preset"
+              :options="[
+                ...presets.map((p) => ({ value: p.id, label: p.label })),
+                { value: '', label: '自定义服务地址' },
+              ]"
+              @change="usePreset"
+          /></label>
+          <label
+            >兼容协议<RSelect
+              :model-value="form.provider"
+              :options="protocols"
+              @change="
+                form.provider = $event as AiProvider;
+                form.apiKey = '';
+              "
+          /></label>
+          <label
+            >接口地址<input
               data-testid="ai-base-url-input"
-              placeholder="https://api.openai.com/v1"
+              v-model="form.baseUrl"
+              class="input"
+              maxlength="500"
+              placeholder="请勿在地址中填写凭据"
+              @input="
+                preset = '';
+                form.apiKey = '';
+              "
+          /></label>
+          <label
+            >API 密钥<input
+              v-model="form.apiKey"
+              class="input"
+              type="password"
+              autocomplete="new-password"
+              maxlength="500"
+              :disabled="form.clearApiKey"
+              :placeholder="
+                editing && current?.hasApiKey ? '已配置，连接不变时留空沿用' : '本地模式可免密'
+              "
+          /></label>
+          <div v-if="editing && current?.hasApiKey" class="line">
+            <RSwitch
+              v-model="form.clearApiKey"
+              @change="form.apiKey = ''"
+              aria-label="清除密钥"
+            />清除已保存密钥
+          </div>
+          <p v-if="editing">
+            更换连接或密钥会停用该服务商的
+            {{
+              current?.models.length
+            }}
+            个模型，需逐一复测。若包含平台默认，请先切换默认，否则服务将暂停。更换地址或协议需重新填写密钥。
+          </p>
+        </template>
+        <template v-else>
+          <div v-if="!editing" class="line">
+            <button
+              data-testid="ai-fetch-models-btn"
+              class="btn"
+              type="button"
+              :disabled="busy || (!current?.hasApiKey && current?.mode !== 'local')"
+              @click="list"
+            >
+              获取模型
+            </button>
+            <input
+              v-if="fetched.length"
+              v-model="search"
+              placeholder="筛选模型名称或 ID"
+              class="input"
+            />
+            <RSelect
+              v-if="fetched.length"
+              aria-label="可选模型"
+              :options="filtered"
+              :model-value="form.model"
+              @change="form.model = $event"
             />
           </div>
-
-          <!-- 4. API Key -->
-          <div class="field">
-            <div class="key-label-row">
-              <label class="field-label">
-                API Key（{{ form.mode === 'local' ? '本地模式可选' : '加密保存，不回显明文' }}）
-              </label>
-              <span v-if="config.hasApiKey && !form.clearApiKey" class="tag tag-mint">
-                已保存加密密钥
-              </span>
-            </div>
-            <div class="key-input-row">
-              <input
-                v-model="form.apiKey"
-                type="password"
-                class="input mono"
-                autocomplete="new-password"
-                :placeholder="config.hasApiKey ? '留空将保留已保存的密钥，输入新密钥可覆盖' : '输入服务商 API Key...'"
-              />
-              <button
-                v-if="config.hasApiKey"
-                type="button"
-                class="btn"
-                @click="
-                  form.clearApiKey = !form.clearApiKey;
-                  if (form.clearApiKey) form.apiKey = '';
-                "
-              >
-                {{ form.clearApiKey ? '撤销清空' : '清空已存密钥' }}
-              </button>
-            </div>
-          </div>
-
-          <!-- 5. Model Selection (Auto-fetch + RSelect dropdown) -->
-          <div class="field">
-            <div class="key-label-row">
-              <label class="field-label">模型名称</label>
-              <div class="model-head-right">
-                <span v-if="fetchedModels.length > 0" class="tag tag-mint">
-                  已获取 {{ fetchedModels.length }} 个模型
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-flat btn-xs model-manual-toggle"
-                  @click="manualModelMode = !manualModelMode"
-                >
-                  {{ manualModelMode ? '切换回下拉选择' : '接口不支持拉取？手动填写' }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="!manualModelMode && fetchedModels.length > 8" class="search-box model-filter-box">
-              <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
-              <input
-                v-model="modelSearch"
-                type="text"
-                class="input"
-                :placeholder="`筛选已获取的 ${fetchedModels.length} 个模型（共匹配 ${filteredModels.length} 个）`"
-              />
-              <button
-                v-if="modelSearch"
-                type="button"
-                class="search-box-clear"
-                aria-label="清空模型筛选"
-                @click="modelSearch = ''"
-              >
-                <AppIcon name="close" :size="12" />
-              </button>
-            </div>
-
-            <div class="model-select-row">
-              <div class="model-control-wrap">
-                <RSelect
-                  v-if="!manualModelMode"
-                  v-model="form.model"
-                  :options="modelSelectOptions"
-                  mono
-                  placeholder="请先点击右侧「获取模型列表」"
-                  empty-text="未找到匹配的模型，请调整筛选词或重新获取"
-                  aria-label="选择模型名称"
-                  data-testid="ai-model-select"
-                />
-                <input
-                  v-else
-                  v-model="form.model"
-                  type="text"
-                  class="input mono"
-                  placeholder="输入自定义模型 ID，如 gpt-4o-mini"
-                />
-              </div>
-
-              <button
-                type="button"
-                class="btn btn-ai-ghost"
-                data-testid="ai-fetch-models-btn"
-                :disabled="!canFetchModels"
-                :title="!canFetchModels && form.mode !== 'local' ? '请先填写服务地址与 API Key（或保留已存密钥）' : ''"
-                @click="fetchModels"
-              >
-                <AppIcon name="refresh" :size="14" />
-                <span>{{ fetchingModels ? '获取中...' : '获取模型列表' }}</span>
-              </button>
-            </div>
-
-            <div v-if="modelsError" class="form-error" role="alert">{{ modelsError }}</div>
-            <span v-else class="field-hint">
-              <template v-if="fetchedModelsAt">
-                已于 {{ formatDateTime(fetchedModelsAt) }} 从当前服务地址拉取模型列表；选中后请点击「保存配置」。
-              </template>
-              <template v-else>
-                填写服务地址与 API Key（本地模式免密）后，点击「获取模型列表」即可直接从下拉列表选择可用模型，无需手填。
-              </template>
-            </span>
-          </div>
-
-          <div class="ai-form-foot">
-            <div class="field-hint">
-              <template v-if="config.lastTestedAt">
-                上次测试：{{ formatDateTime(config.lastTestedAt) }}
-                <span v-if="config.lastTestMessage"> · {{ config.lastTestMessage }}</span>
-              </template>
-              <template v-else>修改任意配置并保存后，需通过「连接 + SVG 合规测试」才能开启服务。</template>
-            </div>
-
-            <div class="ai-form-btns">
-              <button
-                type="button"
-                class="btn"
-                :disabled="!isDirty || saving"
-                @click="saveConfig"
-              >
-                {{ saving ? '保存中...' : '保存配置' }}
-              </button>
-              <button
-                type="button"
-                class="btn btn-ai"
-                :disabled="testing || isDirty"
-                @click="testConnection"
-              >
-                <AppIcon name="sparkle" :size="14" />
-                <span>{{ testing ? '测试连接与 SVG 校验中...' : '测试连接与 SVG 合规' }}</span>
-              </button>
-            </div>
-          </div>
+          <label
+            >模型 ID<input
+              v-model="form.model"
+              :readonly="!!editing"
+              class="input mono"
+              maxlength="120"
+            /><small class="failed">{{ idError }}</small></label
+          >
+          <label
+            >显示名<input
+              ref="field"
+              v-model="form.displayName"
+              maxlength="120"
+              class="input"
+            /><small class="failed">{{ nameError }}</small></label
+          >
+          <label
+            >默认推理强度<RSelect
+              v-model="form.initial"
+              :options="efforts(form.model)"
+              :disabled="efforts(form.model).length === 1"
+          /></label>
+          <p>未知能力仅支持默认。添加后须通过连接及图标检测才能启用。</p>
+        </template>
+        <div v-if="error" role="alert">{{ error }}</div>
+        <div class="line">
+          <button type="button" class="btn" :disabled="busy" @click="close">取消</button
+          ><button class="btn btn-blue" :disabled="busy">保存配置</button>
         </div>
-
-        <!-- Test Result Verification Card -->
-        <div v-if="lastTest" class="card-box ai-test-card">
-          <div class="ai-test-head">
-            <strong>最近一次实测报告</strong>
-            <span class="mono">
-              {{ lastTestElapsedMs ? `${lastTestElapsedMs} ms` : formatDateTime(lastTest.testedAt) }}
-            </span>
-          </div>
-          <div class="ai-test-checks">
-            <span class="tag" :class="lastTest.connected ? 'tag-mint' : 'tag-danger'">
-              {{ lastTest.connected ? '✓ 接口连通' : '× 接口未连通' }}
-            </span>
-            <span class="tag" :class="lastTest.svgCompliant ? 'tag-mint' : 'tag-danger'">
-              {{ lastTest.svgCompliant ? '✓ 单色 24×24 SVG 合规' : '× SVG 未通过规范校验' }}
-            </span>
-          </div>
-          <p class="field-hint">{{ lastTest.message }}</p>
-          <div v-if="lastTest.sampleSvg" class="ai-sample-box">
-            <span class="field-label">实测返回样本</span>
-            <div class="ai-sample-glyphs">
-              <SvgGlyph :svg="lastTest.sampleSvg" :size="16" />
-              <SvgGlyph :svg="lastTest.sampleSvg" :size="24" />
-              <SvgGlyph :svg="lastTest.sampleSvg" :size="36" />
-            </div>
-          </div>
-        </div>
-      </template>
-    </div>
+      </form>
+    </RModal>
   </div>
 </template>
-
 <style scoped>
-.ai-config-root {
+.ai-admin {
   flex: 1;
-  display: flex;
-  flex-direction: column;
+  padding: 26px 4vw;
+  background: var(--bg-subtle);
+  font-size: 14px;
 }
-
-.ai-config-band {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.ai-band-left {
-  flex: 1;
-  min-width: 260px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ai-title-row {
+header,
+.line,
+section,
+nav button {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ai-title-row h2 {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.ai-spark {
-  color: var(--violet);
-  display: inline-flex;
-}
-
-.ai-band-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ai-config-body {
-  padding: 22px var(--pad) 72px;
-  max-width: 960px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.ai-privacy-notice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid rgba(var(--violet-rgb), 0.35);
-  border-left: 3px solid var(--violet);
-  background: var(--violet-soft);
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.ai-privacy-notice :deep(svg) {
-  color: var(--violet);
-  flex-shrink: 0;
-}
-
-.ai-form-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.mode-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.mode-card {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  padding: 12px 14px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  transition: border-color 0.12s, background 0.12s;
-}
-
-.mode-card strong {
-  font-size: 13.5px;
-}
-
-.mode-card span {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.mode-card:hover {
-  border-color: var(--violet);
-}
-
-.mode-card.active {
-  border-color: var(--violet);
-  background: var(--violet-soft);
-  box-shadow: inset 0 0 0 1px var(--violet);
-}
-
-.key-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.key-input-row,
-.model-select-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.model-control-wrap {
-  flex: 1;
+  gap: 12px;
   min-width: 0;
 }
-
-.model-head-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+header,
+.line {
+  flex-wrap: wrap;
 }
-
-.model-manual-toggle {
-  color: var(--ink-3);
-  font-size: 11.5px;
-}
-
-.model-manual-toggle:hover {
-  color: var(--violet);
-}
-
-.model-filter-box {
-  margin-bottom: 4px;
-}
-
-.ai-form-foot {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
+header {
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
 }
-
-.ai-form-btns {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-
-.ai-test-card {
+h2 {
+  font-size: 21px;
+}
+h3 {
+  font-size: 16px;
+}
+p,
+small,
+label,
+.labels {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+p {
+  margin: 8px 0;
+  line-height: 1.7;
+}
+small,
+b {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.good {
+  color: var(--mint);
+}
+[role='alert'],
+.failed {
+  color: var(--warn);
+}
+button:not(.btn):not([role='switch']):not(.r-select-trigger) {
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+button:disabled {
+  opacity: 0.45;
+}
+.config,
+.previews {
+  display: grid;
+  grid-template-columns: 246px minmax(0, 1fr);
+  margin: 16px 0 24px;
+}
+.config,
+section {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+aside {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  background: color-mix(in srgb, var(--bg-subtle) 55%, var(--bg));
+  padding: 22px 12px;
+  border-right: 1px solid var(--line);
 }
-
-.ai-test-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+aside header {
+  padding: 0 10px 14px;
 }
-
-.ai-test-checks {
-  display: flex;
-  gap: 8px;
+nav button {
+  padding: 15px 12px;
+  width: 100%;
+  text-align: left;
+  margin: 4px 0;
 }
-
-.ai-sample-box {
-  display: flex;
+nav button:not([aria-pressed='true']) b {
+  font-weight: 500;
+}
+nav button[aria-pressed='true'] {
+  background: var(--accent-soft) !important;
+  font-weight: 600;
+}
+nav span,
+section > div {
+  min-width: 0;
+  flex: 1;
+}
+b {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+nav i {
+  background: var(--accent);
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font: 600 16px var(--sans);
+}
+.primary {
+  margin: auto 8px 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+main {
+  padding: 22px 26px;
+  min-width: 0;
+}
+.summary,
+.pair,
+.row {
+  display: grid;
   align-items: center;
   gap: 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
+}
+.summary,
+.pair {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.summary,
+.labels {
   background: var(--bg-subtle);
 }
-
-.ai-sample-glyphs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--ink);
+.summary {
+  margin: 18px 0 22px;
+  padding: 14px 18px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }
-
-@media (max-width: 720px) {
-  .mode-cards {
+.row {
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 18%) 52px 100px 112px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.labels {
+  margin-top: 12px;
+  font-size: 12px;
+}
+.badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.previews {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 10px;
+}
+section {
+  padding: 18px;
+  gap: 20px;
+  color: var(--accent);
+}
+section > svg {
+  background: var(--bg-vellum);
+  padding: 18px;
+  box-sizing: content-box;
+}
+.pair {
+  margin-top: 12px;
+}
+.config-form,
+label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.config-form {
+  gap: 16px;
+}
+@media (max-width: 930px) {
+  .config,
+  .previews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(105px, 1fr);
+    overflow: auto;
+  }
+  nav button {
+    flex-direction: column;
+    padding: 8px;
+    gap: 0;
+  }
+  nav span {
+    max-width: 100%;
+  }
+  .primary {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  aside {
+    padding: 12px;
+    border: 0;
+  }
+  main {
+    padding: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .labels,
+  section > svg {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    padding: 12px 0;
+    gap: 8px;
+  }
+  .row > :nth-child(3) {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .summary,
+  .pair {
     grid-template-columns: 1fr;
   }
-
-  .model-select-row {
-    flex-direction: column;
-    align-items: stretch;
+  .ai-admin {
+    padding: 18px 10px;
+  }
+  .row .line {
+    grid-column: 1/-1;
   }
 }
 </style>

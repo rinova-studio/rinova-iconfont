@@ -452,7 +452,7 @@ onMounted(() => {
           离线同步设置
         </button>
         <button
-          class="subtab subtab-ai"
+          class="subtab"
           :class="{ active: activeTab === 'ai' }"
           type="button"
           role="tab"
@@ -775,6 +775,7 @@ onMounted(() => {
 }
 
 .admin-tabs {
+  max-width:100%; overflow-x:auto; flex-wrap:nowrap;
   border-bottom: none;
   margin-bottom: -1px;
 }

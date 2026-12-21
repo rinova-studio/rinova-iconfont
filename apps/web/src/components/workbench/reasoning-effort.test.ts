@@ -27,3 +27,19 @@ it('按用户和模型记忆，能力改变或选择默认时不回传旧档位'
   saveEffort('a', deepseek, '');
   expect(restoreEffort('a', deepseek)).toBeUndefined();
 });
+
+it('同协议同模型的不同连接不能共享偏好，旧连接沿用原偏好', () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: data.get.bind(data), setItem: data.set.bind(data), removeItem: data.delete.bind(data),
+  });
+  saveEffort('a', deepseek, 'high');
+  const legacy = { ...deepseek, connectionId: 'legacy' };
+  const other = { ...deepseek, connectionId: 'other' };
+  expect(restoreEffort('a', legacy)).toBe('high');
+  expect(restoreEffort('a', other)).toBeUndefined();
+  saveEffort('a', other, 'low');
+  saveEffort('a', legacy, '');
+  expect(restoreEffort('a', other)).toBe('low');
+  expect(restoreEffort('a', legacy)).toBeUndefined();
+});

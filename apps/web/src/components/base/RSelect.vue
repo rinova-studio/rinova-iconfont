@@ -16,6 +16,8 @@ import { fromInternalSelectValue, toInternalSelectValue } from './select-value';
 export interface SelectOption {
   value: string;
   label: string;
+  group?: string;
+  hint?: string;
   disabled?: boolean;
   mono?: boolean;
 }
@@ -70,11 +72,7 @@ const selectedOption = computed(
     <SelectTrigger
       :id="id"
       class="r-select-trigger"
-      :class="[
-        size === 'sm' ? 'is-sm' : '',
-        mono ? 'mono' : '',
-        invalid ? 'has-error' : '',
-      ]"
+      :class="[size === 'sm' ? 'is-sm' : '', mono ? 'mono' : '', invalid ? 'has-error' : '']"
       :aria-label="ariaLabel"
       :aria-invalid="invalid || undefined"
     >
@@ -91,12 +89,7 @@ const selectedOption = computed(
         fill="none"
         aria-hidden="true"
       >
-        <path
-          d="M4 6l4 4 4-4"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="square"
-        />
+        <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
       </svg>
     </SelectTrigger>
 
@@ -111,28 +104,33 @@ const selectedOption = computed(
           <div v-if="options.length === 0" class="r-select-empty">
             {{ emptyText }}
           </div>
-          <SelectItem
-            v-for="opt in options"
-            :key="opt.value || '__empty__'"
-            :value="toInternalSelectValue(opt.value)"
-            :disabled="opt.disabled"
-            class="r-select-item"
-            :class="{ mono: opt.mono || mono }"
-          >
-            <SelectItemText class="r-select-item-text">
-              {{ opt.label }}
-            </SelectItemText>
-            <SelectItemIndicator class="r-select-check" aria-hidden="true">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M3 8.5l3.2 3.2L13 4.8"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="square"
-                />
-              </svg>
-            </SelectItemIndicator>
-          </SelectItem>
+          <template v-for="(opt, index) in options" :key="opt.value || '__empty__'">
+            <div v-if="opt.group && opt.group !== options[index - 1]?.group" class="r-select-empty">
+              {{ opt.group }}
+            </div>
+            <SelectItem
+              :title="opt.label"
+              :value="toInternalSelectValue(opt.value)"
+              :disabled="opt.disabled"
+              class="r-select-item"
+              :class="{ mono: opt.mono || mono }"
+            >
+              <SelectItemText class="r-select-item-text">
+                {{ opt.label }}
+              </SelectItemText>
+              <small v-if="opt.hint">{{ opt.hint }}</small>
+              <SelectItemIndicator class="r-select-check" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3 8.5l3.2 3.2L13 4.8"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="square"
+                  />
+                </svg>
+              </SelectItemIndicator>
+            </SelectItem>
+          </template>
         </SelectViewport>
       </SelectContent>
     </SelectPortal>
@@ -154,7 +152,9 @@ const selectedOption = computed(
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
-  transition: border-color 0.12s var(--ease), background 0.12s var(--ease);
+  transition:
+    border-color 0.12s var(--ease),
+    background 0.12s var(--ease);
 }
 
 .r-select-trigger.is-sm {

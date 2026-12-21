@@ -99,6 +99,10 @@ export const deleteIconQuerySchema = z.object({
 
 export const updateIconSchema = z
   .object({
+    adjustment: z.object({
+      transform: iconTransformSchema,
+      svg: z.string().min(1).max(200000).optional(),
+    }).optional(),
     slug: iconSlugSchema.optional(),
     displayName: z.string().trim().max(40, '显示名称不能超过 40 个字符').optional(),
     keywords: iconKeywordsSchema,
@@ -111,6 +115,7 @@ export const updateIconSchema = z
   })
   .refine(
     (data) =>
+      data.adjustment !== undefined ||
       data.slug !== undefined ||
       data.displayName !== undefined ||
       data.keywords !== undefined ||

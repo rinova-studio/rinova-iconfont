@@ -174,7 +174,10 @@ function transformStrokePath(so: StrokeOutline, path: StrokePath, matrix: Matrix
 function resolveViewBox(root: Element): string {
   const viewBox = root.getAttribute('viewBox');
   if (viewBox && viewBox.trim()) {
-    return viewBox.trim().split(/[\s,]+/).join(' ');
+    return viewBox
+      .trim()
+      .split(/[\s,]+/)
+      .join(' ');
   }
   const width = numberAttr(root, 'width');
   const height = numberAttr(root, 'height');
@@ -200,6 +203,10 @@ function translateMatrix(tx: number, ty: number): Matrix2D {
 }
 
 export async function outlineStrokes(svg: string): Promise<string> {
+  return outlineWithEngine(svg, await initStrokeOutline());
+}
+
+export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false): string {
   if (typeof svg !== 'string' || svg.trim() === '') {
     throw new SvgEngineError('SVG_PARSE_ERROR', 'SVG 内容为空');
   }
@@ -214,9 +221,74 @@ export async function outlineStrokes(svg: string): Promise<string> {
     throw new SvgEngineError('SVG_PARSE_ERROR', '根节点必须为 <svg>');
   }
   const viewBox = resolveViewBox(root);
-  const so = await initStrokeOutline();
+
   const ids = new Map<string, Element>();
+  const allowed = new Set([
+    'xmlns',
+    'xmlns:xlink',
+    'viewBox',
+    'width',
+    'height',
+    'x',
+    'y',
+    'rx',
+    'ry',
+    'cx',
+    'cy',
+    'r',
+    'x1',
+    'x2',
+    'y1',
+    'y2',
+    'points',
+    'd',
+    'fill',
+    'stroke',
+    'fill-rule',
+    'stroke-width',
+    'stroke-linecap',
+    'stroke-linejoin',
+    'stroke-miterlimit',
+    'transform',
+    'id',
+  ]);
+
   const collectIds = (element: Element): void => {
+    if (strict) {
+      if (element !== root && element.tagName !== 'g' && !SHAPE_TAGS.has(element.tagName))
+        throw new Error('仅支持简单单色图形');
+      for (let i = 0; i < element.attributes.length; i++) {
+        const attr = element.attributes.item(i)!;
+        if (!allowed.has(attr.name) || /url\s*\(|\\/i.test(attr.value))
+          throw new Error('图形含不支持的属性');
+        if (
+          [
+            'width',
+            'height',
+            'x',
+            'y',
+            'rx',
+            'ry',
+            'cx',
+            'cy',
+            'r',
+            'x1',
+            'x2',
+            'y1',
+            'y2',
+            'stroke-width',
+          ].includes(attr.name) &&
+          !Number.isFinite(Number(attr.value))
+        )
+          throw new Error('尺寸无效');
+      }
+      const t = parseSvgTransform(element.getAttribute('transform'));
+      if (
+        Math.abs(t.a * t.c + t.b * t.d) > 1e-6 ||
+        Math.abs(Math.hypot(t.a, t.b) - Math.hypot(t.c, t.d)) > 1e-6
+      )
+        throw new Error('请先展开非等比变换');
+    }
     const id = element.getAttribute('id');
     if (id) {
       ids.set(id, element);
@@ -232,11 +304,7 @@ export async function outlineStrokes(svg: string): Promise<string> {
 
   const outputPaths: Array<{ d: string; fill: string; fillRule?: 'evenodd' }> = [];
 
-  const emitShape = (
-    element: Element,
-    state: PaintState,
-    matrix: Matrix2D,
-  ): void => {
+  const emitShape = (element: Element, state: PaintState, matrix: Matrix2D): void => {
     const d = shapeToPathData(element);
     if (!d) {
       return;

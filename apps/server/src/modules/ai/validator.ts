@@ -1,5 +1,7 @@
 import type { AiRegionSelection } from '@rinova/shared';
 import {
+  initStrokeOutline,
+  outlineWithEngine,
   analyzeSvgColors,
   convertToMonochrome,
   sanitizeSvg,
@@ -30,6 +32,7 @@ const DANGEROUS_PATTERNS: RegExp[] = [
 ];
 
 export interface RawAiCandidate {
+  feature?: string;
   name: string;
   svg: string;
 }
@@ -37,6 +40,7 @@ export interface RawAiCandidate {
 export interface ValidatedAiSvg {
   svg: string;
   pathLength: number;
+  outlines?: Outline[];
   repaired: boolean;
 }
 
@@ -76,7 +80,10 @@ export function extractJsonPayload(rawText: string): unknown {
   }
 }
 
-export function parseCandidatesFromModelOutput(rawText: string): RawAiCandidate[] {
+export function parseCandidatesFromModelOutput(
+  rawText: string,
+  preserveInvalid = false,
+): RawAiCandidate[] {
   if (hasDangerousMarkup(rawText) && !rawText.trim().startsWith('{')) {
     return [];
   }
@@ -94,17 +101,23 @@ export function parseCandidatesFromModelOutput(rawText: string): RawAiCandidate[
   const result: RawAiCandidate[] = [];
   for (const entry of list) {
     if (!entry || typeof entry !== 'object') {
+      if (preserveInvalid) result.push({ name: '', svg: '' });
       continue;
     }
     const obj = entry as Record<string, unknown>;
     if (typeof obj.svg !== 'string' || !obj.svg.trim().includes('<svg')) {
+      if (preserveInvalid) result.push({ name: '', svg: '' });
       continue;
     }
     const name =
       typeof obj.name === 'string' && obj.name.trim().length > 0
         ? obj.name.trim().slice(0, 40)
         : `方案 ${result.length + 1}`;
-    result.push({ name, svg: obj.svg.trim() });
+    const feature =
+      typeof obj.feature === 'string' && /^[\p{Script=Han} ，。、]{2,30}$/u.test(obj.feature)
+        ? obj.feature
+        : undefined;
+    result.push({ name, feature, svg: obj.svg.trim() });
   }
   return result;
 }
@@ -130,7 +143,11 @@ function normalizeViewBoxIfMissing(svg: string): { svg: string; changed: boolean
   return { svg: next, changed: next !== svg };
 }
 
-export function validateAndRepairAiSvg(rawSvg: string): ValidatedAiSvg {
+export function validateAndRepairAiSvg(
+  rawSvg: string,
+  engine?: Engine,
+  region = false,
+): ValidatedAiSvg {
   if (Buffer.byteLength(rawSvg, 'utf8') > MAX_SVG_BYTES) {
     throw new Error('SVG 体积超过 64KB 上限');
   }
@@ -155,9 +172,18 @@ export function validateAndRepairAiSvg(rawSvg: string): ValidatedAiSvg {
     throw new Error(`SVG 校验失败：${msg}`);
   }
 
+  if (
+    sanitized.viewBox
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number)
+      .join(' ') !== '0 0 24 24'
+  )
+    throw new Error('画板须为 24×24');
   let finalSvg = sanitized.sanitizedSvg;
   const colorInfo = analyzeSvgColors(finalSvg);
   if (colorInfo.isMulticolor) {
+    if (region) throw new Error('局部修改仅支持单色图形');
     try {
       finalSvg = convertToMonochrome(finalSvg);
       const rechecked = sanitizeSvg(finalSvg);
@@ -168,6 +194,7 @@ export function validateAndRepairAiSvg(rawSvg: string): ValidatedAiSvg {
     }
   }
 
+  if (engine) finalSvg = convertToMonochrome(finalSvg);
   const complexity = measureSvgComplexity(finalSvg);
   if (complexity.primitiveCount === 0) {
     throw new Error('SVG 不包含有效几何图形');
@@ -180,177 +207,71 @@ export function validateAndRepairAiSvg(rawSvg: string): ValidatedAiSvg {
   }
 
   return {
+    outlines: engine ? measureOutlines(engine, finalSvg) : undefined,
     svg: finalSvg,
     pathLength: complexity.pathLength,
     repaired,
   };
 }
 
-interface ElementSignature {
-  tag: string;
-  normalized: string;
-  bbox: { minX: number; minY: number; maxX: number; maxY: number } | null;
+type Engine = Awaited<ReturnType<typeof initStrokeOutline>>;
+interface Outline {
+  signature: string;
+  xs: number[];
+  ys: number[];
 }
 
-function parseNumbers(raw: string): number[] {
-  const matches = raw.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi);
-  if (!matches) {
-    return [];
-  }
-  return matches.map((m) => Number(m)).filter((n) => Number.isFinite(n));
-}
-
-function estimatePrimitiveBBox(
-  tag: string,
-  attrs: string,
-): { minX: number; minY: number; maxX: number; maxY: number } | null {
-  const readNum = (name: string): number | null => {
-    const m = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(attrs);
-    if (!m) {
-      return null;
+function measureOutlines(engine: Engine, svg: string): Outline[] {
+  // 与字体导出共用轮廓化，先处理继承、相对曲线、变换与线宽，再对比闭合区域。
+  const outlined = outlineWithEngine(svg, engine, true);
+  const shapes: Outline[] = [];
+  for (const match of outlined.matchAll(/<path d="([^"]+)"[^>]*\/>/g)) {
+    const path = engine.pathFromSVG(match[1]!);
+    if (path.error) throw new Error('路径无效');
+    const xs: number[] = [],
+      ys: number[] = [];
+    for (const cmd of path.commands) {
+      if (cmd.type === 'close') continue;
+      xs.push(cmd.x);
+      ys.push(cmd.y);
+      if (cmd.type === 'quadTo') {
+        xs.push(cmd.cx);
+        ys.push(cmd.cy);
+      }
+      if (cmd.type === 'cubicTo') {
+        xs.push(cmd.c1x, cmd.c2x);
+        ys.push(cmd.c1y, cmd.c2y);
+      }
     }
-    const n = Number(m[1]);
-    return Number.isFinite(n) ? n : null;
-  };
-
-  if (tag === 'rect') {
-    const x = readNum('x') ?? 0;
-    const y = readNum('y') ?? 0;
-    const w = readNum('width');
-    const h = readNum('height');
-    if (w === null || h === null) return null;
-    return { minX: x, minY: y, maxX: x + w, maxY: y + h };
+    if (!xs.length || [...xs, ...ys].some((v) => !Number.isFinite(v) || v < 0 || v > 24))
+      throw new Error('图形超出画板');
+    shapes.push({ signature: match[0], xs, ys });
   }
-  if (tag === 'circle') {
-    const cx = readNum('cx') ?? 0;
-    const cy = readNum('cy') ?? 0;
-    const r = readNum('r');
-    if (r === null) return null;
-    return { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r };
-  }
-  if (tag === 'line') {
-    const x1 = readNum('x1');
-    const y1 = readNum('y1');
-    const x2 = readNum('x2');
-    const y2 = readNum('y2');
-    if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
-    return {
-      minX: Math.min(x1, x2),
-      minY: Math.min(y1, y2),
-      maxX: Math.max(x1, x2),
-      maxY: Math.max(y1, y2),
-    };
-  }
-  if (tag === 'polygon' || tag === 'polyline') {
-    const m = /\bpoints\s*=\s*["']([^"']+)["']/i.exec(attrs);
-    if (!m) return null;
-    const nums = parseNumbers(m[1]!);
-    if (nums.length < 2) return null;
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (let i = 0; i + 1 < nums.length; i += 2) {
-      minX = Math.min(minX, nums[i]!);
-      maxX = Math.max(maxX, nums[i]!);
-      minY = Math.min(minY, nums[i + 1]!);
-      maxY = Math.max(maxY, nums[i + 1]!);
-    }
-    return { minX, minY, maxX, maxY };
-  }
-  if (tag === 'path') {
-    const m = /\bd\s*=\s*["']([^"']+)["']/i.exec(attrs);
-    if (!m) return null;
-    // Only extract reliable absolute coordinates when no relative lowercase commands exist,
-    // or approximate from absolute M/L/C/Q coordinates.
-    const d = m[1]!;
-    if (/[a-z]/.test(d)) {
-      return null;
-    }
-    const nums = parseNumbers(d);
-    if (nums.length < 2) return null;
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (let i = 0; i + 1 < nums.length; i += 2) {
-      minX = Math.min(minX, nums[i]!);
-      maxX = Math.max(maxX, nums[i]!);
-      minY = Math.min(minY, nums[i + 1]!);
-      maxY = Math.max(maxY, nums[i + 1]!);
-    }
-    return { minX, minY, maxX, maxY };
-  }
-  return null;
-}
-
-function extractElementSignatures(svg: string): ElementSignature[] {
-  const result: ElementSignature[] = [];
-  const regex = /<(path|circle|rect|line|polygon|polyline|ellipse)\b([^>]*)\/?>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(svg)) !== null) {
-    const tag = match[1]!.toLowerCase();
-    const attrs = match[2] ?? '';
-    const normalized = `${tag}:${attrs.replace(/\s+/g, ' ').trim()}`;
-    result.push({
-      tag,
-      normalized,
-      bbox: estimatePrimitiveBBox(tag, attrs),
-    });
-  }
-  return result;
-}
-
-function boxesDisjoint(
-  a: { minX: number; minY: number; maxX: number; maxY: number },
-  selection: AiRegionSelection,
-): boolean {
-  const margin = 0.5;
-  const sx1 = selection.x - margin;
-  const sy1 = selection.y - margin;
-  const sx2 = selection.x + selection.width + margin;
-  const sy2 = selection.y + selection.height + margin;
-  return a.maxX < sx1 || a.minX > sx2 || a.maxY < sy1 || a.minY > sy2;
+  if (!shapes.some((p) => p.xs.some((x) => x !== p.xs[0]) && p.ys.some((y) => y !== p.ys[0])))
+    throw new Error('无可用轮廓');
+  return shapes;
 }
 
 export function verifyRegionEditIntegrity(
-  originalSvg: string,
-  editedSvg: string,
+  before: Outline[],
+  after: Outline[],
   selection: AiRegionSelection,
-): { ok: boolean; reason?: string } {
-  const origEls = extractElementSignatures(originalSvg);
-  const nextEls = extractElementSignatures(editedSvg);
-
-  if (nextEls.length === 0) {
-    return { ok: false, reason: '局部修改结果为空，已保留原稿' };
-  }
-
-  // If the original SVG has multiple elements and some are clearly outside selection,
-  // ensure those outside elements are preserved verbatim.
-  const protectedOutside = origEls.filter(
-    (el) => el.bbox !== null && boxesDisjoint(el.bbox, selection),
-  );
-
-  if (protectedOutside.length > 0) {
-    const nextNormSet = new Set(nextEls.map((el) => el.normalized));
-    const preserved = protectedOutside.filter((el) => nextNormSet.has(el.normalized));
-    if (preserved.length < protectedOutside.length) {
-      return {
-        ok: false,
-        reason: '检测到选区外的原有图形被修改，已拒绝越界改动并保留原稿，请重新框选',
-      };
-    }
-  }
-
-  // Also ensure the edit actually changed something
-  const origNorms = origEls.map((el) => el.normalized).join('|');
-  const nextNorms = nextEls.map((el) => el.normalized).join('|');
-  if (origNorms === nextNorms) {
+) {
+  const { x, y, width, height } = selection;
+  // 控制点凸包没有完全落入选区的路径，必须逐条、按顺序原样保留。
+  const protectedPaths = (items: Outline[]) =>
+    items
+      .filter(
+        (p) =>
+          p.xs.some((v) => v < x || v > x + width) || p.ys.some((v) => v < y || v > y + height),
+      )
+      .map((p) => p.signature);
+  if (JSON.stringify(protectedPaths(before)) !== JSON.stringify(protectedPaths(after)))
     return {
       ok: false,
-      reason: '选区内未检测到有效改动，请调整框选范围或更具体地描述修改意图',
+      reason: '修改超出了选区或无法确认框外一致，原图已保留。请重新框选完整图形。',
     };
-  }
-
+  if (JSON.stringify(before) === JSON.stringify(after))
+    return { ok: false, reason: '选区内没有有效改动，请调整说明或重新框选' };
   return { ok: true };
 }
