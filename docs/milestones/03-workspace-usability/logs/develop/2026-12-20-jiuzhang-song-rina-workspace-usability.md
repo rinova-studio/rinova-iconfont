@@ -186,3 +186,15 @@
 - `docs/README.md`（合入最终稳定形态，无里程碑回链）
 - `docs/架构设计.md`（同步后端 `ai`/`tokens`/`mcp`/`home-gallery`/`copy-service` 模块、Bearer PAT 白名单与前端新组件/Store）
 - `docs/milestones/03-workspace-usability/logs/develop/2026-12-20-jiuzhang-song-rina-workspace-usability.md`
+
+## 2026-12-22 06:49 · 开发 · Rina · master · 03 第 7 轮复核
+
+跳过 产品 / 设计：Jove 要求直接核对 Selina 的最新报告，按已定契约修复真实缺陷。只读核对未提交的[测试报告](../../测试报告.md)、[测试用例](../../测试用例.md)、E2E 和已有测试日志，未找到另列的第 7 轮测试日志。
+
+- DEF-M3-01 至 08 在第 6 轮已闭环，第 7 轮没有新增已确认的产品缺陷。原有选择器与现有「加入核对清单」「确认加入草稿」、ai-admin 和「添加服务商」不符，测试侧已有适配，未改测试侧文件。TC-M3-28、29 为报告当时的通过记录，当前版本仍需回归。
+- 中途 TS2322 的原因是 UUID 模板类型推断过窄。当前 `apps/web/src/api/diagnostics.ts` 已显式定义 Trace.requestId 为 string，最新两项开发检查均通过。
+- TC-M3-30 首稿遗漏 samples 模式必填数组，返回 400 符合契约。当前页面传入数组，测试侧已换成不需要该字段的 browse 模式。保持生产校验，更新 `apps/server/src/modules/sources/admin-routes.test.ts`，用模拟上游覆盖成员鉴权、错误输入、空样例数组、浏览、对比成功及来源不变。
+- 已有图标局部调整在 AiWorkspace 内区分接受与保存，提交携带版本，服务端冲突返回 409。现有 ai-canvas.test.ts 和 icons.test.ts 有撤销、版本冲突用例。框选、接受、撤销和冲突的页面联动仍待 QA 验证。
+- 同步本期 `开发任务.md` 及本日志。无对外契约变更。
+
+待验证｜pnpm typecheck 和 pnpm build 通过，Vite 有分块体积提示｜开发未执行单测、E2E、真实模型或外网预览。报告中的最终复跑与签收仍未完成｜Selina 复测 TC-M3-30、已有图标交互及本轮增量，依授权范围完成剩余验证。

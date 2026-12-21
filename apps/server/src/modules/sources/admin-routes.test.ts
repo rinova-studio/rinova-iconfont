@@ -26,6 +26,8 @@ import { authRoutes } from '../auth/routes.js';
 import { createAuthService } from '../auth/service.js';
 import { usersRoutes } from '../users/routes.js';
 import { createUsersService } from '../users/service.js';
+import { sourcesRoutes } from './routes.js';
+import { createSourcesService } from './search-service.js';
 import { adminSourcesRoutes } from './admin-routes.js';
 import {
   createAdminSourcesService,
@@ -108,6 +110,18 @@ function createFetchMock(): { fetchImpl: typeof fetch; calls: FetchCall[] } {
     const url =
       typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     calls.push({ url, init });
+    if (url === 'https://api.iconify.test/collection?prefix=lucide') {
+      return jsonResponse({ prefix: 'lucide', uncategorized: ['house'] });
+    }
+    if (url === 'https://api.iconify.test/lucide.json?icons=house') {
+      return jsonResponse({
+        prefix: 'lucide', width: 24, height: 24,
+        icons: { house: { body: '<path d="M2 2h10v10H2z"/>' } },
+      });
+    }
+    if (url.startsWith('https://api.iconify.test/search?')) {
+      return jsonResponse({ icons: ['lucide:house'], total: 1 });
+    }
     if (url === 'https://api.iconify.test/collections') {
       return jsonResponse(CATALOG);
     }
@@ -225,6 +239,11 @@ async function setupApp(
     timeoutMs: 500,
   });
   app.register(adminSourcesRoutes, { adminService, config });
+  app.register(sourcesRoutes, {
+    sourcesService: createSourcesService({ sqlite, orm, config }),
+    adminSourcesService: adminService,
+    config,
+  });
   await app.ready();
 
   cleanups.push(() => {
@@ -702,4 +721,35 @@ describe('admin sources routes', () => {
     expect(uploaded.statusCode).toBe(201);
     expect((uploaded.json() as { source: IconSourceItem }).source.kind).toBe('local_json');
   });
+});
+
+it('成员预览与对比先鉴权，按模式校验，成功后不修改图库', async () => {
+  const ctx = await setupApp();
+  const cookie = await createMemberCookie(ctx);
+  const before = listSources(ctx.orm);
+  const post = (action: 'preview' | 'compare', payload: Record<string, unknown>, anonymous = false) =>
+    ctx.app.inject({
+      method: 'POST', url: '/api/sources/iconify/' + action,
+      headers: anonymous ? {} : { cookie }, payload,
+    });
+  const browse = { mode: 'browse', prefix: 'lucide', query: '', page: 1 };
+  const sample = { mode: 'samples', prefix: 'lucide' };
+  expect((await post('preview', sample, true)).statusCode).toBe(401);
+  expect((await post('compare', { query: 'home' }, true)).statusCode).toBe(401);
+  expect((await post('preview', sample)).statusCode).toBe(400);
+  expect((await post('preview', { ...browse, prefix: '../etc' })).statusCode).toBe(400);
+  expect((await post('preview', { ...browse, page: 0 })).statusCode).toBe(400);
+  expect((await post('compare', { query: '  ' })).statusCode).toBe(400);
+  expect(ctx.fetchMock.calls).toHaveLength(0);
+  for (const input of [browse, { ...sample, samples: [] }]) {
+    const response = await post('preview', input);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      total: 1, icons: [{ name: 'house', svg: expect.stringContaining('<svg') }],
+    });
+  }
+  const comparison = await post('compare', { query: 'home' });
+  expect(comparison.statusCode).toBe(200);
+  expect(comparison.json()).toMatchObject({ groups: [{ prefix: 'lucide', names: ['house'] }] });
+  expect(listSources(ctx.orm)).toEqual(before);
 });
