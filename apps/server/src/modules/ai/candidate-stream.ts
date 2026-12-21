@@ -1,4 +1,4 @@
-import { designTags, type AiGenerationEvent } from '@rinova/shared';
+import type { AiGenerationEvent } from '@rinova/shared';
 import { AiStreamInterrupted } from './provider.js';
 import { parseCandidatesFromModelOutput, type RawAiCandidate } from './validator.js';
 
@@ -11,11 +11,33 @@ export function candidateStream(
   let depth = 0;
   let quoted = false;
   let escaped = false;
-  let chunks = 0;
-  let characters = 0;
+  let responding = false;
+  let conceptStart = -1;
+  let published = '';
+  let receivingCandidates = false;
   let delivered = 0;
   let boundaries = 0;
-  let designSeen = false;
+
+  // 只读取公开答复的首字段。临时闭合字符串，让 JSON 解析器处理跨帧的转义字符。
+  function sendConcept(end: number) {
+    if (conceptStart < 0 || end === conceptStart + 1) return;
+    let value = '';
+    if (end - conceptStart <= 768) {
+      try {
+        value = JSON.parse(text.slice(conceptStart, end) + '"');
+      } catch {
+        return;
+      }
+    }
+    if (!/^[\p{Script=Han}0-9 ，。！？、；：“”‘’（）《》「」—…·×]{1,120}$/u.test(value)) {
+      conceptStart = -1;
+      value = '';
+    }
+    if (published !== value) {
+      published = value;
+      emit({ type: 'concept', text: value });
+    }
+  }
 
   function publish(json: string) {
     const parsed = parseCandidatesFromModelOutput(json).slice(0, count);
@@ -26,57 +48,54 @@ export function candidateStream(
   }
 
   function push(delta: string) {
-    chunks++;
-    if (chunks === 1 || (!text && chunks % 8 === 0)) {
-      emit({ type: 'activity', chunks });
+    if (!responding) {
+      responding = true;
+      emit({ type: 'activity' });
     }
     if (!delta) return;
     if (text.length + delta.length > 524288) throw new AiStreamInterrupted();
     const start = text.length;
     text += delta;
-    if (!characters || text.length - characters >= 32) {
-      characters = text.length;
-      emit({ type: 'output', characters });
-    }
-
     // 只在外层数组内的对象闭合时尝试解析完整前缀。字符串中的大括号和转义引号不参与计数。
     for (let i = start; i < text.length; i++) {
       const c = text[i];
       if (quoted) {
         if (escaped) escaped = false;
         else if (c === '\\') escaped = true;
-        else if (c === '"') quoted = false;
+        else if (c === '"') {
+          sendConcept(i);
+          conceptStart = -1;
+          quoted = false;
+        }
         continue;
       }
-      if (c === '"') quoted = true;
-      else if (c === '{' || c === '[') depth++;
-      else if (c === '}' || c === ']') {
-        depth--;
-        if (depth === 1 && c === ']' && !designSeen) {
-          designSeen = true;
-          const match = /^\s*\{\s*"design"\s*:\s*(\[[^\]]{1,160}\])$/.exec(text.slice(0, i + 1));
-          if (match) {
-            const values: unknown = JSON.parse(match[1]!);
-            if (Array.isArray(values)) {
-              const tags = designTags.filter(tag => values.includes(tag)).slice(0, 3);
-              if (tags.length) emit({ type: 'design', tags });
-            }
-          }
+      if (c === '"') {
+        quoted = true;
+        if (depth === 1 && i < 128 && /^\s*(?:```(?:json)?\s*)?\{\s*"concept"\s*:\s*$/i.test(text.slice(0, i))) {
+          conceptStart = i;
         }
+      } else if (c === '{' || c === '[') {
+        if (c === '[' && depth === 1 && !receivingCandidates &&
+            /"candidates"\s*:\s*$/.test(text.slice(Math.max(0, i - 64), i))) {
+          receivingCandidates = true;
+          emit({ type: 'candidates' });
+        }
+        depth++;
+      } else if (c === '}' || c === ']') {
+        depth--;
         if (c === '}' && depth === 2 && ++boundaries <= count) {
           const prefix = text.slice(0, i + 1).trimStart().replace(/^```(?:json)?\s*/i, '');
-          if (/^\{\s*(?:"design"\s*:\s*\[[^\]]*\]\s*,\s*)?"candidates"\s*:\s*\[/.test(prefix)) {
-            const complete = prefix + ']}';
-            try {
-              JSON.parse(complete);
-            } catch {
-              continue;
-            }
-            publish(complete);
+          const complete = prefix + ']}';
+          try {
+            JSON.parse(complete);
+          } catch {
+            continue;
           }
+          publish(complete);
         }
       }
     }
+    sendConcept(text.length);
   }
 
   function finish() {

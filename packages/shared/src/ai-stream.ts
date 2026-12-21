@@ -1,14 +1,11 @@
 import type { AiCandidate } from './ai.js';
 
-export const designTags = ['线性', '实心', '几何', '圆角', '对称', '正面', '侧面', '负形', '轮廓', '极简'] as const;
-export type DesignTag = typeof designTags[number];
-
 export type AiGenerationEvent =
   | { type: 'started' }
   | { type: 'connected' }
-  | { type: 'activity'; chunks: number }
-  | { type: 'output'; characters: number }
-  | { type: 'design'; tags: DesignTag[] }
+  | { type: 'activity' }
+  | { type: 'concept'; text: string }
+  | { type: 'candidates' }
   | { type: 'candidate'; candidate: AiCandidate }
   | { type: 'rejected' }
   | { type: 'done'; rejectedCount: number }

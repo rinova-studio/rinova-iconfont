@@ -149,8 +149,6 @@ const generationStatus = ref('');
 const designSummary = ref('');
 const acceptedCount = ref(0);
 const rejectedCount = ref(0);
-const outputCharacters = ref(0);
-const responseChunks = ref(0);
 let generation: AbortController | undefined;
 const elapsedSeconds = ref(0);
 watch(aiGenerating, (pending, _, onCleanup) => {
@@ -455,8 +453,6 @@ async function generateCandidates(): Promise<void> {
   designSummary.value = '';
   acceptedCount.value = 0;
   rejectedCount.value = 0;
-  outputCharacters.value = 0;
-  responseChunks.value = 0;
   aiGenerating.value = true;
   try {
     await aiApi.streamGeneration({
@@ -476,14 +472,12 @@ async function generateCandidates(): Promise<void> {
           break;
         case 'activity':
           generationStatus.value = '模型正在回复';
-          responseChunks.value = event.chunks;
           break;
-        case 'output':
+        case 'candidates':
           generationStatus.value = '正在接收图标方案';
-          outputCharacters.value = event.characters;
           break;
-        case 'design':
-          designSummary.value = event.tags.join(' · ');
+        case 'concept':
+          designSummary.value = event.text;
           break;
         case 'candidate':
           acceptedCount.value++;
@@ -1617,10 +1611,8 @@ onMounted(() => {
               <div v-if="generationStatus" class="generation-status" :class="{ pending: aiGenerating }">
                 <div class="generation-prompt">「{{ submittedPrompt }}」</div>
                 <strong role="status">{{ generationStatus }}</strong>
-                <div v-if="designSummary">设计方向 · {{ designSummary }}</div>
-                <div class="mono">
-                  <template v-if="aiGenerating && outputCharacters">已接收 {{ outputCharacters }} 字符 · </template>
-                  <template v-else-if="aiGenerating && responseChunks">收到 {{ responseChunks }} 个回复片段 · </template>
+                <p v-if="designSummary" class="generation-concept">{{ designSummary }}</p>
+                <div v-if="acceptedCount || rejectedCount">
                   {{ acceptedCount }} 枚通过校验
                   <template v-if="rejectedCount"> · {{ rejectedCount }} 枚未采用</template>
                 </div>
@@ -2655,6 +2647,14 @@ onMounted(() => {
 
 .generation-status strong {
   color: var(--accent);
+}
+
+.generation-concept {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .generation-prompt {

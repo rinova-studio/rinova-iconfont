@@ -13,3 +13,13 @@
 - `docs/接口契约.md`、本里程碑的 `README.md`、`开发任务.md`、[AI 创作流式生成](../../develop/AI创作流式生成.md) 和本日志同步范围与交接。
 
 待验证｜pnpm typecheck 与 pnpm build 通过，5173 首页、组件、流模块可达，3000 源码进程已重载，直连与代理健康正常｜开发未执行测试，未发起真实模型请求｜测试角色按补充文档增量验证，重点覆盖长等待、停止及断连、错误脱敏和部分结果。
+
+## 2026-12-22 04:42 · 开发 · Rina · master · 03 验收后补充
+
+跳过 产品 / 设计：Jove 授权直接将技术计数改为模型公开设计构思，沿用已有创作台和单次生成请求。
+
+- 共享事件 `packages/shared/src/ai-stream.ts`、服务端 `apps/server/src/modules/ai/{service,candidate-stream,generation.test}.ts` 更新提示、首字段增量解析及单测。
+- 前端 `apps/web/src/components/workbench/InlineCreatorView.vue` 与 `apps/web/src/api/ai.test.ts` 改为显示构思更新，去掉片段和字符统计。
+- 同步 `docs/接口契约.md`、[03 补充](../../develop/AI创作流式生成.md) 与本日志。
+
+待验证｜pnpm typecheck 和 pnpm build 通过，5173 已返回新版组件，3000 已重载，直连与代理健康正常｜未执行测试或真实模型请求｜测试角色验证逐步显示、缺失或拒绝说明、逐枚校验、停止和异常恢复。

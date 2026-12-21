@@ -11,7 +11,6 @@ import {
   type AiGenerateInput,
   type AiGenerateResponse,
   type AiGenerationEvent,
-  designTags,
   type AiListModelsInput,
   type AiListModelsResponse,
   type AiProvider,
@@ -85,14 +84,19 @@ export interface AiServiceDeps {
   fetchFn?: AiFetchFn;
 }
 
-const ICON_SYSTEM_PROMPT = [
-  '你是专业的单色图标矢量设计师，只负责生成或局部修改 24x24 viewBox 的极简 SVG 图标。',
-  '硬性输出约束：',
-  '1. 只返回严格 JSON，不要附带任何解释文字或 Markdown。',
-  '2. 每个 SVG 必须为 viewBox="0 0 24 24"、单色（仅使用 currentColor 或单一描边/填充）、无脚本、无外链、无滤镜、路径简洁适合字体编译。',
-  '3. 生成多套候选时返回 {"candidates":[{"name":"简短中文名","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}。',
-  '4. 局部修改时必须原封不动保留选区外的全部原有 SVG 元素，仅修改指定矩形选区内的局部图形，返回 {"summary":"修改说明","svg":"<svg ...>...</svg>"}。',
-].join('\n');
+function buildIconPrompt(streaming: boolean) {
+  const intro = streaming ? '"concept":"给用户看的中文设计构思",' : '';
+  return [
+    '你是专业的单色图标矢量设计师，只负责生成或局部修改 24x24 viewBox 的极简 SVG 图标。',
+    '硬性输出约束：',
+    '1. 只返回严格 JSON，JSON 外不附带文字或 Markdown。',
+    '2. 每个 SVG 必须为 viewBox="0 0 24 24"、单色（仅使用 currentColor 或单一描边/填充）、无脚本、无外链、无滤镜、路径简洁适合字体编译。',
+    '3. 生成多套候选时返回 {' + intro + '"candidates":[{"name":"简短中文名","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}。',
+    '4. 局部修改时必须原封不动保留选区外的全部原有 SVG 元素，仅修改指定矩形选区内的局部图形，返回 {"summary":"修改说明","svg":"<svg ...>...</svg>"}。',
+  ].join('\n');
+}
+
+const ICON_SYSTEM_PROMPT = buildIconPrompt(false);
 
 function toSummary(stored: StoredAiConfig): AiConfigSummary {
   return {
@@ -415,13 +419,11 @@ export function createAiService(deps: AiServiceDeps): AiService {
           `请参考以下单枚授权图标的线宽、圆角、缩放比例与视觉重心（仅作风格参考，不要直接照抄）：\n${referenceSvg}`,
         );
       }
-      userPromptParts.push(
-        '严格返回 JSON：{"candidates":[{"name":"方案名称","svg":"<svg viewBox=\\"0 0 24 24\\" ...>...</svg>"}]}',
-      );
-
       if (emit) {
         userPromptParts.push(
-          `在 candidates 之前添加 design 数组，选取 1 到 3 个公开设计标签（仅限：${designTags.join('、')}），不要输出推理过程。`,
+          '请在同一份 JSON 中先写 concept，再写 candidates。concept 是直接给用户看的设计提案。',
+          '用自然的中文对话语气写一到两句，约三十到六十字，结合这次主题说明会怎样用轮廓、线条或留白突出辨识特征。',
+          '只写最终设计意图，使用汉字和中文标点。不要复述指令、展示思考过程、代码、链接或密钥。',
         );
       }
       const request = {
@@ -429,7 +431,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         baseUrl: stored.baseUrl,
         model: stored.model,
         apiKey,
-        systemPrompt: ICON_SYSTEM_PROMPT,
+        systemPrompt: buildIconPrompt(Boolean(emit)),
         userPrompt: userPromptParts.join('\n\n'),
         signal,
       };

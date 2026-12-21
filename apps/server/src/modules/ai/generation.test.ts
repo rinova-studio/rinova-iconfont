@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
 import { AiStreamInterrupted, streamAiProvider, type AiFetchFn } from './provider.js';
+import { candidateStream } from './candidate-stream.js';
 import { aiRoutes } from './routes.js';
 import { createAiService } from './service.js';
 
@@ -20,7 +21,7 @@ function delta(content: string) {
   return 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
 }
 
-it('在下一枚到达前发布已净化候选，过滤思考内容、未知标签与危险 SVG', async () => {
+it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG', async () => {
   const sqlite = openSqliteDatabase(':memory:');
   try {
     runMigrations(sqlite);
@@ -43,7 +44,7 @@ it('在下一枚到达前发布已净化候选，过滤思考内容、未知标�
       event => events.push(event));
     const send = (s: string) => writer.enqueue(new TextEncoder().encode(s));
     send('data: {"choices":[{"delta":{"reasoning_content":"private"}}]}\n\n');
-    send(delta('{"design":["对称","private"],"candidates":['));
+    send(delta('{"concept":"我会用留白勾出虎纹。","candidates":['));
     for (const c of JSON.stringify(icon)) send(delta(c));
     await vi.waitFor(() => expect(events.some(e => e.type === 'candidate')).toBe(true));
     send(delta(',' + JSON.stringify({ svg: '<svg><script>private</script></svg>' }) + ']}'));
@@ -52,7 +53,7 @@ it('在下一枚到达前发布已净化候选，过滤思考内容、未知标�
     const result = await pending;
     expect(result.candidates).toHaveLength(1);
     expect(events.filter(e => e.type === 'candidate')).toHaveLength(1);
-    expect(events).toContainEqual({ type: 'design', tags: ['对称'] });
+    expect(events).toContainEqual({ type: 'concept', text: '我会用留白勾出虎纹。' });
     expect(events).toContainEqual({ type: 'rejected' });
     expect(JSON.stringify(events)).not.toMatch(/private|script/);
   } finally {
@@ -111,3 +112,35 @@ it('流已开始后只发送安全错误终帧，普通 JSON 调用保持原响�
     sqlite.close();
   }
 });
+
+it('构思在字符串闭合前推送，跨帧转义完整后才显示，随后逐枚发布', () => {
+  const events: AiGenerationEvent[] = [];
+  const accept = vi.fn();
+  const stream = candidateStream(1, event => events.push(event), accept);
+  stream.push('{"concept":"');
+  stream.push('用留白');
+  expect(events.at(-1)).toEqual({ type: 'concept', text: '用留白' });
+  stream.push('\\u86');
+  stream.push('4e纹。","candidates":[');
+  expect(events.slice(-2)).toEqual([
+    { type: 'concept', text: '用留白虎纹。' },
+    { type: 'candidates' },
+  ]);
+  stream.push(JSON.stringify(icon));
+  expect(accept).toHaveBeenCalledOnce();
+  stream.push(']}');
+  expect(stream.finish()).toBe(1);
+  expect(accept).toHaveBeenCalledOnce();
+});
+
+it.each([undefined, '<svg/>', '{"secret":"private"}', 'sk-private', '过'.repeat(121)])(
+  '没有可公开的构思时继续处理候选 %s', concept => {
+    const events: AiGenerationEvent[] = [];
+    const accept = vi.fn();
+    const stream = candidateStream(1, event => events.push(event), accept);
+    stream.push(JSON.stringify({ concept, candidates: [icon] }));
+    expect(stream.finish()).toBe(1);
+    expect(events).toEqual([{ type: 'activity' }, { type: 'candidates' }]);
+    expect(accept).toHaveBeenCalledOnce();
+  },
+);

@@ -13,8 +13,8 @@ function sse(data: string) {
 
 it('跨字节和 CRLF 分片读取完整状态，收到 done 后结束', async () => {
   const receive = vi.fn();
-  await readGeneration(sse('data: {"type":"design","tags":["几何"]}\r\n\r\ndata: {"type":"done","rejectedCount":0}\n\n'), receive);
-  expect(receive).toHaveBeenCalledWith({ type: 'design', tags: ['几何'] });
+  await readGeneration(sse('data: {"type":"concept","text":"用留白勾出虎纹。"}\r\n\r\ndata: {"type":"done","rejectedCount":0}\n\n'), receive);
+  expect(receive).toHaveBeenCalledWith({ type: 'concept', text: '用留白勾出虎纹。' });
   expect(receive).toHaveBeenCalledTimes(2);
 });
 
