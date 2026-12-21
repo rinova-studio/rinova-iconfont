@@ -18,3 +18,9 @@
 - docs/design/AI创作面板/config.html
 - docs/design/AI创作面板/config.png
 - docs/logs/design/2026-12-22-jiuzhang-song-rina-ai-model-config.md
+
+## 2026-12-22 05:35 服务商平级选择
+
+- 分支：master
+- 状态：完成｜核对桌面和 375 像素宽切换渲染，5196 页面与截图返回 200 且一致｜待 Jove 查看
+- 跳过产品：Jove 指定去掉箭头和高亮边框。更新 config.html、config.png 及本日志，选中项仅浅底加粗，保留键盘焦点，连接信息改用中性底色。
