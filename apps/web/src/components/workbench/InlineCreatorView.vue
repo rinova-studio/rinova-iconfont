@@ -15,6 +15,10 @@ import type {
   SourceIconItem,
 } from '@rinova/shared';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import StreamEnd from './StreamEnd.vue';
+import { ApiError } from '../../api/client';
+import { iconResultKey } from '../../utils/sources';
+import { prepareExternal } from './external-import';
 import AiWorkspace from './AiWorkspace.vue';
 import { projectsApi } from '../../api/projects';
 import IconifyCatalog from './IconifyCatalog.vue';
@@ -150,11 +154,11 @@ const selectedSourceFilter = ref<string>('__all__');
 const externalQuery = ref('');
 const externalSearching = ref(false);
 const externalResults = ref<SourceIconItem[]>([]);
-const externalSelectedKeys = ref<string[]>([]);
 const externalFetching = ref(false);
 const externalError = ref('');
 
 const externalInput = ref<HTMLInputElement>();
+let sourcesRequested = false;
 const sourcesLoading = ref(false);
 const sourcesError = ref('');
 const offlineMode = ref(false);
@@ -164,16 +168,6 @@ const catalogLoading = ref(false);
 const catalogError = ref('');
 const choosingPrefix = ref('');
 let searchVersion = 0;
-
-function resetExternalResults() {
-  searchVersion++;
-  externalSearching.value = false;
-  externalResults.value = [];
-  externalSelectedKeys.value = [];
-  externalError.value = '';
-}
-
-watch(selectedSourceFilter, resetExternalResults, { flush: 'sync' });
 
 const customSourceOpen = ref(false);
 const customSourceMode = ref<'url' | 'json' | 'zip'>('url');
@@ -208,7 +202,7 @@ const committingChecklist = ref(false);
 const checklistError = ref('');
 
 const externalSourceFilterOptions = computed<SelectOption[]>(() => [
-  { value: '__all__', label: `全部已启用图库 (${externalSources.value.length})` },
+  { value: '__all__', label: '全部' },
   ...externalSources.value.map((s) => ({
     value: s.id,
     label: s.name,
@@ -327,10 +321,7 @@ async function chooseLibrary(item: AdminIconifyCatalogItem, query = '') {
       return;
     }
     selectedSourceFilter.value = id;
-    if (query) {
-      resetExternalResults();
-      externalQuery.value = query;
-    }
+    externalQuery.value = query;
     catalogOpen.value = false;
     await nextTick();
     externalInput.value?.focus();
@@ -407,98 +398,187 @@ function addPastedSvg(): void {
   toast.show(`已加入待入库清单：${name}`);
 }
 
-// External library search, stage & inline custom source import
-async function searchExternal(): Promise<void> {
-  if (!externalQuery.value.trim()) {
-    return;
-  }
-  const sourceIds =
-    selectedSourceFilter.value === '__all__'
-      ? externalSources.value.map((s) => s.id)
-      : [selectedSourceFilter.value];
-  if (sourceIds.length === 0) {
-    externalError.value = '当前没有可用的外部图标库';
-    return;
-  }
-  const version = ++searchVersion;
-  externalSearching.value = true;
-  externalError.value = '';
-  try {
-    const res = await sourcesApi.search({
-      query: externalQuery.value.trim(),
-      sourceIds,
-      limit: 48,
-      start: 0,
-    });
-    if (version !== searchVersion) return;
-    externalResults.value = res.results;
-    externalSelectedKeys.value = [];
-  } catch (error) {
-    if (version === searchVersion)
-      externalError.value = formatErrorMessage(error, '外部图标检索失败');
-  } finally {
-    if (version === searchVersion) externalSearching.value = false;
-  }
+const externalActive = computed(() => mode.value === 'add' && activeAddTab.value === 'external');
+const grid = ref<HTMLElement>();
+const viewport = ref({ width: 0, height: 0, top: 0 });
+function measure() {
+  const el = grid.value;
+  if (el?.clientWidth) viewport.value = { width: el.clientWidth, height: el.clientHeight, top: el.scrollTop };
+}
+watch(grid, (el, _, cleanup) => {
+  if (!el) return;
+  const observer = new ResizeObserver(measure);
+  observer.observe(el);
+  cleanup(() => observer.disconnect());
+  measure();
+}, { flush: 'post' });
+
+const layout = computed(() => {
+  const { width, height, top } = viewport.value;
+  const narrow = width < 650;
+  const row = narrow ? 108 : 122;
+  const columns = Math.max(1, Math.floor(width / (narrow ? 104 : 128)));
+  const first = Math.max(0, Math.floor(top / row) - 3);
+  const rows = Math.ceil(externalResults.value.length / columns);
+  const last = Math.min(rows, Math.ceil((top + height) / row) + 3);
+  return {
+    columns, row, before: first * row, after: (rows - last) * row,
+    icons: externalResults.value.slice(first * columns, last * columns),
+  };
+});
+
+const picked = ref(new Map<string, SourceIconItem>());
+const saved = ref(new Set<string>());
+const feedback = ref('');
+const blocked = ref('');
+const existing = computed(() => new Set(props.existingIcons.map(({ sourceMeta: meta }) =>
+  JSON.stringify([meta.kind, meta.sourceName, meta.originalId]))));
+function joined(item: SourceIconItem) {
+  return saved.value.has(iconResultKey(item)) || existing.value.has(
+    JSON.stringify([item.sourceKind, item.sourceName, item.originalId || item.iconKey]));
+}
+function toggleExternalPick(item: SourceIconItem) {
+  const key = iconResultKey(item);
+  feedback.value = '';
+  if (!picked.value.delete(key)) picked.value.set(key, item);
 }
 
-function toggleExternalPick(item: SourceIconItem): void {
-  const key = `${item.sourceId}::${item.iconKey}`;
-  if (externalSelectedKeys.value.includes(key)) {
-    externalSelectedKeys.value = externalSelectedKeys.value.filter((k) => k !== key);
-  } else {
-    externalSelectedKeys.value = [...externalSelectedKeys.value, key];
-  }
-}
-
-async function stageExternalPicked(): Promise<void> {
-  if (externalSelectedKeys.value.length === 0) {
-    return;
-  }
-  externalFetching.value = true;
-  externalError.value = '';
-  try {
-    const picked = externalResults.value.filter((item) =>
-      externalSelectedKeys.value.includes(`${item.sourceId}::${item.iconKey}`),
-    );
-    const bySource = new Map<string, string[]>();
-    for (const item of picked) {
-      const list = bySource.get(item.sourceId) ?? [];
-      list.push(item.iconKey);
-      bySource.set(item.sourceId, list);
+watch(externalSources, sources => {
+  const enabled = new Set(sources.map(s => s.id));
+  if (!enabled.has(selectedSourceFilter.value)) selectedSourceFilter.value = '__all__';
+  const count = picked.value.size;
+  for (const [key, item] of picked.value) if (!enabled.has(item.sourceId)) picked.value.delete(key);
+  if (count > picked.value.size) feedback.value = `图库已停用，已移除 ${count - picked.value.size} 个选择`;
+});
+watch(externalActive, (active, _, cleanup) => {
+  if (!active) return;
+  if (sourcesRequested && !sourcesLoading.value) void loadExternalSources();
+  // 从其他窗口管理图库后，仅在启用范围发生变化时重置浏览位置。
+  async function recheck() {
+    if (sourcesLoading.value || externalFetching.value || choosingPrefix.value) return;
+    const previous = externalSources.value;
+    try {
+      const { sources } = await sourcesApi.listMine();
+      if (previous !== externalSources.value || !externalActive.value) return;
+      const enabled = sources.filter(s => s.enabled);
+      if (enabled.length !== previous.length || enabled.some((s, i) => s.id !== previous[i]?.id)) {
+        externalSources.value = enabled;
+      }
+      sourcesError.value = '';
+    } catch (error) {
+      sourcesError.value = formatErrorMessage(error, '刷新图库失败');
     }
+  }
+  window.addEventListener('focus', recheck);
+  cleanup(() => window.removeEventListener('focus', recheck));
+});
 
-    let added = 0;
-    for (const [sourceId, iconKeys] of bySource.entries()) {
-      const res = await sourcesApi.fetchIcons({ sourceId, iconKeys });
-      for (const fetched of res.icons) {
-        if (!fetched.svg) {
+const cursors = ref<{ id: string; start: number }[]>([]);
+const failed = ref<{ id: string; start: number }[]>([]);
+function retrySources() {
+  if (externalSearching.value) return;
+  cursors.value.unshift(...failed.value.splice(0));
+  externalError.value = '';
+  void searchExternal(searchVersion);
+}
+const seen = new Set<string>();
+watch([externalActive, selectedSourceFilter, externalQuery, externalSources], ([active, filter, query, sources], _, cleanup) => {
+  const version = ++searchVersion;
+  externalResults.value = [];
+  seen.clear();
+  failed.value = [];
+  externalError.value = '';
+  if (grid.value) grid.value.scrollTop = 0;
+  measure();
+  cursors.value = sources.filter(s => filter === '__all__' || s.id === filter)
+    .map(s => ({ id: s.id, start: 0 }));
+  externalSearching.value = active && !!cursors.value.length;
+  if (!externalSearching.value) return;
+  const timer = setTimeout(() => void searchExternal(version), query ? 250 : 0);
+  cleanup(() => { clearTimeout(timer); searchVersion++; });
+}, { immediate: true });
+
+async function searchExternal(version: number) {
+  if (version !== searchVersion || !cursors.value.length) return;
+  externalSearching.value = true;
+  // 每轮最多并发三个来源，未读完的库排回队尾，避免大库挡住其他库。
+  const batch = cursors.value.splice(0, 3);
+  await Promise.all(batch.map(async cursor => {
+    try {
+      const limit = 48;
+      const res = await sourcesApi.search({
+        query: externalQuery.value.trim(), sourceIds: [cursor.id], start: cursor.start, limit,
+      });
+      if (version !== searchVersion) return;
+      if (res.sourceErrors.length) throw new Error(res.sourceErrors[0]!.message);
+      const start = res.sourceStatuses[0]?.nextStart;
+      const fresh = res.results.filter(item => {
+        const key = iconResultKey(item);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      externalResults.value.push(...fresh);
+      if (start != null && (fresh.length || !res.results.length)) cursors.value.push({ id: cursor.id, start });
+    } catch (error) {
+      if (version !== searchVersion) return;
+      failed.value.push(cursor);
+      const name = externalSources.value.find(source => source.id === cursor.id)?.name;
+      externalError.value = `${name} · ${formatErrorMessage(error, '加载图标失败')}`;
+      if (error instanceof ApiError && error.code === 'ALL_SELECTED_SOURCES_DISABLED') void loadExternalSources();
+    }
+  }));
+  if (version === searchVersion) externalSearching.value = false;
+}
+
+async function addExternal() {
+  if (externalFetching.value || !picked.value.size || blocked.value || props.project.status !== 'active') return;
+  const project = props.project;
+  externalFetching.value = true;
+  feedback.value = '';
+  let writing = false;
+  let added = 0;
+  let reason = '';
+  try {
+    const sources = await sourcesApi.listMine();
+    if (props.project.id !== project.id) return;
+    const enabled = sources.sources.filter(s => s.enabled);
+    if (externalSources.value.some(s => !enabled.some(l => l.id === s.id))) {
+      externalSources.value = enabled;
+      await nextTick();
+    }
+    for (const [key, item] of picked.value) if (joined(item)) picked.value.delete(key);
+    const items = Array.from(picked.value.values());
+    const taken = new Set(props.existingIcons.map(icon => icon.slug));
+    for (let offset = 0; offset < items.length; offset += 50) {
+      const batch = items.slice(offset, offset + 50);
+      writing = true;
+      const res = await projectsApi.commitImportBatch(project.id,
+        prepareExternal(batch, taken, targetGroupId.value || undefined));
+      if (props.project.id !== project.id) return;
+      for (const result of res.results) {
+        if (result.status === 'skipped') {
+          reason ||= result.message || '请检查图形或标识是否重复';
           continue;
         }
-        const slug = slugifyFallback(fetched.iconName, added);
-        stagedItems.value.push({
-          clientKey: `ext-${fetched.sourceId}-${fetched.iconKey}-${Date.now()}`,
-          displayName: fetched.displayName || fetched.iconName,
-          slug,
-          svg: fetched.svg,
-          sourceKind: fetched.sourceKind,
-          sourceName: fetched.sourceName || fetched.sourceCode,
-          originalId: fetched.originalId || fetched.iconKey,
-          license: fetched.license || 'unknown',
-          action: 'create',
-        });
-        added += 1;
+        const key = iconResultKey(batch[result.index]!);
+        saved.value.add(key);
+        picked.value.delete(key);
+        added++;
       }
     }
-    externalSelectedKeys.value = [];
-    if (added > 0) {
-      toast.show(`已拉取 ${added} 个外部图标加入待入库清单`);
-    } else {
-      externalError.value = '未能成功拉取所选图标的 SVG，请重试';
-    }
   } catch (error) {
-    externalError.value = formatErrorMessage(error, '拉取外部图标失败');
+    if (!writing || (error instanceof ApiError && error.status >= 400 && error.status < 500)) {
+      reason = formatErrorMessage(error, '加入失败');
+      if (error instanceof ApiError && error.status === 403) blocked.value = '无写入权限';
+    } else blocked.value = '加入结果未知，请先打开图标草稿核对';
   } finally {
     externalFetching.value = false;
+    if (project.id === props.project.id) {
+      if (added || blocked.value) emit('refresh');
+      if (added || reason) feedback.value = (added ? `已将 ${added} 个图标加入「${project.name}」草稿` : '') +
+        (reason ? ` ${picked.value.size} 个未加入，${reason}` : '');
+    }
   }
 }
 
@@ -872,7 +952,6 @@ async function commitProjectCopy(): Promise<void> {
   }
 }
 
-let sourcesRequested = false;
 function prepareSources() {
   if (!sourcesRequested && mode.value === 'add') {
     sourcesRequested = true;
@@ -887,7 +966,7 @@ watch(mode, prepareSources);
 <template>
   <div id="creator" class="creator-shell" data-testid="inline-creator">
     <aside
-      :inert="!!studio?.saving || analyzingChecklist || committingChecklist"
+      :inert="externalFetching || !!studio?.saving || analyzingChecklist || committingChecklist"
       id="rail"
       class="creator-rail"
     >
@@ -1067,72 +1146,30 @@ watch(mode, prepareSources);
         </div>
 
         <!-- ==================== EXTERNAL ICON LIBRARY + CUSTOM SOURCE ==================== -->
-        <div v-else-if="mode === 'add' && activeAddTab === 'external'" class="creator-single-col">
-          <div class="ext-bar">
-            <RSelect
-              v-model="selectedSourceFilter"
-              :options="externalSourceFilterOptions"
-              aria-label="筛选图标来源库"
-              style="width: 220px"
-            />
-            <button
-              type="button"
-              class="btn"
-              :class="{ 'btn-selected': catalogOpen }"
-              :aria-expanded="catalogOpen"
-              :disabled="sourcesLoading || customSourceBusy || !!choosingPrefix || !!sourcesError"
-              @click="toggleCatalog"
-            >
-              <AppIcon name="plus" :size="13" />
-              添加图标库
-            </button>
-            <div class="search-box ext-search">
-              <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
-              <input
-                ref="externalInput"
-                v-model="externalQuery"
-                type="text"
-                class="input"
-                placeholder="输入中文或英文关键词检索已启用外部图标库..."
-                @keydown.enter.prevent="searchExternal"
-              />
-            </div>
-            <button
-              type="button"
-              class="btn btn-blue"
-              :disabled="externalSearching || !externalQuery.trim()"
-              @click="searchExternal"
-            >
-              {{ externalSearching ? '检索中...' : '搜索图标' }}
-            </button>
-            <button
-              type="button"
-              class="btn"
-              :class="{ 'btn-selected': customSourceOpen }"
-              :disabled="!!choosingPrefix || sourcesLoading"
-              @click="
-                catalogOpen = false;
-                customSourceOpen = !customSourceOpen;
-              "
-            >
-              <AppIcon name="plus" :size="13" />
-              <span>自定义图库</span>
-            </button>
-            <button
-              type="button"
-              class="btn"
-              :disabled="externalSelectedKeys.length === 0 || externalFetching"
-              @click="stageExternalPicked"
-            >
-              {{ externalFetching ? '拉取中...' : `加入核对清单 (${externalSelectedKeys.length})` }}
-            </button>
+        <div v-else-if="externalActive" class="creator-single-col ext-view">
+          <div class="ext-bar ext-heading">
+            <strong>外部图标库</strong>
+            <span>选择图标，加入「{{ project.name }}」的图标草稿</span>
+            <button class="btn" :disabled="externalFetching || !!choosingPrefix || customSourceBusy"
+              @click="toggleCatalog">{{ catalogOpen ? '返回选图' : '管理图标库' }}</button>
+            <button v-if="catalogOpen" class="btn" :disabled="!!choosingPrefix"
+              @click="catalogOpen = false; customSourceOpen = true">自定义图库</button>
           </div>
-
+          <div v-show="!catalogOpen && !customSourceOpen" class="ext-bar ext-tools" :inert="externalFetching">
+            <div class="ext-bar" role="tablist" aria-label="筛选图标来源库" @keydown="moveTab">
+              <button v-for="tab in externalSourceFilterOptions" :key="tab.value" role="tab"
+                class="rail-tab" :class="{active: selectedSourceFilter === tab.value}"
+                :aria-selected="selectedSourceFilter === tab.value"
+                @click="selectedSourceFilter = String(tab.value)">{{ tab.label }}</button>
+            </div>
+            <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
+              class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
+          </div>
           <div v-if="sourcesError" class="form-error" role="alert">
             {{ sourcesError }}
             <button type="button" class="btn" @click="loadExternalSources">刷新已启用图库</button>
           </div>
-          <div v-else-if="sourcesLoading" class="field-hint" role="status">正在刷新已启用图库…</div>
+
           <section
             v-if="catalogOpen"
             class="card-box custom-src-box catalog-panel"
@@ -1147,7 +1184,7 @@ watch(mode, prepareSources);
                 {{ catalogError }}
                 <button type="button" class="btn" @click="loadCatalog">刷新目录</button>
               </div>
-              <div v-if="catalogLoading" class="field-hint" role="status">
+              <div v-if="catalogLoading" class="ext-skeleton" role="status">
                 正在加载 Iconify 在线目录…
               </div>
               <IconifyCatalog
@@ -1166,6 +1203,7 @@ watch(mode, prepareSources);
           <div v-if="customSourceOpen" class="card-box custom-src-box">
             <div class="custom-src-head">
               <strong>添加自定义图标库</strong>
+              <button class="btn" :disabled="customSourceBusy" @click="customSourceOpen = false">返回选图</button>
               <div class="seg-filter">
                 <button
                   type="button"
@@ -1253,30 +1291,50 @@ watch(mode, prepareSources);
             </div>
           </div>
 
-          <div v-if="externalError" class="form-error" role="alert">{{ externalError }}</div>
-
-          <div v-if="externalResults.length > 0" class="ext-grid">
-            <button
-              v-for="item in externalResults"
-              :key="`${item.sourceId}::${item.iconKey}`"
-              type="button"
-              class="ext-card wave-surface"
-              :class="{
-                'is-selected': externalSelectedKeys.includes(`${item.sourceId}::${item.iconKey}`),
-              }"
-              @click="toggleExternalPick(item)"
-            >
-              <SvgGlyph v-if="item.svg" :svg="item.svg" :size="26" />
-              <span class="ext-name mono">{{ item.iconName }}</span>
-              <span class="ext-src">{{ item.sourceName }}</span>
-            </button>
-          </div>
-          <div v-else class="field-hint">
-            输入关键词搜索外部开源图标库（离线模式下仅展示已同步缓存的库）。
-          </div>
+          <section v-show="!catalogOpen && !customSourceOpen" ref="grid" class="ext-scroll"
+            aria-label="图标浏览" @scroll.passive="measure">
+            <div v-if="externalResults.length" class="browse-grid"
+              :style="{gridTemplateColumns: 'repeat(' + layout.columns + ', minmax(0,1fr))',
+                gridAutoRows: layout.row + 'px', paddingTop: layout.before + 'px', paddingBottom: layout.after + 'px'}">
+              <button v-for="item in layout.icons" :key="iconResultKey(item)" class="browse-card"
+                :disabled="joined(item) || externalFetching" :aria-pressed="picked.has(iconResultKey(item))"
+                :title="item.sourceName + ' · ' + item.iconName" @click="toggleExternalPick(item)">
+                <SvgGlyph :svg="item.svg" :size="28" />
+                <span class="browse-name">{{ item.iconName }}</span>
+                <span class="browse-src">{{ item.sourceName }}</span>
+                <b v-if="joined(item)">已加入</b><b v-else-if="picked.has(iconResultKey(item))">✓</b>
+              </button>
+            </div>
+            <div v-if="externalError" role="alert" class="ext-note">
+              {{ externalError }} <button class="btn" :disabled="externalSearching" @click="retrySources">重试失败库（{{ failed.length }}）</button>
+            </div>
+            <div v-if="sourcesLoading || externalSearching" role="status"
+              :class="externalResults.length ? 'ext-note' : 'ext-skeleton'">正在加载图标…</div>
+            <template v-else-if="!sourcesError">
+              <StreamEnd v-if="cursors.length && !catalogOpen && !customSourceOpen" @reach="searchExternal(searchVersion)" />
+              <div v-else-if="externalError"></div>
+              <div v-else-if="!externalSources.length" class="ext-note">还没有启用图标库
+                <button class="btn btn-blue" @click="toggleCatalog">管理图标库</button>
+              </div>
+              <div v-else-if="!externalResults.length" class="ext-note">没有匹配的图标
+                <button v-if="externalQuery" class="btn" @click="externalQuery = ''">清空搜索</button>
+              </div>
+              <div v-else class="ext-note" role="status">已显示全部</div>
+            </template>
+          </section>
+          <footer v-show="!catalogOpen && !customSourceOpen" class="ext-bar ext-footer">
+            <strong aria-live="polite">{{ picked.size ? '已选 ' + picked.size + ' 个' : '点击图标选择' }}</strong>
+            <span v-for="item in Array.from(picked.values()).slice(0,3)" :key="iconResultKey(item)" class="ext-preview">
+              <SvgGlyph :svg="item.svg" :size="20" />
+            </span>
+            <button v-if="picked.size" class="link" :disabled="externalFetching" @click="picked.clear(); feedback = ''">清空</button>
+            <span role="status">{{ feedback }} {{ project.status !== 'active' ? '归档项目只读' : blocked }}</span>
+            <button class="btn" :disabled="externalFetching" @click="emit('close')">图标草稿</button>
+            <button class="btn btn-blue" :disabled="!picked.size || externalFetching || !!blocked || project.status !== 'active'"
+              @click="addExternal">{{ externalFetching ? '加入中…' : '加入' + (project.name.length > 10 ? '当前项目' : project.name) }}</button>
+          </footer>
         </div>
 
-        <!-- ==================== IMPORT FROM OTHER PROJECT ==================== -->
         <div v-else-if="mode === 'add' && activeAddTab === 'project'" class="creator-split">
           <div class="creator-left">
             <div class="search-box">
@@ -1426,7 +1484,7 @@ watch(mode, prepareSources);
         <section
           v-if="
             mode === 'add' &&
-            activeAddTab !== 'project' &&
+            activeAddTab !== 'project' && activeAddTab !== 'external' &&
             (activeAddTab !== 'ai' ? stagedItems.length > 0 : showReview)
           "
           :inert="analyzingChecklist || committingChecklist"
@@ -1733,8 +1791,8 @@ watch(mode, prepareSources);
 }
 
 .ext-search {
-  flex: 1;
-  min-width: 220px;
+  margin-left: auto;
+  width: min(270px,100%);
 }
 
 .custom-src-box {
@@ -1756,6 +1814,48 @@ watch(mode, prepareSources);
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.ext-view > .ext-bar { flex-shrink: 0; }
+.ext-view { gap: 0; padding: 0 var(--pad); }
+.ext-heading { min-height: 88px; padding-block: 10px; overflow-wrap: anywhere; }
+.ext-heading strong { font-size: 24px; }
+.ext-heading .btn:first-of-type { margin-left: auto; }
+.ext-tools { min-height: 54px; padding: 0 10px; border: 1px solid var(--line); border-bottom: none; }
+.ext-tools .rail-tab { padding: 0 10px; }
+.ext-scroll, .catalog-panel { flex: 1; min-height: 140px; overflow: auto; border: 1px solid var(--line); }
+.ext-scroll { scrollbar-gutter: stable; overflow-anchor: none; }
+.browse-grid { display: grid; }
+.browse-card {
+  display: flex; position: relative; flex-direction: column; justify-content: center;
+  align-items: center; gap: 6px; color: var(--ink); font-size: 13px;
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.browse-card:hover:enabled, .browse-card[aria-pressed=true] {
+  background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent);
+}
+.browse-card:focus-visible { outline: 2px dashed var(--ink); outline-offset: -5px; }
+.browse-card b { position: absolute; top: 0; right: 0; padding: 2px 6px; color: var(--bg); background: var(--accent); font-size: 11px; }
+.browse-name, .browse-src { max-width: 94%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.browse-src { font-size: 11px; color: var(--ink-3); }
+.ext-note { padding: 18px; text-align: center; }
+.ext-skeleton { height: 100%; text-align: center; padding: 12px;
+  background: radial-gradient(circle, var(--line) 14px, transparent 15px) 0 0 / 128px 122px; }
+.ext-footer { min-height: 72px; padding-block: 10px; }
+.ext-footer .btn:not(.btn-blue) { margin-left: auto; }
+.ext-footer .btn-blue { min-width: 208px; height: 36px; }
+@media(max-width: 675px) {
+  .ext-view { padding-inline: 16px; }
+  .ext-heading { min-height: 76px; }
+  .ext-heading strong { font-size: 20px; }
+  .ext-heading span { order: 3; width: 100%; }
+  .ext-tools { min-height: 92px; padding-bottom: 6px; }
+  .ext-tools .rail-tab { height: 42px; padding-inline: 4px; }
+  .ext-search { width: 100%; }
+  .browse-card { font-size: 12px; }
+  .ext-preview { display: none; }
+  .ext-footer { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  .ext-footer .btn-blue { width: 100%; min-width: 0; height: 44px; }
 }
 
 .ext-grid {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StreamEnd from './StreamEnd.vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
   ICONIFY_PREVIEW_PAGE_SIZE,
@@ -19,7 +20,7 @@ const comparison = ref<IconifyCompareResponse>();
 const comparing = ref(false);
 const compareError = ref('');
 const page = ref(1);
-const pageSize = 6;
+const pageSize = 12;
 const input = ref<HTMLInputElement>();
 const panel = ref<HTMLElement>();
 const detail = ref<Library>();
@@ -27,6 +28,7 @@ const detailQuery = ref('');
 const detailPage = ref(1);
 const detailResult = ref<IconifyPreviewResponse>();
 const detailError = ref('');
+const loading = ref(false);
 const retry = ref(0);
 const previews = ref<Record<string, IconifyPreviewResponse | null>>({});
 const saved = new Map<string, IconifyPreviewResponse>();
@@ -37,7 +39,7 @@ const results = computed(() => {
     : filterCatalog(props.items, filter.value);
   return orderCatalog(items);
 });
-const visible = computed(() => results.value.slice((page.value - 1) * pageSize, page.value * pageSize));
+const visible = computed(() => results.value.slice(0, page.value * pageSize));
 const pages = computed(() => Math.ceil(results.value.length / pageSize));
 const detailPages = computed(() => Math.ceil((detailResult.value?.total ?? 0) / ICONIFY_PREVIEW_PAGE_SIZE));
 
@@ -82,24 +84,24 @@ function browse(item?: Library) {
   detailQuery.value = mode.value === 'compare' ? comparison.value?.query ?? '' : '';
   detailPage.value = 1;
   focusInput();
-  panel.value?.scrollIntoView({ block: 'start' });
-}
-
-function turnPage(delta: number) {
-  if (detail.value) detailPage.value += delta;
-  else page.value += delta;
-  panel.value?.scrollIntoView({ block: 'start' });
+  if (panel.value) panel.value.scrollTop = 0;
 }
 
 watch(filter, () => { page.value = 1; });
+watch([filter, mode, detailQuery, comparison], () => {
+  if (panel.value) panel.value.scrollTop = 0;
+});
 watch(detailQuery, () => { detailPage.value = 1; });
 onMounted(focusInput);
 
+watch(retry, () => {
+  for (const key in previews.value) if (previews.value[key] === null) delete previews.value[key];
+});
 watch([visible, detail, retry], ([items, current], _, cleanup) => {
   if (current) return;
   let stale = false;
-  previews.value = {};
-  const queue = [...items];
+  if (page.value === 1) previews.value = {};
+  const queue = items.filter(item => previews.value[item.prefix] === undefined);
   async function worker() {
     while (!stale) {
       const item = queue.shift();
@@ -132,17 +134,23 @@ watch([visible, detail, retry], ([items, current], _, cleanup) => {
 
 watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, cleanup) => {
   if (!item) return;
-  detailResult.value = undefined;
+  if (pageNumber === 1) detailResult.value = undefined;
+  loading.value = true;
   detailError.value = '';
   let stale = false;
   const timer = setTimeout(async () => {
     try {
       const data = await sourcesApi.previewIconify({ mode: 'browse', prefix: item.prefix, query, page: pageNumber });
-      if (!stale) detailResult.value = data;
+      if (!stale) {
+        const previous = detailResult.value;
+        detailResult.value = previous ? { ...data, icons: previous.icons.concat(data.icons) } : data;
+      }
     } catch (error) {
       if (!stale) detailError.value = formatErrorMessage(error, '图库预览失败，请重试');
+    } finally {
+      if (!stale) loading.value = false;
     }
-  }, query ? 300 : 0);
+  }, query && pageNumber === 1 ? 300 : 0);
   cleanup(() => { stale = true; clearTimeout(timer); });
 });
 </script>
@@ -221,12 +229,9 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
           placeholder="搜索本库图标，如购物车、shopping-cart" aria-label="搜索本库图标" />
         <button v-if="detailQuery" type="button" class="btn" @click="detailQuery = ''">浏览全部</button>
       </div>
-      <div v-if="detailError" class="notice" role="alert">
-        {{ detailError }} <button type="button" class="link" @click="retry++">重试</button>
-      </div>
-      <div v-else-if="!detailResult" class="notice" role="status">正在加载图标…</div>
-      <div v-else-if="!detailResult.total" class="notice" role="status">没有匹配的图标，试试其他英文名称。</div>
-      <template v-else>
+      <div v-if="!detailResult && !detailError" class="notice" role="status">正在加载图标…</div>
+      <div v-else-if="detailResult && !detailResult.total" class="notice" role="status">没有匹配的图标，试试其他英文名称。</div>
+      <template v-else-if="detailResult">
         <div class="summary">
           <span v-if="detailResult.query">“{{ detailResult.query }}”</span>
           {{ detailResult.total.toLocaleString() }} 枚 · 点击图标可用其名称筛选
@@ -240,23 +245,25 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
           </button>
         </div>
       </template>
+      <div v-if="detailError" class="notice" role="alert">
+        {{ detailError }} <button type="button" class="link" @click="retry++">重试</button>
+      </div>
+      <div v-else-if="loading && detailResult" role="status">继续加载…</div>
     </template>
-    <div v-if="(detail ? detailPages : pages) > 1" class="pager">
-      <button type="button" class="btn btn-sm" :disabled="(detail ? detailPage : page) <= 1" @click="turnPage(-1)">上一页</button>
-      <span>{{ detail ? detailPage : page }} / {{ detail ? detailPages : pages }}</span>
-      <button type="button" class="btn btn-sm" :disabled="(detail ? detailPage : page) >= (detail ? detailPages : pages)" @click="turnPage(1)">下一页</button>
-    </div>
+    <StreamEnd v-if="detail ? !loading && !detailError && detailPage < detailPages : page < pages"
+      :key="detail ? detail.prefix + detailPage : page" @reach="detail ? detailPage++ : page++" />
+    <div v-else-if="detail && detailResult?.total && !loading && !detailError" role="status">已显示全部</div>
   </div>
 </template>
 
 <style scoped>
-.catalog { container-type: inline-size; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; color: var(--ink); }
-.toolbar, .summary, .pager, .heading, .foot, .strip, .modes { display: flex; align-items: center; }
+.catalog { flex: 1; min-height: 0; overflow: auto; align-content: start; container-type: inline-size; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; color: var(--ink); }
+.toolbar, .summary, .heading, .foot, .strip, .modes { display: flex; align-items: center; }
 .toolbar, .summary, .foot { flex-wrap: wrap; gap: 10px; }
 .toolbar .input { flex: 1 1 210px; min-width: 0; }
 .modes .btn + .btn { margin-left: -1px; }
 .modes [aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); z-index: 1; }
-.summary, .meta, .notice, .pager { color: var(--ink-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.summary, .meta, .notice { color: var(--ink-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .summary strong { color: var(--ink); font-size: 13px; }
 .notice { text-align: center; padding: 28px; background: var(--bg-subtle); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); gap: 12px; }
@@ -268,7 +275,7 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
 .heading { width: 100%; font-size: 15px; overflow-wrap: anywhere; }
 .badge { font-size: 11px; padding: 3px 6px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
 .meta { padding-bottom: 7px; }
-.strip, .tile { background: #f6f7fa; color: #323947; }
+.strip, .tile { background: var(--bg-subtle); color: var(--ink); }
 .strip { width: 100%; min-height: 72px; justify-content: space-evenly; font-size: 12px; margin-top: auto; }
 .strip img, .tile img { width: 30px; height: 30px; object-fit: contain; }
 .foot { padding: 12px 16px; }
@@ -276,16 +283,14 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
 .link:hover { text-decoration: underline; }
 .choose { margin-left: auto; }
 .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,110px),1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-.tile { display: grid; grid-template-columns: minmax(0,1fr); place-items: center; gap: 12px; min-height: 98px; font-size: 11px; padding: 12px 6px; }
-.tile:hover { background: #fff; box-shadow: inset 0 0 0 1px var(--accent); }
+.tile { content-visibility: auto; contain-intrinsic-size: auto 98px; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; gap: 12px; min-height: 98px; font-size: 11px; padding: 12px 6px; }
+.tile:hover { background: var(--bg); box-shadow: inset 0 0 0 1px var(--accent); }
 .tile code { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pager { gap: 14px; justify-content: center; font-variant-numeric: tabular-nums; }
 @container (max-width: 330px) {
   .open { padding: 10px 8px 0; }
   .foot { padding: 10px 8px; }
   .modes { flex-wrap: wrap; }
-  .modes .btn, .pager .btn { padding-inline: 7px; font-size: 12px; }
-  .pager { gap: 6px; flex-wrap: wrap; }
+  .modes .btn { padding-inline: 7px; font-size: 12px; }
   .strip img { width: min(22%, 26px); height: 26px; }
   .heading { flex-wrap: wrap; }
   .choose { margin-left: 0; }

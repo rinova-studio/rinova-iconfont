@@ -1,3 +1,4 @@
+import { collectionNames } from './iconify-preview.js';
 import type {
   IconLibrarySourceKind,
   IconSourceItem,
@@ -220,6 +221,8 @@ function parseIconifyResults(
   return results;
 }
 
+const collections = new Map<string, { expires: number; names: string[] }>();
+
 export class IconifyOnlineAdapter implements IconSourceAdapter {
   readonly sourceId: string;
   readonly kind: IconLibrarySourceKind = 'iconify';
@@ -265,6 +268,27 @@ export class IconifyOnlineAdapter implements IconSourceAdapter {
   async search(request: AdapterSearchRequest): Promise<AdapterSearchResult> {
     const prefix = this.assertUsable();
     const timeoutMs = request.timeoutMs ?? this.timeoutMs;
+    if (!request.query.trim()) {
+      const url = new URL(`${this.apiBaseUrl}/collection`);
+      url.searchParams.set('prefix', prefix);
+      const cached = collections.get(url.href);
+      let names: string[];
+      if (!cached || cached.expires <= Date.now()) {
+        names = await withSourceTimeout(async signal => {
+          const response = await fetchExternal(url.href, {
+            signal, accept: 'application/json', sourceId: this.source.id,
+          });
+          const data = await response.json() as Record<string, unknown>;
+          if (data?.prefix !== prefix) {
+            throw new SourceAdapterError(SOURCE_ERROR_CODES.SOURCE_INVALID_RESPONSE, 'Iconify 集合前缀不匹配');
+          }
+          return collectionNames(data);
+        }, { timeoutMs, sourceId: this.source.id, signal: request.signal });
+        if (collections.size >= 32) collections.delete(collections.keys().next().value!);
+        collections.set(url.href, { names, expires: Date.now() + 300000 });
+      } else names = cached.names;
+      return this.readPage(prefix, names.slice(request.start, request.start + request.limit), names.length, request);
+    }
     const searchUrl = new URL(`${this.apiBaseUrl}/search`);
     searchUrl.searchParams.set('query', request.query);
     searchUrl.searchParams.set('prefixes', prefix);
@@ -318,6 +342,11 @@ export class IconifyOnlineAdapter implements IconSourceAdapter {
       typeof record.total === 'number' && Number.isFinite(record.total)
         ? record.total
         : rawIcons.length;
+    return this.readPage(prefix, names.slice(0, request.limit), total, request);
+  }
+
+  private async readPage(prefix: string, names: string[], total: number, request: AdapterSearchRequest) {
+    const timeoutMs = request.timeoutMs ?? this.timeoutMs;
     if (names.length === 0) {
       return { results: [], total, hasMore: false };
     }
@@ -350,7 +379,7 @@ export class IconifyOnlineAdapter implements IconSourceAdapter {
     return {
       results,
       total,
-      hasMore: request.start + results.length < total,
+      hasMore: request.start + names.length < total,
     };
   }
 
@@ -666,7 +695,7 @@ export class CustomUrlAdapter implements IconSourceAdapter {
     return {
       results,
       total,
-      hasMore: request.start + results.length < total,
+      hasMore: rawItems.length >= request.limit || (rawItems.length > 0 && request.start + rawItems.length < total),
     };
   }
 

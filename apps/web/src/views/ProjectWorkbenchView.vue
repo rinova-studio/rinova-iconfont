@@ -1167,6 +1167,7 @@ onBeforeUnmount(() => {
       <!-- Inline Creator Mode (Add / Edit) -->
       <InlineCreatorView
         v-if="activeTab === 'draft' && creatorOpen"
+        :key="project.id"
         ref="creatorRef"
         :project="project"
         :groups="groups"

@@ -29,7 +29,7 @@ function invalid(): never {
   throw new AppError(502, codes.SOURCE_INVALID_RESPONSE, 'Iconify 预览数据格式不正确');
 }
 
-function collectionNames(data: Record<string, unknown>) {
+export function collectionNames(data: Record<string, unknown>) {
   const groups = record(data.categories) ? Object.values(data.categories) : [];
   if (Array.isArray(data.uncategorized)) groups.push(data.uncategorized);
   if (!groups.length && data.total !== 0) invalid();

@@ -216,12 +216,13 @@ describe('LocalFtsAdapter search', () => {
     expect(beyond.hasMore).toBe(false);
   });
 
-  it('returns an empty result for blank queries', async () => {
+  it('browses a sorted snapshot for blank queries', async () => {
     seedSource('s1');
     seedIcon('s1', 'house');
     const adapter = createLocalFtsAdapter({ sqlite, orm }, 's1');
-    const result = await adapter.search({ query: '   ', start: 0, limit: 10 });
-    expect(result).toEqual({ results: [], total: 0, hasMore: false });
+    seedIcon('s1', 'arrow');
+    const result = await adapter.search({ query: '   ', start: 1, limit: 1 });
+    expect(result).toMatchObject({ results: [{ iconKey: 'house' }], total: 2, hasMore: false });
   });
 
   it('maps icons to SourceIconItem with full SVG and license metadata', async () => {

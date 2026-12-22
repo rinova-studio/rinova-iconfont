@@ -197,6 +197,17 @@ export class LocalFtsAdapter implements IconSourceAdapter {
     const terms = splitTerms(request.query);
     const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(request.limit) || 24));
     const start = Math.max(0, Math.trunc(request.start) || 0);
+    if (!request.query.trim()) {
+      const rows = this.sqlite.prepare(`
+        SELECT ${SOURCE_ICON_COLUMNS} FROM source_icons si
+        WHERE si.source_id = ? AND si.snapshot_ver = ?
+        ORDER BY si.icon_key LIMIT ? OFFSET ?
+      `).all(this.source.id, this.source.activeSnapshotVer, limit, start) as DbSourceIconRow[];
+      const { total } = this.sqlite.prepare(
+        'SELECT count(*) AS total FROM source_icons WHERE source_id = ? AND snapshot_ver = ?',
+      ).get(this.source.id, this.source.activeSnapshotVer) as { total: number };
+      return { results: rows.map(row => this.mapRow(row)), total, hasMore: start + limit < total };
+    }
     if (terms.length === 0) {
       return { results: [], total: 0, hasMore: false };
     }

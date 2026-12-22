@@ -170,6 +170,7 @@ export function createSourcesService(deps: SourcesServiceDeps): SourcesService {
             sourceName: source.name,
             status: 'ok',
             resultCount: outcome.value.results.length,
+            nextStart: outcome.value.hasMore ? input.start + input.limit : null,
             message: null,
           });
         } else {

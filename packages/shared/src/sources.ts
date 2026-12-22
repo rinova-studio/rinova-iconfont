@@ -57,7 +57,7 @@ export const updateSearchScopeSchema = z
 export type UpdateSearchScopeInput = z.infer<typeof updateSearchScopeSchema>;
 
 export const sourceSearchSchema = z.object({
-  query: z.string().trim().min(1, '请输入搜索关键词').max(100, '搜索关键词不能超过 100 个字符'),
+  query: z.string().trim().max(100, '搜索关键词不能超过 100 个字符'),
   sourceIds: z.array(z.string().min(1)).max(500, '来源数量过多').optional(),
   limit: z.number().int().min(1).max(100).default(24),
   start: z.number().int().min(0).default(0),
@@ -107,6 +107,7 @@ export interface SourceSearchStatus {
   sourceName: string;
   status: 'ok' | 'error';
   resultCount: number;
+  nextStart?: number | null;
   message: string | null;
 }
 

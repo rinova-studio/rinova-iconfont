@@ -1,3 +1,5 @@
+import { prepareExternal } from '../components/workbench/external-import';
+import { importBatchCommitSchema, sourceSearchSchema } from '@rinova/shared';
 import type {
   IconSourceItem,
   ImportBatchCommitResultItem,
@@ -474,5 +476,28 @@ describe('source import helpers', () => {
       { index: 0, field: 'keywords', message: '关键词过长' },
     ]);
     expect(parseImportValidationIssues('nope')).toEqual([]);
+  });
+});
+
+describe('外部图标直接加入草稿', () => {
+  it('允许无关键词浏览，保留指定范围和偏移', () => {
+    expect(sourceSearchSchema.parse({ query: '  ', sourceIds: ['a'], start: 48 }))
+      .toEqual({ query: '', sourceIds: ['a'], start: 48, limit: 24 });
+  });
+
+  it('跨库同名图标避开已有标识，保留来源和分组，不覆盖草稿', () => {
+    const items = prepareExternal(['a', 'b'].map(sourceId => icon({ sourceId, iconKey: '3D' })),
+      new Set(['icon-3-d']), 'group');
+    expect(items.map(item => item.slug)).toEqual(['icon-3-d-2', 'icon-3-d-3']);
+    expect(items.map(item => item.sourceMeta?.originalId)).toEqual(['a:3D', 'b:3D']);
+    expect(items.every(item => !item.replaceExisting && item.groupId === 'group')).toBe(true);
+    expect(importBatchCommitSchema.safeParse({ items }).success).toBe(true);
+  });
+
+  it('长标识添加序号后仍符合批量提交约束', () => {
+    const key = 'a'.repeat(70);
+    const items = prepareExternal([icon({ sourceId: 'a', iconKey: key })], new Set([key.slice(0, 64)]));
+    expect(items[0]?.slug).toHaveLength(64);
+    expect(importBatchCommitSchema.safeParse({ items }).success).toBe(true);
   });
 });

@@ -313,6 +313,9 @@ describe('source search and fetch', () => {
     });
     const fetchMock = vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
       const url = String(input);
+      if (url.includes('/collection?')) return Response.json({
+        prefix: 'lucide', categories: { main: ['search', 'arrow'] }, uncategorized: ['search'],
+      });
       if (url.includes('/search?')) {
         return new Response(
           JSON.stringify({
@@ -363,6 +366,13 @@ describe('source search and fetch', () => {
         local: false,
       }),
     ]);
+    const first = await onlineService.search(adminId, { query: '', sourceIds: [iconify.id], start: 0, limit: 1 });
+    // 首批 arrow 缺少 SVG，仍须继续读取下一批。
+    expect(first.results).toEqual([]);
+    expect(first.sourceStatuses[0]?.nextStart).toBe(1);
+    const page = await onlineService.search(adminId, { query: '', sourceIds: [iconify.id], start: 1, limit: 1 });
+    expect(page.results.map(icon => icon.iconKey)).toEqual(['search']);
+    expect(page.sourceStatuses[0]?.nextStart).toBeNull();
     const searchCall = String(fetchMock.mock.calls[0]![0]);
     expect(searchCall).toContain('https://api.iconify.test/search?');
     expect(searchCall).toContain('prefixes=lucide');

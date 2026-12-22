@@ -79,10 +79,9 @@ function formatCardIndex(idx: number): string {
   return String(idx + 1).padStart(2, '0');
 }
 
-function openLibrary(project: HomeGalleryProjectItem, iconSlug?: string): void {
+function openLibrary(project: HomeGalleryProjectItem): void {
   void router.push({
     path: `/use/${project.id}`,
-    query: iconSlug ? { icon: iconSlug } : undefined,
   });
 }
 
@@ -277,24 +276,15 @@ onMounted(() => {
 
           <p class="card-desc">{{ project.description || '团队共享图标字体与 SVG 标本库' }}</p>
 
-          <!-- 7 representative / matched thumbnails jumping directly to icon inspector -->
-          <div class="card-thumbs">
-            <button
-              v-for="icon in cardThumbnails(project)"
-              :key="icon.id"
-              type="button"
-              class="thumb-tile"
-              :title="`${icon.displayName} (${icon.slug}) — 点击直达该图标`"
-              :aria-label="`查看 ${icon.displayName} (${icon.slug})`"
-              @click.stop="openLibrary(project, icon.slug)"
-            >
+          <div class="card-thumbs" aria-hidden="true">
+            <span v-for="icon in cardThumbnails(project)" :key="icon.id" class="thumb-tile">
               <SvgGlyph
                 class="thumb-glyph"
                 :svg="icon.svg"
                 :size="24"
                 :preserve-color="icon.preserveColor"
               />
-            </button>
+            </span>
             <div v-if="cardThumbnails(project).length === 0" class="thumb-empty">暂无预览图标</div>
           </div>
 
@@ -532,8 +522,7 @@ onMounted(() => {
 }
 
 .card-thumbs {
-  position: relative;
-  z-index: 2;
+  pointer-events: none;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
@@ -546,22 +535,6 @@ onMounted(() => {
   background: var(--bg-subtle);
   color: var(--ink);
   transition: background 0.14s var(--ease), color 0.14s var(--ease), box-shadow 0.14s var(--ease);
-}
-
-.thumb-tile:hover,
-.thumb-tile:focus-visible {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-.thumb-glyph {
-  transition: transform 0.18s var(--ease);
-}
-
-.thumb-tile:hover .thumb-glyph,
-.thumb-tile:focus-visible .thumb-glyph {
-  transform: translateY(-4px) scale(1.12);
 }
 
 .thumb-empty {
