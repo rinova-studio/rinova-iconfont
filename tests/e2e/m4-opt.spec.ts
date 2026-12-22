@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { createServer } from "node:http";
 import { expect, test, type Page } from '@playwright/test';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
@@ -168,8 +169,8 @@ for(const width of [1440,390]){
       await page.waitForTimeout(200);
     }
     await expect(grid.getByText('已显示全部')).toBeAttached();
-    await expect(page.locator('.ext-footer')).toContainText('已选 2 个');
-    const add = page.locator('.ext-footer').getByText('加入'+name,{exact:true});
+    await expect(page.locator('.selection-dock')).toContainText('已选 2 个');
+    const add = page.locator('.selection-dock').getByText('加入',{exact:true});
     const url = '/api/projects/'+p.id;
     const count = async()=> (await (await page.request.get(url+'/icons')).json()).total;
     let invalid = true;
@@ -181,13 +182,13 @@ for(const width of [1440,390]){
       return route.continue({postData:JSON.stringify(data)});
     },{times:2});
     await add.click();
-    await expect(page.locator('.ext-footer')).toContainText('2 个未加入');
+    await expect(page.locator('.ext-view')).toContainText('2 个未加入');
     expect(await count()).toBe(0);
     await add.click();
-    await expect(page.locator('.ext-footer')).toContainText('1 个未加入');
+    await expect(page.locator('.ext-view')).toContainText('1 个未加入');
     expect(await count()).toBe(1);
     await add.click();
-    await expect(page.locator('.ext-footer')).toContainText('已将 1 个图标加入「'+name+'」草稿');
+    await expect(page.locator('.ext-view')).toContainText('已将 1 个图标加入「'+name+'」草稿');
     await page.reload();
     expect(await count()).toBe(2);
     const saved = await (await page.request.get(url+'/icons')).json();
@@ -344,13 +345,21 @@ for(const width of [1440,390]){
     await expect(a.getByRole('status')).toContainText('测试中');
     await expect(b.getByRole('status')).toContainText('待测试');
     await b.getByText('测试连接').click();
-    await expect(b.getByRole('status')).toContainText('测试中');
+    await expect(b.getByRole('status')).toContainText('排队中');
+    for(const [row,label] of [[a,'测试中'],[b,'排队中']] as const){
+      const button = row.getByRole('button',{name:label});
+      await expect(button).toBeDisabled();
+      await expect(button.locator('.test-spinner')).toBeVisible();
+      await expect(button.locator('.test-spinner')).not.toHaveCSS('animation-name','none');
+    }
+    await expect(page.getByText(/正在处理，请稍候/)).toHaveCount(0);
     await expect(a.getByRole('status')).toContainText('测试中');
     expect(calls).toEqual(['first']);
     unlock();
     await expect(b.getByRole('status')).toContainText('连接失败');
     await expect(a.getByRole('status')).toContainText('连接成功');
     expect(calls).toEqual(['first','second']);
+    for(const row of [a,b]) await expect(row.getByText('测试连接')).toBeEnabled();
   });
 
   test('R2-09 版本草稿和直接写入 '+width,async({page})=>{
@@ -376,13 +385,13 @@ for(const width of [1440,390]){
     await query.fill('');
     await expect(cards).toHaveCount(2);
     await cards.filter({hasText:'第二枚'}).click();
-    await page.locator('.proj-import-bar button.btn-blue').click();
+    await page.locator('.selection-dock button.btn-blue').click();
     const list = async()=> (await (await page.request.get('/api/projects/'+target.id+'/icons')).json()).icons.map((i:{slug:string})=>i.slug);
     await expect.poll(list).toEqual(['two']);
     await draft(page,target.id,'从其他项目导入');
     await page.locator('.other-proj-item').filter({hasText:source.slug}).click();
     await cards.filter({hasText:'第一枚'}).click();
-    await page.locator('.proj-import-bar button.btn-blue').click();
+    await page.locator('.selection-dock button.btn-blue').click();
     await expect.poll(async()=> (await list()).sort()).toEqual(['one','two']);
     await draft(page,target.id,'从其他项目导入');
     await page.route('**/api/projects/'+source.id+'/icons*',route=>route.fulfill({
@@ -394,7 +403,7 @@ for(const width of [1440,390]){
     await page.getByRole('option',{name:'未发布草稿'}).click();
     await expect(page.locator('.creator-right [role=alert]')).toBeVisible();
     await expect(cards).toHaveCount(0);
-    await expect(page.locator('.proj-import-bar button.btn-blue')).toBeDisabled();
+    await expect(page.locator('.selection-dock button.btn-blue')).toHaveCount(0);
     await scope.click();
     await expect(page.getByRole('option',{name:'未发布草稿'})).toHaveCount(0);
   });
@@ -459,7 +468,12 @@ for(const width of [1440,390]){
           await page.getByTestId('inline-batch-copy-bar').getByText('加入图标篮').click();
           await page.getByTestId('basket-trigger').click();
           await frame(page.locator('.basket-tile').first());
+          const basket=page.getByRole('dialog',{name:'跨项目图标篮'});
+          await expect(basket.locator('.selection-dock')).toBeVisible();
           await page.keyboard.press('Escape');
+          await expect(basket.locator('.selection-dock')).toHaveCount(0);
+          await page.keyboard.press('Escape');
+          await expect(basket).toHaveCount(0);
           await page.getByText(/版本管理/).first().click();
           await frame(page.locator('.snapshot-tile').first());
         }
@@ -481,21 +495,23 @@ for(const width of [1440,390]){
     const tabs = page.locator('.ext-tools .rail-tab').filter({hasText:name});
     await tabs.click();
     await page.locator('.browse-card').first().click();
-    await expect(page.locator('.ext-footer')).toContainText('已选 1 个');
+    await expect(page.locator('.selection-dock')).toContainText('已选 1 个');
     await expect(page.getByTestId('wb-creator-back-btn')).toBeVisible();
-    await expect(page.locator('.ext-footer')).not.toContainText(/点击图标选择|图标草稿/);
+    await expect(page.locator('.selection-dock')).not.toContainText(/点击图标选择|图标草稿/);
     const manage = page.getByRole('button',{name:'管理图标库',exact:true});
     await manage.click();
     const row = page.locator('.source-row').filter({hasText:name});
     await row.getByRole('button',{name:'停用'+name}).click();
     await expect(row).toContainText('已停用');
-    await page.getByText('返回选图').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(tabs).toHaveCount(0);
-    await expect(page.locator('.ext-footer .btn-blue')).toBeDisabled();
+    await expect(page.locator('.selection-dock .btn-blue')).toHaveCount(0);
     await manage.click();
     await row.getByRole('button',{name:'启用'+name}).click();
     await expect(row).toContainText('已启用');
-    await page.getByText('返回选图').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await tabs.click();
     await expect(page.locator('.browse-card').first()).toBeVisible();
     const created = await page.request.post('/api/admin/users',{data:{username:name,displayName:name,role:'member'}});
@@ -513,5 +529,380 @@ for(const width of [1440,390]){
     await expect(memberRow).toContainText('已启用');
     await expect(memberRow.getByRole('button')).toHaveCount(0);
     await member.close();
+  });
+}
+
+test('R3-15 样例首开、滚动、重开和故障恢复',async({page})=>{
+  test.setTimeout(45000);
+  const old = process.env.RINOVA_CATALOG_BASELINE==='1';
+  const project = await createProjectViaApi(page,'目录测量','perf-'+run);
+  await page.setViewportSize({width:1024,height:720});
+  await draft(page,project.id,'外部图标库');
+  const items = Array.from({length:36},(_,i)=>({prefix:'kit'+i,name:'Kit '+i,samples:['one'],total:100,canEnable:true}));
+  const calls:string[]=[];
+  let fail = false;
+  await page.route('**/api/sources/iconify/catalog*',r=>r.fulfill({json:{items,total:36,query:''}}));
+  await page.route('**/api/sources/iconify/preview',async r=>{
+    const {prefix}=r.request().postDataJSON();
+    calls.push(prefix);
+    await page.waitForTimeout(65);
+    if(fail && prefix==='fail0'){
+      fail=false;
+      return r.fulfill({status:503,json:{error:{code:'OFFLINE',message:'模拟失败'}}});
+    }
+    return r.fulfill({json:{icons:[{name:'one',svg:shape(4)}],total:100,query:''}});
+  });
+  const catalog=page.locator('.catalog');
+  const open=page.getByRole('button',{name:'新增图标库',exact:true});
+  const close=page.getByText('返回选图',{exact:true});
+  const measure=async(stage:string,action:()=>Promise<unknown>,index:number)=>{
+    const start=calls.length;
+    const t=Date.now();
+    await action();
+    const img=catalog.locator('.library').nth(index).locator('img').first();
+    await expect(img).toBeInViewport();
+    await expect.poll(()=>img.evaluate(i=>(i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const ms=Date.now()-t;
+    await page.waitForTimeout(650);
+    const batch=calls.slice(start);
+    console.log(stage,{ms,requests:batch.length,repeated:batch.filter(k=>calls.slice(0,start).includes(k)).length});
+    expect(new Set(batch).size).toBe(batch.length);
+  };
+  await measure('首开',()=>open.click(),0);
+  if(!old) expect(calls.length).toBeLessThan(12);
+  await measure('滚动',async()=>{
+    for(let i=0;i<30;i++){
+      const end=await catalog.evaluate(el=>{
+        el.scrollTop+=Math.round(el.clientHeight*0.8);
+        return el.scrollTop+el.clientHeight>=el.scrollHeight-2;
+      });
+      await page.waitForTimeout(270);
+      if(end && await catalog.locator('.library').count()===36) break;
+    }
+    await catalog.evaluate(el=>el.scrollTop=el.scrollHeight);
+  },35);
+  await expect(catalog.locator('.library')).toHaveCount(36);
+  await close.click();
+  const before=calls.length;
+  await measure('重开',()=>open.click(),0);
+  if(old) return;
+  expect(calls.length).toBe(before);
+  await close.click();
+  items.forEach((item,i)=>item.prefix='fail'+i);
+  fail=true;
+  await open.click();
+  await expect(catalog.locator('.library').nth(1).locator('img')).toBeVisible();
+  await catalog.getByText(/样例加载失败.*重试/).click();
+  await expect(catalog.locator('.library').first().locator('img')).toBeVisible();
+  expect(calls.filter(p=>p==='fail0')).toHaveLength(2);
+});
+const ICONS = [
+  ['方框', 'M4 4h16v16H4z'],
+  ['圆环', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z'],
+  ['三角', 'M12 3 21 20H3z'],
+  ['菱形', 'M12 2 22 12 12 22 2 12z'],
+].map(([name, d]) => ({
+  name,
+  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d + '" fill="currentColor"/></svg>',
+}));
+async function catalog(page: Page) {
+  const res = await page.request.get('/api/admin/ai-config/catalog');
+  expect(res.status()).toBe(200);
+  return (await res.json()) as {
+    revision: number;
+    connections: Array<{ id: string; name: string; models: Array<{ key: string }> }>;
+  };
+}
+
+async function mutate(page: Page, change: Record<string, unknown>) {
+  const current = await catalog(page);
+  const res = await page.request.post('/api/admin/ai-config/catalog', {
+    data: { revision: current.revision, change },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+  return (await res.json()) as Awaited<ReturnType<typeof catalog>>;
+}
+
+
+for(const width of [1512,390]){
+  test('R3-11 整卡、数量、历史和统一深浅 '+width,async({page})=>{
+    test.setTimeout(40000);
+    const name='model'+width+run;
+    const mock=createServer((req,res)=>{
+      let raw='';
+      req.on('data',chunk=>raw+=chunk);
+      req.on('end',()=>{
+        if(req.url==='/api/tags') return res.end(JSON.stringify({models:[{name}]}));
+        const body=JSON.parse(raw||'{}');
+        const count=Number(raw.match(/生成 (\d) 套/)?.[1]??1);
+        const content=JSON.stringify({concept:'测试方案',candidates:raw.includes('修改边角')?[ICONS[2]]:ICONS.slice(0,count),summary:'已修改',svg:shape(10)});
+        res.writeHead(200,{'content-type':body.stream?'application/x-ndjson':'application/json'});
+        res.end(JSON.stringify({message:{content},done:true})+'\n');
+      });
+    });
+    await new Promise<void>(resolve=>mock.listen(0,'127.0.0.1',resolve));
+    try{
+      const address=mock.address();
+      if(!address||typeof address==='string') throw Error('模拟服务未启动');
+      const config=await mutate(page,{action:'connection',name,mode:'local',provider:'ollama',baseUrl:'http://127.0.0.1:'+address.port});
+      const connectionId=config.connections.find(c=>c.name===name)!.id;
+      const added=await mutate(page,{action:'add',connectionId,model:name,displayName:name,initial:null});
+      const key=added.connections.find(c=>c.id===connectionId)!.models[0]!.key;
+      await mutate(page,{action:'test',key});
+      await mutate(page,{action:'enable',key,enabled:true,makeDefault:true});
+      await mutate(page,{action:'service',enabled:true});
+      const result=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'默认数量'}});
+      expect(result.status(),await result.text()).toBe(200);
+      const expected=process.env.RINOVA_DEFAULT_COUNT==='1'?1:4;
+      expect((await result.json()).requestedCount).toBe(expected);
+      const project=await createProjectViaApi(page,name,name);
+      await page.setViewportSize({width,height:width===390?844:982});
+      await page.goto('/workbench/'+project.id+'/draft');
+      await page.getByTestId('wb-add-icon-btn').click();
+      const picker=page.getByRole('combobox',{name:'选择模型'}).or(page.locator('.picker .single'));
+      await expect(picker).toBeVisible();
+      if(!(await picker.innerText()).includes(name)){
+        await picker.click();
+        await page.getByRole('option').filter({hasText:name}).click();
+      }
+      await expect(picker).toContainText(name);
+      const cards=page.locator('.choices button');
+      const selected=page.locator('.choices button[aria-pressed=true]');
+      const submit=page.locator('.pick-tools .btn-blue');
+      for(const n of [1,2,3,4]){
+        if(n>1) await page.getByText('新创作',{exact:true}).click();
+        const numbers=page.locator('.quantity button');
+        await expect(numbers).toHaveCount(4);
+        await expect(numbers.first()).toHaveAttribute('aria-pressed','true');
+        await numbers.nth(n-1).click();
+        await page.getByLabel('图标描述',{exact:true}).fill('几何图形'+n);
+        const sent=page.waitForRequest(r=>r.url().includes('/api/ai/generate'));
+        await page.getByLabel('生成图标',{exact:true}).click();
+        if(n>1) await page.getByText('确认生成').click();
+        expect((await sent).postDataJSON().count).toBe(n);
+        await expect(cards).toHaveCount(n);
+        await expect(cards.last()).toBeEnabled();
+        await expect(selected).toHaveCount(0);
+        await expect(submit).toBeDisabled();
+      }
+      await expect(page.getByText(/核对清单/)).toHaveCount(0);
+      for(const card of await cards.all()){
+        await card.click();
+        await expect(selected).toHaveCount(1);
+        await expect(card).toHaveAttribute('aria-pressed','true');
+      }
+      await page.locator('.strip button').first().click();
+      await expect(cards.first()).toHaveClass(/current/);
+      await expect(cards.last()).toHaveAttribute('aria-pressed','true');
+      await page.locator('.pick-tools').getByText('多选',{exact:true}).click();
+      await cards.first().click();
+      await expect(selected).toHaveCount(2);
+      await cards.last().click();
+      await expect(selected).toHaveCount(2);
+      await cards.last().click();
+      await expect(selected).toHaveCount(1);
+      await page.locator('.strip button').first().click();
+      await page.getByLabel('切换为深色预览').click();
+      await expect(page.locator('main.dark .choices')).toBeVisible();
+      await expect(page.locator('main.dark .pick-tools')).toBeVisible();
+      await expect(page.locator('.samples.sample-dark')).toBeVisible();
+      for(const block of ['.stage','.choices','.pick-tools','.samples']){
+        await expect(page.locator('main.dark '+block)).toHaveCSS('background-color','rgb(24, 34, 48)');
+      }
+      await expect(page.getByLabel('切换为浅色预览')).toHaveCount(1);
+      await page.locator('.samples').getByText('全部',{exact:true}).click();
+      await expect(page.locator('.strip button')).toHaveCount(16);
+      const prompt=page.getByLabel('修改描述',{exact:true});
+      await prompt.fill('修改边角');
+      await prompt.press('2');
+      await expect(cards.first()).toHaveClass(/current/);
+      await page.getByLabel('发送修改').click();
+      const accept=page.getByText('接受修改',{exact:true}).first();
+      await accept.click();
+      await expect(page.getByLabel('V2 当前版本')).toBeVisible();
+      await page.getByText('对比',{exact:true}).first().click();
+      await expect(submit).toBeDisabled();
+      await page.getByText('收起',{exact:true}).first().click();
+      await page.getByText('回退',{exact:true}).first().click();
+      await expect(page.getByLabel('V1 当前版本')).toBeVisible();
+      await page.getByLabel('放大',{exact:true}).click();
+      await expect(page.locator('.pick-tools')).toContainText('手调');
+      await page.getByLabel('切换为浅色预览').click();
+      await expect(page.locator('.samples.sample-dark')).toHaveCount(0);
+      await expect(selected).toHaveCount(1);
+      await submit.click();
+      const count=async()=> (await (await page.request.get('/api/projects/'+project.id+'/icons')).json()).total;
+      await expect.poll(count).toBe(1);
+      await expect(selected).toHaveCount(0);
+      await cards.first().click();
+      await expect(submit).toBeDisabled();
+      expect(await count()).toBe(1);
+    }finally{
+      mock.closeAllConnections();
+      mock.close();
+    }
+  });
+}
+
+for(const width of [1512,390]){
+  test('R3-07 B 浮条和移组 '+width,async({page})=>{
+    const p=await createProjectViaApi(page,'批量'+run,'batch-'+width+run);
+    for(let i=0;i<20;i++) await importIconViaApi(page,p.id,'item-'+i,'图标'+i,shape(i));
+    await page.setViewportSize({width,height:844});
+    await page.goto('/workbench/'+p.id+'/draft');
+    await page.getByText('新建分组',{exact:true}).click();
+    await page.getByPlaceholder('例如：导航、操作、状态').fill('批量导航');
+    await page.getByRole('dialog').getByText('确定').click();
+    await page.getByText('多选',{exact:true}).click();
+    const dock=page.locator('.selection-dock');
+    const cell=page.locator('.specimen-cell');
+    await expect(dock).toHaveCount(0);
+    const slugs=[await cell.first().getAttribute('data-icon-slug'),await cell.last().getAttribute('data-icon-slug')];
+    await cell.first().click();
+    await expect(dock).toBeInViewport();
+    await cell.last().click();
+    await expect(dock).toContainText('已选 2 个');
+    for(const action of ['移入分组','加入图标篮','批量删除','导出 SVG','复制到项目']) await expect(dock.getByText(action)).toBeInViewport();
+    await expect(page.getByLabel('选择目标项目')).toHaveCount(0);
+    await dock.getByText('复制到项目').click();
+    await expect(page.getByLabel('选择目标项目')).toBeVisible();
+    await dock.getByText('取消复制').click();
+    await dock.getByText('批量删除').click();
+    const confirm=page.getByLabel('确认批量删除草稿图标');
+    await expect(confirm).toContainText('2 枚');
+    await confirm.getByText('取消').click();
+    await expect(dock).toContainText('已选 2 个');
+    await dock.getByText('移入分组').click();
+    await page.getByLabel('目标分组').click();
+    await page.getByRole('option',{name:/批量导航/}).click();
+    await page.getByText('确认移动').click();
+    await expect(dock).toHaveCount(0);
+    const {icons}=await (await page.request.get('/api/projects/'+p.id+'/icons')).json();
+    expect(icons).toHaveLength(20);
+    expect(icons.filter((i:{groupId:string})=>i.groupId).map((i:{slug:string})=>i.slug).sort()).toEqual(slugs.sort());
+  });
+
+  test('R3-08-12-13-14-16 原位与交集 '+width,async({page})=>{
+    test.setTimeout(45000);
+    const name='交集'+width+run;
+    const p=await createProjectViaApi(page,name,'filter-'+width+run);
+    const libs=['east','west','off'].map(k=>k+width+run);
+    for(const [j,lib] of libs.entries()){
+      const keys=['shopping-cart',j===0?'setting':'settings',j===0?'house':'home','search',...Array.from({length:100},(_,i)=>'mark-'+i)];
+      const icons=keys.map((key,i)=>({key,displayName:key,width:24,height:24,viewBox:'0 0 24 24',body:'<path d="M1 1h'+(3+j)+'v'+(i%18+1)+'z"/>',tags:['fixture']}));
+      const result=await page.request.post('/api/sources/local-json',{multipart:{file:{
+        name:lib+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({name:lib,author:'QA',license:'MIT',icons}))
+      }}});
+      expect(result.status()).toBe(201);
+    }
+    const {sources}=await (await page.request.get('/api/sources')).json();
+    const setEnabled=async(lib:string,enabled:boolean)=>{
+      const id=sources.find((s:{name:string})=>s.name===lib).id;
+      expect((await page.request.patch('/api/admin/sources/'+id,{data:{enabled}})).ok()).toBeTruthy();
+    };
+    await setEnabled(libs[2]!,false);
+    await page.setViewportSize({width,height:844});
+    await draft(page,p.id,'外部图标库');
+    const tabs=page.locator('.ext-tools .rail-tab');
+    const tab=tabs.filter({hasText:libs[0]});
+    const status=page.getByLabel('加入状态',{exact:true});
+    const q=page.locator('.ext-search');
+    const grid=page.locator('.ext-scroll');
+    const cards=grid.locator('.browse-card');
+    const geometry=async()=>{
+      const a=await status.boundingBox(),b=await q.boundingBox();
+      if(!a||!b) throw Error('控件不可见');
+      console.log(width,'状态/搜索',a,b);
+      expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(2);
+      expect(a.x+a.width).toBeLessThanOrEqual(b.x);
+      expect(a.width).toBeLessThan(145);
+      expect(b.x+b.width).toBeLessThanOrEqual(width);
+      expect(await page.locator('.ext-query').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    };
+    const filter=async(label:string)=>{
+      await status.click();
+      await page.getByRole('option',{name:label,exact:true}).click();
+      await expect(status).toContainText(label);
+      await geometry();
+    };
+    await expect(tab).toContainText('(104)');
+    await expect(tabs.filter({hasText:libs[2]})).toHaveCount(0);
+    await expect(status).toContainText('全部');
+    await geometry();
+    await expect(page.locator('.ext-heading')).not.toContainText('选择图标');
+    for(const [word,east,west] of [['购物车','shopping-cart','shopping-cart'],['设置','setting','settings'],['首页','house','home'],['搜索','search','search'],['查找','search','search']] as const){
+      await q.fill(word);
+      await expect(grid.getByText('已显示全部')).toBeAttached();
+      for(const [index,key] of [east,west].entries()){
+        await expect(cards.filter({hasText:libs[index]}).locator('.browse-name')).toHaveText([key]);
+      }
+      await expect(cards.filter({hasText:libs[2]})).toHaveCount(0);
+    }
+    await tab.click();
+    await expect(cards).toHaveCount(1);
+    await cards.first().click();
+    const add=page.locator('.selection-dock').getByText('加入',{exact:true});
+    await expect(add).toBeEnabled();
+    await filter('未加入');
+    await expect(cards).toHaveCount(1);
+    await filter('已加入');
+    await expect(cards).toHaveCount(0);
+    await q.fill('');
+    await add.click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('已加入');
+    await filter('未加入');
+    await q.fill('查找');
+    await expect(grid).toContainText('没有匹配');
+    await q.fill('mark');
+    await expect(cards.first()).toBeVisible();
+    await cards.first().click();
+    await expect(add).toBeEnabled();
+    const pickedName = await cards.first().locator('.browse-name').innerText();
+    await grid.evaluate(el=>el.scrollTop=400);
+    const top=await grid.evaluate(el=>el.scrollTop);
+    expect(top).toBeGreaterThan(0);
+    const url=page.url();
+    await page.getByRole('button',{name:'管理图标库',exact:true}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button',{name:'关闭',exact:true}).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+    expect(await grid.evaluate(el=>el.scrollTop)).toBe(top);
+    await expect(q).toHaveValue('mark');
+    await expect(status).toContainText('未加入');
+    await expect(tab).toHaveAttribute('aria-selected','true');
+    await expect(tab).toContainText('(104)');
+    await expect(add).toBeEnabled();
+    // QA04-02：有查询、筛选和滚动位置时，Esc 仅关闭最上层。
+    await page.getByRole('button',{name:'管理图标库',exact:true}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(q).toHaveValue('mark');
+    await expect(status).toContainText('未加入');
+    await expect(tab).toHaveAttribute('aria-selected','true');
+    expect(await grid.evaluate(el=>el.scrollTop)).toBe(top);
+    await expect(page.locator('.selection-dock')).toContainText('已选 1 个');
+    await filter('全部');
+    await expect(q).toHaveValue('mark');
+    await q.fill('绝无结果');
+    await expect(grid).toContainText('没有匹配');
+    await q.fill('');
+    await expect(cards.first()).toBeVisible();
+    await expect(add).toBeEnabled();
+    await page.getByRole('button',{name:'管理图标库',exact:true}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(add,'Esc 关闭管理后仍保留原选择').toBeEnabled();
+    const chosen = cards.filter({has:page.getByText(pickedName,{exact:true})});
+    await expect(chosen).toHaveAttribute('aria-pressed','true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.selection-dock')).toHaveCount(0);
+    await expect(chosen).toHaveAttribute('aria-pressed','false');
+    await expect(page).toHaveURL(url);
+    await expect(tab).toHaveAttribute('aria-selected','true');
+    for(const lib of libs.slice(0,2)) await setEnabled(lib,false);
   });
 }
