@@ -158,25 +158,28 @@ test('D/E/F/G. 项目、分组、导入、搜索与共享浏览', async ({ page,
   expect(sRes.status()).toBe(201);
 
   await page.reload();
-  const grid = page.getByTestId('specimen-grid');
-  await expect(grid).toContainText('home');
-  await expect(grid).toContainText('search');
+  const grid = page.getByTestId('icon-specimen-grid');
+  await expect(grid.locator('[data-icon-slug="home"]')).toHaveCount(1);
+  await expect(grid.locator('[data-icon-slug="search"]')).toHaveCount(1);
 
   // DEF-M3-08: 分组筛选恢复 role="tab" / aria-selected
   const navTab = page.getByRole('tab', { name: /导航/ });
   await expect(navTab).toBeVisible();
   await navTab.click();
   await expect(navTab).toHaveAttribute('aria-selected', 'true');
-  await expect(grid).toContainText('home');
-  await expect(grid).not.toContainText('search');
+  await expect(grid.locator('[data-icon-slug="home"]')).toHaveCount(1);
+  await expect(grid.locator('[data-icon-slug="search"]')).toHaveCount(0);
 
   // 另一成员共享浏览
   const adminCtx = await browser.newContext();
   const adminPage = await adminCtx.newPage();
   await login(adminPage, ADMIN.username, ADMIN.password);
   await adminPage.goto('/projects');
-  await adminPage.getByTestId('projects-list').getByText('通用设计系统', { exact: true }).click();
+  const designRowName = adminPage.getByTestId('projects-list').getByText('通用设计系统', { exact: true });
+  const designBox = await designRowName.boundingBox();
+  if (!designBox) throw new Error('项目名称不可见');
+  await adminPage.mouse.click(designBox.x + designBox.width / 2, designBox.y + designBox.height / 2);
   await expect(adminPage).toHaveURL(new RegExp('/workbench/' + projectId + '/draft'));
-  await expect(adminPage.getByTestId('specimen-grid')).toContainText('home');
+  await expect(adminPage.getByTestId('icon-specimen-grid').locator('[data-icon-slug="home"]')).toHaveCount(1);
   await adminCtx.close();
 });

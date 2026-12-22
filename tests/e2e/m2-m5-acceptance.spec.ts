@@ -87,10 +87,10 @@ test('M2–M5 关键链路：导入维护、发布交付、多来源图标库、
   await creator.getByPlaceholder(/关键词/).fill('bolt');
   await creator.getByRole('button', { name: '搜索图标' }).click();
   await creator.locator('.ext-card').first().click();
-  await creator.getByRole('button', { name: /加入待入库清单/ }).click();
-  await page.getByTestId('creator-checklist').getByRole('button', { name: /校验并写入项目草稿|确认写入草稿/ }).click();
+  await creator.getByRole('button', { name: /加入核对清单/ }).click();
+  await page.getByTestId('creator-checklist').getByRole('button', { name: /校验并写入项目草稿|确认写入草稿|确认加入草稿/ }).click();
   await expect(creator).toBeHidden();
-  await expect(page.getByTestId('specimen-grid')).toContainText('闪电');
+  await expect(page.getByTestId('icon-specimen-grid')).toContainText('闪电');
 
   // 发布 v1 并验证冻结 ZIP 可下载
   const prevRes = await page.request.post('/api/projects/' + projectId + '/releases/preview');

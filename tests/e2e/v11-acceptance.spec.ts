@@ -38,7 +38,7 @@ test.describe.configure({ mode: 'serial' });
 
 test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧路由重定向与平台管理', async ({ page }) => {
   await ensureAdmin(page);
-  await expect(page.locator('.brand-mark[viewBox="0 0 32 32"]')).toBeVisible();
+  await expect(page.locator('.brand-mark[viewBox="0 0 26 26"]')).toBeVisible();
   const navLinks = page.locator('.mast-nav a');
   await expect(navLinks).toHaveCount(3);
 
@@ -49,7 +49,7 @@ test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧�
   await expect(page.locator('body')).toHaveClass(/theme-sage/);
 
   await page.getByTestId('appearance-trigger').click();
-  await page.getByTestId('appearance-menu').getByRole('menuitemradio', { name: /深色夜间/ }).click();
+  await page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('body')).toHaveClass(/invert/);
 
@@ -59,7 +59,10 @@ test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧�
 
   await page.keyboard.press('1');
   await page.getByTestId('appearance-trigger').click();
-  await page.getByTestId('appearance-menu').getByRole('menuitemradio', { name: /浅色纯白/ }).click();
+  const nightOff = page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ });
+  if ((await nightOff.getAttribute('aria-pressed')) === 'true') {
+    await nightOff.click();
+  }
   await page.keyboard.press('Escape');
   await expect(page.locator('body')).toHaveClass(/theme-slate/);
   await expect(page.locator('body')).not.toHaveClass(/invert/);

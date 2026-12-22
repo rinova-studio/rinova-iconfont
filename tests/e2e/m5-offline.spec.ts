@@ -137,11 +137,11 @@ test('M5 / V1.1 离线模式：顶栏降级横幅、平台管理离线态与工�
   const extCard = creator.locator('.ext-card').first();
   await expect(extCard).toBeVisible();
   await extCard.click();
-  await creator.getByRole('button', { name: /加入待入库清单/ }).click();
+  await creator.getByRole('button', { name: /加入核对清单/ }).click();
   const checklist = page.getByTestId('creator-checklist');
   await expect(checklist).toBeVisible();
-  await checklist.getByRole('button', { name: /校验并写入项目草稿|确认写入草稿/ }).click();
+  await checklist.getByRole('button', { name: /校验并写入项目草稿|确认写入草稿|确认加入草稿/ }).click();
   await expect(creator).toBeHidden();
-  await expect(page.getByTestId('specimen-grid')).toContainText('离线图标');
+  await expect(page.getByTestId('icon-specimen-grid')).toContainText('离线图标');
 });
 

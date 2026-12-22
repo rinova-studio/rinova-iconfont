@@ -26,7 +26,11 @@ async function setDarkMode(page: Page, dark: boolean): Promise<void> {
   await page.getByTestId('appearance-trigger').click();
   const menu = page.getByTestId('appearance-menu');
   await expect(menu).toBeVisible();
-  await menu.getByRole('menuitemradio', { name: dark ? /深色夜间/ : /浅色纯白/ }).click();
+  const night = menu.getByRole('button', { name: /夜间模式/ });
+  const pressed = (await night.getAttribute('aria-pressed')) === 'true';
+  if (pressed !== dark) {
+    await night.click();
+  }
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 }
@@ -86,17 +90,17 @@ test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/
   await expect(usageSelect).toHaveCSS('border-radius', '0px');
   await expect(usageSelect).toHaveCSS('border-top-width', '1px');
 
-  await page.getByTestId('specimen-grid').getByText('box-u08').first().click();
+  await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="box-u08"]').click();
   await expect(page.getByTestId('icon-inspector')).toBeVisible();
   await assertNoNativeFormControls(page, '使用页只读检视面板');
 
   // 3) 工作台：无原生控件 + RSlider + RSelect Portal 穿透、三色系+夜间换肤与键盘选择
   await page.goto('/workbench/' + projectId + '/draft');
-  await expect(page.getByTestId('specimen-grid')).toContainText('box-u08');
+  await expect(page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="box-u08"]')).toHaveCount(1);
   await assertNoNativeFormControls(page, '工作台草稿 /workbench/:id/draft');
 
   // 打开检视面板，核验 RSlider 键盘调节缩放
-  await page.getByTestId('specimen-grid').getByText('box-u08').first().click();
+  await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="box-u08"]').click();
   const inspector = page.getByTestId('icon-inspector');
   await expect(inspector).toBeVisible();
   await assertNoNativeFormControls(page, '工作台检视面板');
@@ -135,7 +139,10 @@ test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/
   // AI 服务配置页签无原生控件 + RSelect Portal 穿透与三套色系+夜间换肤
   await page.getByTestId('admin-tab-ai').click();
   await assertNoNativeFormControls(page, '平台管理-AI 服务配置 /admin');
-  const aiSelect = page.getByTestId('admin-ai-config').getByRole('combobox').first();
+  await page.getByTestId('admin-ai-config').getByRole('button', { name: '＋ 添加服务商' }).click();
+  const aiDialog = page.getByRole('dialog', { name: '添加服务商' });
+  await expect(aiDialog).toBeVisible();
+  const aiSelect = aiDialog.getByRole('combobox').first();
   await aiSelect.click();
   const portalContent = page.locator('.r-select-content');
   const listbox = page.getByRole('listbox');
@@ -150,21 +157,34 @@ test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/
   await expect(listbox).toBeHidden();
 
   // 三套色系 + 夜间模式换肤验证 Portal 背景色
+  // 第 7 轮适配：弹窗打开时数字快捷键不切换色系，先关闭弹窗再换肤，随后重新打开。
+  await aiDialog.getByRole('button', { name: '取消' }).click();
+  await expect(aiDialog).toBeHidden();
   await page.keyboard.press('2');
   await expect(page.locator('body')).toHaveClass(/theme-terracotta/);
   await setDarkMode(page, true);
+  await page.getByTestId('admin-ai-config').getByRole('button', { name: '＋ 添加服务商' }).click();
+  await expect(aiDialog).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/invert/);
   await aiSelect.click();
   await expect(portalContent).toHaveCSS('background-color', 'rgb(25, 23, 21)');
   await page.keyboard.press('Escape');
 
+  await aiDialog.getByRole('button', { name: '取消' }).click();
+  await expect(aiDialog).toBeHidden();
   await page.keyboard.press('3');
   await expect(page.locator('body')).toHaveClass(/theme-sage/);
+  await page.getByTestId('admin-ai-config').getByRole('button', { name: '＋ 添加服务商' }).click();
+  await expect(aiDialog).toBeVisible();
   await aiSelect.click();
   await expect(portalContent).toHaveCSS('background-color', 'rgb(19, 25, 23)');
   await page.keyboard.press('Escape');
 
+  await aiDialog.getByRole('button', { name: '取消' }).click();
+  await expect(aiDialog).toBeHidden();
   await setDarkMode(page, false);
+  await page.getByTestId('admin-ai-config').getByRole('button', { name: '＋ 添加服务商' }).click();
+  await expect(aiDialog).toBeVisible();
   await expect(page.locator('body')).not.toHaveClass(/invert/);
   await aiSelect.click();
   await expect(portalContent).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -172,6 +192,8 @@ test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/
 
   await page.keyboard.press('1');
   await expect(page.locator('body')).toHaveClass(/theme-slate/);
+  await aiDialog.getByRole('button', { name: '取消' }).click();
+  await expect(aiDialog).toBeHidden();
 });
 
 test('DEF-08 / DEF-M3-04 复验：RModal 内 RSelect 按 Esc 逐层关闭与现役抽屉 Esc 关闭', async ({ page }) => {

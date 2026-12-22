@@ -227,9 +227,9 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   await page.getByTestId('appearance-trigger').click();
   const appearanceMenu = page.getByTestId('appearance-menu');
   await expect(appearanceMenu).toBeVisible();
-  await appearanceMenu.getByRole('menuitemradio', { name: /陶土/ }).click();
+  await appearanceMenu.getByRole('button', { name: /陶土柔砂/ }).click();
   await expect(page.locator('body')).toHaveClass(/theme-terracotta/);
-  await appearanceMenu.getByRole('menuitemradio', { name: /深色夜间/ }).click();
+  await appearanceMenu.getByRole('button', { name: /夜间模式/ }).click();
   await expect(page.locator('body')).toHaveClass(/invert/);
   await page.keyboard.press('Escape');
   await expect(appearanceMenu).toBeHidden();
@@ -240,8 +240,11 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
 
   // 恢复浅色石板蓝
   await page.getByTestId('appearance-trigger').click();
-  await page.getByTestId('appearance-menu').getByRole('menuitemradio').first().click();
-  await page.getByTestId('appearance-menu').getByRole('menuitemradio', { name: /浅色纯白/ }).click();
+  await page.getByTestId('appearance-menu').getByRole('button', { name: /雾蓝石青/ }).click();
+  const nightRestore = page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ });
+  if ((await nightRestore.getAttribute('aria-pressed')) === 'true') {
+    await nightRestore.click();
+  }
   await page.keyboard.press('Escape');
 
   // 跨库搜索 plus -> 命中 m3-alpha，不出现 m3-draft-only
@@ -264,7 +267,7 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   await expect(page.getByRole('button', { name: '添加图标' })).toHaveCount(0);
 
   // 打开接入指南抽屉并关闭
-  await page.getByRole('button', { name: '接入指南' }).click();
+  await page.getByRole('button', { name: '使用与安装指南' }).click();
   const guideDialog = page.getByRole('dialog');
   await expect(guideDialog).toBeVisible();
   await page.keyboard.press('Escape');
@@ -280,9 +283,12 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
   await expect(list.getByRole('button', { name: '进入工作台' })).toHaveCount(0);
 
   // 整行点击直达工作台
-  await list.getByText('M3 正式图标库', { exact: true }).click();
+  const alphaName = list.getByText('M3 正式图标库', { exact: true });
+  const alphaBox = await alphaName.boundingBox();
+  if (!alphaBox) throw new Error('项目名称不可见');
+  await page.mouse.click(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2);
   await expect(page).toHaveURL(new RegExp('/workbench/' + alphaProjectId + '/draft'));
-  await expect(page.getByTestId('specimen-grid')).toBeVisible();
+  await expect(page.getByTestId('icon-specimen-grid')).toBeVisible();
 
   // 内嵌双栏创作台：默认 AI 创作优先，未启用时有明确引导提示
   await page.getByTestId('wb-add-icon-btn').click();
@@ -295,11 +301,11 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
   await creator.getByRole('tab', { name: '从其他项目导入' }).click();
   await expect(creator.getByRole('tab', { name: '从其他项目导入' })).toHaveAttribute('aria-selected', 'true');
   await expect(creator).toContainText('从其他项目导入');
-  await creator.getByRole('button', { name: /返回草稿|关闭/ }).first().click();
+  await page.getByTestId('wb-creator-back-btn').click();
   await expect(creator).toBeHidden();
 
   // 检视面板 + 四态保存守卫 + 切换图标三分支守卫弹窗
-  await page.getByTestId('specimen-grid').getByText('plus').first().click();
+  await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="plus"]').click();
   const inspector = page.getByTestId('icon-inspector');
   await expect(inspector).toBeVisible();
   await expect(page.getByTestId('inspector-save-state')).toContainText(/已保存/);
@@ -309,7 +315,7 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
   await expect(page.getByTestId('inspector-save-state')).toContainText(/未保存/);
 
   // 切到另一枚图标应弹出未保存守卫弹窗
-  await page.getByTestId('specimen-grid').getByText('home').first().click();
+  await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="home"]').click();
   const guardModal = page.getByRole('dialog');
   await expect(guardModal).toBeVisible();
   await guardModal.getByRole('button', { name: /放弃修改/ }).first().click();
@@ -355,8 +361,8 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
 
   // DEF-M3-01 闭环：目标项目工作台 UI 可见深拷贝后的 plus 与 home 图标
   await page.goto('/workbench/' + targetProjectId + '/draft');
-  await expect(page.getByTestId('specimen-grid')).toContainText('plus');
-  await expect(page.getByTestId('specimen-grid')).toContainText('home');
+  await expect(page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="plus"]')).toHaveCount(1);
+  await expect(page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="home"]')).toHaveCount(1);
   await expect(page.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 
   // DEF-M3-04: 验证图标篮抽屉打开并支持 Escape 键关闭
@@ -392,6 +398,6 @@ test('M3-04: 平台管理四页签、防自停用、离线同步单开关与紫�
   await page.getByTestId('admin-tab-ai').click();
   const aiPanel = page.getByTestId('admin-ai-config');
   await expect(aiPanel).toBeVisible();
-  await expect(aiPanel).toHaveClass(/ai-skin/);
+  await expect(aiPanel).toHaveClass(/ai-admin/);
   await expect(page.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 });
