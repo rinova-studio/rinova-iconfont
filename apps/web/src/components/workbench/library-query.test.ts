@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { origin, projectKeys, searchTerms, sourceCount } from './library-query';
+import { origin, projectKeys, queryScope, searchTerms, sourceCount } from './library-query';
 
 const lib = { id: 'a', code: 'iconify:a', name: 'A', kind: 'iconify', config: { prefix: 'a' }, iconCount: 0, localSynced: false, activeSnapshotVer: 0 } as const;
 it('中文关键词覆盖常用名称和别名，保留原文用于本地标签', () => {
@@ -25,4 +25,23 @@ it('未知总数不以零替代，快照优先于在线目录', () => {
   const totals = new Map([['a', 1010]]);
   expect(sourceCount(lib, totals)).toBe(1010);
   expect(sourceCount({ ...lib, localSynced: true, activeSnapshotVer: 1, iconCount: 904 }, totals)).toBe(904);
+});
+
+it('模拟启用库的交集，单库、跨库和清空搜索均不越界', () => {
+  const sources = [
+    { id: 'ep', enabled: true, icons: ['shopping-cart', 'setting', 'search', 'house'] },
+    { id: 'lucide', enabled: true, icons: ['shopping-cart', 'settings', 'search', 'home'] },
+    { id: 'hidden', enabled: false, icons: ['shopping-cart', 'settings', 'search', 'home'] },
+  ];
+  const find = (query: string, scope = '__all__') => queryScope(sources, scope)
+    .flatMap(s => s.icons.filter(icon => searchTerms(query).some(t => icon.includes(t)))
+      .map(icon => s.id + ':' + icon));
+  expect(find('购物车')).toEqual(['ep:shopping-cart', 'lucide:shopping-cart']);
+  expect(find('设置')).toEqual(['ep:setting', 'lucide:settings']);
+  expect(find('首页')).toEqual(['ep:house', 'lucide:home']);
+  expect(find('搜索', 'ep')).toEqual(['ep:search']);
+  expect(find('查找')).toEqual(find('搜索'));
+  expect(find('设置', 'hidden')).toEqual([]);
+  expect(find('未知词')).toEqual([]);
+  expect(find('', 'lucide')).toHaveLength(4);
 });

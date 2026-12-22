@@ -45,3 +45,7 @@ export function projectKeys(source: Pick<IconSourceItem, 'kind' | 'code' | 'name
   }
   return [...keys];
 }
+
+export function queryScope<T extends Pick<IconSourceItem, 'id' | 'enabled'>>(sources: T[], filter: string) {
+  return sources.filter(s => s.enabled && (filter === '__all__' || s.id === filter));
+}

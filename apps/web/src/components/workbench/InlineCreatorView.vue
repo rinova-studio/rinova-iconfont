@@ -22,7 +22,7 @@ import AiWorkspace from './AiWorkspace.vue';
 import { projectsApi } from '../../api/projects';
 import { filterSource, readSource, type SourcePreview } from './project-source';
 import RModal from '../base/RModal.vue';
-import { origin, projectKeys, searchTerms, sourceCount } from './library-query';
+import { origin, projectKeys, queryScope, searchTerms, sourceCount } from './library-query';
 import JoinedLibraries from './JoinedLibraries.vue';
 import IconifyCatalog from './IconifyCatalog.vue';
 import { catalogAction, unjoinedLibraries } from './iconify-catalog';
@@ -507,7 +507,7 @@ watch([externalActive, selectedSourceFilter, externalQuery, externalSources, mem
   externalError.value = '';
   if (grid.value) grid.value.scrollTop = 0;
   measure();
-  const scope = sources.filter(s => filter === '__all__' || s.id === filter);
+  const scope = queryScope(sources, filter);
   // 空词查看已加入时按草稿来源键定向读取，避免为少数已加入项遍历所有远程库。
   if (state === 'joined' && !query.trim()) {
     const metadata = props.existingIcons.map(icon => icon.sourceMeta);
@@ -611,8 +611,15 @@ async function addExternal() {
           reason ||= result.message || '请检查图形或标识是否重复';
           continue;
         }
-        const key = iconResultKey(batch[result.index]!);
-        saved.value.set(key, batch[result.index]!);
+        const item = batch[result.index]!;
+        const key = iconResultKey(item);
+        saved.value.set(key, item);
+        // 跨筛选保留的选择可能不在定向加载的已加入列表中。
+        if (membership.value === 'joined' && !externalQuery.value.trim() && !seen.has(key) &&
+            queryScope(externalSources.value, selectedSourceFilter.value).some(s => s.id === item.sourceId)) {
+          seen.add(key);
+          externalResults.value.push(item);
+        }
         picked.value.delete(key);
         added++;
       }

@@ -82,3 +82,11 @@ IconifyCatalog、CatalogSamples、preview-pool 按可见附近卡片加载，同
 InlineCreatorView、ProjectWorkbenchView、library-query 按库扩展中文词，保留本地原文，复用共享映射，按来源去重。购物车匹配 cart、trolley、basket，设置匹配 settings、setting、gear、cog。未覆盖词可能退回拼音。快照或目录取总数，未知隐藏。按当前项目来源筛选，管理用弹窗。
 
 增量单测含同义词、来源键、缓存合并及失败重试等 14 文件 100 项通过，pnpm typecheck、pnpm build、git diff --check 通过。未改接口。待测真实失败响应、弱网滚动、单库与全部、加入前后筛选及管理弹窗。
+
+## 2026-12-23 00:37 已加入视图与范围回归
+
+开发 · Rina · detached bae6887 · 04-optimization · 待独立测试
+
+InlineCreatorView、library-query 及单测覆盖切换到已加入后再提交保留选择，空词立即补入符合库范围的成功项。模拟 ep、lucide 启用及 hidden 停用，购物车匹配两库 shopping-cart，设置匹配 setting、settings，首页匹配 house、home，查找与搜索匹配 search，依据本地同义词及名称包含关系。停用库、未知词无结果。样本不代表在线库实时数据。
+
+相关增量单测 14 文件 101 项、pnpm typecheck、pnpm build、git diff --check 通过。前次 36 库模拟每阶段均无失败或阶段内重复，重开原先重复首批 12 次，现缓存命中 0 请求。待独立测试补实网数据、实际可见耗时及失败响应。未运行 E2E。
