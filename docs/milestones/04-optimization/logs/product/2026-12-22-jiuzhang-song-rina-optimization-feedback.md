@@ -36,3 +36,7 @@
 ## 2026-12-22 23:43（上海）｜产品｜Rina｜1f840d6（分离头指针）｜04-optimization
 
 已完成｜需求文档.md 追加真人复核反馈 05、06，保留原需求和独立验收成果｜两条均待处理，未启动设计或开发｜产品待后续安排。
+
+## 2026-12-22 23:44（上海）｜产品｜Rina｜c818484（分离头指针）｜04-optimization
+
+已完成｜需求文档.md 追加 07，核对 05、06 完整。ProjectWorkbenchView.vue 使用 InlineBatchCopyBar.vue，未接入 BatchBar.vue 和 BatchMoveGroupModal.vue，已有 moveGroupBatch 接口｜只读核对，未实测，顶部工具栏仅为候选｜产品待后续安排。
