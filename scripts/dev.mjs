@@ -10,6 +10,7 @@ let restarting = false;
 function start(name, args) {
   const child = spawn(process.execPath, args, {
     cwd: `apps/${name}`,
+    env: name === 'server' ? { ...process.env, TSX_TSCONFIG_PATH: 'tsconfig.dev.json' } : process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   children.add(child);
@@ -40,7 +41,7 @@ function stop(code) {
   if (stopping) return;
   stopping = true;
   process.exitCode = code;
-  watcher.close();
+  for (const watcher of watchers) watcher.close();
   clearTimeout(restartTimer);
   for (const child of children) child.kill();
   setTimeout(() => {
@@ -52,14 +53,18 @@ function startServer() {
   return start('server', ['--import', 'tsx', 'src/index.ts']);
 }
 
-const watcher = watch('apps/server/src', { recursive: true }, () => {
+// 后端开发进程直接读取共享契约，快进更新后无需等待 dist 重建。
+function restartServer() {
   clearTimeout(restartTimer);
   restartTimer = setTimeout(() => {
     if (stopping || restarting) return;
     restarting = true;
     server.kill();
   }, 150);
-});
+}
+const watchers = ['apps/server/src', 'packages/shared/src'].map(dir =>
+  watch(dir, { recursive: true }, restartServer),
+);
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
