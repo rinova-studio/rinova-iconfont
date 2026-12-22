@@ -141,6 +141,18 @@ article{border-top:1px solid var(--border)}.line{gap:10px}article h2{color:var(-
 .modeSwitch[aria-pressed=true]{background:var(--pale);border-color:var(--blue)}
 .commit .summary{flex-wrap:wrap}
 @media(max-width:860px){.commit .summary{font-size:11px;flex-wrap:wrap;gap:3px}.commit .summary button{padding:3px 4px}.modeSwitch{font-size:12px;min-height:28px;padding:3px 7px}.commit strong{font-size:11px}.workspace{padding-bottom:calc(196px + env(safe-area-inset-bottom))}}
+
+/* 仅图标预览组件使用同一背景状态 */
+.board.light .duo svg{background:transparent}
+.specimens.night{--border:#354255;--blue:#84a6e0;--ink:#eef2f8;--muted:#a5b0c2;--pale:#263954;background:#13171f;color:var(--ink)}
+.night .candidate .spec,.night .commit,.night .toolbar{background:#13171f;color:var(--ink)}
+.night .candidate .spec.picked,.night .summary button,.night .sizes .sel{background:#233551;color:#e1edff}
+.night .candidate .spec.added,.night .feedback,.night .candidate .added .badge{color:#63dbac}
+.night .candidate .caption span,.night .candidate .spec .no{color:var(--muted)}
+.night .candidate .corner,.night .commit .yes{color:#13171f;background:#93b6ed}
+.night .commit .yes:disabled{background:#283346;color:#b9c6d9}
+.night .sizes button.sel{box-shadow:0 0 0 1px #4e5e78}
+.night .sizes button:hover,.night .summary button:hover,.night .modeSwitch:hover{background:#364663;color:white}
 </style>
 <body><main></main><div role="status" id="toast" hidden></div>
 <script>
@@ -217,7 +229,7 @@ Object.assign(paths,{
  check:'M4 4H20V20H4ZM8 12L11 15L17 9',
  eye:'M2 12Q12-3 22 12Q12 27 2 12ZM9 12a3 3 0 0 1 6 0a3 3 0 0 1-6 0'
 })
-let size=20, matrix=false, dark=false, focus=false, original=false, past=names.map(()=>[]), future=names.map(()=>[])
+let size=20, matrix=false, focus=false, original=false, past=names.map(()=>[]), future=names.map(()=>[])
 const logo=`<svg viewBox="0 0 26 26" width="26" height="26" fill="currentColor"><path d="M1 1H7V25H1ZM9 1H18V7H9ZM9 12H18V18H9ZM9 20H18L25 25H15Z"/><path d="M20 1H25V18H20Z" fill="#33599a"/></svg>`
 function header(){
  return `<header><div class="brand">${logo}RINOVA ICONFONT</div>
@@ -236,10 +248,13 @@ function crop(){
  if(!boxMode)return ''
  return `<div class="local">${!box?'在画布上拖出选区':proposal?'预览 · 选区加粗':'加粗选区内的线条'}${box?(proposal?btn('accept','接受','yes')+btn('reject','撤回'):btn('patch','预览加粗','yes')):''}${tool('move','cross','退出局部精修')}</div>`
 }
+function backgroundToggle(){
+ return tool('inverse','contrast',inverse?'切换为浅色预览':'切换为深色预览',inverse).replace('<button','<button aria-pressed="'+inverse+'"')
+}
 function studio(){
  return `<div class="board ${inverse?'light':''} ${guide?'ruled':''}">
  <div class="boardtitle"><small>${have()?title(version()):'—'}</small><b>${have()?names[selected]:'图标画布'}</b><span>${have()?sub[selected]:''}</span></div>
- <div class="views">${btn('original',ico('eye')+'原图',original?'on':'','切换原图与调整结果',!have()||proposal)}<i></i>${tool('grid','grid','切换网格',guide)}${tool('inverse','contrast','反色预览',inverse)}${tool('expand','expand',focus?'退出专注':'专注画布',focus)}</div>
+ <div class="views">${btn('original',ico('eye')+'原图',original?'on':'','切换原图与调整结果',!have()||proposal)}<i></i>${tool('grid','grid','切换网格',guide)}${backgroundToggle()}${tool('expand','expand',focus?'退出专注':'专注画布',focus)}</div>
  <div class="surface"><div class="artboard"><div class="ring"></div>${stage()}<div class="corners"></div></div></div>
  <div class="dimension">24 × 24 <small>SVG</small></div><div class="position">${position()}</div>
  ${crop()}${dock()}</div>`
@@ -261,15 +276,15 @@ function specimens(){
  return '<div class="candidate">'+btn('mark:'+i,body,'spec '+(yes?'picked':done?'added':'')+(current?' current':''),name+' · '+hint,busy()).replace('<button','<button aria-pressed="'+yes+'" aria-current="'+current+'"')+'</div>'
  }).join('')
  const summary=[...chosen].map(i=>btn('remove:'+i,names[i]+' '+tag(i)+' ×','','取消选择 '+names[i])).join('')
- return `<div class="specimens">
+ return `<div class="specimens ${inverse?'night':''}">
  <div class="four" style="grid-template-columns:repeat(${count},minmax(0,1fr))">${editing?'':entries}</div>
  ${editing?'':'<div class="commit">'+(count>1?btn('multi',multi?(chosen.size>1?'清空并退出':'退出多选'):'多选','modeSwitch',multi?(chosen.size>1?'清空选择并退出多选':'退出多选'):'开启多选').replace('<button','<button aria-pressed="'+multi+'"'):'')+(chosen.size?'<strong>已选 '+chosen.size+' 个</strong>':'')+'<div class="summary" aria-live="polite">'+(summary||'<span class="'+(feedback?'feedback':'')+'">'+(feedback||(multi?'点选可累加，再点当前项取消':count===1?'点击方案选中，再点取消':'点选切换，尺寸样例仅预览'))+'</span>')+'</div>'+btn('commit','加入动物图标集草稿','yes','',!chosen.size||busy()||original||compare>=0||boxMode||proposal)+'</div>'}
- <div class="toolbar ${matrix?'matrix':''} ${dark?'dark':''}">
+ <div class="toolbar ${matrix?'matrix':''} ${inverse?'dark':''}">
  <div class="tl"><b>工具栏预览</b><span>实际尺寸</span></div>
  <div class="samples">${(matrix?[16,20,24,32]:[size]).map(px=>`<div class="baricons">${matrix?`<small>${px}px</small>`:''}<span>${ico('search',px)}${ico('folder',px)}</span><i></i>
  ${visible.map((name,i)=>btn('pick:'+i,mark(i,px),i===selected&&have()?'chosen':'',name+' · '+px+'px',i>=count)).join('')}
  <i></i><span>${ico('star',px)}${ico('sliders',px)}</span></div>`).join('')}</div>
- <div class="sizes">${[16,20,24,32].map(k=>btn('size:'+k,k,!matrix&&k===size?'sel':'',k+' 像素')).join('')}<small>px</small>${btn('matrix',matrix?'收起':'全部','showall '+(matrix?'sel':''),'并排比较全部尺寸')}${tool('dark',dark?'sun':'moon','切换工具栏背景')}</div></div></div>`
+ <div class="sizes">${[16,20,24,32].map(k=>btn('size:'+k,k,!matrix&&k===size?'sel':'',k+' 像素')).join('')}<small>px</small>${btn('matrix',matrix?'收起':'全部','showall '+(matrix?'sel':''),'并排比较全部尺寸')}</div></div></div>`
 }
 function drawer(){return '<aside class="draftPanel"><div class="line"><b>动物图标集 · 本页新增草稿</b>'+btn('close','关闭 ×','link')+'</div>'+(bag.map(b=>'<div class="line">'+glyph(b.i,42,b.t)+names[b.i]+' · '+b.label+'<span class="feedback">已加入</span></div>').join('')||'<p>暂无新增图标</p>')+'</aside>'}
 function close(){layer='';pop='';boxMode=proposal=original=false;box=null;grab=null}
@@ -294,7 +309,6 @@ function normal(str){
  const [key,arg,x]=str.split(':'), n=Number(arg)
  if(key==='size'){size=n;matrix=false}
  if(key==='matrix')matrix=!matrix
- if(key==='dark')dark=!dark
  if(key==='grid')guide=!guide
  if(key==='inverse')inverse=!inverse
  if(key==='expand')focus=!focus
@@ -413,7 +427,7 @@ function head(){
 }
 function studioStart(){return '<div class="introBoard">'+ico('spark',48)+'<b>'+(generating?'正在生成 '+amount+' 个方案…':'图标画布')+'</b><span>24 × 24　/　SVG</span>'+(generating?'':btn('start','生成 '+amount+' 个方案','', '',!draft.trim()))+'</div>'}
 function comparison(){
- return `<div class="board ruled ${inverse?'light':''}"><div class="boardtitle"><b>版本对比</b></div><div class="views">${btn('compare:'+compare,ico('cross')+'关闭对比')}</div><div class="duo">${[compare,version()].map((j,k)=>`<div><b>${title(j)} · ${k?'当前':chat().list[j].label}</b>${glyph(selected,'100%',k?T():chat().list[j].t)}</div>`).join('')}</div><div class="dock">${btn('restore:'+compare,ico('undo')+'回退到 '+title(compare)+' 继续改','yes')}${btn('compare:'+compare,'保留当前')}</div></div>`
+ return `<div class="board ruled ${inverse?'light':''}"><div class="boardtitle"><b>版本对比</b></div><div class="views">${btn('compare:'+compare,ico('cross')+'关闭对比')}${backgroundToggle()}</div><div class="duo">${[compare,version()].map((j,k)=>`<div><b>${title(j)} · ${k?'当前':chat().list[j].label}</b>${glyph(selected,'100%',k?T():chat().list[j].t)}</div>`).join('')}</div><div class="dock">${btn('restore:'+compare,ico('undo')+'回退到 '+title(compare)+' 继续改','yes')}${btn('compare:'+compare,'保留当前')}</div></div>`
 }
 let followLatest=true
 function syncLatest(){
@@ -453,7 +467,7 @@ function action(str){
  if(busy())return notify('请先停止当前调整')
  if(key==='drafts'){layer='draft';return render()}
  if(key==='amount'){amount=n;render();$('.qty .yes').focus({preventScroll:true});return}
- if(proposal&& !['accept','reject','close','grid','inverse','expand','dark','size','matrix'].includes(key))return notify('请先接受或撤回局部预览')
+ if(proposal&& !['accept','reject','close','grid','inverse','expand','size','matrix'].includes(key))return notify('请先接受或撤回局部预览')
  if(key==='multi'){
  if(multi&&chosen.size>1)chosen.clear()
  multi=!multi;feedback=''

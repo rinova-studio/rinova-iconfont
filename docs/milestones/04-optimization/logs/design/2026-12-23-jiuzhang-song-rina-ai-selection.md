@@ -50,3 +50,18 @@
 - README.md、设计规范.md、本日志
 - design/AI创作-整卡点选.html、design/AI创作-整卡说明.md
 - design/AI创作-整卡桌面.png、design/AI创作-整卡窄屏.png
+
+## 2026-12-23 00:31 统一图标预览背景
+
+- 分支：master
+- 状态：已完成｜两种屏宽深浅往返、候选切换、历史对比与四档尺寸通过｜仅离线设计自检｜交 Jove 审阅
+
+### 过程
+
+移除底部独立开关。Chromium 1512×982、390×844 核对仅一个右上开关，切换不改变选中数及画布、候选、尺寸栏、消息流和输入区高度。更新设计说明与截屏。
+
+### 改动文件
+
+- design/AI创作-整卡点选.html、design/AI创作-整卡说明.md
+- design/AI创作-整卡桌面.png、design/AI创作-整卡窄屏.png、design/AI创作-整卡深色桌面.png、design/AI创作-整卡深色窄屏.png
+- 本日志
