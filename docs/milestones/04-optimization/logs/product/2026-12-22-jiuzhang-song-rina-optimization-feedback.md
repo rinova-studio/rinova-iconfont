@@ -40,3 +40,7 @@
 ## 2026-12-22 23:44（上海）｜产品｜Rina｜c818484（分离头指针）｜04-optimization
 
 已完成｜需求文档.md 追加 07，核对 05、06 完整。ProjectWorkbenchView.vue 使用 InlineBatchCopyBar.vue，未接入 BatchBar.vue 和 BatchMoveGroupModal.vue，已有 moveGroupBatch 接口｜只读核对，未实测，顶部工具栏仅为候选｜产品待后续安排。
+
+## 2026-12-22 23:45（上海）｜产品｜Rina｜master｜04-optimization
+
+已完成｜需求文档.md 第 07 条补充统一批量操作范围与验收，核对 ProjectWorkbenchView、ProjectUsageView、InlineBatchCopyBar、IconBasketDrawer、InlineCreatorView｜尚未选定布局｜交设计制作三套模拟方案。
