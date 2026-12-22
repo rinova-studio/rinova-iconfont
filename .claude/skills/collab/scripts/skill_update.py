@@ -97,14 +97,36 @@ def download(name, url, tmp, tag=None):
     return source
 
 
-def inventory(root, manifest):
+def alternate_eol_hash(data):
+    # Only accept a reversible whole-file conversion of UTF-8 text.
+    if b'\0' in data or b'\n' not in data:
+        return None
+    try:
+        data.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+    lf = data.replace(b'\r\n', b'\n')
+    if b'\r' in lf:
+        return None
+    crlf = lf.replace(b'\n', b'\r\n')
+    if data not in (lf, crlf):
+        return None
+    return hashlib.sha256(crlf if data == lf else lf).hexdigest()
+
+
+def inventory(root, manifest, expected=None):
     files = {}
     for path in root.rglob('*'):
         rel = path.relative_to(root).as_posix()
         if path.is_symlink():
             raise UpdateError(f'cannot replace a tree containing a symbolic link: {rel}')
         if path.is_file() and rel != manifest and '__pycache__' not in path.parts and path.name != '.DS_Store':
-            files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+            data = path.read_bytes()
+            raw = hashlib.sha256(data).hexdigest()
+            wanted = expected.get(rel) if expected else None
+            if wanted and wanted != raw and path.suffix in ('.md', '.py') and alternate_eol_hash(data) == wanted:
+                raw = wanted
+            files[rel] = raw
     return files
 
 
@@ -113,17 +135,21 @@ def differences(left, right):
 
 
 def local_changes(dest, manifest):
-    actual = inventory(dest, manifest)
     path = dest / manifest
+    if path.is_symlink():
+        raise UpdateError(f'cannot replace a tree containing a symbolic link: {manifest}')
     if not path.is_file():
+        inventory(dest, manifest)  # Reject symlinks even for unmanaged copies.
         return ['missing file inventory (older or unmanaged copy)']
     try:
         saved = json.loads(path.read_text(encoding='utf-8'))
     except ValueError:
         saved = None
-    if not isinstance(saved, dict) or not saved:
+    if not isinstance(saved, dict) or not saved or any(
+            not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v) for v in saved.values()):
+        inventory(dest, manifest)
         return ['invalid inventory']
-    return differences(actual, saved)
+    return differences(inventory(dest, manifest, saved), saved)
 
 
 def installation(path, project=None, vendor=None):
@@ -138,7 +164,7 @@ def installation(path, project=None, vendor=None):
     return 'project copy' if project in target.parents else 'shared copy'
 
 
-def install(name, source, dest, manifest, keep_backup=False):
+def install(name, source, dest, manifest, keep_backup=False, verify=None):
     if identity(source) != name or (dest.exists() and identity(dest) != name):
         raise UpdateError(f'refusing to replace a different skill or unrecognized directory: {dest}', 2)
     if installation(dest) in ('symlink', 'checkout'):
@@ -159,7 +185,13 @@ def install(name, source, dest, manifest, keep_backup=False):
             dest.rename(backup)
         try:
             stage.rename(dest)
-        except OSError:
+            if verify:
+                try:
+                    verify()
+                except Exception:
+                    dest.rename(stage)
+                    raise
+        except Exception:
             if backup.exists():
                 backup.rename(dest)
             raise

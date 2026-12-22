@@ -47,3 +47,9 @@
 - `vitest.config.ts`
 - `docs/milestones/01-init/接口契约.md`
 - `docs/milestones/01-init/logs/develop/2026-12-17-jiuzhang-song-rina-t1-09-docker-and-m1-tests.md`
+
+
+<!-- collab:docs-3.3 -->
+### Collab 3.3
+
+- L12 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。

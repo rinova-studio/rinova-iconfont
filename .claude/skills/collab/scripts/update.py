@@ -42,10 +42,19 @@ def update(a, source):
         if not agents.is_file():
             raise c.CollabError('no AGENTS.md: omit --project to update only the skill, then install')
         ag = c.Agents(c.read(agents))
-        if ag.kind != 'collab' or not ag.yaml():
+        if ag.kind != 'collab':
             raise c.CollabError('install collab in this project first')
         print(f'project: {project} ({ag.version} -> {new})')
-        raw = c.parse_yaml(ag.yaml())
+        if a.migrate_vendor and not ag.legacy:
+            raise c.CollabError('--migrate-vendor requires a legacy project')
+        if ag.legacy:
+            # The candidate preview reports advisories once the path choice is resolved.
+            raw, _ = c.upgrade_config(ag, a.migrate_vendor, None if a.migrate_vendor else project)
+        else:
+            raw, _ = c.settings(project)
+        if a.migrate_vendor:
+            # Never replace the installation being retired, even when it runs this updater.
+            a.project_only = True
         if raw.get('vendor') and not isinstance(raw['vendor'], str):
             raise c.CollabError('invalid vendor directory')
         if raw.get('vendor'):
@@ -55,6 +64,9 @@ def update(a, source):
     print('skill differences:', ', '.join(changes) or 'none', flush=True)
     if source != target and (source in target.parents or target in source.parents):
         raise c.CollabError('source and target overlap')
+    if project and project not in target.parents and not a.relink:
+        # A project operation never replaces a separate personal installation.
+        a.project_only = True
     replace = bool(changes) and not a.project_only and target != vendor
     conflicts = []
     if a.relink and kind != 'symlink':
@@ -74,9 +86,15 @@ def update(a, source):
             if a.apply and not a.replace_copy:
                 raise c.CollabError('review differences before approving --replace-copy', 2)
     generate = ['generate'] + (['--replace-vendor'] if a.replace_vendor else [])
+    if a.documents:
+        generate.extend(['--documents', a.documents])
+    if a.document_backups:
+        generate.extend(['--document-backups', a.document_backups])
+    if a.migrate_vendor:
+        generate.extend(['--migrate-vendor', a.migrate_vendor])
     pending = False
     if project:
-        audit = render(source, project, 'check')
+        audit = 1 if ag.legacy else render(source, project, 'check')
         if audit not in (0, 1):
             return audit
         pending = audit != 0
@@ -125,12 +143,20 @@ def main(argv=None):
     parser.add_argument('--apply', action='store_true', help='write after successful preflight')
     parser.add_argument('--relink', action='store_true', help='point this symlink at an isolated updated copy')
     parser.add_argument('--replace-copy', action='store_true', help='approve replacing a modified or untracked copy')
+    parser.add_argument('--migrate-vendor', choices=('none', 'shared'),
+                        help='select a project copy policy when retiring a legacy path')
     parser.add_argument('--replace-vendor', action='store_true', help='approve only a recognized vendor replacement')
     parser.add_argument('--retranslate', action='store_true', help='approve regenerating translated files in English')
+    c.document_options(parser)
     a = parser.parse_args(argv)
+    if (a.documents or a.document_backups) and not a.project:
+        parser.error('document migration options require --project')
+    if a.migrate_vendor and not a.project:
+        parser.error('--migrate-vendor requires --project')
     if a.project_only and not a.project:
         parser.error('--project-only requires --project')
     try:
+        c.validate_documents(a)
         if a.latest:
             if a.apply or a.project:
                 parser.error('--latest is a read-only skill version query')

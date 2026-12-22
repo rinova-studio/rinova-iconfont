@@ -26,3 +26,9 @@
 - `docs/milestones/01-init/开发任务.md`
 - `docs/milestones/01-init/README.md`
 - `docs/milestones/01-init/logs/develop/2026-12-17-jiuzhang-song-rina-task-breakdown.md`
+
+
+<!-- collab:docs-3.3 -->
+### Collab 3.3
+
+- L20 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。

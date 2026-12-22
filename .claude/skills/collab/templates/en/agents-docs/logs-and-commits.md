@@ -40,7 +40,7 @@ Other rules:
 - `<doc root>/logs/<role>/`.
 <!-- @end -->
 
-`<role>` is one of {{roles.dirs}}.
+`<role>` is one of {{roles.dirs}}. For temporary roles authorized to write, use the agreed English ID.
 
 ## Granularity
 

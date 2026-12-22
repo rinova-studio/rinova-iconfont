@@ -1,9 +1,13 @@
-<!-- collab:generated 3.0.1 sha=cbe653836023 BEGIN：本块由 collab 生成。要改规则，请改下方「协作配置」后让 AI 用 collab 重新生成，不要手改本块。collab：https://github.com/jove-rina/rinova-skills -->
+<!-- collab:generated 3.4.0 sha=0c75c80fa40b BEGIN：本块由 collab 生成。要改规则，请让 AI 用 collab 重新生成，不要手改本块。collab：https://github.com/rinova-studio/rinova-skills -->
 # AGENTS.md
 
-rinova-iconfont：图标字体项目。技术栈：待定（仓库尚未初始化）。
+rinova-iconfont：私有化图标字体管理平台：团队共享图标草稿、编译字体并发布版本 ZIP、多来源图标库与离线同步、备份恢复。技术栈：Vue 3 + Vite + TypeScript 前端；Node.js 22 + Fastify + TypeScript 后端；SQLite WAL + 本地文件存储；pnpm Monorepo（shared / svg-engine / font-compiler）。
 
 与用户沟通使用简体中文；文档和日志使用简体中文，代码标识保留原文。
+
+## 需要用户决策时
+
+仅在已有规则要求用户决策时提问，不额外要求确认。有选项时优先提供原生可点选项。若不可用，列出相同的编号选项，用户可只回复数字。仅在有合理依据时标明推荐项并简述理由。允许自由补充，开放问题可直接用文字回答。推荐和默认值均不代表授权。未获明确答复时停在决策点，不自行切换角色或继续推进。
 
 ## 开工前
 
@@ -13,7 +17,8 @@ rinova-iconfont：图标字体项目。技术栈：待定（仓库尚未初始�
 
 完整流程如下。
 
-1. **确认角色**：本项目的角色是产品、设计、开发、测试，链路为 产品 → 设计 → 开发 → 测试。用户没指明角色时按任务推断：写需求 → 产品；出视觉稿 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试；推断不了就问。
+1. **确认角色**：本项目的角色是产品、设计、开发、测试，链路为 产品 → 设计 → 开发 → 测试。用户没指明角色时按任务推断：写需求 → 产品；界面或交互设计 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试；推断不了就问。
+   本次任务可临时启用、跳过或增加角色，先确认职责、权限、交付物与交接顺序。见[工作流程](docs/agents/工作流程.md)。仅本次生效，不改项目默认规则。
 2. **确认位置**：项目文档都在 `docs/`。
 3. **读现状**：读对应层级的 `README.md`、`milestones/README.md` 和当前里程碑的 `README.md`；不存在就跳过。
 4. **取身份和时间**：执行 `git config user.name`、`git branch --show-current` 和 `TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M'`，用于日志和报告；时间不要估计。
@@ -28,7 +33,7 @@ rinova-iconfont：图标字体项目。技术栈：待定（仓库尚未初始�
 ## 硬约束
 
 - 按角色分工写入。跨角色只可同步本次变更必需的链接、改名或笔误，记入日志。语义变化交负责人，需求取舍问用户。
-- 开发编写单元测试，但**不执行任何测试**，单元测试交给测试执行；开发只跑已配置的开发检查。
+- 开发编写单元测试，可以执行受影响的已有和新增单元测试做自检；正式执行、测试报告和回归由测试负责，开发不执行 E2E。
 - 测试负责编写 E2E，配置命令后执行。
 - 仅执行已配置的测试，按影响范围做增量，用户明确要求才跑全量。
 - 根层文档只写现行最终形态，不链接里程碑；已归档的里程碑不回改，不作现行依据。
@@ -51,71 +56,14 @@ rinova-iconfont：图标字体项目。技术栈：待定（仓库尚未初始�
 ## 收尾自检
 
 - [ ] 已核对角色范围、必要同步和任务状态。
-- [ ] 开发没有执行测试。
+- [ ] 开发已核对自检范围及结果；已记录开发检查结果。
 - [ ] 对外契约有变化时，`接口契约.md` 已随代码同步更新。
 - [ ] 日志已写（追加到本人同主题日志），时间取自 `date`。
 - [ ] 已核对提交范围，或说明未提交原因。没有 push。
 <!-- collab:generated END -->
 
-<!-- collab:config BEGIN config_sha=80be8112474c source_sha=077d5dd1c588：协作配置，collab 据此生成上方规则。 -->
-## 协作配置
-
-改下面的值后，让 AI 用 collab 重新生成。留空表示「无」。重新生成时本块按模板重写，自己的说明请写进「项目补充」。
-
-```yaml
-version: 3.0.1
-
-# coding_rules 填路径
-project.name: rinova-iconfont
-project.summary: 私有化图标字体管理平台：团队共享图标草稿、编译字体并发布版本 ZIP、多来源图标库与离线同步、备份恢复
-project.stack: Vue 3 + Vite + TypeScript 前端；Node.js 22 + Fastify + TypeScript 后端；SQLite WAL + 本地文件存储；pnpm Monorepo（shared / svg-engine / font-compiler）
-project.coding_rules:
-
-# lang.filename 仅限 zh-CN：zh / en
-lang.comm: 简体中文
-lang.doc: zh-CN
-lang.filename: zh
-
-# roles: product / design / develop / test；relay: ask 暂停 / auto 接力
-roles: [product, design, develop, test]
-relay: ask
-
-# scope: project / module / both；module_map: 目录 | 类型 | UI yes/no
-doc.scope: project
-doc.root: docs/
-doc.module_dir: __docs__
-doc.module_map:
-milestones: true
-
-# kind: none / unit / e2e / unit+e2e；dev_self_check 允许开发自检单测
-test.kind: unit+e2e
-test.dev_self_check: true
-test.unit_location: 与源码同目录的 `*.test.ts`
-test.unit_cmd: pnpm test
-test.unit_full_cmd: pnpm test
-test.e2e_location: "`tests/e2e/` 下的 `*.spec.ts`"
-test.e2e_tool: Playwright（自动构建并启动生产服务）
-test.e2e_cmd: pnpm test:e2e
-test.exclude:
-
-check.lint:
-check.type: pnpm typecheck
-check.build: pnpm build
-
-# granularity: step / merge；commit: auto / manual
-log.granularity: merge
-log.timezone: Asia/Shanghai
-git.commit: auto
-git.ai_attribution: true
-git.convention: Conventional Commits
-
-# comments: none / jsdoc / 路径；shims: CLAUDE.md / GEMINI.md；vendor 填目录
-comments: none
-agents_dir: docs/agents/
-shims: [CLAUDE.md]
-vendor:
-```
-<!-- collab:config END -->
+<!-- collab:state BEGIN config_sha=88afd9794e4c source_sha=37714f5f67c4 -->
+<!-- collab:state END -->
 
 ## 项目补充
 

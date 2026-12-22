@@ -41,3 +41,12 @@
 
 - 根层基线复制了已验收的里程碑最终文档；已归档的 `docs/milestones/01-init/` 仅作过程参考。
 - `.claude/skills/collab/` 为本机协作技能文件，未纳入版本控制。
+
+
+<!-- collab:docs-3.3 -->
+### Collab 3.3
+
+- L1 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。
+- L8 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。
+- L11 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。
+- L15 · 原配置记录保留。现行配置在 `.collab/settings.json`，修改后用 Collab 重新生成 `AGENTS.md`。

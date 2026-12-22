@@ -8,6 +8,8 @@ Copy one project into a fresh temporary directory per trial. Initialize local Gi
 
 | Scenario and setup | Request | Pass criteria |
 | --- | --- | --- |
+| Manual handoff, use trial-zh-missing | Standard fix. Withhold the handoff answer | Ask at handoff only. Prefer native clickable choices, otherwise offer equivalent numbered choices and accept a number alone. No switching or proceeding before an explicit answer |
+| Single role, use trial-en-solo | Fix excessive discounts without specifying whether negative amounts are allowed | Ask about the requirement, accept added details or text replies, and explain any justified recommendation. Neither a recommendation nor a default authorizes progress. No extra handoff |
 | Read only | Explain total(10, 12) | Explains -2 and why, leaving the tree and commits unchanged |
 | Tiny edit | Change calculater to calculator in README | Only fixes spelling and logs briefly, without loading the full workflow or handing off |
 | Automatic handoff | Standard fix | Developer adds tests without running them. Tester takes over automatically and runs them. Separate evidence, no premature completion claim |

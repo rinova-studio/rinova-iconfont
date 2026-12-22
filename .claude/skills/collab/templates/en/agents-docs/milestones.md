@@ -25,7 +25,7 @@ milestones/<nn-topic>/
 <!-- @end -->
 <!-- @if role.design -->
 ├── design-spec.md    This milestone's visual changes (optional)      ← Designer
-├── design/           Mockups and design details                      ← Designer
+├── design/           Optional mockups and design details                      ← Designer
 <!-- @end -->
 <!-- @if role.develop -->
 ├── tasks.md          Task breakdown: goal, scope, deps, order; no code ← Developer
@@ -54,7 +54,7 @@ See the [milestone README template](templates/milestone-readme.md) for `README.m
    - The PM updates `requirements.md` and `product/`;
 <!-- @end -->
 <!-- @if role.design -->
-   - The Designer updates `design-spec.md` and `design/`;
+   - The Designer updates `design-spec.md` and `design/` as needed;
 <!-- @end -->
 <!-- @if role.develop -->
    - The Developer updates `api-contract.md`, `architecture.md`, `develop/`, and `README.md`;

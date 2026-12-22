@@ -2,9 +2,11 @@
 
 > 中文：[options.zh-CN.md](options.zh-CN.md). Both files say the same thing; keep them in sync.
 
-Use this document to interview the user when installing or changing the config. The answers go into the YAML block under "Collaboration config" in the target project's AGENTS.md, which is the single source for generating the rules. `scripts/collab.py` holds the same keys and defaults and validates every config.
+Discuss choices in natural language. The AI maintains the sole configuration source in `.collab/settings.json`. Day-to-day work uses generated rules alone.
 
 ## Presets
+
+Combine assignments, workflow and module stacks independently. Activate, skip or add roles such as an architecture reviewer for one task without writing settings. Persist only on explicit requests for future tasks.
 
 All presets default to `relay: ask`, `log.granularity: merge` and `test.dev_self_check: true`. Only `solo` defaults to auto-commit. Both `dev-test` and `team` use manual commits.
 
@@ -16,27 +18,34 @@ All presets default to `relay: ask`, `log.granularity: merge` and `test.dev_self
 
 ## How to interview
 
+Apply the user decision rule in the protocol core below during installation and reconfiguration. Carry forward choices the user has already made.
+
 1. **Probe first, then ask**: look at what the repository already has (layout, `package.json` / `pyproject.toml` / `go.mod` / `Makefile`, test framework, lint config, commitlint, any existing AGENTS.md and `docs/`, `.claude/` and `.gemini/`, `git config user.name`) and use it to fill in defaults.
 2. **Preset and document language first**: they select the defaults and the templates.
-3. **Draft**: run `collab.py draft --preset <preset> --lang <lang>` into a temporary file outside the project, and fill in the probed values (edit the file, or pass `--set key=value`).
-4. **Confirm a summary** covering Ask items, handoffs, commit mode, AI attribution for automatic commits (off by default), milestones, commands and output paths. Bundle known choices and ask about gaps or conflicts. Show full YAML on request.
+3. **Draft**: run `collab.py draft --project . --preset <preset> --lang <lang>` into a temporary file outside the project, and fill in the probed values (edit the file, or pass `--set key=value`).
+4. **Confirm a summary** covering Ask items, handoffs, commit mode, AI attribution for automatic commits (off by default), milestones, commands and output paths. Bundle known choices and ask about gaps or conflicts. Show full JSON on request.
 5. **Missing commands**. Leave unresolved commands empty after asking. Record unrun checks and never guess commands.
 
 ## Config format
 
-```yaml
-roles: [develop, test]
-test.unit_cmd: pnpm vitest related --run
-doc.module_map:
-  - packages/ui | component library | yes
-check.build:
+Use a flat JSON object with nulls and arrays of strings. Merge this fragment into a draft. Role IDs start with a lowercase letter and allow lowercase letters, digits and hyphens. Trim the engineering preset or use only custom roles. Permissions must respect the protocol core. First matching handoff wins. Comma-separated reviewers must all approve, including after revisions.
+
+```json
+{
+  "roles": ["develop", "audit", "test"],
+  "role_specs": ["audit | Auditor | Review contracts | audit/ | Findings"],
+  "routes": ["develop | API change | audit,test | develop"],
+  "modules": ["api | Python | PEP 257 | Ruff | pytest"]
+}
 ```
 
-- One flat key per line, `key: value`. Lists are `[a, b]`, or one `- item` per line.
-- An empty value means "none"; the related rules are dropped.
-- Quote a value with `"..."` when it starts with `` ` ``, `*`, `&`, `!`, `|`, `>`, `'`, `"`, `%`, `@`, or `#`, or contains `: ` or ` #`.
-- Chinese spellings are accepted for roles and languages (`产品`, `开发`, `简体中文`, `英文`, ...) and normalized.
-- Regeneration rewrites the block from the template with the current values; notes belong under "Project notes".
+Use `draft --project <directory>` to probe manifests. Combine stacks per directory, preferring the closest module. Cross-check workspaces, source, lockfiles, CI and conventions. Correct detection and override suggestions manually. JS/TS uses JSDoc/TSDoc, ESLint/tsc and Vitest/Jest. Python uses PEP 257, Ruff/mypy and pytest/unittest. Rust uses rustdoc, rustfmt/Clippy and cargo test. Java uses Javadoc, Checkstyle and JUnit. Go uses Go doc, gofmt/go vet and go test. Java manifests containing spring-cloud add HTTP/RPC contract comments, BOM checks and Spring Cloud Contract. Recommend available code review, API documentation or browser testing skills per module without installing them. Fill check and test options using confirmed project commands. Suggestions grant no execution permission.
+
+### Evidence, suggestions and inherited settings
+
+- `probe --project .` prints read-only JSON. Review each module’s `evidence` for manifests, recognized dependencies and scoped names, simple declared versions, package manager and adjacent locks, script names and recognized leading tools. Keep names when versions are unclear. A namespace cannot establish ownership. Avoid copying script bodies, dependency URLs or credentials.
+- Treat stacks, tools and commands in `suggestions` as candidates. Resolve conflicting manager evidence using `warnings` and CI before choosing commands. Confirm arguments, authorization and incremental versus full scope. Drafts take stack and module suggestions only. Explicit `--set` values win. Confirm commands separately.
+- Upgrades inherit existing settings and fill missing defaults without probing or applying candidates. Preserve explicit choices and explain any proposed changes individually.
 
 ## All options
 
@@ -50,7 +59,10 @@ check.build:
 | `lang.comm` | Language for talking to the user | any language | the language the user is using | Confirm |
 | `lang.doc` | Language for documents and logs; also selects the templates | `zh-CN` / `en` / another language name | same as `lang.comm` | **Ask** |
 | `lang.filename` | Language of document file names (only when `lang.doc` is `zh-CN`) | `zh` / `en` | `zh` | Confirm when `zh-CN` |
-| `roles` | Participating roles | any of `product`, `design`, `develop`, `test`; at least one | per preset | **Ask** |
+| `roles` | Ordered IDs | preset or custom, at least one | per preset | Ask |
+| `role_specs` | Assignments | pipe-separated ID, name, responsibility, write scope, deliverable | [] | Custom roles |
+| `routes` | Handoffs | pipe-separated source, condition, reviewers, return role | [] | Branches |
+| `modules` | Engineering rules | pipe-separated directory, stack, comments, checks, tests | [] | Verify per module |
 | `relay` | When one AI covers several roles: stop at each handoff, or continue in the next role | `ask` / `auto` | `ask` | Confirm when there is more than one role |
 | `doc.scope` | Doc scope | `project` / `module` / `both` | `project` | **Ask** |
 | `doc.root` | Project doc root | path | `docs/` | — |
@@ -77,7 +89,7 @@ check.build:
 | `comments` | Code comment standard | `none` / `jsdoc` / path to a project file | `none` | — |
 | `agents_dir` | Protocol docs directory | path | `docs/agents/` | — |
 | `shims` | Extra entry files that import AGENTS.md | any of `CLAUDE.md`, `GEMINI.md` / empty | empty; suggest the matching one when `.claude/` or `.gemini/` exists | Confirm |
-| `vendor` | Directory for a copy of collab inside the project | path, e.g. `.agents/skills/` / empty | empty | Confirm for teams |
+| `vendor` | Directory for a copy of collab inside the project | `.agents/skills/` / empty | empty | Confirm for teams |
 
 ## Notes on each option
 
@@ -89,7 +101,7 @@ check.build:
 
 ### Roles `roles` and relay `relay`
 
-- The chain is **PM → Designer → Developer → Tester**. The selected roles form the chain in this order; unselected steps are skipped.
+- Follow the order in `roles`.
 - With a single role, handoff and boundary rules shrink, but write scopes and logging still apply.
 - `relay` matters when one AI covers several roles in a session. `ask` (default): after a step in one role, stop and say who it goes to; continue in the next role only once the user agrees. `auto`: continue in the next role right away until the chain is done. Stop on blockers, decisions or two failed fixes for one issue. Preserve the working state.
 
@@ -132,6 +144,7 @@ check.build:
 
 These rules are what the protocol rests on; there is no switch for them:
 
+- Ask only when existing rules require a user decision. Do not add confirmation steps. For choices, prefer native clickable options. If unavailable, number the same choices and accept a number alone. Mark a recommendation only when justified and briefly explain why. Allow free-form additions and accept text answers to open questions. Recommendations and defaults grant no authorization. Until the user answers explicitly, pause at the decision point without switching roles or proceeding.
 - Respect ownership. Log necessary cross-role corrections to links, names and typos. Hand semantic changes to the owner and ask the user about requirement choices.
 - With a Tester, formal test runs, test reports, and re-tests belong to the Tester; the Developer runs at most the self-check that `test.dev_self_check` allows, plus configured developer checks.
 - Testing is incremental only, unless the user explicitly asks for a full run.
@@ -141,6 +154,6 @@ These rules are what the protocol rests on; there is no switch for them:
 - Read-only requests leave files, logs and commits untouched. Tiny nonbehavioral edits without a handoff allow brief entries. Log other changes and handoffs in full. Include the log with the work when auto-committing.
 - Folder names are in English; log file names use only lowercase letters, digits, and `-`.
 
-## Upgrading to 3.0
+## Upgrading to 3.1
 
 Preserve existing settings including explicit `git.commit`. A missing value defaults to `manual`. Explain read-only and minor edit exceptions, single-paragraph solo logs, limited sync edits, impact-based self-checks, independent acceptance, resumption records and relay stop conditions. Review local differences before replacing an older copy without an inventory. Existing project docs and historical logs need no migration.

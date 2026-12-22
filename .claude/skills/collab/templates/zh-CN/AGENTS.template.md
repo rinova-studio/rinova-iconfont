@@ -1,10 +1,14 @@
 <!-- # 安装器说明：用 scripts/collab.py generate 生成；没有 Python 时按 references/generate.zh-CN.md 手工生成。本文件生成后应不超过 8 KB。 -->
-<!-- collab:generated {{version}} sha={{sha}} BEGIN：本块由 collab 生成。要改规则，请改下方「协作配置」后让 AI 用 collab 重新生成，不要手改本块。collab：{{source}} -->
+<!-- collab:generated {{version}} sha={{sha}} BEGIN：本块由 collab 生成。要改规则，请让 AI 用 collab 重新生成，不要手改本块。collab：{{source}} -->
 # AGENTS.md
 
 {{project.name}}：{{project.summary}}。技术栈：{{project.stack}}。
 
 与用户沟通使用{{lang.comm}}；文档和日志使用{{lang.doc}}，代码标识保留原文。
+
+## 需要用户决策时
+
+仅在已有规则要求用户决策时提问，不额外要求确认。有选项时优先提供原生可点选项。若不可用，列出相同的编号选项，用户可只回复数字。仅在有合理依据时标明推荐项并简述理由。允许自由补充，开放问题可直接用文字回答。推荐和默认值均不代表授权。未获明确答复时停在决策点，不自行切换角色或继续推进。
 
 ## 开工前
 
@@ -14,15 +18,16 @@
 
 完整流程如下。
 
-1. **确认角色**：本项目的角色是{{roles.list}}<!-- @if !role.product || !role.design || !role.develop || !role.test -->（没列出的角色不参与）<!-- @end -->，链路为 {{roles.chain}}。用户没指明角色时按任务推断：{{roles.infer}}；推断不了就问。
+1. **确认角色**：本项目的角色是{{roles.list}}<!-- @if !role.product || !role.design || !role.develop || !role.test -->（以上为默认角色）<!-- @end -->，链路为 {{roles.chain}}。用户没指明角色时按任务推断：{{roles.infer}}；推断不了就问。
+   本次任务可临时启用、跳过或增加角色，先确认职责、权限、交付物与交接顺序。见[工作流程]({{link.工作流程}})。仅本次生效，不改项目默认规则。
 <!-- @if scope.project -->
 2. **确认位置**：项目文档都在 `{{doc.root}}`。
 <!-- @end -->
 <!-- @if scope.module -->
-2. **确认位置**：按「协作配置」的 `doc.module_map` 确定模块，文档在 `<模块>/{{doc.module_dir}}/`。
+2. **确认位置**：按文档结构中的模块清单 确定模块，文档在 `<模块>/{{doc.module_dir}}/`。
 <!-- @end -->
 <!-- @if scope.both -->
-2. **确认位置**：全局或跨模块的内容写 `{{doc.root}}`；只关乎单个模块的写 `<模块>/{{doc.module_dir}}/`，模块按「协作配置」的 `doc.module_map` 确定。
+2. **确认位置**：全局或跨模块的内容写 `{{doc.root}}`；只关乎单个模块的写 `<模块>/{{doc.module_dir}}/`，模块按文档结构中的模块清单 确定。
 <!-- @end -->
 3. **读现状**：读对应层级的 `README.md`<!-- @if milestones -->、`milestones/README.md` 和当前里程碑的 `README.md`<!-- @end -->；不存在就跳过。
 4. **取身份和时间**：执行 `git config user.name`、`git branch --show-current` 和 `TZ={{log.timezone}} date '+%Y-%m-%d %H:%M'`，用于日志和报告；时间不要估计。
@@ -32,10 +37,10 @@
 
 完成一次变更请求或到达角色交接点即为**一步**。按日志细则记录，微小修正可简记。阻塞时记录现场，不提交、不自动交接。
 
-<!-- @if roles.multi && !relay.auto -->
+<!-- @if !relay.auto -->
 同一个 AI 承担多个角色时，做完一个角色的一步就停下，说明交给谁、交了什么；用户同意后再以下一个角色继续。
 <!-- @end -->
-<!-- @if roles.multi && relay.auto -->
+<!-- @if relay.auto -->
 同一个 AI 承担多个角色时，做完一个角色的一步后直接以下一个角色继续，遇到阻塞、需要决策或同一问题连续两轮修复失败即停；每个角色的工作仍各自写日志<!-- @if git.commit -->、满足提交条件后各自提交<!-- @end -->。
 <!-- @end -->
 
@@ -101,6 +106,10 @@
 | 写代码（编码规范） | `{{project.coding_rules}}` |
 <!-- @end -->
 
+<!-- @if has.modules -->
+模块工程规则见[工作流程]({{link.工作流程}})。
+<!-- @end -->
+
 ## 收尾自检
 
 - [ ] 已核对角色范围、必要同步和任务状态。
@@ -121,65 +130,8 @@
 <!-- @end -->
 <!-- collab:generated END -->
 
-<!-- collab:config BEGIN config_sha={{config_sha}}：协作配置，collab 据此生成上方规则。 -->
-## 协作配置
-
-改下面的值后，让 AI 用 collab 重新生成。留空表示「无」。重新生成时本块按模板重写，自己的说明请写进「项目补充」。
-
-```yaml
-version: {{y:version}}
-
-# coding_rules 填路径
-project.name: {{y:project.name}}
-project.summary: {{y:project.summary}}
-project.stack: {{y:project.stack}}
-project.coding_rules: {{y:project.coding_rules}}
-
-# lang.filename 仅限 zh-CN：zh / en
-lang.comm: {{y:lang.comm}}
-lang.doc: {{y:lang.doc}}
-lang.filename: {{y:lang.filename}}
-
-# roles: product / design / develop / test；relay: ask 暂停 / auto 接力
-roles: {{y:roles}}
-relay: {{y:relay}}
-
-# scope: project / module / both；module_map: 目录 | 类型 | UI yes/no
-doc.scope: {{y:doc.scope}}
-doc.root: {{y:doc.root}}
-doc.module_dir: {{y:doc.module_dir}}
-doc.module_map: {{y:doc.module_map}}
-milestones: {{y:milestones}}
-
-# kind: none / unit / e2e / unit+e2e；dev_self_check 允许开发自检单测
-test.kind: {{y:test.kind}}
-test.dev_self_check: {{y:test.dev_self_check}}
-test.unit_location: {{y:test.unit_location}}
-test.unit_cmd: {{y:test.unit_cmd}}
-test.unit_full_cmd: {{y:test.unit_full_cmd}}
-test.e2e_location: {{y:test.e2e_location}}
-test.e2e_tool: {{y:test.e2e_tool}}
-test.e2e_cmd: {{y:test.e2e_cmd}}
-test.exclude: {{y:test.exclude}}
-
-check.lint: {{y:check.lint}}
-check.type: {{y:check.type}}
-check.build: {{y:check.build}}
-
-# granularity: step / merge；commit: auto / manual
-log.granularity: {{y:log.granularity}}
-log.timezone: {{y:log.timezone}}
-git.commit: {{y:git.commit}}
-git.ai_attribution: {{y:git.ai_attribution}}
-git.convention: {{y:git.convention}}
-
-# comments: none / jsdoc / 路径；shims: CLAUDE.md / GEMINI.md；vendor 填目录
-comments: {{y:comments}}
-agents_dir: {{y:agents_dir}}
-shims: {{y:shims}}
-vendor: {{y:vendor}}
-```
-<!-- collab:config END -->
+<!-- collab:state BEGIN config_sha={{config_sha}} -->
+<!-- collab:state END -->
 
 ## 项目补充
 

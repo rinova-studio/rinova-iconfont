@@ -42,7 +42,7 @@ The Developer may run affected existing and new unit tests with the incremental 
 - Incremental run: `{{test.unit_cmd}}`
 - Full run: `{{test.unit_full_cmd}}` (only when the user explicitly asks)
 <!-- @if !has.unit_cmd -->
-- **No run command is configured yet**: once a test framework is set up, add the command to "Collaboration config" in AGENTS.md and ask the AI to regenerate. Until then, keep writing unit tests but do not run them, and record "not run: no command configured" as the test result in the <!-- @if role.test -->report<!-- @else -->log<!-- @end -->.
+- **No run command is configured yet**: once a test framework is set up, give the command to the AI and regenerate the rules. Until then, keep writing unit tests but do not run them, and record "not run: no command configured" as the test result in the <!-- @if role.test -->report<!-- @else -->log<!-- @end -->.
 <!-- @end -->
 <!-- @end -->
 
@@ -53,7 +53,7 @@ The Developer may run affected existing and new unit tests with the incremental 
 - Tool and target: {{test.e2e_tool}}.
 - Run: `{{test.e2e_cmd}}`
 <!-- @if !has.e2e_cmd -->
-- **No run command is configured yet**: once the E2E environment is set up, add the command to "Collaboration config" in AGENTS.md and ask the AI to regenerate. Until then, keep writing E2E tests but do not run them, and record "not run: no command configured" as the test result in the <!-- @if role.test -->report<!-- @else -->log<!-- @end -->.
+- **No run command is configured yet**: once the E2E environment is set up, give the command to the AI and regenerate the rules. Until then, keep writing E2E tests but do not run them, and record "not run: no command configured" as the test result in the <!-- @if role.test -->report<!-- @else -->log<!-- @end -->.
 <!-- @end -->
 - Cover critical paths only<!-- @if has.module -->, and only for modules with UI<!-- @end -->.
 - Record skipped paths and reasons for unavailable environments or persistent timeouts. Block delivery if a required acceptance check remains unverified.

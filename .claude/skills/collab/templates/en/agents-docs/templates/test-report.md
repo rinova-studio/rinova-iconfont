@@ -18,7 +18,8 @@ Write to `test/reports/YYYY-MM-DD-topic.md`.
 
 ## Round N (YYYY-MM-DD)
 
-- Acceptance mode: separate context / same session
+- Acceptance mode: separate context / same session self-check
+- Reviewer and independent evidence:
 - Baseline: <git rev-parse --short HEAD or no baseline>
 - Tested tree: <clean or summary of staged, unstaged and untracked changes>
 - Tested files and related logs: <paths>
