@@ -64,6 +64,7 @@ pnpm dev:web
 
 ## 深入阅读
 
+- [变更日志](CHANGELOG.md)
 - [部署、升级与备份](docs/部署与离线运行.md) · [离线运行](docs/部署与离线运行.md#离线运行)
 - [API 接口契约](docs/接口契约.md) · [MCP 只读图标服务](docs/接口契约.md#mcp-只读图标服务)
 - [系统架构](docs/架构设计.md)
