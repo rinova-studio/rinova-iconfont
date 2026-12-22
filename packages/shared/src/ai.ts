@@ -259,7 +259,7 @@ export const aiGenerateSchema = z.object({
     .min(2, '请描述要生成的图标用途和风格')
     .max(400, '图标描述不能超过 400 个字符'),
   style: z.string().trim().max(120, '风格说明不能超过 120 个字符').optional(),
-  count: z.coerce.number().int().min(1).max(4).default(4),
+  count: z.coerce.number().int().min(1).max(4).default(1),
   projectId: z.string().trim().min(1).optional(),
   referenceIconId: z.string().trim().min(1).optional(),
 });

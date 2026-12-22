@@ -133,7 +133,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
             : refRow.originalSvg;
       }
 
-      const count = Math.min(4, Math.max(1, input.count ?? 4));
+      const count = Math.min(4, Math.max(1, input.count ?? 1));
       const userPromptParts = [
         `请根据以下需求生成 ${count} 套构图不同、简洁清晰的单色 24x24 SVG 图标候选：`,
         `图标描述：${input.prompt}`,

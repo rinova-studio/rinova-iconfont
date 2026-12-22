@@ -17,3 +17,11 @@ ai-selection、use-ai-request 新增选择及数量传参检查。连同画布�
 开发 · Rina · detached 6431d4c · 04-optimization · 待独立测试
 
 核对并行交付的正式视觉稿说明，AiWorkspace 和 ai-workspace.css 调整候选与窄屏画布高度、窄屏提交按钮独占一行，新创作重置数量，成功明确目标与数量。增量单测 9 文件 84 项、pnpm typecheck、pnpm build、git diff --check 通过。未执行 E2E，需测试对照正式稿复核 390 与 1512 宽度及实际软键盘。
+
+## 2026-12-23 00:38 AI 生成默认数量契约
+
+开发 · Rina · detached 7e0d610 · 04-optimization · 待独立测试
+
+packages/shared/src/ai.ts、服务端 ai/routes、service、generation.test 与 docs/接口契约.md 将省略数量的默认值和诊断回退值统一为 1。验证普通与流式省略数量、1–4 传参、非法值拒绝，四案预算用例明确传入 4。
+
+增量单测 9 文件 84 项、pnpm typecheck、pnpm build、git diff --check 通过。未执行 E2E、未调用付费模型。原仓库 scripts/dev.mjs 监控这两个源码目录，写入会自动重启开发服务，因此仅本地独立提交，暂不快进此提交。待安全同步后由测试复核省略参数与显式数量、生成停止和异常反馈。

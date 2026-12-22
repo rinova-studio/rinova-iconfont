@@ -100,8 +100,9 @@ it('流已开始后只发送安全错误终帧，普通 JSON 调用保持原响�
   const sqlite = openSqliteDatabase(':memory:');
   try {
     const aiService = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit' });
-    const result = { candidates: [], requestedCount: 4, rejectedCount: 4, rejectedReasons: [], usedReference: false };
-    aiService.generateCandidates = async (_, _signal, emit) => {
+    const result = { candidates: [], requestedCount: 1, rejectedCount: 1, rejectedReasons: [], usedReference: false };
+    aiService.generateCandidates = async (input, _signal, emit) => {
+      expect(input.count).toBe(1);
       if (!emit) return result;
       emit({ type: 'started' });
       throw new Error('private');
@@ -255,7 +256,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     app.register(aiRoutes, { aiService: service });
     const response = await app.inject({
       method: 'POST', url: '/api/ai/generate?name=private',
-      headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎' },
+      headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎', count: 4 },
     });
     expect(response.body).toContain('"type":"candidate"');
     expect(response.body).toContain('"code":"output_limit"');
@@ -327,4 +328,11 @@ it('仅在明确拒绝本次推理参数时提示不兼容，不重发或泄漏�
   await expect(read(Response.json({ error: 'unsupported parameter: temperature' }, { status: 400 })))
     .rejects.toMatchObject({ reason: 'provider' });
   await expect(streamAiProvider(request, vi.fn(), vi.fn(), fetchFn)).rejects.toMatchObject({ reason: 'provider' });
+});
+
+it('省略数量时只生成一枚，显式数量限制为 1 到 4 的整数', () => {
+  const prompt = '山峰';
+  expect(aiGenerateSchema.parse({ prompt }).count).toBe(1);
+  for (const count of [1, 2, 3, 4]) expect(aiGenerateSchema.parse({ prompt, count }).count).toBe(count);
+  for (const count of [0, 1.5, 5]) expect(aiGenerateSchema.safeParse({ prompt, count }).success).toBe(false);
 });
