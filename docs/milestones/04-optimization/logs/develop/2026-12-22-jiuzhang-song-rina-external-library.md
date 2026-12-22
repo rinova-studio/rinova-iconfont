@@ -90,3 +90,11 @@ InlineCreatorView、ProjectWorkbenchView、library-query 按库扩展中文词�
 InlineCreatorView、library-query 及单测覆盖切换到已加入后再提交保留选择，空词立即补入符合库范围的成功项。模拟 ep、lucide 启用及 hidden 停用，购物车匹配两库 shopping-cart，设置匹配 setting、settings，首页匹配 house、home，查找与搜索匹配 search，依据本地同义词及名称包含关系。停用库、未知词无结果。样本不代表在线库实时数据。
 
 相关增量单测 14 文件 101 项、pnpm typecheck、pnpm build、git diff --check 通过。前次 36 库模拟每阶段均无失败或阶段内重复，重开原先重复首批 12 次，现缓存命中 0 请求。待独立测试补实网数据、实际可见耗时及失败响应。未运行 E2E。
+
+## 2026-12-23 00:44 加入状态与搜索框同排
+
+开发 · Rina · master · 04-optimization · 待独立复核
+
+按 Jove 实测反馈直接调整 InlineCreatorView.vue 的外部图库工具栏。状态下拉按内容宽度居左，搜索框填满剩余空间，两者整体随来源标签换行，窄屏保持同排。仅局部样式与容器变动，未改共享组件、筛选逻辑、接口或后端。
+
+library-query 增量单测 4 项、前端类型检查、Vite 隔离目录构建和 git diff --check 通过。已有打包分块大小提示。自检核对作用域、收缩规则和提交范围，未执行 E2E，待独立测试复核窄屏和多库标签换行。

@@ -1227,10 +1227,12 @@ watch(mode, prepareSources);
                 :aria-selected="selectedSourceFilter === tab.value"
                 @click="selectedSourceFilter = String(tab.value)">{{ tab.label }}</button>
             </div>
-            <RSelect v-model="membership" aria-label="加入状态" style="width:116px"
-              :options="[{value:'all',label:'全部'},{value:'joined',label:'已加入'},{value:'available',label:'未加入'}]" />
-            <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
-              class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
+            <div class="ext-query">
+              <RSelect v-model="membership" aria-label="加入状态"
+                :options="[{value:'all',label:'全部'},{value:'joined',label:'已加入'},{value:'available',label:'未加入'}]" />
+              <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
+                class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
+            </div>
           </div>
           <div v-if="sourcesError" class="form-error" role="alert">
             {{ sourcesError }}
@@ -1852,9 +1854,22 @@ watch(mode, prepareSources);
   align-items: center;
 }
 
+.ext-query {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.ext-query :deep(.r-select-trigger) {
+  width: max-content;
+}
+
 .ext-search {
-  margin-left: auto;
-  width: min(270px,100%);
+  width: 100%;
+  min-width: 0;
 }
 
 .custom-src-box {
@@ -1910,7 +1925,6 @@ watch(mode, prepareSources);
   .ext-tools [role=tablist] { width: 100%; }
   .ext-tools { min-height: 92px; padding-bottom: 6px; }
   .ext-tools .rail-tab { height: 42px; padding-inline: 4px; }
-  .ext-search { flex: 1; min-width: 0; }
   .browse-card { font-size: 12px; }
 }
 
@@ -2069,10 +2083,6 @@ watch(mode, prepareSources);
 @media (max-width: 650px) {
   .catalog-panel {
     padding: 10px;
-  }
-
-  .ext-search {
-    min-width: 0;
   }
 
   .checklist-dock {
