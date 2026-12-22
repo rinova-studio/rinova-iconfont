@@ -17,3 +17,15 @@ data
 **/*.log
 .DS_Store
 docs
+**/data
+**/.env
+**/.env.*
+**/.secret
+**/*.pem
+**/*.key
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.run
+**/*.tar
+**/*.tar.gz

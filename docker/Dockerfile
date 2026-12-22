@@ -38,6 +38,7 @@ RUN apk del .build-deps && npm uninstall -g pnpm
 
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
+COPY LICENSE ./LICENSE
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
