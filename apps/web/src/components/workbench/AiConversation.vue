@@ -114,7 +114,6 @@ onBeforeUnmount(() => {
   <aside class="talk">
     <div class="topic">
       <AppIcon name="sparkle" :size="19" /><b :title="topic">{{ topic }}</b>
-      <slot name="actions" />
       <button
         ref="latest"
         class="link"
@@ -124,6 +123,7 @@ onBeforeUnmount(() => {
       >
         <AppIcon name="chevron-down" :size="14" />最新消息
       </button>
+      <slot name="actions" />
     </div>
     <div ref="flow" class="flow" tabindex="0" aria-label="对话历史" @scroll.passive="onScroll">
       <div ref="content" class="messages">
@@ -422,7 +422,7 @@ textarea:focus-visible,
 }
 @media (max-height: 870px) {
   .topic {
-    padding: 9px 15px;
+    padding: 9px 13px 9px 15px;
   }
   article {
     padding-top: 12px;
@@ -440,6 +440,9 @@ textarea:focus-visible,
 @media (max-width: 1150px) {
   .ver {
     margin-left: 0;
+  }
+  .topic {
+    padding-right: 12px;
   }
   .messages,
   .composer {
@@ -488,6 +491,7 @@ textarea:focus-visible,
     gap: 6px;
   }
   .topic {
+    padding-right: 8px;
     gap: 4px;
   }
 }
