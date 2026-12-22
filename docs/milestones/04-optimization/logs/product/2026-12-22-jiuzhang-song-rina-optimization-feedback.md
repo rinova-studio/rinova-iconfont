@@ -44,3 +44,7 @@
 ## 2026-12-22 23:45（上海）｜产品｜Rina｜master｜04-optimization
 
 已完成｜需求文档.md 第 07 条补充统一批量操作范围与验收，核对 ProjectWorkbenchView、ProjectUsageView、InlineBatchCopyBar、IconBasketDrawer、InlineCreatorView｜尚未选定布局｜交设计制作三套模拟方案。
+
+## 2026-12-22 23:50（上海）｜产品｜Rina｜master｜04-optimization
+
+已完成｜需求文档.md 新增 08，分别记录管理与新增、底部精简及 sources/search 报错｜移除语义待定，未改设计或代码｜另有开发会话独立排查报错，产品待后续反馈。
