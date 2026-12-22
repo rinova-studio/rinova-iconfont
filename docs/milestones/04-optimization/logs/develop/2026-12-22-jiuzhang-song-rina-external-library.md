@@ -106,3 +106,11 @@ library-query 增量单测 4 项、前端类型检查、Vite 隔离目录构建�
 只读对照测试报告与 m4-opt.spec.ts。RModal 捕获 Esc 时关闭弹窗，冒泡至 SelectionDock 时遮罩可能已卸载，选择条再次响应。RModal.vue 和 escape-guard.ts 在通知关闭前调用 preventDefault，复用既有层级判断，避免底层再次处理同一事件。弹窗外新按键保持原行为。
 
 escape-guard.test.ts 新增同一按键、后续独立按键和上层菜单、重连保护用例。增量单测 escape-guard、selection、library-query 共 3 文件 12 项，前端类型检查、Vite 隔离构建、git diff --check 均通过，仍有分块体积提示。只改前端与日志，未改测试材料、未执行 E2E。交测试在 1512 和 390 复跑 R3-08，复核跨层 Esc、筛选和滚动保留、停库清理。
+
+## 2026-12-23 01:03 外部图库选图工具栏右对齐
+
+开发 · Rina · master · 04-optimization · 待独立复核
+
+按 Jove 最新反馈调整 InlineCreatorView.vue。选图态移除独立标题，左侧仅图库 Tab。加入状态、搜索、管理图标库、新增图标库按顺序紧凑靠右，搜索最大 248px。放不下时控件整组先换行靠右，整行仍不足才按筛选搜索和按钮组换行。保留顶部返回、目录及自定义图库导航、可访问名称、禁用和权限判断。
+
+library-query、iconify-catalog、selection、escape-guard 增量单测 4 文件 16 项通过。前端类型检查、Vite 隔离构建、git diff --check 通过。核对构建 CSS 的自动起始边距、右对齐及搜索宽度上限，存在原有打包分块提示。未运行 E2E，待独立复核桌面、多库换行、极窄屏及弹窗关闭。

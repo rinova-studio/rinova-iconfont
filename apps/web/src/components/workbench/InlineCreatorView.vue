@@ -1206,34 +1206,37 @@ watch(mode, prepareSources);
 
         <!-- ==================== EXTERNAL ICON LIBRARY + CUSTOM SOURCE ==================== -->
         <div v-else-if="externalActive" class="creator-single-col ext-view">
-          <div class="ext-bar ext-heading">
-            <strong>{{ browsing ? '外部图标库' : managing ? '管理图标库' : '新增图标库' }}</strong>
+          <div class="ext-bar ext-heading" :class="browsing ? 'ext-tools' : 'catalog-heading'"
+            :inert="browsing && externalFetching">
+            <strong v-if="!browsing">{{ managing ? '管理图标库' : '新增图标库' }}</strong>
             <button v-if="!browsing" class="btn" :disabled="changingLibrary || !!choosingPrefix || customSourceBusy"
               @click="managing = catalogOpen = customSourceOpen = false">返回选图</button>
-            <button v-if="!managing" class="btn" :disabled="externalFetching || !!choosingPrefix || customSourceBusy"
-              @click="managing = true">管理图标库</button>
-            <button v-if="!catalogOpen" class="btn" :class="{ 'btn-blue': !externalSources.length && !sourcesLoading && !sourcesError }" :disabled="externalFetching || changingLibrary || customSourceBusy"
-              @click="toggleCatalog">新增图标库</button>
-            <button v-if="catalogOpen" class="btn" :disabled="!!choosingPrefix"
-              @click="catalogOpen = false; customSourceOpen = true">自定义图库</button>
-          </div>
-          <RModal :open="managing" title="管理图标库" @close="!changingLibrary && (managing = false)">
-            <JoinedLibraries @changed="externalSources = $event" @busy="changingLibrary = $event" />
-          </RModal>
-          <div v-show="browsing" class="ext-bar ext-tools" :inert="externalFetching">
-            <div class="ext-bar" role="tablist" aria-label="筛选图标来源库" @keydown="moveTab">
+            <div v-show="browsing" class="ext-bar" role="tablist" aria-label="筛选图标来源库" @keydown="moveTab">
               <button v-for="tab in externalSourceFilterOptions" :key="tab.value" role="tab"
                 class="rail-tab" :class="{active: selectedSourceFilter === tab.value}"
                 :aria-selected="selectedSourceFilter === tab.value"
                 @click="selectedSourceFilter = String(tab.value)">{{ tab.label }}</button>
             </div>
-            <div class="ext-query">
-              <RSelect v-model="membership" aria-label="加入状态"
-                :options="[{value:'all',label:'全部'},{value:'joined',label:'已加入'},{value:'available',label:'未加入'}]" />
-              <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
-                class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
+            <div class="ext-bar ext-controls">
+              <div v-show="browsing" class="ext-query">
+                <RSelect v-model="membership" aria-label="加入状态"
+                  :options="[{value:'all',label:'全部'},{value:'joined',label:'已加入'},{value:'available',label:'未加入'}]" />
+                <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
+                  class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
+              </div>
+              <div class="ext-bar ext-actions">
+                <button v-if="!managing" class="btn" :disabled="externalFetching || !!choosingPrefix || customSourceBusy"
+                  @click="managing = true">管理图标库</button>
+                <button v-if="!catalogOpen" class="btn" :class="{ 'btn-blue': !externalSources.length && !sourcesLoading && !sourcesError }" :disabled="externalFetching || changingLibrary || customSourceBusy"
+                  @click="toggleCatalog">新增图标库</button>
+                <button v-if="catalogOpen" class="btn" :disabled="!!choosingPrefix"
+                  @click="catalogOpen = false; customSourceOpen = true">自定义图库</button>
+              </div>
             </div>
           </div>
+          <RModal :open="managing" title="管理图标库" @close="!changingLibrary && (managing = false)">
+            <JoinedLibraries @changed="externalSources = $event" @busy="changingLibrary = $event" />
+          </RModal>
           <div v-if="sourcesError" class="form-error" role="alert">
             {{ sourcesError }}
             <button type="button" class="btn" @click="loadExternalSources">刷新已启用图库</button>
@@ -1856,10 +1859,11 @@ watch(mode, prepareSources);
 
 .ext-query {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 248px);
   align-items: center;
   gap: 8px;
-  flex: 1 1 300px;
+  width: max-content;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -1895,9 +1899,23 @@ watch(mode, prepareSources);
 
 .ext-view > .ext-bar { flex-shrink: 0; }
 .ext-view { gap: 0; padding: 0 var(--pad); }
-.ext-heading { min-height: 88px; padding-block: 10px; overflow-wrap: anywhere; }
-.ext-heading strong { font-size: 24px; }
-.ext-heading .btn:first-of-type { margin-left: auto; }
+.catalog-heading { min-height: 88px; padding-block: 10px; overflow-wrap: anywhere; }
+.catalog-heading strong { font-size: 24px; }
+.catalog-heading > .btn:first-of-type { margin-left: auto; }
+.catalog-heading .ext-controls,
+.catalog-heading .ext-actions { display: contents; }
+.ext-tools .ext-controls,
+.ext-tools .ext-actions,
+.ext-tools [role=tablist] { min-width: 0; max-width: 100%; }
+/* 控件整体在图库标签之后靠右换行，仅当整行仍放不下时才内部换行。 */
+.ext-tools .ext-controls {
+  flex: none;
+  width: max-content;
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  padding-block: 6px;
+}
+.ext-tools .ext-actions { justify-content: flex-end; }
 .ext-tools { min-height: 54px; padding: 0 10px; border: 1px solid var(--line); border-bottom: none; }
 .ext-tools .rail-tab { padding: 0 10px; }
 .ext-scroll, .catalog-panel { flex: 1; min-height: 140px; overflow: auto; border: 1px solid var(--line); }
@@ -1920,10 +1938,10 @@ watch(mode, prepareSources);
   background: radial-gradient(circle, var(--line) 14px, transparent 15px) 0 0 / 128px 122px; }
 @media(max-width: 675px) {
   .ext-view { padding-inline: 16px; }
-  .ext-heading { min-height: 76px; }
-  .ext-heading strong { font-size: 20px; }
+  .catalog-heading { min-height: 76px; }
+  .catalog-heading strong { font-size: 20px; }
   .ext-tools [role=tablist] { width: 100%; }
-  .ext-tools { min-height: 92px; padding-bottom: 6px; }
+  .ext-tools { row-gap: 0; }
   .ext-tools .rail-tab { height: 42px; padding-inline: 4px; }
   .browse-card { font-size: 12px; }
 }
