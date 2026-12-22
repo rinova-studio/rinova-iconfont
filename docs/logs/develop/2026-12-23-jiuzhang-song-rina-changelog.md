@@ -18,3 +18,13 @@
 - CHANGELOG.md
 - README.md
 - 本日志
+
+## 2026-12-23 01:24 发布 1.1.0
+
+开发 · Rina · master · 无进行中里程碑
+
+四方归档确认后，按授权准备 master 与附注标签 v1.1.0。保留 MIT 许可证。同步根目录和六个子包 package.json、共享 APP_VERSION、Dockerfile、图库代理与同步的 User-Agent、备份测试断言。更新 README.md、CHANGELOG.md、docs/README.md、架构设计、接口契约、部署与离线运行、数据模型与存储、核心引擎设计。保留历史归档和旧版本备份样本。变更日志列明 AI 默认数量变更、图标检索分页、已交付功能与有条件验收边界。
+
+pnpm 11.18.0 离线重算及冻结锁文件检查通过，依赖未变，pnpm-lock.yaml 内容一致。核对 7 个包和共享产物版本、镜像标签、部署命令、文档链接及版本历史。pnpm typecheck、pnpm build、增量单测 22 文件 204 项、Docker 脚本 bash -n 和差异检查通过。存在既有 Fastify 弃用及打包分块提示。未执行正式 E2E、全量回归或 Docker 实机部署。
+
+自检确认 origin 指向 rinova-studio/rinova-iconfont，远端 master 可快进，首次检查无标签冲突。核对待推历史、文件类别和凭据模式，命中项为注入模拟服务的测试占位符。仅按授权依次推送 master 和附注标签，不发布 npm 或创建 GitHub Release。

@@ -1,4 +1,4 @@
-import { createUlid, type IconSourceItem } from '@rinova/shared';
+import { APP_VERSION, createUlid, type IconSourceItem } from '@rinova/shared';
 import { sanitizeSvg, SvgEngineError } from '@rinova/svg-engine';
 import { strFromU8, unzipSync } from 'fflate';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
@@ -22,7 +22,7 @@ export const SOURCE_ADMIN_ERROR_CODES = {
 } as const;
 
 const DEFAULT_SOURCE_TIMEOUT_MS = 5000;
-const EXTERNAL_USER_AGENT = 'Rinova-Iconfont/1.0 (icon-source-admin)';
+const EXTERNAL_USER_AGENT = `Rinova-Iconfont/${APP_VERSION} (icon-source-admin)`;
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const MAX_SAMPLE_SEARCH_BYTES = 1024 * 1024;
 const MAX_SAMPLE_ICON_BYTES = 2 * 1024 * 1024;

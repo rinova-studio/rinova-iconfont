@@ -16,5 +16,5 @@ export * from './releases.js';
 export * from './transform.js';
 
 export const APP_NAME = 'Rinova Iconfont';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export * from './ai-stream.js';

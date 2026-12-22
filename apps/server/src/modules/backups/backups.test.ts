@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { strFromU8, unzipSync, zipSync } from 'fflate';
+import { APP_VERSION } from '@rinova/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app.js';
 import { loadConfig } from '../../config.js';
@@ -480,7 +481,7 @@ describe('project backup export', () => {
     expect(manifest).toMatchObject({
       format: 'rinova-project-backup',
       schemaVersion: 1,
-      sourceAppVersion: '1.0.0',
+      sourceAppVersion: APP_VERSION,
       project: {
         id: project.id,
         name: '备份项目',
@@ -578,7 +579,7 @@ describe('backup analyze', () => {
     expect(analysis.backupMeta).toMatchObject({
       format: 'rinova-project-backup',
       schemaVersion: 1,
-      sourceAppVersion: '1.0.0',
+      sourceAppVersion: APP_VERSION,
     });
     expect(typeof analysis.backupMeta.exportedAt).toBe('number');
     expect(analysis.project).toMatchObject({
@@ -736,7 +737,7 @@ describe('backup import as new project', () => {
       iconCount: 3,
       releaseCount: 1,
     });
-    expect(imported.backup.sourceAppVersion).toBe('1.0.0');
+    expect(imported.backup.sourceAppVersion).toBe(APP_VERSION);
     expect(typeof imported.backup.exportedAt).toBe('number');
     const newProject = imported.project;
     expect(newProject.id).not.toBe(source.id);
@@ -1382,7 +1383,7 @@ describe('project backup overwrite', () => {
       reason: 'overwrite',
       triggeredBy: adminId,
       triggeredByName: '管理员',
-      sourceAppVersion: '1.0.0',
+      sourceAppVersion: APP_VERSION,
       lastRestoredAt: null,
       restoreCount: 0,
     });

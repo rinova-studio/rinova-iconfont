@@ -1,3 +1,4 @@
+import { APP_VERSION } from '@rinova/shared';
 import { collectionNames } from './iconify-preview.js';
 import type {
   IconLibrarySourceKind,
@@ -133,7 +134,7 @@ async function fetchExternal(
       credentials: 'omit',
       headers: {
         Accept: options.accept,
-        'User-Agent': 'Rinova-Iconfont/1.0 (icon-source-proxy)',
+        'User-Agent': `Rinova-Iconfont/${APP_VERSION} (icon-source-proxy)`,
       },
       signal: options.signal,
     });

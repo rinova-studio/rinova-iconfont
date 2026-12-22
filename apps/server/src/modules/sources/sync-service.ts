@@ -1,6 +1,7 @@
 import { sanitizeSvg, SvgEngineError, type SanitizeResult } from '@rinova/svg-engine';
 import { and, asc, eq, isNotNull, lte, ne } from 'drizzle-orm';
 import {
+  APP_VERSION,
   sourceScheduleFrequencySchema,
   type IconSourceItem,
   type SourceScheduleFrequency,
@@ -476,7 +477,7 @@ export function createSyncService(options: SyncServiceOptions): SyncService {
             credentials: 'omit',
             headers: {
               Accept: 'application/json',
-              'User-Agent': 'Rinova-Iconfont/1.0 (icon-source-sync)',
+              'User-Agent': `Rinova-Iconfont/${APP_VERSION} (icon-source-sync)`,
             },
             signal: controller.signal,
           });

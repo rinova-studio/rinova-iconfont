@@ -11,13 +11,13 @@ Rinova Iconfont 是一个可自托管的开源图标管理平台。设计师和�
 
 ## 快速开始
 
-以下步骤使用 [v1.0.0 源码](https://github.com/rinova-studio/rinova-iconfont/tree/v1.0.0) 在本机构建镜像。只想修改源码，可直接跳到[本地开发](#本地开发)。
+以下步骤使用 [v1.1.0 源码](https://github.com/rinova-studio/rinova-iconfont/tree/v1.1.0) 在本机构建镜像。只想修改源码，可直接跳到[本地开发](#本地开发)。
 
 准备一台 Linux 主机（amd64 或 arm64），安装 Git、Bash 4.4+、以 root 模式运行的 Docker Engine、Docker CLI 和 Buildx。构建时需要联网，部署需要 root 权限。运行前请核对[主机要求](docs/部署与离线运行.md#目标主机)和[部署脚本](docker/deploy.sh)。
 
 ```bash
-git clone --branch v1.0.0 --single-branch https://github.com/rinova-studio/rinova-iconfont.git rinova-iconfont-1.0.0
-cd rinova-iconfont-1.0.0
+git clone --branch v1.1.0 --single-branch https://github.com/rinova-studio/rinova-iconfont.git rinova-iconfont-1.1.0
+cd rinova-iconfont-1.1.0
 git describe --tags --exact-match HEAD
 sudo bash docker/deploy.sh
 ```

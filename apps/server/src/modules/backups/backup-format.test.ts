@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { strToU8, unzipSync, zipSync } from 'fflate';
+import { APP_VERSION } from '@rinova/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '../../errors.js';
 import { getDataPaths, type DataPaths } from '../../storage/paths.js';
@@ -202,7 +203,7 @@ describe('single project backup archive format', () => {
       format: BACKUP_FORMAT,
       schemaVersion: BACKUP_SCHEMA_VERSION,
       exportedAt: 12345,
-      sourceAppVersion: '1.0.0',
+      sourceAppVersion: APP_VERSION,
       project: {
         id: 'proj-1',
         name: '源项目',
