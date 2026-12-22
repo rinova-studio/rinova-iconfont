@@ -37,6 +37,7 @@ RUN pnpm install --prod --frozen-lockfile --filter @rinova/server...
 RUN apk del .build-deps && npm uninstall -g pnpm
 
 FROM ${NODE_IMAGE} AS runtime
+LABEL org.opencontainers.image.version="1.0.0"
 WORKDIR /app
 COPY LICENSE ./LICENSE
 ENV NODE_ENV=production \

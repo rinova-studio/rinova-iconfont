@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { APP_VERSION } from '@rinova/shared';
 import type {
   CreateApiTokenResponse,
   McpDownloadReleaseOutput,
@@ -86,7 +87,16 @@ describe('POST /api/mcp read-only MCP service', () => {
 
     const init = await callMcp('initialize');
     expect(init.statusCode).toBe(200);
-    expect((init.body.result as { serverInfo: { name: string } }).serverInfo.name).toBe('rinova-iconfont');
+    const serverInfo = { name: 'rinova-iconfont', version: APP_VERSION };
+    expect(init.body.result).toMatchObject({ serverInfo });
+
+    const metadata = await app.inject({
+      method: 'GET',
+      url: '/api/mcp',
+      headers: { authorization: `Bearer ${patToken}` },
+    });
+    expect(metadata.statusCode).toBe(200);
+    expect(metadata.json()).toMatchObject(serverInfo);
 
     const toolsRes = await callMcp('tools/list');
     expect(toolsRes.statusCode).toBe(200);

@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '@rinova/shared';
+import { APP_VERSION, ERROR_CODES } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '../../errors.js';
 import { requireAuthUser } from '../../plugins/auth-guard.js';
@@ -144,7 +144,7 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRoutesOptions)
     requireAuthUser(request);
     return {
       name: 'rinova-iconfont',
-      version: '1.0.0',
+      version: APP_VERSION,
       protocol: 'mcp-jsonrpc-2.0',
       readOnly: true,
       tools: MCP_TOOLS.map((t) => t.name),
@@ -177,7 +177,7 @@ export async function mcpRoutes(app: FastifyInstance, options: McpRoutesOptions)
         },
         serverInfo: {
           name: 'rinova-iconfont',
-          version: '1.0.0',
+          version: APP_VERSION,
         },
       });
     }
