@@ -11,3 +11,9 @@
 ### 检查与自检
 
 ai-selection、use-ai-request 新增选择及数量传参检查。连同画布、强度、API、服务端模型与导入等相关单测 9 文件 84 项通过。pnpm typecheck、pnpm build、git diff --check 通过。存在 Fastify 弃用和打包体积提示。未调用付费模型、未执行 E2E。原服务监听服务端和共享源码，本步仅快进前端，旧服务已支持显式数量。待测试复核桌面与窄屏、输入焦点、停止生成、历史分支、调整后重选、背景联动、部分成功和重复提交保护。
+
+## 2026-12-23 00:38 正式稿对照
+
+开发 · Rina · detached 6431d4c · 04-optimization · 待独立测试
+
+核对并行交付的正式视觉稿说明，AiWorkspace 和 ai-workspace.css 调整候选与窄屏画布高度、窄屏提交按钮独占一行，新创作重置数量，成功明确目标与数量。增量单测 9 文件 84 项、pnpm typecheck、pnpm build、git diff --check 通过。未执行 E2E，需测试对照正式稿复核 390 与 1512 宽度及实际软键盘。

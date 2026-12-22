@@ -254,6 +254,7 @@ function restore(id: number) {
 function newBatch() {
   if (running.value || frozen.value || drag.value) return;
   if (!previous.value) {
+    quantity.value = 1;
     retainedConcept.value = concept.value;
     concept.value = '';
   } else concept.value = retainedConcept.value;
@@ -396,7 +397,7 @@ async function addChosen() {
     if (!chosen.value.length) resetSelection();
     const createdCount = result.results.filter(row => row.status === 'created').length;
     if (createdCount) {
-      toast.show('已加入 ' + createdCount + ' 枚图标到当前草稿');
+      toast.show('已加入 ' + createdCount + ' 枚图标到「' + props.projectName + '」草稿');
       emit('refresh');
     }
     saveError.value = failures.join('，');

@@ -347,7 +347,7 @@ button:disabled {
   justify-content: center;
   align-items: center;
   gap: 16px;
-  min-height: clamp(88px, 12.3vh, 122px);
+  min-height: clamp(88px, 13vh, 126px);
   border-right: 1px solid var(--line);
   padding: 14px 22px;
   text-align: left;
@@ -591,7 +591,7 @@ button:disabled {
   }
   .stage {
     flex: none;
-    height: clamp(368px, 118vw, 590px);
+    height: clamp(345px, 88.5vw, 590px);
   }
   .focus main {
     overflow: auto;
@@ -670,7 +670,7 @@ button:disabled {
   align-items: center;
   gap: 5px;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   border: 1px solid var(--line);
 }
 .quantity button[aria-pressed=true],
@@ -703,4 +703,6 @@ button:disabled {
   .choices i { font-size: 10px; padding: 1px 3px; }
   .choices button:has(i:not([aria-label])) small { display: none; }
   .pick-tools { padding: 6px; }
+  .pick-tools .btn { width: 100%; justify-content: center; }
+  .choices button { min-height: 100px; }
 }
