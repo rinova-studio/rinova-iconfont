@@ -1918,7 +1918,10 @@ watch(mode, prepareSources);
 }
 .ext-tools .ext-actions { justify-content: flex-end; }
 .ext-view.is-browsing { padding-inline: 0; min-width: 0; overflow-x: hidden; }
-.ext-tools { min-height: 54px; border-bottom: 1px solid var(--line); }
+.ext-tools { min-height: 54px; padding-inline: var(--pad); border-bottom: 1px solid var(--line); }
+@media (max-width: 655px) {
+  .ext-tools { padding-inline: 10px; }
+}
 .ext-tools .rail-tab { padding: 0 10px; }
 .ext-scroll, .catalog-panel { flex: 1; min-height: 140px; overflow: auto; }
 .catalog-panel { border: 1px solid var(--line); }

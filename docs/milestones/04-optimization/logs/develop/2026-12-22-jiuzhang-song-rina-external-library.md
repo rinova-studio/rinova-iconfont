@@ -122,3 +122,11 @@ library-query、iconify-catalog、selection、escape-guard 增量单测 4 文件
 按 Jove 反馈仅调整 InlineCreatorView.vue 外部图库选图态。移除工具栏与网格外围边框、额外左右内边距和常驻滚动条预留，保留工具栏分隔线和图标间分隔。按虚拟网格列数去除最右列外侧线，允许轨道和卡片收缩，限制横向溢出。保留右侧工具组、悬停、选中及键盘焦点反馈，新增图库页保持原布局。
 
 library-query、iconify-catalog、selection 增量单测 3 文件 9 项通过。前端类型检查、隔离 Vite 构建及 git diff --check 通过，仍有分块大小提示。核对生成 CSS 的局部覆盖范围与工具组右对齐。未执行 E2E，待独立复核桌面和窄屏边缘、长名称、滚动及交互状态。
+
+## 2026-12-23 01:07 工具栏两侧对齐相邻栏
+
+开发 · Rina · master · 04-optimization · 待独立复核
+
+按 Jove 实看反馈，仅调整 InlineCreatorView.vue 中 .ext-tools 的左右内边距，与相邻 .creator-rail 一致，桌面使用 var(--pad)，宽度不超过 655px 时每侧 10px。网格无外框铺满和控件整组靠右保持不变。
+
+library-query 4 项单测、前端类型检查、隔离 Vite 构建和 git diff --check 通过。核对编译样式，网格外层仍为零内边距，工具组保留自动起始边距。已有分块大小提示。未执行 E2E，待独立复核实际桌面与窄屏对齐。
