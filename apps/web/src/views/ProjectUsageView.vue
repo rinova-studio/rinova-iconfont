@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
     <!-- Main Split: Edge-to-Edge Continuous Grid + Non-modal Right Inspector -->
     <div class="usage-split">
       <div class="usage-main-col">
-        <div ref="gridScrollEl" class="usage-grid-scroll">
+        <div ref="gridScrollEl" class="usage-grid-scroll specimen-panel" :class="{ 'specimen-surface-dark': specimenBg === 'dark' }">
           <div v-if="loadError" class="usage-state">
             <div class="form-error" role="alert">{{ loadError }}</div>
             <button type="button" class="btn btn-blue" @click="loadProjectAndReleases">重试</button>

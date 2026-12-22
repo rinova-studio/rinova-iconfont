@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
   padding: 56px 24px;
   text-align: center;
   border-bottom: 1px solid var(--line);
-  background: var(--bg-subtle);
+  background: var(--specimen-bg, var(--bg-subtle));
 }
 
 /* Zero-gap continuous shared hairline grid */

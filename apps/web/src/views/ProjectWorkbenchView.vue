@@ -73,13 +73,10 @@ const loading = ref(false);
 const iconsLoading = ref(false);
 const loadError = ref('');
 const aiEnabled = ref(false);
-const downloadingLatest = ref(false);
 
-// Header switcher & More popover
+// Header switcher
 const switcherOpen = ref(false);
 const switcherAnchor = ref<HTMLElement | null>(null);
-const moreOpen = ref(false);
-const moreAnchor = ref<HTMLElement | null>(null);
 
 // Draft toolbar & state
 const activeGroupId = ref<string>('__all__');
@@ -808,25 +805,6 @@ async function executeBatchDelete(): Promise<void> {
   }
 }
 
-async function downloadLatestZip(): Promise<void> {
-  moreOpen.value = false;
-  const latest = releases.value[0];
-  if (!project.value || !latest) {
-    toast.show('该项目暂无已发布版本', 'danger');
-    return;
-  }
-  downloadingLatest.value = true;
-  try {
-    const res = await projectsApi.downloadReleaseZip(project.value.id, latest.id);
-    saveBlob(res.blob, res.filename ?? `${project.value.slug}-${latest.version}.zip`);
-    toast.show(`已下载 ${project.value.name} ${formatVersionLabel(latest.version)}`);
-  } catch (error) {
-    toast.show(formatErrorMessage(error, '下载最新版本失败'), 'danger');
-  } finally {
-    downloadingLatest.value = false;
-  }
-}
-
 async function submitGroupModal(): Promise<void> {
   const name = groupNameInput.value.trim();
   if (!name) {
@@ -970,16 +948,18 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <button
-            ref="moreAnchor"
+            v-if="editable && activeTab === 'draft'"
             type="button"
             class="btn btn-flat"
-            aria-label="项目更多操作"
-            aria-haspopup="menu"
-            :aria-expanded="moreOpen"
-            @click="moreOpen = !moreOpen"
+            @click="
+              groupModalMode = 'create';
+              groupNameInput = '';
+              groupModalError = '';
+              groupModalOpen = true;
+            "
           >
-            <span>更多</span>
-            <AppIcon name="chevron-down" :size="12" />
+            <AppIcon name="plus" :size="14" />
+            <span>新建分组</span>
           </button>
 
           <button
@@ -1078,79 +1058,6 @@ onBeforeUnmount(() => {
           <span class="mono" style="font-size: 11px">{{ p.iconCount }}</span>
         </button>
       </div>
-    </NearPopover>
-
-    <!-- Workbench Header More Popover -->
-    <NearPopover
-      :open="moreOpen"
-      :anchor-el="moreAnchor"
-      :width="220"
-      role="menu"
-      aria-label="工作台更多操作"
-      @close="moreOpen = false"
-    >
-      <button
-        v-if="project && project.releaseCount > 0"
-        type="button"
-        class="pop-item"
-        role="menuitem"
-        @click="
-          () => {
-            const pid = project?.id;
-            moreOpen = false;
-            if (!pid) return;
-            runWithUnsavedGuard(() => {
-              bypassRouteGuard = true;
-              router.push(`/use/${pid}`).finally(() => (bypassRouteGuard = false));
-            });
-          }
-        "
-      >
-        <span>查看已发布版本</span>
-        <AppIcon name="external" :size="13" />
-      </button>
-
-      <button
-        v-if="project && project.releaseCount > 0"
-        type="button"
-        class="pop-item"
-        role="menuitem"
-        :disabled="downloadingLatest"
-        @click="downloadLatestZip"
-      >
-        <span>{{ downloadingLatest ? '下载中...' : '下载最新 ZIP' }}</span>
-        <AppIcon name="download" :size="13" />
-      </button>
-
-      <button
-        type="button"
-        class="pop-item"
-        role="menuitem"
-        @click="
-          moreOpen = false;
-          navigateTab('versions');
-        "
-      >
-        <span>版本管理</span>
-        <AppIcon name="layers" :size="13" />
-      </button>
-
-      <button
-        v-if="editable"
-        type="button"
-        class="pop-item"
-        role="menuitem"
-        @click="
-          moreOpen = false;
-          groupModalMode = 'create';
-          groupNameInput = '';
-          groupModalError = '';
-          groupModalOpen = true;
-        "
-      >
-        <span>新建分组</span>
-        <AppIcon name="plus" :size="13" />
-      </button>
     </NearPopover>
 
     <!-- Loading / Error states -->
@@ -1279,7 +1186,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div ref="draftGridScrollRef" class="wb-grid-scroll">
+          <div ref="draftGridScrollRef" class="wb-grid-scroll specimen-panel" :class="{ 'specimen-surface-dark': specimenBg === 'dark' }">
             <div v-if="iconsLoading && icons.length === 0" class="wb-center-box">
               <span class="field-hint">正在加载草稿图标...</span>
             </div>

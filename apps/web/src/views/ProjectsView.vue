@@ -831,7 +831,9 @@ onMounted(() => {
   transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
-.mini-tile:hover {
+.mini-tile:hover,
+.mini-tile:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
   transform: translateY(-1px);

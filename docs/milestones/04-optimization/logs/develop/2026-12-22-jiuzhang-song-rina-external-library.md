@@ -65,3 +65,10 @@ pnpm typecheck、pnpm build 和 git diff --check 通过。增量单测覆盖 sou
 ### 自检结果
 
 已核对开发模块解析路径。未重启原服务、未读写真实业务数据、未执行 E2E。当前旧进程需要重新启动开发命令才会加载修复。此次未变更接口契约、管理界面或批量设计。
+
+## 2026-12-23 00:00 管理与新增图标库分离
+
+- 角色：开发，Rina，04-optimization，9fd3ee0（detached HEAD）。
+- 08 已开发。管理列表使用已有接口，管理员可停用及重新启用，普通成员只读已启用库。新增目录排除已加入库，保留自定义导入。停用不删除数据，按原接口取消团队默认选择。只保留顶部返回草稿入口。
+- 改动集中在 apps/web/src/components/workbench 下的 InlineCreatorView.vue、JoinedLibraries.vue、IconifyCatalog.vue、iconify-catalog.ts 和 iconify-catalog.test.ts。
+- 检查与自检结果见[本步开发记录](2026-12-23-jiuzhang-song-rina-workbench-feedback.md)。交独立测试复核管理员和成员视角、停用后选择清理、重新启用及新增目录。

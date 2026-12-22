@@ -24,3 +24,8 @@ export function orderCatalog<T extends Pick<AdminIconifyCatalogItem, 'prefix'>>(
   };
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
+
+// 已停用的库仍在管理列表，不能通过新增目录绕开团队启用状态。
+export function unjoinedLibraries<T extends Pick<AdminIconifyCatalogItem, 'sourceId' | 'enabled'>>(items: T[]) {
+  return items.filter(item => !item.sourceId && !item.enabled);
+}

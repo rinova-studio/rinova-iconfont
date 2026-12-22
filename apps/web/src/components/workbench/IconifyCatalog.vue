@@ -284,7 +284,7 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
 .choose { margin-left: auto; }
 .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,110px),1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .tile { content-visibility: auto; contain-intrinsic-size: auto 98px; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; gap: 12px; min-height: 98px; font-size: 11px; padding: 12px 6px; }
-.tile:hover { background: var(--bg); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile:hover, .tile:focus-visible { background: var(--bg); box-shadow: inset 0 0 0 2px var(--accent); }
 .tile code { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 330px) {
   .open { padding: 10px 8px 0; }

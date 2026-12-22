@@ -12,6 +12,7 @@ import {
 } from '@rinova/shared';
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { modelTests } from './model-tests';
 import { aiApi } from '../../api/ai';
 import { ApiError } from '../../api/client';
 import { formatErrorMessage } from '../../utils/error-messages';
@@ -57,8 +58,17 @@ function sync(next: AiCatalog) {
     else if (prev.find((x) => x.key === p.key)?.initial !== m.initial) selectPreview(p, m.key);
   }
 }
-const busy = ref(false),
-  error = ref(''),
+const checks = modelTests(async key => {
+  try {
+    sync(await aiApi.change(catalog.value.revision, { action: 'test', key }));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) sync(await aiApi.catalog());
+    throw e;
+  }
+});
+const working = ref(false);
+const busy = computed(() => working.value || checks.pending.size > 0);
+const error = ref(''),
   dialog = ref<'connection' | 'model' | ''>(''),
   editing = ref('');
 const form = reactive({
@@ -137,7 +147,7 @@ function close() {
 }
 async function perform(job: () => Promise<void>) {
   if (busy.value) return;
-  busy.value = true;
+  working.value = true;
   error.value = '';
   try {
     await job();
@@ -152,11 +162,14 @@ async function perform(job: () => Promise<void>) {
       }
     }
   } finally {
-    busy.value = false;
+    working.value = false;
   }
 }
 function load() {
-  return perform(async () => sync(await aiApi.catalog()));
+  return perform(async () => {
+    sync(await aiApi.catalog());
+    checks.failures.clear();
+  });
 }
 onMounted(load);
 async function change(input: AiChange) {
@@ -233,7 +246,7 @@ function save() {
   }
 }
 function moveProvider(e: KeyboardEvent) {
-  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key) || busy.value) return;
+  if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key) || working.value) return;
   e.preventDefault();
   const list = catalog.value.connections;
   const from = list.findIndex((c) => c.id === active.value);
@@ -271,7 +284,7 @@ function toggle(m: AiManagedModel) {
         />
       </div>
     </header>
-    <p v-if="busy && !dialog" role="status">正在处理，请稍候…</p>
+    <p v-if="working && !dialog" role="status">正在处理，请稍候…</p>
     <p v-if="error && !dialog" role="alert">{{ error }}</p>
     <div class="config">
       <aside>
@@ -284,7 +297,7 @@ function toggle(m: AiManagedModel) {
             v-for="c in catalog.connections"
             :key="c.id"
             :aria-pressed="active === c.id"
-            :disabled="busy"
+            :disabled="working"
             :title="c.name"
             @click="
               active = c.id;
@@ -338,15 +351,17 @@ function toggle(m: AiManagedModel) {
           <div>
             <b :title="m.displayName">{{ m.displayName }}</b
             ><small class="mono">{{ m.model }}</small>
-            <small
-              :class="{
-                good: m.lastTestStatus === 'passed',
-                failed: m.lastTestStatus === 'failed',
-              }"
-              >{{
-                m.lastTestMessage || (m.lastTestStatus === 'passed' ? '已通过检测' : '待测试')
-              }}</small
-            >
+            <small role="status" aria-live="polite">
+              <strong v-if="checks.pending.has(m.key)">测试中…</strong>
+              <span v-else-if="checks.failures.has(m.key)" class="failed">
+                连接失败 · {{ checks.failures.get(m.key) }}
+              </span>
+              <span v-else-if="m.lastTestStatus === 'untested'">待测试</span>
+              <span v-else :class="m.lastTestStatus === 'passed' ? 'good' : 'failed'">
+                <strong>{{ m.lastTestStatus === 'passed' ? '连接成功' : m.lastTestMessage?.startsWith('已连接') ? '连接成功，图标校验失败' : '连接失败' }}</strong>
+                <template v-if="m.lastTestMessage && !m.lastTestMessage.startsWith('已连接')"> · {{ m.lastTestMessage.replace(/^连接(成功|失败)，/, '') }}</template>
+              </span>
+            </small>
           </div>
           <RSelect
             :options="effortOptions()"
@@ -385,9 +400,9 @@ function toggle(m: AiManagedModel) {
           </button>
           <div class="line">
             <button
-              :disabled="busy"
+              :disabled="working || checks.pending.has(m.key)"
               title="将请求此模型生成一枚测试图标"
-              @click="change({ action: 'test', key: m.key })"
+              @click="error = ''; checks.test(m.key)"
             >
               测试连接</button
             ><button :disabled="busy" @click="open('model', m.key)">编辑</button>

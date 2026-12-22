@@ -134,7 +134,6 @@ ol {
   pointer-events: none;
   z-index: 4;
   background: color-mix(in srgb, var(--accent) 11%, transparent);
-  box-shadow: inset 0 0 0 2px var(--accent);
   clip-path: circle(var(--wave) at var(--hit, 50% 50%));
   transition: none;
 }
@@ -159,8 +158,20 @@ ol {
   z-index: 3;
 }
 
+/* 动效只裁剪底色，边框置于图标操作条上方且不拦截点击。 */
+.wave-surface:is(:hover, :focus-within, .is-selected, .on, .ack)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 .wave-surface.ack::after {
   background: color-mix(in srgb, var(--mint) 14%, transparent);
+}
+.wave-surface.ack::before {
   box-shadow: inset 0 0 0 2px var(--mint);
 }
 
@@ -1156,6 +1167,14 @@ ol {
 }
 
 /* Specimen Preview Light/Dark Surface */
+.specimen-panel.specimen-surface-dark {
+  background: var(--specimen-bg);
+  color: var(--specimen-ink);
+}
+.specimen-panel.specimen-surface-dark .field-hint {
+  color: var(--specimen-ink-2);
+}
+
 .specimen-surface-light {
   --specimen-bg: #ffffff;
   --specimen-subtle: #f6f8fa;

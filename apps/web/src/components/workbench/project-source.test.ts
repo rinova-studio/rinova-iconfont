@@ -1,0 +1,47 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { projectsApi } from '../../api/projects';
+import { filterSource, readSource, type SourcePreview } from './project-source';
+
+afterEach(() => vi.restoreAllMocks());
+
+const draft = (id: string) => ({
+  icons: [{ id, slug: id, displayName: '房子', mode: 'font', originalSvg: 'original',
+    monochromeSvg: 'mono', updatedAt: 42 }], totalPages: 2,
+}) as Awaited<ReturnType<typeof projectsApi.listIcons>>;
+
+it('无关键词读取所有草稿页，筛选和清空只影响当前列表', async () => {
+  const list = vi.spyOn(projectsApi, 'listIcons').mockResolvedValueOnce(draft('home')).mockResolvedValueOnce(draft('house'));
+  const items: SourcePreview[] = [];
+  await readSource('p', 'draft', () => true, rows => items.push(...rows));
+  expect(list).toHaveBeenLastCalledWith('p', { page: 2, pageSize: 500 });
+  expect(filterSource(items, ' HOME ')).toMatchObject([{ id: 'home', updatedAt: 42, svg: 'mono' }]);
+  expect(filterSource(items, '')).toHaveLength(2);
+  expect(filterSource(items, '房子')).toHaveLength(2);
+});
+
+it('版本只取指定快照，不回退读取草稿', async () => {
+  const list = vi.spyOn(projectsApi, 'listIcons');
+  const get = vi.spyOn(projectsApi, 'getRelease').mockResolvedValue({
+    iconsTotalPages: 1,
+    icons: [{ id: 'snapshot', draftIconId: 'original', slug: 'home', displayName: '首页',
+      originalSvg: 'svg', mode: 'svg-only' }],
+  } as Awaited<ReturnType<typeof projectsApi.getRelease>>);
+  const append = vi.fn();
+  await readSource('a', 'v2', () => true, append);
+  expect(get).toHaveBeenCalledWith('a', 'v2', { page: 1, pageSize: 500 });
+  expect(append.mock.calls[0]?.[0]).toMatchObject([{ id: 'snapshot', svg: 'svg' }]);
+  expect(list).not.toHaveBeenCalled();
+});
+
+it('切换项目丢弃迟到的响应，权限拒绝不产生可选项', async () => {
+  const list = vi.spyOn(projectsApi, 'listIcons').mockResolvedValueOnce(draft('old'))
+    .mockRejectedValueOnce(new Error('禁止访问'));
+  const append = vi.fn();
+  let active = true;
+  const pending = readSource('old', 'draft', () => active, append);
+  active = false;
+  await pending;
+  expect(list).toHaveBeenCalledTimes(1);
+  await expect(readSource('private', 'draft', () => true, append)).rejects.toThrow('禁止访问');
+  expect(append).not.toHaveBeenCalled();
+});
