@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toggleVisible } from './selection';
 import type {
   CopyAnalyzeItemResult,
   CopyCommitResponse,
@@ -10,6 +11,7 @@ import { projectsApi } from '../../api/projects';
 import { type BasketIconItem, useBasketStore } from '../../stores/basket';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
+import SelectionDock from './SelectionDock.vue';
 import AppIcon from '../base/AppIcon.vue';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import NearPopover from '../base/NearPopover.vue';
@@ -68,16 +70,6 @@ const filteredItems = computed(() => {
   );
 });
 
-// trimScope: intersect selectedKeys with visible items when search narrows
-watch(filteredItems, (visible) => {
-  if (selectedKeys.value.length === 0) return;
-  const visibleSet = new Set(visible.map((i) => i.key));
-  const next = selectedKeys.value.filter((k) => visibleSet.has(k));
-  if (next.length !== selectedKeys.value.length) {
-    selectedKeys.value = next;
-  }
-});
-
 const groupedItems = computed(() => {
   const map = new Map<
     string,
@@ -114,9 +106,20 @@ const someVisibleSelected = computed(
 
 const selectedItems = computed(() => {
   const set = new Set(selectedKeys.value);
-  return filteredItems.value.filter((item) => set.has(item.key));
+  return basket.items.filter((item) => set.has(item.key));
 });
 
+const choosing = ref(false);
+const dockItems = computed(() => selectedItems.value.map(i => ({
+  id: i.key, name: i.sourceProjectName + ' · ' + (i.displayName || i.slug), svg: i.svg,
+})));
+function cancelCopy() {
+  if (committing.value) return;
+  choosing.value = false;
+  targetQuery.value = targetProjectId.value = copyError.value = '';
+  analyzeResults.value = commitResult.value = null;
+  precheckSeq++;
+}
 const selectedSourceProjectIds = computed(
   () => new Set(selectedItems.value.map((item) => item.sourceProjectId)),
 );
@@ -199,13 +202,13 @@ watch(
       analyzeResults.value = null;
       commitResult.value = null;
       copyError.value = '';
-      void loadProjects();
+      cancelCopy();
     }
   },
 );
 
 watch(editableProjects, (list) => {
-  if (!list.some((p) => p.id === targetProjectId.value)) {
+  if (choosing.value && !list.some((p) => p.id === targetProjectId.value)) {
     targetProjectId.value = list[0]?.id ?? '';
   }
 });
@@ -219,7 +222,7 @@ watch(
 );
 
 async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void> {
-  if (!basket.drawerOpen || !targetProjectId.value || selectedItems.value.length === 0) {
+  if (!choosing.value || !basket.drawerOpen || !targetProjectId.value || selectedItems.value.length === 0) {
     analyzeResults.value = null;
     copyError.value = '';
     return;
@@ -277,9 +280,13 @@ async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void
 watch(
   () => [selectedKeys.value.join(','), targetProjectId.value, basket.drawerOpen],
   () => {
-    commitResult.value = null;
+    precheckSeq++;
+    analyzing.value = false;
+    analyzeResults.value = null;
+    if (!selectedKeys.value.length || !basket.drawerOpen) cancelCopy();
     itemActions.value = {};
     if (precheckTimer !== null) window.clearTimeout(precheckTimer);
+    if (!choosing.value) return;
     precheckTimer = window.setTimeout(() => {
       void runPrecheck();
     }, 150);
@@ -297,13 +304,7 @@ function recheckRenames(): void {
 }
 
 function toggleSelectAllVisible(): void {
-  if (allVisibleSelected.value) {
-    const visibleSet = new Set(visibleKeys.value);
-    selectedKeys.value = selectedKeys.value.filter((key) => !visibleSet.has(key));
-  } else {
-    const merged = new Set([...selectedKeys.value, ...visibleKeys.value]);
-    selectedKeys.value = Array.from(merged);
-  }
+  selectedKeys.value = toggleVisible(selectedKeys.value, visibleKeys.value);
 }
 
 function toggleItem(key: string): void {
@@ -421,6 +422,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (clearPopoverOpen.value || batchRemoveOpen.value || removePopoverKey.value) {
     return;
   }
+  if (selectedKeys.value.length) return;
   if (shouldCloseOverlayOnEscape(event, 'drawer')) {
     basket.closeDrawer();
   }
@@ -482,7 +484,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Body: Cross-project multi-column continuous grids -->
-        <div class="drawer-body basket-body">
+        <div v-if="basket.count" class="cart-row" :inert="committing">
+          <RCheckbox :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
+            :disabled="!filteredItems.length" @change="toggleSelectAllVisible">
+            {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
+          </RCheckbox>
+          <button class="btn btn-sm btn-flat" @click="openClearConfirm">清空图标篮</button>
+        </div>
+        <div class="drawer-body basket-body" :inert="committing">
           <div v-if="basket.count === 0" class="basket-empty">
             <AppIcon name="cart" :size="28" />
             <strong>图标篮为空</strong>
@@ -549,46 +558,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- Sticky Unified 2-row #cartBar -->
-        <footer v-if="basket.count > 0 || commitResult" class="cart-bar">
-          <!-- Row 1: Tri-state select-all + batch remove + clear -->
-          <div class="cart-row">
-            <div class="cart-left">
-              <RCheckbox
-                :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
-                :disabled="filteredItems.length === 0"
-                @change="toggleSelectAllVisible"
-              >
-                <span>{{ allVisibleSelected ? '取消全选' : '全选' }}</span>
-              </RCheckbox>
-              <b class="mono cart-count" aria-live="polite">
-                已选 {{ selectedKeys.length }} / 当前筛选 {{ filteredItems.length }} 枚
-              </b>
-            </div>
-
-            <div class="cart-actions">
-              <button
-                type="button"
-                class="btn btn-sm btn-danger"
-                :disabled="selectedKeys.length === 0"
-                @click="openBatchRemoveConfirm"
-              >
-                <AppIcon name="trash" :size="13" />
-                <span>批量移除</span>
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm"
-                :disabled="basket.count === 0"
-                @click="openClearConfirm"
-              >
-                <span>清空图标篮</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Row 2: Inline target search + writable RSelect (excluding source projects) + precheck + copy -->
-          <div class="cart-route-line">
+        <SelectionDock :items="dockItems" :step="choosing" :busy="committing"
+          @remove="toggleItem" @clear="selectedKeys = []" @back="cancelCopy">
+          <template #actions>
+            <button v-if="choosing" class="btn btn-sm" :disabled="committing" @click="cancelCopy">取消复制</button>
+            <template v-else>
+              <button class="btn btn-sm btn-danger" @click="openBatchRemoveConfirm">批量移除</button>
+              <button class="btn btn-sm btn-flat" @click="choosing = true; loadProjects()">复制到项目</button>
+            </template>
+          </template>
+          <template v-if="choosing">
+          <div class="cart-route-line" :inert="committing">
             <div class="search-box">
               <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
               <input
@@ -620,7 +600,7 @@ onBeforeUnmount(() => {
               @click="runCommit"
             >
               <AppIcon name="copy" :size="14" />
-              <span>{{ committing ? '复制中...' : '复制到项目' }}</span>
+              <span>{{ committing ? '复制中...' : '确认复制' }}</span>
             </button>
           </div>
 
@@ -683,7 +663,8 @@ onBeforeUnmount(() => {
               查看目标草稿 →
             </button>
           </div>
-        </footer>
+          </template>
+        </SelectionDock>
 
         <!-- Nearby popovers -->
         <NearPopover
@@ -913,40 +894,12 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* Unified 2-row sticky #cartBar */
-.cart-bar {
-  flex-shrink: 0;
-  border-top: 2px solid var(--accent);
-  background: var(--bg-subtle);
-  padding: 12px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .cart-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.cart-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.cart-count {
-  font-size: 12.5px;
-  color: var(--ink);
-}
-
-.cart-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .cart-route-line {

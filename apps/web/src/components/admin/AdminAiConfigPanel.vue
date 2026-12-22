@@ -352,7 +352,7 @@ function toggle(m: AiManagedModel) {
             <b :title="m.displayName">{{ m.displayName }}</b
             ><small class="mono">{{ m.model }}</small>
             <small role="status" aria-live="polite">
-              <strong v-if="checks.pending.has(m.key)">测试中…</strong>
+              <strong v-if="checks.pending.has(m.key)">{{ checks.label(m.key) }}…</strong>
               <span v-else-if="checks.failures.has(m.key)" class="failed">
                 连接失败 · {{ checks.failures.get(m.key) }}
               </span>
@@ -400,11 +400,13 @@ function toggle(m: AiManagedModel) {
           </button>
           <div class="line">
             <button
+              :aria-busy="checks.pending.has(m.key)"
               :disabled="working || checks.pending.has(m.key)"
               title="将请求此模型生成一枚测试图标"
               @click="error = ''; checks.test(m.key)"
             >
-              测试连接</button
+              <i v-if="checks.pending.has(m.key)" class="test-spinner" aria-hidden="true"></i>
+              {{ checks.label(m.key) }}</button
             ><button :disabled="busy" @click="open('model', m.key)">编辑</button>
           </div>
         </div>
@@ -849,4 +851,8 @@ label {
     grid-column: 1/-1;
   }
 }
+button[aria-busy=true]:disabled { opacity: 1; font-weight: 700; color: var(--accent); }
+.test-spinner { display: inline-block; width: 14px; height: 14px; vertical-align: middle; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: testing .7s linear infinite; }
+@keyframes testing { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .test-spinner { animation: none; } }
 </style>

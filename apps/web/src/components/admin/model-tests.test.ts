@@ -12,6 +12,8 @@ it('目录写入串行执行，重复点击不重发，失败只影响对应行�
   const first = checks.test('a');
   checks.test('a');
   const second = checks.test('b');
+  expect(checks.label('a')).toBe('测试中');
+  expect(checks.label('b')).toBe('排队中');
   await Promise.resolve();
   expect([...checks.pending]).toEqual(['a', 'b']);
   expect(run).toHaveBeenCalledTimes(1);
@@ -20,6 +22,7 @@ it('目录写入串行执行，重复点击不重发，失败只影响对应行�
   expect(checks.pending.has('a')).toBe(false);
   expect(checks.pending.has('b')).toBe(true);
   await second;
+  expect(checks.label('b')).toBe('测试连接');
   expect(run.mock.calls).toEqual([['a'], ['b']]);
   expect([...checks.failures]).toEqual([['a', '测试超时']]);
   await checks.test('a');

@@ -4,14 +4,15 @@ import type {
   CopyCommitResponse,
   ProjectSummary,
 } from '@rinova/shared';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import AppIcon from '../base/AppIcon.vue';
 import NearPopover from '../base/NearPopover.vue';
-import RCheckbox from '../base/RCheckbox.vue';
+import SelectionDock from './SelectionDock.vue';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 
@@ -33,10 +34,6 @@ const props = withDefaults(
   defineProps<{
     sourceProjectId: string;
     selectedItems: BatchCopySourceItem[];
-    visibleCount: number;
-    selectedVisibleCount: number;
-    allVisibleSelected: boolean;
-    someVisibleSelected: boolean;
     editableDraft?: boolean;
     exporting?: boolean;
     deleting?: boolean;
@@ -51,8 +48,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  toggleSelectAll: [];
-  exitMultiSelect: [];
+  clear: [];
+  move: [];
+  remove: [id: string];
   addToBasket: [];
   exportSvg: [];
   batchDeleteConfirm: [];
@@ -63,6 +61,15 @@ const emit = defineEmits<{
 const router = useRouter();
 const toast = useToastStore();
 
+const choosing = ref(false);
+const selected = computed(() => props.selectedItems.map(i => ({ id: i.id, name: i.displayName || i.slug, svg: i.svg })));
+function cancelCopy() {
+  if (committing.value) return;
+  choosing.value = false;
+  targetProjectId.value = targetQuery.value = copyError.value = '';
+  analyzeResults.value = commitResult.value = null;
+  precheckSeq++;
+}
 const targets = ref<ProjectSummary[]>([]);
 const targetQuery = ref('');
 const targetProjectId = ref('');
@@ -163,20 +170,25 @@ const pendingCount = computed(() => {
 async function loadTargets(): Promise<void> {
   try {
     const res = await projectsApi.list('');
+    if (!choosing.value) return;
     targets.value = res.projects.filter((p) => p.status === 'active');
     const valid = res.projects.filter((p) => p.status === 'active' && p.id !== props.sourceProjectId);
     if (!valid.some((p) => p.id === targetProjectId.value)) {
       targetProjectId.value = valid[0]?.id ?? '';
     }
-  } catch {
-    void 0;
+  } catch (error) {
+    copyError.value = formatErrorMessage(error, '读取目标项目失败');
   }
 }
 
 async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void> {
-  if (!targetProjectId.value || props.selectedItems.length === 0) {
+  if (!choosing.value || !targetProjectId.value || props.selectedItems.length === 0) {
     analyzeResults.value = null;
     copyError.value = '';
+    return;
+  }
+  if (props.selectedItems.length > 200) {
+    copyError.value = '单次最多复制 200 枚图标';
     return;
   }
   const seq = ++precheckSeq;
@@ -241,15 +253,19 @@ function schedulePrecheck(): void {
 watch(
   () => [props.selectedItems.map((i) => i.id).join(','), targetProjectId.value],
   () => {
-    commitResult.value = null;
+    deletePopoverOpen.value = false;
+    precheckSeq++;
+    analyzeResults.value = null;
+    analyzing.value = false;
     itemActions.value = {};
-    schedulePrecheck();
+    if (!props.selectedItems.length) cancelCopy();
+    if (choosing.value) schedulePrecheck();
   },
 );
 
 watch(filteredTargets, (list) => {
-  if (list.length > 0 && !list.some((p) => p.id === targetProjectId.value)) {
-    targetProjectId.value = list[0]!.id;
+  if (choosing.value && !list.some((p) => p.id === targetProjectId.value)) {
+    targetProjectId.value = list[0]?.id ?? '';
   }
 });
 
@@ -264,7 +280,7 @@ function recheckRenames(): void {
 }
 
 async function executeCommit(): Promise<void> {
-  if (!targetProjectId.value || !analyzeResults.value || readyCount.value === 0) {
+  if (!choosing.value || committing.value || analyzing.value || !filteredTargets.value.some(p => p.id === targetProjectId.value) || !analyzeResults.value || readyCount.value === 0) {
     return;
   }
   committing.value = true;
@@ -309,7 +325,10 @@ async function executeCommit(): Promise<void> {
       analyzeResults.value = null;
     }
   } catch (error) {
-    copyError.value = formatErrorMessage(error, '跨项目复制提交失败');
+    if (!(error instanceof ApiError) || error.status >= 500 || !error.status) {
+      analyzeResults.value = null;
+      copyError.value = '复制结果未知，请先核对目标草稿再重新选择复制';
+    } else copyError.value = formatErrorMessage(error, '跨项目复制提交失败');
   } finally {
     committing.value = false;
   }
@@ -342,9 +361,7 @@ defineExpose({
   closeDeleteAfterSuccess,
 });
 
-onMounted(() => {
-  void loadTargets();
-});
+
 
 onBeforeUnmount(() => {
   if (precheckTimer !== null) {
@@ -354,59 +371,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="batch-copy-dock" data-testid="inline-batch-copy-bar">
-    <!-- Row 1: Tri-state scope selection + library actions -->
-    <div class="batch-row batch-row-top">
-      <div class="batch-left">
-        <RCheckbox
-          class="batch-check-all"
-          :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
-          :disabled="visibleCount === 0"
-          @change="emit('toggleSelectAll')"
-        >
-          <span>{{ allVisibleSelected ? '取消全选' : '全选' }}</span>
-        </RCheckbox>
-        <b class="mono batch-count" aria-live="polite">
-          已选 {{ selectedItems.length }} / 当前筛选 {{ visibleCount }} 枚
-        </b>
-      </div>
-
-      <div class="batch-actions">
-        <button
-          v-if="editableDraft"
-          type="button"
-          class="btn btn-sm btn-danger"
-          :disabled="selectedItems.length === 0 || deleting"
-          @click="openBatchDeletePopover"
-        >
-          <AppIcon name="trash" :size="13" />
-          <span>批量删除</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-sm"
-          :disabled="selectedItems.length === 0 || exporting"
-          @click="emit('exportSvg')"
-        >
-          <AppIcon name="download" :size="13" />
-          <span>{{ exporting ? '打包中...' : '导出 SVG' }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-sm"
-          :disabled="selectedItems.length === 0"
-          @click="emit('addToBasket')"
-        >
-          <AppIcon name="cart" :size="13" />
-          <span>加入图标篮</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Row 2: Inline target search + writable target RSelect + live precheck + primary copy -->
-    <div class="batch-row route-line">
+  <SelectionDock :items="selected" data-testid="inline-batch-copy-bar"
+    :busy="committing || deleting || exporting" :step="choosing"
+    @clear="emit('clear')" @remove="emit('remove', $event)" @back="cancelCopy">
+    <template #actions>
+      <button v-if="choosing" class="btn btn-sm" :disabled="committing" @click="cancelCopy">取消复制</button>
+      <template v-else>
+        <div class="batch-actions" :inert="deleting || exporting">
+          <button v-if="editableDraft" class="btn btn-sm btn-blue" @click="emit('move')">移入分组</button>
+          <button class="btn btn-sm" @click="emit('addToBasket')">加入图标篮</button>
+          <button v-if="editableDraft" class="btn btn-sm btn-danger" @click="openBatchDeletePopover">批量删除</button>
+        </div>
+        <div class="batch-secondary" :inert="deleting || exporting">
+          <button @click="emit('exportSvg')">{{ exporting ? '打包中…' : '导出 SVG' }}</button>
+          <button @click="choosing = true; loadTargets()">复制到项目</button>
+        </div>
+      </template>
+    </template>
+    <template v-if="choosing">
+    <div class="batch-row route-line" :inert="committing">
       <div class="search-box route-search">
         <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
         <input
@@ -439,7 +422,7 @@ onBeforeUnmount(() => {
         @click="executeCommit"
       >
         <AppIcon name="copy" :size="14" />
-        <span>{{ committing ? '复制中...' : '复制到项目' }}</span>
+        <span>{{ committing ? '复制中...' : '确认复制' }}</span>
       </button>
     </div>
 
@@ -511,6 +494,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
+    </template>
     <!-- Nearby batch delete confirmation popover (6px offset, no extra dock confirm bar) -->
     <NearPopover
       :open="deletePopoverOpen"
@@ -546,50 +530,21 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </NearPopover>
-  </div>
+  </SelectionDock>
 </template>
 
 <style scoped>
-.batch-copy-dock {
-  flex-shrink: 0;
-  border-top: 2px solid var(--accent);
-  background: var(--bg-subtle);
-  padding: 10px var(--pad);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.batch-actions, .batch-secondary { display: flex; gap: 8px; align-items: center; }
+.batch-secondary { gap: 14px; font-size: 12px; color: var(--ink-2); }
+.batch-secondary button:hover { color: var(--accent); }
+.batch-actions .btn-danger { color: var(--danger); border-color: var(--danger); }
+@media(max-width: 760px) {
+  .batch-actions, .batch-secondary { width: 100%; justify-content: center; gap: 6px; }
+  .batch-actions .btn { padding-inline: 6px; font-size: 12px; }
 }
-
-.batch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.batch-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.batch-count {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .route-line {
   display: grid;
-  grid-template-columns: minmax(140px, 200px) minmax(180px, 1fr) auto auto;
+  grid-template-columns: minmax(110px, 160px) minmax(160px, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding-top: 8px;

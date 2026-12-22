@@ -14,6 +14,7 @@ import type {
   SourceIconItem,
 } from '@rinova/shared';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import SelectionDock from './SelectionDock.vue';
 import StreamEnd from './StreamEnd.vue';
 import { ApiError } from '../../api/client';
 import { iconResultKey } from '../../utils/sources';
@@ -21,6 +22,8 @@ import { prepareExternal } from './external-import';
 import AiWorkspace from './AiWorkspace.vue';
 import { projectsApi } from '../../api/projects';
 import { filterSource, readSource, type SourcePreview } from './project-source';
+import RModal from '../base/RModal.vue';
+import { origin, projectKeys, searchTerms, sourceCount } from './library-query';
 import JoinedLibraries from './JoinedLibraries.vue';
 import IconifyCatalog from './IconifyCatalog.vue';
 import { catalogAction, unjoinedLibraries } from './iconify-catalog';
@@ -166,7 +169,17 @@ const offlineMode = ref(false);
 const catalogOpen = ref(false);
 const managing = ref(false);
 const changingLibrary = ref(false);
-const browsing = computed(() => !catalogOpen.value && !customSourceOpen.value && !managing.value);
+const browsing = computed(() => !catalogOpen.value && !customSourceOpen.value);
+const membership = ref<'all' | 'joined' | 'available'>('all');
+const totals = ref(new Map<string, number>());
+let catalogRequest: Promise<AdminIconifyCatalogItem[]> | undefined;
+function readCatalog() {
+  return catalogRequest ??= sourcesApi.listCatalog('').then(({ items }) => {
+    totals.value = new Map(items.flatMap(item => item.sourceId && item.total > 0
+      ? [[item.sourceId, item.total] as const] : []));
+    return items;
+  }).finally(() => { catalogRequest = undefined; });
+}
 const catalogItems = ref<AdminIconifyCatalogItem[]>([]);
 const catalogLoading = ref(false);
 const catalogError = ref('');
@@ -210,10 +223,10 @@ const checklistError = ref('');
 
 const externalSourceFilterOptions = computed<SelectOption[]>(() => [
   { value: '__all__', label: '全部' },
-  ...externalSources.value.map((s) => ({
-    value: s.id,
-    label: s.name,
-  })),
+  ...externalSources.value.map(s => {
+    const count = sourceCount(s, totals.value);
+    return { value: s.id, label: s.name + (count == null ? '' : ' (' + count.toLocaleString() + ')') };
+  }),
 ]);
 
 const sourceScopeOptions = computed<SelectOption[]>(() => [
@@ -290,7 +303,7 @@ async function loadCatalog() {
   catalogError.value = '';
   catalogItems.value = [];
   try {
-    catalogItems.value = unjoinedLibraries((await sourcesApi.listCatalog('')).items);
+    catalogItems.value = unjoinedLibraries(await readCatalog());
   } catch (error) {
     catalogError.value = formatErrorMessage(error, '加载 Iconify 目录失败');
   } finally {
@@ -316,6 +329,7 @@ async function chooseLibrary(item: AdminIconifyCatalogItem, query = '') {
     if (action === 'enable') {
       const { source } = await sourcesApi.enableIconify(item.prefix);
       id = source.id;
+      if (item.total > 0) totals.value.set(id, item.total);
       item.enabled = true;
       item.sourceId = id;
       externalSources.value = [...externalSources.value.filter((s) => s.id !== id), source];
@@ -422,29 +436,34 @@ watch(grid, (el, _, cleanup) => {
   measure();
 }, { flush: 'post' });
 
+const displayed = computed(() => membership.value === 'all' ? externalResults.value :
+  externalResults.value.filter(item => joined(item) === (membership.value === 'joined')));
 const layout = computed(() => {
   const { width, height, top } = viewport.value;
   const narrow = width < 650;
   const row = narrow ? 108 : 122;
   const columns = Math.max(1, Math.floor(width / (narrow ? 104 : 128)));
   const first = Math.max(0, Math.floor(top / row) - 3);
-  const rows = Math.ceil(externalResults.value.length / columns);
+  const rows = Math.ceil(displayed.value.length / columns);
   const last = Math.min(rows, Math.ceil((top + height) / row) + 3);
   return {
     columns, row, before: first * row, after: (rows - last) * row,
-    icons: externalResults.value.slice(first * columns, last * columns),
+    icons: displayed.value.slice(first * columns, last * columns),
   };
 });
 
 const picked = ref(new Map<string, SourceIconItem>());
-const saved = ref(new Set<string>());
+const selectedExternal = computed(() => Array.from(picked.value, ([id, item]) => ({
+  id, name: item.sourceName + ' · ' + item.iconName, svg: item.svg,
+})));
+const saved = ref(new Map<string, SourceIconItem>());
 const feedback = ref('');
 const blocked = ref('');
 const existing = computed(() => new Set(props.existingIcons.map(({ sourceMeta: meta }) =>
-  JSON.stringify([meta.kind, meta.sourceName, meta.originalId]))));
+  origin(meta.kind, meta.sourceName, meta.originalId ?? ''))));
 function joined(item: SourceIconItem) {
   return saved.value.has(iconResultKey(item)) || existing.value.has(
-    JSON.stringify([item.sourceKind, item.sourceName, item.originalId || item.iconKey]));
+    origin(item.sourceKind, item.sourceName, item.originalId || item.iconKey));
 }
 function toggleExternalPick(item: SourceIconItem) {
   const key = iconResultKey(item);
@@ -482,8 +501,14 @@ watch(externalActive, (active, _, cleanup) => {
   cleanup(() => window.removeEventListener('focus', recheck));
 });
 
-const cursors = ref<{ id: string; start: number }[]>([]);
-const failed = ref<{ id: string; start: number }[]>([]);
+type Cursor = { previous?: string; id: string; start: number; term: string; keys?: string[] };
+const cursors = ref<Cursor[]>([]);
+const failed = ref<Cursor[]>([]);
+watch([externalActive, externalSources], ([active, sources]) => {
+  if (active && !offlineMode.value && sources.some(s => s.kind === 'iconify' && sourceCount(s, totals.value) == null)) {
+    void readCatalog().catch(() => { /* 目录不可用时不展示推测值 */ });
+  }
+});
 function retrySources() {
   if (externalSearching.value) return;
   cursors.value.unshift(...failed.value.splice(0));
@@ -491,7 +516,7 @@ function retrySources() {
   void searchExternal(searchVersion);
 }
 const seen = new Set<string>();
-watch([externalActive, selectedSourceFilter, externalQuery, externalSources], ([active, filter, query, sources], _, cleanup) => {
+watch([externalActive, selectedSourceFilter, externalQuery, externalSources, membership], ([active, filter, query, sources, state], _, cleanup) => {
   const version = ++searchVersion;
   externalResults.value = [];
   seen.clear();
@@ -499,8 +524,23 @@ watch([externalActive, selectedSourceFilter, externalQuery, externalSources], ([
   externalError.value = '';
   if (grid.value) grid.value.scrollTop = 0;
   measure();
-  cursors.value = sources.filter(s => filter === '__all__' || s.id === filter)
-    .map(s => ({ id: s.id, start: 0 }));
+  const scope = sources.filter(s => filter === '__all__' || s.id === filter);
+  // 空词查看已加入时按草稿来源键定向读取，避免为少数已加入项遍历所有远程库。
+  if (state === 'joined' && !query.trim()) {
+    const metadata = props.existingIcons.map(icon => icon.sourceMeta);
+    cursors.value = scope.flatMap(s => {
+      const keys = new Set(projectKeys(s, metadata));
+      for (const item of saved.value.values()) if (item.sourceId === s.id) keys.add(item.iconKey);
+      return keys.size ? [{ id: s.id, start: 0, term: '', keys: [...keys] }] : [];
+    });
+  } else {
+    const groups = scope.map(s => searchTerms(query, s.kind !== 'iconify' || s.localSynced)
+      .map(term => ({ id: s.id, start: 0, term })));
+    cursors.value = [];
+    for (let i = 0; groups.some(g => g[i]); i++) {
+      for (const group of groups) if (group[i]) cursors.value.push(group[i]!);
+    }
+  }
   externalSearching.value = active && !!cursors.value.length;
   if (!externalSearching.value) return;
   const timer = setTimeout(() => void searchExternal(version), query ? 250 : 0);
@@ -515,20 +555,38 @@ async function searchExternal(version: number) {
   await Promise.all(batch.map(async cursor => {
     try {
       const limit = 48;
-      const res = await sourcesApi.search({
-        query: externalQuery.value.trim(), sourceIds: [cursor.id], start: cursor.start, limit,
-      });
-      if (version !== searchVersion) return;
-      if (res.sourceErrors.length) throw new Error(res.sourceErrors[0]!.message);
-      const start = res.sourceStatuses[0]?.nextStart;
-      const fresh = res.results.filter(item => {
+      let results: SourceIconItem[];
+      let start: number | null | undefined;
+      if (cursor.keys) {
+        const end = cursor.start + limit;
+        const res = await sourcesApi.fetchIcons({ sourceId: cursor.id, iconKeys: cursor.keys.slice(cursor.start, end) });
+        if (version !== searchVersion) return;
+        results = res.icons;
+        start = end < cursor.keys.length ? end : null;
+        if (res.failures.length) {
+          failed.value.push({ ...cursor, start: 0, keys: res.failures.map(f => f.iconKey) });
+          externalError.value = res.failures[0]!.message;
+        }
+      } else {
+        const res = await sourcesApi.search({
+          query: cursor.term, sourceIds: [cursor.id], start: cursor.start, limit,
+        });
+        if (version !== searchVersion) return;
+        if (res.sourceErrors.length) throw new Error(res.sourceErrors[0]!.message);
+        results = res.results;
+        start = res.sourceStatuses[0]?.nextStart;
+      }
+      const fresh = results.filter(item => {
         const key = iconResultKey(item);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
       externalResults.value.push(...fresh);
-      if (start != null && (fresh.length || !res.results.length)) cursors.value.push({ id: cursor.id, start });
+      const previous = results.map(iconResultKey).join(',');
+      if (start != null && start > cursor.start && (cursor.keys || previous !== cursor.previous)) {
+        cursors.value.push({ ...cursor, previous, start });
+      }
     } catch (error) {
       if (version !== searchVersion) return;
       failed.value.push(cursor);
@@ -571,7 +629,7 @@ async function addExternal() {
           continue;
         }
         const key = iconResultKey(batch[result.index]!);
-        saved.value.add(key);
+        saved.value.set(key, batch[result.index]!);
         picked.value.delete(key);
         added++;
       }
@@ -776,6 +834,10 @@ const filteredOtherProjects = computed(() => {
 });
 
 const filteredSourceIcons = computed(() => filterSource(sourceIcons.value, sourceIconSearch.value));
+const selectedPreviews = computed(() => {
+  const selected = new Set(pickedSourceIconIds.value);
+  return sourceIcons.value.filter(i => selected.has(i.id)).map(i => ({ id: i.id, name: i.displayName || i.slug, svg: i.svg }));
+});
 const copying = computed(() => copyAnalyzing.value || copyCommitting.value);
 
 function clearSource() {
@@ -882,6 +944,7 @@ async function runProjectCopy(): Promise<void> {
       })),
     });
     copyAnalysis.value = analyzed.items;
+    if (sourcePanel.value) sourcePanel.value.scrollTop = 0;
     const map: Record<string, { action: 'copy' | 'rename' | 'skip'; slug: string }> = {};
     for (const row of analyzed.items) {
       const key = copyRowKey(row);
@@ -959,6 +1022,7 @@ async function commitProjectCopy(): Promise<void> {
       finishAdd(res.createdCount);
     }
   } catch (error) {
+    copyAnalysis.value = null;
     copyError.value = formatErrorMessage(error, '跨项目导入失败');
   } finally {
     copyCommitting.value = false;
@@ -1162,17 +1226,18 @@ watch(mode, prepareSources);
         <div v-else-if="externalActive" class="creator-single-col ext-view">
           <div class="ext-bar ext-heading">
             <strong>{{ browsing ? '外部图标库' : managing ? '管理图标库' : '新增图标库' }}</strong>
-            <span v-if="browsing">选择图标，加入「{{ project.name }}」的图标草稿</span>
             <button v-if="!browsing" class="btn" :disabled="changingLibrary || !!choosingPrefix || customSourceBusy"
               @click="managing = catalogOpen = customSourceOpen = false">返回选图</button>
             <button v-if="!managing" class="btn" :disabled="externalFetching || !!choosingPrefix || customSourceBusy"
-              @click="catalogOpen = customSourceOpen = false; managing = true">管理图标库</button>
+              @click="managing = true">管理图标库</button>
             <button v-if="!catalogOpen" class="btn" :class="{ 'btn-blue': !externalSources.length && !sourcesLoading && !sourcesError }" :disabled="externalFetching || changingLibrary || customSourceBusy"
               @click="toggleCatalog">新增图标库</button>
             <button v-if="catalogOpen" class="btn" :disabled="!!choosingPrefix"
               @click="catalogOpen = false; customSourceOpen = true">自定义图库</button>
           </div>
-          <JoinedLibraries v-if="managing" @changed="externalSources = $event" @busy="changingLibrary = $event" />
+          <RModal :open="managing" title="管理图标库" @close="!changingLibrary && (managing = false)">
+            <JoinedLibraries @changed="externalSources = $event" @busy="changingLibrary = $event" />
+          </RModal>
           <div v-show="browsing" class="ext-bar ext-tools" :inert="externalFetching">
             <div class="ext-bar" role="tablist" aria-label="筛选图标来源库" @keydown="moveTab">
               <button v-for="tab in externalSourceFilterOptions" :key="tab.value" role="tab"
@@ -1180,6 +1245,8 @@ watch(mode, prepareSources);
                 :aria-selected="selectedSourceFilter === tab.value"
                 @click="selectedSourceFilter = String(tab.value)">{{ tab.label }}</button>
             </div>
+            <RSelect v-model="membership" aria-label="加入状态" style="width:116px"
+              :options="[{value:'all',label:'全部'},{value:'joined',label:'已加入'},{value:'available',label:'未加入'}]" />
             <input ref="externalInput" v-model="externalQuery" type="search" maxlength="100"
               class="input ext-search" aria-label="搜索当前范围" placeholder="搜索当前范围内的图标" />
           </div>
@@ -1311,7 +1378,7 @@ watch(mode, prepareSources);
 
           <section v-show="browsing" ref="grid" class="ext-scroll"
             aria-label="图标浏览" @scroll.passive="measure">
-            <div v-if="externalResults.length" class="browse-grid"
+            <div v-if="displayed.length" class="browse-grid"
               :style="{gridTemplateColumns: 'repeat(' + layout.columns + ', minmax(0,1fr))',
                 gridAutoRows: layout.row + 'px', paddingTop: layout.before + 'px', paddingBottom: layout.after + 'px'}">
               <button v-for="item in layout.icons" :key="iconResultKey(item)" class="browse-card"
@@ -1327,27 +1394,27 @@ watch(mode, prepareSources);
               {{ externalError }} <button class="btn" :disabled="externalSearching" @click="retrySources">重试失败库（{{ failed.length }}）</button>
             </div>
             <div v-if="sourcesLoading || externalSearching" role="status"
-              :class="externalResults.length ? 'ext-note' : 'ext-skeleton'">正在加载图标…</div>
+              :class="displayed.length ? 'ext-note' : 'ext-skeleton'">正在加载图标…</div>
             <template v-else-if="!sourcesError">
               <StreamEnd v-if="cursors.length && browsing" @reach="searchExternal(searchVersion)" />
               <div v-else-if="externalError"></div>
               <div v-else-if="!externalSources.length" class="ext-note">还没有启用图标库，请先新增或在管理图标库中启用。</div>
-              <div v-else-if="!externalResults.length" class="ext-note">没有匹配的图标
+              <div v-else-if="!displayed.length" class="ext-note">没有匹配的图标
                 <button v-if="externalQuery" class="btn" @click="externalQuery = ''">清空搜索</button>
               </div>
               <div v-else class="ext-note" role="status">已显示全部</div>
             </template>
           </section>
-          <footer v-show="browsing" class="ext-bar ext-footer">
-            <strong v-if="picked.size" aria-live="polite">已选 {{ picked.size }} 个</strong>
-            <span v-for="item in Array.from(picked.values()).slice(0,3)" :key="iconResultKey(item)" class="ext-preview">
-              <SvgGlyph :svg="item.svg" :size="20" />
-            </span>
-            <button v-if="picked.size" class="link" :disabled="externalFetching" @click="picked.clear(); feedback = ''">清空</button>
-            <span role="status">{{ feedback }} {{ project.status !== 'active' ? '归档项目只读' : blocked }}</span>
-            <button class="btn btn-blue" :disabled="!picked.size || externalFetching || !!blocked || project.status !== 'active'"
-              @click="addExternal">{{ externalFetching ? '加入中…' : '加入' + (project.name.length > 10 ? '当前项目' : project.name) }}</button>
-          </footer>
+          <div v-if="browsing && (feedback || blocked || project.status !== 'active')" role="status" class="ext-note">
+            {{ feedback }} {{ project.status !== 'active' ? '归档项目只读' : blocked }}
+          </div>
+          <SelectionDock v-if="browsing" :items="selectedExternal" :busy="externalFetching"
+            @clear="picked.clear(); feedback = ''" @remove="picked.delete($event)">
+            <template #actions>
+              <button class="btn btn-blue" :disabled="externalFetching || !!blocked || project.status !== 'active'"
+                @click="addExternal">{{ externalFetching ? '加入中…' : '加入' }}</button>
+            </template>
+          </SelectionDock>
         </div>
 
         <div v-else-if="mode === 'add' && activeAddTab === 'project'" class="creator-split" :inert="copying">
@@ -1385,6 +1452,7 @@ watch(mode, prepareSources);
             </div>
           </div>
 
+          <div class="source-column">
           <div ref="sourcePanel" class="creator-right">
             <div v-if="!sourceProjectId" class="canvas-placeholder">
               <span
@@ -1409,20 +1477,6 @@ watch(mode, prepareSources);
                   style="flex: 1; min-width: 160px"
                   placeholder="筛选来源图标..."
                 />
-                <button
-                  type="button"
-                  class="btn btn-blue"
-                  :disabled="!pickedSourceIconIds.length || sourceIconsLoading || copying"
-                  @click="runProjectCopy"
-                >
-                  {{
-                    copyAnalyzing
-                      ? '预检中...'
-                      : copyCommitting
-                        ? '导入中...'
-                        : `加入「${project.name}」草稿 (${pickedSourceIconIds.length})`
-                  }}
-                </button>
               </div>
 
               <div v-if="copyError" class="form-error" role="alert">{{ copyError }}</div>
@@ -1503,6 +1557,17 @@ watch(mode, prepareSources);
                 </button>
               </div>
             </template>
+          </div>
+          <SelectionDock :items="selectedPreviews" :busy="copying" :step="!!copyAnalysis"
+            @remove="toggleSourceIconPick" @clear="pickedSourceIconIds = []; copyAnalysis = null; copyError = ''"
+            @back="copyAnalysis = null">
+            <template #actions>
+              <button v-if="copyAnalysis && !copying" class="btn" @click="copyAnalysis = null">取消预检</button>
+              <button v-else class="btn btn-blue" :disabled="sourceIconsLoading || copying" @click="runProjectCopy">
+                {{ copyAnalyzing ? '预检中…' : copyCommitting ? '加入中…' : '加入当前项目' }}
+              </button>
+            </template>
+          </SelectionDock>
           </div>
         </div>
 
@@ -1749,7 +1814,9 @@ watch(mode, prepareSources);
   gap: 14px;
 }
 
+.source-column { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .creator-right {
+  flex: 1;
   min-width: 0;
   padding: 0 24px 20px;
   overflow-y: auto;
@@ -1868,20 +1935,15 @@ watch(mode, prepareSources);
 .ext-note { padding: 18px; text-align: center; }
 .ext-skeleton { height: 100%; text-align: center; padding: 12px;
   background: radial-gradient(circle, var(--line) 14px, transparent 15px) 0 0 / 128px 122px; }
-.ext-footer { min-height: 72px; padding-block: 10px; }
-.ext-footer .btn-blue { margin-left: auto; min-width: 208px; height: 36px; }
 @media(max-width: 675px) {
   .ext-view { padding-inline: 16px; }
   .ext-heading { min-height: 76px; }
   .ext-heading strong { font-size: 20px; }
-  .ext-heading span { order: 3; width: 100%; }
+  .ext-tools [role=tablist] { width: 100%; }
   .ext-tools { min-height: 92px; padding-bottom: 6px; }
   .ext-tools .rail-tab { height: 42px; padding-inline: 4px; }
-  .ext-search { width: 100%; }
+  .ext-search { flex: 1; min-width: 0; }
   .browse-card { font-size: 12px; }
-  .ext-preview { display: none; }
-  .ext-footer { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
-  .ext-footer .btn-blue { width: 100%; min-width: 0; height: 44px; }
 }
 
 .ext-grid {
@@ -2042,7 +2104,7 @@ watch(mode, prepareSources);
   }
 
   .ext-search {
-    min-width: min(100%, 180px);
+    min-width: 0;
   }
 
   .checklist-dock {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toggleVisible } from '../components/workbench/selection';
 import type {
   GroupItem,
   IconItem,
@@ -22,6 +23,7 @@ import IconInspectorPanel, {
 import IconSpecimenGrid, {
   type SpecimenIconView,
 } from '../components/workbench/IconSpecimenGrid.vue';
+import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
 import InlineBatchCopyBar, {
   type BatchCopySourceItem,
 } from '../components/workbench/InlineBatchCopyBar.vue';
@@ -119,6 +121,7 @@ const bypassRouteGuard = ref(false);
 
 // Single delete & Batch operations
 const specimenGridRef = ref<InstanceType<typeof IconSpecimenGrid> | null>(null);
+const moveOpen = ref(false);
 const batchBarRef = ref<InstanceType<typeof InlineBatchCopyBar> | null>(null);
 const deletingIconId = ref<string | null>(null);
 const deleteError = ref('');
@@ -270,9 +273,6 @@ const selectedVisibleCount = computed(
 const allVisibleSelected = computed(
   () => visibleIds.value.length > 0 && selectedVisibleCount.value === visibleIds.value.length,
 );
-const someVisibleSelected = computed(
-  () => selectedVisibleCount.value > 0 && selectedVisibleCount.value < visibleIds.value.length,
-);
 
 const selectedBatchItems = computed<BatchCopySourceItem[]>(() => {
   const set = new Set(selectedIds.value);
@@ -311,17 +311,6 @@ const statusTag = computed(() => {
   };
 });
 
-// trimScope: intersect selectedIds with visibleIds whenever filter changes
-watch(visibleIds, (nextVisible) => {
-  if (!multiSelect.value || selectedIds.value.length === 0) {
-    return;
-  }
-  const set = new Set(nextVisible);
-  const trimmed = selectedIds.value.filter((id) => set.has(id));
-  if (trimmed.length !== selectedIds.value.length) {
-    selectedIds.value = trimmed;
-  }
-});
 
 function runWithUnsavedGuard(action: () => void): void {
   if (!anyUnsaved.value) {
@@ -411,13 +400,22 @@ function applyRouteOpenCreator(): void {
   void router.replace({ query: restQuery });
 }
 
+let iconRequest = 0;
 async function loadIcons(): Promise<void> {
+  const token = ++iconRequest;
+  const id = projectId.value;
   iconsLoading.value = true;
   try {
     const [groupsRes, iconsRes] = await Promise.all([
       projectsApi.listGroups(projectId.value),
       projectsApi.listIcons(projectId.value, { page: 1, pageSize: 500 }),
     ]);
+    for (let page = 2; page <= iconsRes.totalPages; page++) {
+      if (token !== iconRequest || id !== projectId.value) return;
+      const next = await projectsApi.listIcons(id, { page, pageSize: 500 });
+      iconsRes.icons.push(...next.icons);
+    }
+    if (token !== iconRequest || id !== projectId.value) return;
     groups.value = groupsRes.groups;
     ungroupedCount.value = groupsRes.ungroupedCount;
     icons.value = iconsRes.icons;
@@ -436,7 +434,7 @@ async function loadIcons(): Promise<void> {
   } catch (error) {
     toast.show(formatErrorMessage(error, '加载草稿图标失败'), 'danger');
   } finally {
-    iconsLoading.value = false;
+    if (token === iconRequest) iconsLoading.value = false;
   }
 }
 
@@ -690,15 +688,7 @@ function toggleCheck(id: string): void {
 }
 
 function toggleSelectAllVisible(): void {
-  if (visibleIds.value.length === 0) {
-    return;
-  }
-  if (allVisibleSelected.value) {
-    const visibleSet = new Set(visibleIds.value);
-    selectedIds.value = selectedIds.value.filter((id) => !visibleSet.has(id));
-  } else {
-    selectedIds.value = Array.from(new Set([...selectedIds.value, ...visibleIds.value]));
-  }
+  selectedIds.value = toggleVisible(selectedIds.value, visibleIds.value);
 }
 
 function onBatchCopied(succeededIds: string[]): void {
@@ -781,7 +771,7 @@ async function exportSelectedSvg(): Promise<void> {
 }
 
 async function executeBatchDelete(): Promise<void> {
-  if (selectedIds.value.length === 0) {
+  if (!editable.value || batchDeleting.value || selectedIds.value.length === 0) {
     return;
   }
   batchDeleting.value = true;
@@ -1173,7 +1163,10 @@ onBeforeUnmount(() => {
                 </button>
               </div>
 
-              <button
+              <button v-if="multiSelect" class="btn btn-sm" :disabled="!visibleIds.length" @click="toggleSelectAllVisible">
+              {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
+            </button>
+            <button
                 type="button"
                 class="btn"
                 :class="{ 'btn-selected': multiSelect }"
@@ -1233,20 +1226,14 @@ onBeforeUnmount(() => {
             v-if="multiSelect"
             ref="batchBarRef"
             :source-project-id="projectId"
-            :visible-count="visibleIds.length"
-            :selected-visible-count="selectedVisibleCount"
-            :all-visible-selected="allVisibleSelected"
-            :some-visible-selected="someVisibleSelected"
             :selected-items="selectedBatchItems"
             :editable-draft="editable"
             :exporting="exportingSvg"
             :deleting="batchDeleting"
             :delete-error="batchDeleteError"
-            @toggle-select-all="toggleSelectAllVisible"
-            @exit-multi-select="
-              multiSelect = false;
-              selectedIds = [];
-            "
+            @clear="selectedIds = []"
+            @remove="toggleCheck"
+            @move="moveOpen = true"
             @add-to-basket="addSelectedToBasket"
             @export-svg="exportSelectedSvg"
             @batch-delete-confirm="executeBatchDelete"
@@ -1294,6 +1281,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 3-branch Unsaved Leave Guard Modal -->
+    <BatchMoveGroupModal v-if="editable" :open="moveOpen" :project-id="projectId"
+      :groups="groups" :selection="{ mode: 'ids', ids: selectedIds }" :selected-count="selectedIds.length"
+      @close="moveOpen = false" @applied="selectedIds = []; loadIcons()" />
     <RModal
       :open="unsavedGuardOpen"
       title="有未保存的修改"

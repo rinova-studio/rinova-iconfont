@@ -72,3 +72,13 @@ pnpm typecheck、pnpm build 和 git diff --check 通过。增量单测覆盖 sou
 - 08 已开发。管理列表使用已有接口，管理员可停用及重新启用，普通成员只读已启用库。新增目录排除已加入库，保留自定义导入。停用不删除数据，按原接口取消团队默认选择。只保留顶部返回草稿入口。
 - 改动集中在 apps/web/src/components/workbench 下的 InlineCreatorView.vue、JoinedLibraries.vue、IconifyCatalog.vue、iconify-catalog.ts 和 iconify-catalog.test.ts。
 - 检查与自检结果见[本步开发记录](2026-12-23-jiuzhang-song-rina-workbench-feedback.md)。交独立测试复核管理员和成员视角、停用后选择清理、重新启用及新增目录。
+
+## 2026-12-23 00:32 按需预览、中文检索和项目筛选
+
+Rina · 开发 · detached b7e238f · 待独立测试
+
+IconifyCatalog、CatalogSamples、preview-pool 按可见附近卡片加载，同请求合并，离开移除等待任务，并发 3，成功缓存 5 分钟、最多 96 条及 400 万 SVG 字符，失败按卡重试。隔离模拟 36 库、每次 40 ms、每次附近 6 库。首开、滚动、重开旧版各 12 次，新版 6、6、0 次，前六项数据就绪从 284、283、286 ms 降至 83、83、不到 1 ms。非实网耗时。模拟第九条同时冷请求可触发本地 429，上游 429 被包装为 502，超时 504。用户现场具体原因缺响应体。
+
+InlineCreatorView、ProjectWorkbenchView、library-query 按库扩展中文词，保留本地原文，复用共享映射，按来源去重。购物车匹配 cart、trolley、basket，设置匹配 settings、setting、gear、cog。未覆盖词可能退回拼音。快照或目录取总数，未知隐藏。按当前项目来源筛选，管理用弹窗。
+
+增量单测含同义词、来源键、缓存合并及失败重试等 14 文件 100 项通过，pnpm typecheck、pnpm build、git diff --check 通过。未改接口。待测真实失败响应、弱网滚动、单库与全部、加入前后筛选及管理弹窗。

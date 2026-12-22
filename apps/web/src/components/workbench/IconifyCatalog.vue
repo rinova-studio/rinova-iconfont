@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { searchTerms } from './library-query';
+import CatalogSamples from './CatalogSamples.vue';
+import { requestPreview } from './preview-pool';
 import StreamEnd from './StreamEnd.vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
@@ -30,8 +33,6 @@ const detailResult = ref<IconifyPreviewResponse>();
 const detailError = ref('');
 const loading = ref(false);
 const retry = ref(0);
-const previews = ref<Record<string, IconifyPreviewResponse | null>>({});
-const saved = new Map<string, IconifyPreviewResponse>();
 const hits = computed(() => new Map(comparison.value?.groups.map(group => [group.prefix, group.names])));
 const results = computed(() => {
   const items = mode.value === 'compare'
@@ -71,7 +72,7 @@ async function compare() {
   compareError.value = '';
   page.value = 1;
   try {
-    comparison.value = await sourcesApi.compareIconify(query);
+    comparison.value = await sourcesApi.compareIconify(searchTerms(query)[0]!);
   } catch (error) {
     compareError.value = formatErrorMessage(error, '跨库搜索失败，请重试');
   } finally {
@@ -94,64 +95,22 @@ watch([filter, mode, detailQuery, comparison], () => {
 watch(detailQuery, () => { detailPage.value = 1; });
 onMounted(focusInput);
 
-watch(retry, () => {
-  for (const key in previews.value) if (previews.value[key] === null) delete previews.value[key];
-});
-watch([visible, detail, retry], ([items, current], _, cleanup) => {
-  if (current) return;
-  let stale = false;
-  if (page.value === 1) previews.value = {};
-  const queue = items.filter(item => previews.value[item.prefix] === undefined);
-  async function worker() {
-    while (!stale) {
-      const item = queue.shift();
-      if (!item) return;
-      const prefix = item.prefix;
-      const names = mode.value === 'compare' ? hits.value.get(prefix) : undefined;
-      const key = [prefix, ...(names ?? [])].join(':');
-      const cached = saved.get(key);
-      if (cached) {
-        previews.value[prefix] = cached;
-        continue;
-      }
-      try {
-        const result = await sourcesApi.previewIconify(names
-          ? { mode: 'matches', prefix, names }
-          : { mode: 'samples', prefix, samples: item.samples.filter(name => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) && name.length <= 128).slice(0, 8) });
-        if (saved.size >= 24) saved.delete(saved.keys().next().value!);
-        saved.set(key, result);
-        if (!stale) previews.value[prefix] = result;
-      } catch {
-        if (!stale) previews.value[prefix] = null;
-      }
-    }
-  }
-  const timer = setTimeout(() => {
-    for (let i = 0; i < Math.min(3, items.length); i++) void worker();
-  }, 200);
-  cleanup(() => { stale = true; clearTimeout(timer); });
-}, { immediate: true });
-
 watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, cleanup) => {
   if (!item) return;
   if (pageNumber === 1) detailResult.value = undefined;
   loading.value = true;
   detailError.value = '';
-  let stale = false;
-  const timer = setTimeout(async () => {
-    try {
-      const data = await sourcesApi.previewIconify({ mode: 'browse', prefix: item.prefix, query, page: pageNumber });
-      if (!stale) {
+  let cancel: (() => void) | undefined;
+  const timer = setTimeout(() => {
+    cancel = requestPreview({ mode: 'browse', prefix: item.prefix, query: searchTerms(query)[0]!, page: pageNumber }, (data, error) => {
+      if (data) {
         const previous = detailResult.value;
         detailResult.value = previous ? { ...data, icons: previous.icons.concat(data.icons) } : data;
-      }
-    } catch (error) {
-      if (!stale) detailError.value = formatErrorMessage(error, '图库预览失败，请重试');
-    } finally {
-      if (!stale) loading.value = false;
-    }
+      } else detailError.value = formatErrorMessage(error, '图库预览失败，请重试');
+      loading.value = false;
+    });
   }, query && pageNumber === 1 ? 300 : 0);
-  cleanup(() => { stale = true; clearTimeout(timer); });
+  cleanup(() => { cancel?.(); clearTimeout(timer); });
 });
 </script>
 
@@ -194,26 +153,14 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
           <button type="button" class="open" :aria-label="'浏览 ' + item.name" @click="browse(item)">
             <span class="heading"><strong>{{ item.name }}</strong><span v-if="item.enabled" class="badge">已启用</span></span>
             <span class="meta"><code>{{ item.prefix }}</code> · {{ item.total.toLocaleString() }} 枚 · {{ item.licenseSpdx || item.licenseTitle || '许可未知' }}</span>
-            <span class="strip">
-              <template v-if="previews[item.prefix]?.icons.length">
-                <template v-for="icon in previews[item.prefix]?.icons" :key="icon.name">
-                  <img v-if="icon.svg" :src="imageUrl(icon.svg)" :alt="icon.name" :title="icon.name" />
-                  <span v-else :title="icon.name + ' 暂不可预览'">—</span>
-                </template>
-              </template>
-              <span v-else-if="previews[item.prefix] === undefined" class="loading">加载样例…</span>
-              <span v-else>暂无样例，点击浏览图库</span>
-            </span>
           </button>
+          <CatalogSamples :item="item" :names="mode === 'compare' ? hits.get(item.prefix) : undefined" @browse="browse(item)" />
           <div class="foot">
             <button type="button" class="link" @click="browse(item)">浏览图标 →</button>
             <button type="button" class="btn btn-sm" :disabled="!!choosing || catalogAction(item) === 'unavailable'"
               @click="emit('choose', item, mode === 'compare' ? comparison?.query ?? '' : '')">{{ actionLabel(item) }}</button>
           </div>
         </article>
-      </div>
-      <div v-if="visible.some(item => previews[item.prefix] === null)" class="summary" role="status">
-        部分样例加载失败。<button type="button" class="link" @click="retry++">重试</button>
       </div>
     </template>
     <template v-else>
@@ -258,7 +205,7 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
 
 <style scoped>
 .catalog { flex: 1; min-height: 0; overflow: auto; align-content: start; container-type: inline-size; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; color: var(--ink); }
-.toolbar, .summary, .heading, .foot, .strip, .modes { display: flex; align-items: center; }
+.toolbar, .summary, .heading, .foot, .modes { display: flex; align-items: center; }
 .toolbar, .summary, .foot { flex-wrap: wrap; gap: 10px; }
 .toolbar .input { flex: 1 1 210px; min-width: 0; }
 .modes .btn + .btn { margin-left: -1px; }
@@ -275,9 +222,8 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
 .heading { width: 100%; font-size: 15px; overflow-wrap: anywhere; }
 .badge { font-size: 11px; padding: 3px 6px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
 .meta { padding-bottom: 7px; }
-.strip, .tile { background: var(--bg-subtle); color: var(--ink); }
-.strip { width: 100%; min-height: 72px; justify-content: space-evenly; font-size: 12px; margin-top: auto; }
-.strip img, .tile img { width: 30px; height: 30px; object-fit: contain; }
+.tile { background: var(--bg-subtle); color: var(--ink); }
+.tile img { width: 30px; height: 30px; object-fit: contain; }
 .foot { padding: 12px 16px; }
 .link { padding: 4px 0; color: var(--accent); font-size: 13px; }
 .link:hover { text-decoration: underline; }
@@ -291,7 +237,6 @@ watch([detail, detailPage, detailQuery, retry], ([item, pageNumber, query], _, c
   .foot { padding: 10px 8px; }
   .modes { flex-wrap: wrap; }
   .modes .btn { padding-inline: 7px; font-size: 12px; }
-  .strip img { width: min(22%, 26px); height: 26px; }
   .heading { flex-wrap: wrap; }
   .choose { margin-left: 0; }
 }

@@ -4,22 +4,29 @@ import { formatErrorMessage } from '../../utils/error-messages';
 // 同一目录的写操作共享 revision。按点击顺序执行，每次使用上一轮返回的版本。
 export function modelTests(run: (key: string) => Promise<void>) {
   const pending = reactive(new Set<string>());
+  const running = reactive(new Set<string>());
   const failures = reactive(new Map<string, string>());
   let queue = Promise.resolve();
   function test(key: string) {
     if (pending.has(key)) return queue;
+    if (!pending.size) running.add(key);
     pending.add(key);
     failures.delete(key);
     queue = queue.then(async () => {
       try {
+        running.add(key);
         await run(key);
       } catch (error) {
         failures.set(key, formatErrorMessage(error, '请求失败，请重试'));
       } finally {
+        running.delete(key);
         pending.delete(key);
       }
     });
     return queue;
   }
-  return { pending, failures, test };
+  function label(key: string) {
+    return running.has(key) ? '测试中' : pending.has(key) ? '排队中' : '测试连接';
+  }
+  return { pending, failures, test, label };
 }

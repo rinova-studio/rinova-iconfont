@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toggleVisible } from '../components/workbench/selection';
 import type {
   ProjectSummary,
   ReleaseDetail,
@@ -120,17 +121,6 @@ const filteredIcons = computed(() => {
   });
 });
 
-// trimScope: narrow filter intersects selectedIds with visible items
-watch(filteredIcons, (visible) => {
-  if (!multiSelect.value || selectedIds.value.length === 0) {
-    return;
-  }
-  const visibleSet = new Set(visible.map((i) => i.id));
-  const next = selectedIds.value.filter((id) => visibleSet.has(id));
-  if (next.length !== selectedIds.value.length) {
-    selectedIds.value = next;
-  }
-});
 
 function resolveSvg(icon: ReleaseIconItem): string {
   if (icon.mode === 'font' && icon.monochromeSvg) {
@@ -216,16 +206,13 @@ const selectedVisibleCount = computed(
 const allVisibleSelected = computed(
   () => visibleIds.value.length > 0 && selectedVisibleCount.value === visibleIds.value.length,
 );
-const someVisibleSelected = computed(
-  () => selectedVisibleCount.value > 0 && !allVisibleSelected.value,
-);
 
 const selectedBatchItems = computed<BatchCopySourceItem[]>(() => {
   if (!project.value || !currentRelease.value) {
     return [];
   }
   const set = new Set(selectedIds.value);
-  return filteredIcons.value
+  return allIcons.value
     .filter((i) => set.has(i.id))
     .map((icon) => ({
       id: icon.id,
@@ -348,13 +335,7 @@ function toggleCheck(id: string): void {
 }
 
 function toggleSelectAllVisible(): void {
-  if (allVisibleSelected.value) {
-    const visibleSet = new Set(visibleIds.value);
-    selectedIds.value = selectedIds.value.filter((id) => !visibleSet.has(id));
-  } else {
-    const merged = new Set([...selectedIds.value, ...visibleIds.value]);
-    selectedIds.value = Array.from(merged);
-  }
+  selectedIds.value = toggleVisible(selectedIds.value, visibleIds.value);
 }
 
 function handleCopiedRemoveSucceeded(ids: string[]): void {
@@ -620,7 +601,10 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <button
+        <button v-if="multiSelect" class="btn btn-sm" :disabled="!visibleIds.length" @click="toggleSelectAllVisible">
+              {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
+            </button>
+            <button
           type="button"
           class="btn"
           :class="{ 'btn-selected': multiSelect }"
@@ -670,15 +654,11 @@ onBeforeUnmount(() => {
           v-if="multiSelect && currentRelease"
           :source-project-id="projectId"
           :selected-items="selectedBatchItems"
-          :visible-count="filteredIcons.length"
-          :selected-visible-count="selectedVisibleCount"
-          :all-visible-selected="allVisibleSelected"
-          :some-visible-selected="someVisibleSelected"
           :editable-draft="false"
           :exporting="exporting"
-          @toggle-select-all="toggleSelectAllVisible"
-          @exit-multi-select="toggleMultiSelect"
-          @add-to-basket="handleAddSelectedToBasket"
+          @clear="selectedIds = []"
+            @remove="toggleCheck"
+            @add-to-basket="handleAddSelectedToBasket"
           @export-svg="exportSelectedSvg"
           @copied="handleCopiedRemoveSucceeded"
         />
