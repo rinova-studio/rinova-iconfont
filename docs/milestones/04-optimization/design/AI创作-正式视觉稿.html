@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 创作 · 正式视觉稿 | Rinova Iconfont</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 "Helvetica Neue","PingFang SC",sans-serif;background:#edf1f6;color:#171c26;font-variant-numeric:tabular-nums}
+header,nav,.line,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#171c26;color:white;padding:14px 24px;border-top:3px solid #33599a}header b{letter-spacing:1.6px}header span{color:#bdcee8}a,button{font:inherit;text-decoration:none;background:transparent;color:inherit;border:0;cursor:pointer;padding:7px 11px}a:hover,button:hover{background:#dce6f5;color:#213e71}button:focus-visible,a:focus-visible{outline:2px solid #6d93d4;outline-offset:-2px}button:disabled{opacity:.35;cursor:default}button[aria-pressed=true],button[aria-current=true]{background:#33599a;color:white}nav{padding:8px 18px;background:white;border-bottom:1px solid #d7dee9;gap:3px;font-size:13px}.push{margin-left:auto}
+main{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;padding:18px 24px}aside{max-height:calc(100dvh - 170px);overflow:auto}aside button{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:7px 10px;font-size:13px}aside span{font:12px monospace;opacity:.75}aside small{display:block;color:#535e70;padding:10px;font-weight:bold;letter-spacing:1px}h1{font-size:20px;margin:0}p{margin:4px 0 14px;color:#535e70}#stage{display:flex;justify-content:center;align-items:flex-start;gap:16px}figure{margin:0;min-width:0;text-align:center}figcaption{font-size:12px;color:#535e70;margin-bottom:6px}figure a{padding:0;display:block}img{display:block;max-height:max(435px,calc(100dvh - 277px));max-width:100%;height:auto;width:auto;margin:auto;box-shadow:0 1px 6px #22365218}#stage.both{display:grid;grid-template-columns:minmax(0,3.33fr) minmax(0,1fr)}footer{font-size:12px;color:#535e70;margin-top:12px}.line button{background:white}#position{color:#535e70;font:13px monospace}
+@media(max-width:820px){main{display:block;padding:10px}header{padding:10px;gap:5px;font-size:12px}nav{padding:6px}nav button,header a{padding:5px 7px}aside{display:flex;overflow:auto;gap:4px;margin-bottom:12px}aside small{display:none}aside button{flex:none;width:auto;white-space:nowrap;gap:5px}.line{gap:4px}h1{font-size:16px}.line button{padding:6px 9px}#stage.both{display:flex;flex-direction:column;align-items:center}img{max-height:unset}p{font-size:13px}header span{width:100%}header .push{margin-left:0}}
+</style>
+<header><b>RINOVA ICONFONT</b><span>04 优化　/　11 AI 创作　/　正式视觉稿</span><a class="push" href="AI创作-整卡点选.html">体验交互原型 ↗</a><a href="AI创作-整卡说明.md">设计与验收说明 ↗</a></header>
+<nav aria-label="画幅"><button data-view="both">并排对照</button><button data-view="desk">桌面</button><button data-view="phone">窄屏</button><span class="push" id="position"></span></nav>
+<main><aside id="menu" aria-label="画面索引"></aside>
+<article><div class="line"><h1 id="heading"></h1><button class="push" id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div>
+<p id="note"></p><div id="stage"></div>
+<footer>点击画面查看原尺寸。使用左右方向键切换状态。截图来自已确认的离线原型，示例数据仅供审阅。</footer>
+</article></main>
+<script>
+const states=[
+['连续对话','打开时展示「观山」V3。画布已有预览，仍未勾选任何图标。'],
+['生成数量','进入新创作，数量默认 1。可选 1、2、3、4，模型与推理强度保留在输入框下方。'],
+['单个结果','仅展示一枚候选，不补空位。首次预览不自动选中，加入按钮禁用。'],
+['两个结果','两枚候选平分可用宽度，实际尺寸区同步显示两枚。'],
+['三个结果','三枚候选同一行排列，画布和工具的位置不变。'],
+['四个结果','四枚为上限。下方用同一组图标对照选择和预览。'],
+['单选 · 山君','点击山君，画布、会话和唯一的待加入项同时切换到山君。'],
+['替换 · 观山','点击观山替换山君。连续浏览时不会累积待加入项。'],
+['仅预览 · 逐风','点击尺寸样例查看逐风。当前画布指向逐风，待加入仍只有观山。'],
+['多选 · 浅色','主动开启多选后点击山君。观山、山君均被勾选，山君是当前编辑对象。'],
+['多选 · 深色','与上一画面对照。仅点右上角开关，候选、画布、操作区和实际尺寸同步变色，左栏保持浅色。'],
+['四档实际尺寸','在深色背景下展开全部，16、20、24、32 px 共用同一深浅开关。'],
+['连续修改','切回浅色，点已选的观山继续修改眼神和耳朵。V3 沿用 V2 的眼神，两枚仍在选择中。'],
+['版本对照','左图为历史 V1，右图为当前 V3。进入对比不写入项目。'],
+['回退续改','回到 V1 再改为笑眼，产生基于 V1 的 V4。V2 和 V3 仍在原对话中。'],
+['手动调整','放大观山到 105%，摘要显示手调状态。调整只影响当前工作副本。'],
+['取消一项','点击山君摘要旁的 ×，仅保留观山 V4 的手调版本。提交前核对目标和所选内容。'],
+['加入成功','点击加入后只写入所选的模拟草稿。反馈目标和数量，清空选择，避免重复提交。'],
+['查看草稿','打开图标草稿，核对本页新增的观山 V4 手调快照。此处没有发布版本。']
+]
+const $=id=>document.getElementById(id),num=i=>String(i+1).padStart(2,'0')
+let index=0,view=innerWidth<820?'phone':'both'
+const groups={0:'创作与生成',6:'选择与预览',12:'调整与版本',16:'提交与反馈'}
+states.forEach(([label],i)=>{
+ if(groups[i]){const h=document.createElement('small');h.textContent=groups[i];$('menu').append(h)}
+ const b=document.createElement('button');b.innerHTML='<span>'+num(i)+'</span>'+label;b.onclick=()=>{location.hash=num(i)};$('menu').append(b)
+})
+function render(){
+ index=Math.max(0,Math.min(states.length-1,parseInt(location.hash.slice(1),10)-1||0))
+ $('heading').textContent=states[index][0];$('note').textContent=states[index][1]
+ $('position').textContent=num(index)+' / '+states.length
+ $('prev').disabled=index===0;$('next').disabled=index===states.length-1
+ document.querySelectorAll('aside button').forEach((b,i)=>b.setAttribute('aria-current',i===index))
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',view===b.dataset.view))
+ $('stage').className=view
+ $('stage').innerHTML=(view==='both'?[1512,390]:[view==='desk'?1512:390]).map(w=>{
+ const src='AI创作-正式视觉稿/'+num(index)+'-'+w+'.png'
+ const size=w===1512?'桌面 · 1512 × 982':'窄屏 · 390 × 844'
+ return '<figure><figcaption>'+size+'</figcaption><a target="_blank" rel="noopener" href="'+src+'"><img src="'+src+'" alt="'+size+' '+states[index][0]+'"></a></figure>'
+ }).join('')
+ const m=$('menu'),b=m.querySelector('[aria-current=true]')
+ const a=b.getBoundingClientRect(),r=m.getBoundingClientRect()
+ if(a.bottom>r.bottom)m.scrollTop+=a.bottom-r.bottom
+ if(a.top<r.top)m.scrollTop+=a.top-r.top
+ if(a.right>r.right)m.scrollLeft+=a.right-r.right
+ if(a.left<r.left)m.scrollLeft+=a.left-r.left
+}
+$('prev').onclick=()=>location.hash=num(index-1)
+$('next').onclick=()=>location.hash=num(index+1)
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render()})
+onhashchange=render
+onkeydown=e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()}
+render()
+</script></html>
