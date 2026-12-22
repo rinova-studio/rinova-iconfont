@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { expect, test, type Page } from '@playwright/test';
 
@@ -628,11 +629,20 @@ for(const width of [1512,390]){
   test('R3-11 整卡、数量、历史和统一深浅 '+width,async({page})=>{
     test.setTimeout(40000);
     const name='model'+width+run;
+    let upstreamCalls=0;
+    let stopStarted=false;
+    let stopClosed=false;
     const mock=createServer((req,res)=>{
       let raw='';
       req.on('data',chunk=>raw+=chunk);
       req.on('end',()=>{
         if(req.url==='/api/tags') return res.end(JSON.stringify({models:[{name}]}));
+        upstreamCalls++;
+        if(raw.includes('停止检查')){
+          stopStarted=true;
+          res.on('close',()=>{stopClosed=true;});
+          return;
+        }
         const body=JSON.parse(raw||'{}');
         const count=Number(raw.match(/生成 (\d) 套/)?.[1]??1);
         const content=JSON.stringify({concept:'测试方案',candidates:raw.includes('修改边角')?[ICONS[2]]:ICONS.slice(0,count),summary:'已修改',svg:shape(10)});
@@ -653,8 +663,25 @@ for(const width of [1512,390]){
       await mutate(page,{action:'service',enabled:true});
       const result=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'默认数量'}});
       expect(result.status(),await result.text()).toBe(200);
-      const expected=process.env.RINOVA_DEFAULT_COUNT==='1'?1:4;
-      expect((await result.json()).requestedCount).toBe(expected);
+      const generated=await result.json();
+      expect(generated.requestedCount).toBe(1);
+      expect(generated.candidates).toHaveLength(1);
+      if(width===1512){
+        const before=upstreamCalls;
+        for(const count of [0,-1,1.5,5,'invalid']){
+          const denied=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'数量边界',count}});
+          expect(denied.status()).toBe(400);
+          expect((await denied.json()).error.code).toBe('VALIDATION_ERROR');
+        }
+        expect(upstreamCalls).toBe(before);
+        for(const count of [1,2,3,4]){
+          const explicit=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'显式数量',count}});
+          expect(explicit.status()).toBe(200);
+          const batch=await explicit.json();
+          expect(batch.requestedCount).toBe(count);
+          expect(batch.candidates).toHaveLength(count);
+        }
+      }
       const project=await createProjectViaApi(page,name,name);
       await page.setViewportSize({width,height:width===390?844:982});
       await page.goto('/workbench/'+project.id+'/draft');
@@ -669,6 +696,14 @@ for(const width of [1512,390]){
       const cards=page.locator('.choices button');
       const selected=page.locator('.choices button[aria-pressed=true]');
       const submit=page.locator('.pick-tools .btn-blue');
+      const description=page.getByLabel('图标描述',{exact:true});
+      await description.fill('停止检查');
+      await page.getByLabel('生成图标',{exact:true}).click();
+      await expect.poll(()=>stopStarted).toBe(true);
+      await page.locator('.composer .stopping').click();
+      await expect.poll(()=>stopClosed).toBe(true);
+      await expect(description).toHaveValue('停止检查');
+      await expect(cards).toHaveCount(0);
       for(const n of [1,2,3,4]){
         if(n>1) await page.getByText('新创作',{exact:true}).click();
         const numbers=page.locator('.quantity button');
@@ -737,6 +772,28 @@ for(const width of [1512,390]){
       await cards.first().click();
       await expect(submit).toBeDisabled();
       expect(await count()).toBe(1);
+      // 同一批次第二项返回 skipped，真实提交只重试保留的失败项。
+      await page.locator('.pick-tools').getByText('多选',{exact:true}).click();
+      await cards.nth(1).click();
+      await cards.nth(2).click();
+      await expect(selected).toHaveCount(2);
+      const endpoint='/api/projects/'+project.id+'/imports/commit';
+      await page.route('**'+endpoint,route=>{
+        const batch=route.request().postDataJSON();
+        batch.items[1].skip=true;
+        return route.continue({postData:JSON.stringify(batch)});
+      },{times:1});
+      await submit.click();
+      await expect.poll(count).toBe(2);
+      await expect(selected).toHaveCount(1);
+      await expect(cards.nth(2)).toHaveAttribute('aria-pressed','true');
+      const retry=page.waitForRequest(r=>r.url().endsWith(endpoint));
+      await submit.click();
+      const retried=(await retry).postDataJSON().items;
+      expect(retried).toHaveLength(1);
+      expect(retried[0].displayName).toBe('三角');
+      await expect.poll(count).toBe(3);
+      await expect(selected).toHaveCount(0);
     }finally{
       mock.closeAllConnections();
       mock.close();
@@ -906,3 +963,262 @@ for(const width of [1512,390]){
     for(const lib of libs.slice(0,2)) await setEnabled(lib,false);
   });
 }
+
+// 仅在明确允许公网验证时注册。串行只读，任一错误即停止，禁止自动重试。
+if (process.env.RINOVA_LIVE_ICONIFY === '1') {
+  test('R5-live Iconify 公开库只读预览', async ({page}) => {
+    test.setTimeout(60000);
+    for (const [prefix,query,key] of [['lucide','',''],['lucide','shopping-cart','shopping-cart'],['ep','setting','setting']] as const) {
+      const started=Date.now();
+      const response=await page.request.post('/api/sources/iconify/preview',{
+        data:{mode:'browse',prefix,query,page:1},timeout:15000,
+      });
+      const body=await response.json();
+      console.log(prefix,query,response.status(),body.total,body.icons?.map((i:{name:string})=>i.name),Date.now()-started,body.error?.code);
+      expect(response.status(),body.error?.message).toBe(200);
+      expect(body.total).toBeGreaterThan(0);
+      expect(body.icons.some((i:{name:string;svg:string})=>(!key||i.name===key)&&i.svg?.includes('<svg'))).toBe(true);
+      if(prefix==='lucide') await page.waitForTimeout(2500);
+    }
+  });
+}
+
+test('R5-08-09 已登录成员的图库、项目和账号动态变更',async({page,browser})=>{
+  const name='member'+run;
+  const project=await createProjectViaApi(page,name,name);
+  const base='/api/projects/'+project.id;
+  const user=await page.request.post('/api/admin/users',{data:{username:name,displayName:name,role:'member'}});
+  expect(user.status()).toBe(201);
+  const {user:{id},temporaryPassword}=await user.json();
+  const member=await browser.newPage();
+  const login=async()=>member.request.post('/api/auth/login',{data:{username:name,password:temporaryPassword}});
+  const setActive=async(isActive:boolean)=>{
+    expect((await page.request.patch('/api/admin/users/'+id+'/status',{data:{isActive}})).status()).toBe(200);
+  };
+  const target=async()=> (await (await page.request.get(base+'/icons')).json()).total;
+  const add=member.locator('.selection-dock').getByText('加入',{exact:true});
+  const list=member.locator('.browse-card');
+  const tab=member.locator('.ext-tools .rail-tab').filter({hasText:name});
+  const data={items:[{slug:'new-icon',displayName:'新图标',svg:shape(3)}]};
+  try{
+    expect((await login()).status()).toBe(200);
+    const uploaded=await page.request.post('/api/sources/local-json',{multipart:{file:{
+      name:name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+        name,author:'test',license:'MIT',icons:[{key:'sample',displayName:'样例',body:'<path d="M3 3h12v12H3z"/>',width:24,height:24,viewBox:'0 0 24 24',tags:['sample']}]
+      }))
+    }}});
+    expect(uploaded.status()).toBe(201);
+    const {sources}=await (await page.request.get('/api/sources')).json();
+    const sourceId=sources.find((s:{name:string})=>s.name===name).id;
+    const change=async(enabled:boolean)=>{
+      expect((await page.request.patch('/api/admin/sources/'+sourceId,{data:{enabled}})).status()).toBe(200);
+    };
+    await draft(member,project.id,'外部图标库');
+    await tab.click();
+    await list.first().click();
+    await expect(add).toBeEnabled();
+    await change(false);
+    const denied=await member.request.post('/api/sources/fetch-icons',{data:{sourceId,iconKeys:['sample']}});
+    expect(denied.status()).toBe(400);
+    expect((await denied.json()).error.code).toBe('SOURCE_DISABLED');
+    await add.click();
+    await expect(tab).toHaveCount(0);
+    await expect(add).toHaveCount(0);
+    expect(await target()).toBe(0);
+    await change(true);
+    await draft(member,project.id,'外部图标库');
+    await tab.click();
+    await list.first().click();
+    await expect(add).toBeEnabled();
+    expect((await page.request.post(base+'/archive')).status()).toBe(200);
+    const refused=member.waitForResponse(r=>r.url().endsWith(base+'/imports/commit'));
+    await add.click();
+    const response=await refused;
+    expect(response.status()).toBe(403);
+    expect((await response.json()).error.code).toBe('PROJECT_ARCHIVED');
+    expect(await target()).toBe(0);
+    expect((await page.request.post(base+'/unarchive')).status()).toBe(200);
+    expect((await member.request.get(base+'/icons')).status()).toBe(200);
+    await setActive(false);
+    expect((await member.request.get(base+'/icons')).status()).toBe(401);
+    expect((await member.request.post(base+'/imports/commit',{data})).status()).toBe(401);
+    expect((await login()).status()).toBe(403);
+    await setActive(true);
+    expect((await member.request.get(base+'/icons')).status()).toBe(401);
+    expect(await target()).toBe(0);
+    expect((await login()).status()).toBe(200);
+    expect((await member.request.post(base+'/imports/commit',{data})).ok()).toBeTruthy();
+    expect(await target()).toBe(1);
+    await change(false);
+  }finally{await member.close();}
+});
+
+test('R5-03 本地库追加失败后原位重试',async({page})=>{
+  const name='retry'+run;
+  const project=await createProjectViaApi(page,name,name);
+  const icons=Array.from({length:105},(_,i)=>({
+    key:'fixture-'+String(i).padStart(3,'0'),displayName:'样例'+i,width:24,height:24,
+    viewBox:'0 0 24 24',body:'<path d="M3 3h12v12H3z"/>',tags:['fixture']
+  }));
+  const uploaded=await page.request.post('/api/sources/local-json',{multipart:{file:{
+    name:name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({name,author:'QA',license:'MIT',icons}))
+  }}});
+  expect(uploaded.status()).toBe(201);
+  const {sources}=await (await page.request.get('/api/sources')).json();
+  const id=sources.find((s:{name:string})=>s.name===name).id;
+  let attempts=0;
+  const opening:number[]=[];
+  let inTab=false;
+  const names:string[]=[];
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/sources/search',async r=>{
+    const input=r.request().postDataJSON();
+    if(input.sourceIds[0]!==id) return r.continue();
+    if(!inTab){
+      opening.push(input.start);
+      return r.continue();
+    }
+    if(input.start===48 && ++attempts===1)
+      return r.fulfill({status:503,json:{error:{code:'SOURCE_UNAVAILABLE',message:'模拟追加失败'}}});
+    const response=await r.fetch();
+    const data=await response.json();
+    names.push(...data.results.map((item:{iconName:string})=>item.iconName));
+    return r.fulfill({response});
+  });
+  await draft(page,project.id,'外部图标库');
+  const grid=page.locator('.ext-scroll');
+  const cards=grid.locator('.browse-card');
+  await expect(cards.first()).toBeVisible();
+  console.log('默认范围首次打开请求 start',opening);
+  inTab=true;
+  await page.locator('.ext-tools .rail-tab').filter({hasText:name}).click();
+  await expect.poll(()=>names.length).toBe(48);
+  await expect(cards.first()).toBeVisible();
+  await cards.first().click();
+  await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+  const retry=grid.getByRole('button',{name:/重试失败库/});
+  await expect(retry).toBeVisible();
+  expect(names).toHaveLength(48);
+  const scroll=await grid.evaluate(el=>el.scrollTop);
+  expect(scroll).toBeGreaterThan(0);
+  await retry.click();
+  await expect.poll(()=>names.length).toBeGreaterThanOrEqual(96);
+  await expect(retry).toHaveCount(0);
+  expect(await grid.evaluate(el=>el.scrollTop)).toBeGreaterThanOrEqual(scroll-100);
+  await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect(grid.getByText('已显示全部')).toBeAttached();
+  expect(attempts).toBe(2);
+  expect(names).toHaveLength(105);
+  expect(new Set(names).size).toBe(105);
+  await expect(page.locator('.selection-dock')).toContainText('已选 1 个');
+  await grid.evaluate(el=>el.scrollTop=0);
+  await expect(cards.first()).toHaveAttribute('aria-pressed','true');
+  expect((await page.request.patch('/api/admin/sources/'+id,{data:{enabled:false}})).ok()).toBeTruthy();
+});
+
+test('R5-标签 草稿与版本贴合主标签，设置保留内部间距',async({page})=>{
+  const project=await createProjectViaApi(page,'间距'+run,'spacing-'+run);
+  await importIconViaApi(page,project.id,'example','间距样例',shape(4));
+  await publishReleaseViaApi(page,project.id,'1.0.0','布局验证');
+  await page.goto('/workbench/'+project.id+'/draft');
+  const tabs=page.getByRole('navigation',{name:'工作台子页签'});
+  for(const width of [1512,390]){
+    await page.setViewportSize({width,height:width===390?844:982});
+    for(const [label,selector] of [['图标草稿','.wb-draft-split'],['版本管理','.versions-layout'],['项目设置','.settings-layout']] as const){
+      await tabs.getByRole('button',{name:new RegExp(label)}).click();
+      const content=page.locator(selector);
+      await expect(content).toBeVisible();
+      await expect(tabs).toHaveCSS('margin-bottom','0px');
+      const gap=await content.evaluate(el=>el.getBoundingClientRect().top-document.querySelector('.wb-tabs')!.getBoundingClientRect().bottom);
+      console.log(width,label,'内容与标签间距',gap);
+      expect(gap).toBe(0);
+      if(label==='项目设置'){
+        const main=page.locator('.settings-main');
+        await expect(main).toHaveCSS('padding-top','24px');
+        const inset=await main.evaluate(el=>el.querySelector('.settings-panel')!.getBoundingClientRect().top-el.getBoundingClientRect().top+el.scrollTop);
+        console.log(width,'设置内容起点',inset);
+        expect(inset).toBe(24);
+      }
+    }
+  }
+});
+
+test('R5-工具栏 左侧库和右侧紧凑操作',async({page})=>{
+  const p=await createProjectViaApi(page,'星河商城','shop-'+run);
+  // 从本项目图形库取样，不依赖公网或第三方图库。
+  const source=readFileSync(new URL('../../apps/web/src/components/base/AppIcon.vue',import.meta.url),'utf8');
+  const shapes=Array.from(source.matchAll(/^  '?([a-z-]+)'?:\s*'(<[^']+)'/gm));
+  expect(shapes.length).toBeGreaterThan(20);
+  for(const [j,name] of ['基础图标','界面操作','导航符号'].entries()){
+    const icons=shapes.map(([,key,svg])=>({
+      key,displayName:key,width:24,height:24,viewBox:'0 0 24 24',tags:['ui'],
+      body:'<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+svg!.replace(/<(path|circle|rect|ellipse|polyline|line|polygon)\b(?![^>]*\bfill=)/g,'<$1 fill="none"')+'</g>'
+    })).filter((_,i)=>i%3===j);
+    const result=await page.request.post('/api/sources/local-json',{multipart:{file:{
+      name:'ui-'+j+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({name,author:'Rina',license:'Internal',icons}))
+    }}});
+    expect(result.status(),await result.text()).toBe(201);
+  }
+  await draft(page,p.id,'外部图标库');
+  const toolbar=page.locator('.ext-tools');
+  await expect(toolbar.locator('strong')).toHaveCount(0);
+  await expect(page.locator('.browse-card svg').first()).toBeVisible();
+  await expect(toolbar.locator('.rail-tab')).toHaveCount(4);
+  for(const width of [1512,390,320]){
+    await page.setViewportSize({width,height:width===1512?982:844});
+    const grid=page.locator('.ext-scroll');
+    await grid.evaluate(el=>el.scrollTop=0);
+    await page.mouse.move(0,0);
+    await page.waitForTimeout(350);
+    if(process.env.RINOVA_CAPTURE_DIR){
+      await page.screenshot({path:process.env.RINOVA_CAPTURE_DIR+'/gallery-'+width+'.png',animations:'disabled'});
+      await page.locator('.creator-shell').screenshot({path:process.env.RINOVA_CAPTURE_DIR+'/content-'+width+'.png',animations:'disabled'});
+    }
+    const edges=await grid.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      const first=el.querySelector('.browse-card')!.getBoundingClientRect();
+      const last=el.querySelector('.row-end')!;
+      const style=getComputedStyle(el);
+      const right=last.getBoundingClientRect().right;
+      return {left:first.left,right:innerWidth-right,width:box.width,view:innerWidth,
+        overflow:el.scrollWidth-el.clientWidth,borders:[style.borderLeftWidth,style.borderRightWidth,
+          style.borderTopWidth,style.borderBottomWidth,getComputedStyle(last).borderRightWidth],
+        firstHit:el.querySelector('.browse-card')!.contains(document.elementFromPoint(first.left,first.top+20)),
+        lastHit:last.contains(document.elementFromPoint(innerWidth-1,first.top+20))};
+    });
+    console.log(width,'网格',edges);
+    expect.soft(edges.left).toBe(0);
+    expect.soft(edges.width).toBe(edges.view);
+    expect.soft(Math.round(Math.abs(edges.right))).toBe(0); // 按可见像素验证末列，并命中最右整数像素。
+    expect.soft(edges.overflow).toBe(0);
+    expect.soft(edges.borders).toEqual(Array(5).fill('0px'));
+    expect.soft(edges.firstHit && edges.lastHit).toBe(true);
+    const positions=await toolbar.evaluate(el=>{
+      const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect().toJSON();
+      return {tabs:rect('[role=tablist]'),filter:rect('[role=combobox]'),search:rect('input'),
+        manage:rect('.ext-actions button:first-child'),add:rect('.ext-actions button:last-child'),
+        box:el.getBoundingClientRect().toJSON(),overflow:el.scrollWidth-el.clientWidth};
+    });
+    const {tabs,filter,search,manage,add,box,overflow}=positions;
+    console.log(width,'左侧间距',tabs.left-box.left,'右侧间距',box.right-add.right,'搜索宽',search.width,'溢出',overflow);
+    expect(overflow).toBe(0);
+    expect(box.right).toBeLessThanOrEqual(width);
+    expect(tabs.left-box.left).toBe(width===1512?32:10);
+    expect(box.right-add.right).toBe(width===1512?32:10);
+    expect(search.width).toBeLessThanOrEqual(248);
+    expect(filter.right).toBeLessThan(search.left);
+    expect(filter.top).toBe(search.top);
+    expect(manage.right).toBeLessThan(add.left);
+    expect(manage.top).toBe(add.top);
+    if(width===1512){
+      expect(tabs.right).toBeLessThan(filter.left);
+      expect(search.right).toBeLessThan(manage.left);
+      expect(Math.abs(search.top-manage.top)).toBeLessThan(2);
+    }else{
+      expect(manage.top).toBeGreaterThanOrEqual(search.bottom);
+    }
+    await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
+    await expect(grid.getByText('已显示全部')).toBeInViewport();
+    await expect(grid.locator('.browse-card').last()).toBeInViewport({ratio:1});
+  }
+});
