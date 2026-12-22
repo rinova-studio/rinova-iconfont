@@ -98,3 +98,11 @@ InlineCreatorView、library-query 及单测覆盖切换到已加入后再提交�
 按 Jove 实测反馈直接调整 InlineCreatorView.vue 的外部图库工具栏。状态下拉按内容宽度居左，搜索框填满剩余空间，两者整体随来源标签换行，窄屏保持同排。仅局部样式与容器变动，未改共享组件、筛选逻辑、接口或后端。
 
 library-query 增量单测 4 项、前端类型检查、Vite 隔离目录构建和 git diff --check 通过。已有打包分块大小提示。自检核对作用域、收缩规则和提交范围，未执行 E2E，待独立测试复核窄屏和多库标签换行。
+
+## 2026-12-23 00:52 QA04-02 管理弹窗关闭保留选择
+
+开发 · Rina · master · 04-optimization · 待独立复验
+
+只读对照测试报告与 m4-opt.spec.ts。RModal 捕获 Esc 时关闭弹窗，冒泡至 SelectionDock 时遮罩可能已卸载，选择条再次响应。RModal.vue 和 escape-guard.ts 在通知关闭前调用 preventDefault，复用既有层级判断，避免底层再次处理同一事件。弹窗外新按键保持原行为。
+
+escape-guard.test.ts 新增同一按键、后续独立按键和上层菜单、重连保护用例。增量单测 escape-guard、selection、library-query 共 3 文件 12 项，前端类型检查、Vite 隔离构建、git diff --check 均通过，仍有分块体积提示。只改前端与日志，未改测试材料、未执行 E2E。交测试在 1512 和 390 复跑 R3-08，复核跨层 Esc、筛选和滚动保留、停库清理。

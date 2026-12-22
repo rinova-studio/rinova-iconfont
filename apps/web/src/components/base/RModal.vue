@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
-import { shouldCloseOverlayOnEscape } from './escape-guard';
+import { consumeModalEscape } from './escape-guard';
 
 const props = withDefaults(
   defineProps<{
@@ -14,7 +14,7 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>();
 
 function onKeydown(event: KeyboardEvent): void {
-  if (props.open && shouldCloseOverlayOnEscape(event, 'modal')) {
+  if (props.open && consumeModalEscape(event)) {
     emit('close');
   }
 }

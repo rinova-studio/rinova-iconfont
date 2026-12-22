@@ -33,3 +33,13 @@ export function shouldCloseOverlayOnEscape(
   }
   return true;
 }
+
+// 捕获阶段先消费这次按键，再通知父级关闭。冒泡时弹窗节点可能已卸载。
+export function consumeModalEscape(
+  event: Pick<KeyboardEvent, 'key' | 'defaultPrevented' | 'preventDefault'>,
+  root?: Pick<Document, 'querySelector'> | null,
+): boolean {
+  if (!shouldCloseOverlayOnEscape(event, 'modal', root)) return false;
+  event.preventDefault();
+  return true;
+}

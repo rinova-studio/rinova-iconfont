@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldCloseOverlayOnEscape } from './escape-guard';
+import { consumeModalEscape, shouldCloseOverlayOnEscape } from './escape-guard';
 
 function mockRoot(matches: string[]): Pick<Document, 'querySelector'> {
   return {
@@ -41,4 +41,24 @@ it('重连对话框在上层时 Escape 不关闭底层弹窗、抽屉或工作�
   const key = { key: 'Escape', defaultPrevented: false };
   expect(shouldCloseOverlayOnEscape(key, 'drawer', root)).toBe(false);
   expect(shouldCloseOverlayOnEscape(key, 'modal', root)).toBe(false);
+});
+
+function escapeKey() {
+  return Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' });
+}
+
+it('管理弹窗关闭后同一次 Esc 不清空底层选择，下一次 Esc 仍可操作', () => {
+  const event = escapeKey();
+  expect(consumeModalEscape(event, mockRoot(['.modal-mask']))).toBe(true);
+  const afterClose = mockRoot([]);
+  expect(shouldCloseOverlayOnEscape(event, 'drawer', afterClose)).toBe(false);
+  expect(shouldCloseOverlayOnEscape(escapeKey(), 'drawer', afterClose)).toBe(true);
+});
+
+it('弹窗不消费属于上层下拉菜单或重连对话框的 Esc', () => {
+  for (const layer of ['[role="listbox"]', 'dialog[data-auth-reconnect][open]']) {
+    const event = escapeKey();
+    expect(consumeModalEscape(event, mockRoot([layer]))).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+  }
 });
