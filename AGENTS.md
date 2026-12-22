@@ -1,4 +1,4 @@
-<!-- collab:generated 3.4.0 sha=0c75c80fa40b BEGIN：本块由 collab 生成。要改规则，请让 AI 用 collab 重新生成，不要手改本块。collab：https://github.com/rinova-studio/rinova-skills -->
+<!-- collab:generated 3.4.0 sha=0c75c80fa40b BEGIN：本块由 collab 生成。要改规则，请让 AI 用 collab 重新生成，不要手改本块。collab：.agents/skills/collab/ · https://github.com/rinova-studio/rinova-skills -->
 # AGENTS.md
 
 rinova-iconfont：私有化图标字体管理平台：团队共享图标草稿、编译字体并发布版本 ZIP、多来源图标库与离线同步、备份恢复。技术栈：Vue 3 + Vite + TypeScript 前端；Node.js 22 + Fastify + TypeScript 后端；SQLite WAL + 本地文件存储；pnpm Monorepo（shared / svg-engine / font-compiler）。
@@ -62,7 +62,7 @@ rinova-iconfont：私有化图标字体管理平台：团队共享图标草稿�
 - [ ] 已核对提交范围，或说明未提交原因。没有 push。
 <!-- collab:generated END -->
 
-<!-- collab:state BEGIN config_sha=88afd9794e4c source_sha=37714f5f67c4 -->
+<!-- collab:state BEGIN config_sha=47c17424ac70 source_sha=3185383aa408 -->
 <!-- collab:state END -->
 
 ## 项目补充

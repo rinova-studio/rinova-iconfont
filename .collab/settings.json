@@ -44,5 +44,5 @@
   "shims": [
     "CLAUDE.md"
   ],
-  "vendor": null
+  "vendor": ".agents/skills/"
 }

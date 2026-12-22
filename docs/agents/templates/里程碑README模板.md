@@ -1,4 +1,4 @@
-<!-- 由 collab 3.4.0 生成（sha=518202c49694）。要改规则，请改项目配置后让 AI 用 collab 重新生成，不要手改本文件。collab：https://github.com/rinova-studio/rinova-skills -->
+<!-- 由 collab 3.4.0 生成（sha=518202c49694）。要改规则，请改项目配置后让 AI 用 collab 重新生成，不要手改本文件。collab：.agents/skills/collab/ · https://github.com/rinova-studio/rinova-skills -->
 # 里程碑 README 模板
 
 由开发维护。收尾时补全状态、完成日期和结论摘要。

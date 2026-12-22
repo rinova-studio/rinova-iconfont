@@ -85,3 +85,11 @@
 - docs/milestones/03-workspace-usability/测试报告.md 原第 10、63、112、154、193、243、293 行，验收方式及复核人待核实
 - docs/milestones/03-workspace-usability/测试报告.md 原第 3 行，独立复核人及证据待核实
 - docs/milestones/03-workspace-usability/需求文档.md 原第 36、40 行，独立复核人及证据待核实
+
+## 2026-12-23 01:37 统一项目 Collab 技能入口
+
+开发 · Rina · master · 无进行中里程碑 · 已完成
+
+跳过产品和设计，按 Jove 授权迁移项目工具路径，无业务或界面变化。旧目录为受 Git 跟踪的实体目录，共 42 个文件，目标原先不存在。将 .claude/skills/collab 原样迁至 .agents/skills/collab，未保留旧技能入口。仅将 .collab/settings.json 中 vendor 设为 .agents/skills/。使用项目 Collab 3.4.0 的 generate --documents protocol 预演并生成 AGENTS.md 和 docs/agents 下 10 份协议文件，仅来源标记与状态摘要变化。.dockerignore 补充共享目录排除项。
+
+迁移前后体检通过，复跑预演 11 项均相同。核对 Git 子树完全相同、清单 41 项哈希一致、31 个相对链接有效。项目补充、CLAUDE.md 引入、其他配置和全部里程碑内容不变。仅按旧目录查找技能的工具需改用新路径。无应用代码修改，未跑应用测试，未推送或操作标签。
