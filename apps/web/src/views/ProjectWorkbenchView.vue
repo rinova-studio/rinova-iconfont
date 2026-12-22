@@ -1396,6 +1396,7 @@ onBeforeUnmount(() => {
 }
 
 .wb-tabs {
+  margin-bottom: 0;
   flex-shrink: 0;
   padding: 0 var(--pad);
   background: var(--bg);

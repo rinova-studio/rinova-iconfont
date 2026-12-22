@@ -52,3 +52,11 @@ Rina · 开发 · detached b7e238f · 待独立测试
 AdminAiConfigPanel 和 model-tests 区分排队与测试中，按钮即时旋转、防重。SelectionDock、InlineBatchCopyBar、IconBasketDrawer、InlineCreatorView 和工作台、已发布页共用离底操作条，支持核对移除，保留筛选外选择。草稿可移组、入篮、确认批删，点击复制再选目标和预检。沿用权限和固定目标导入流程。
 
 增量单测 14 文件 100 项通过，含模型状态及可见结果全选。pnpm typecheck、pnpm build、git diff --check 通过，有分块大小和 Fastify 弃用提示。未改接口、未运行 E2E。待独立复核窄屏最后一行、Esc、冲突和部分失败、权限、删除确认及模型等待动效。
+
+## 2026-12-23 01:01 工作台主标签下方留白
+
+开发 · Rina · master · 04-optimization · 待独立复核
+
+依 Jove 截图反馈，仅在 ProjectWorkbenchView.vue 的 scoped .wb-tabs 设置 margin-bottom 为 0，清除草稿和版本管理共享标签栏下方的空白。未调整全局或项目设置内部布局。
+
+前端类型检查、隔离目录 Vite 构建、git diff --check 通过。核对生成 CSS，工作台下边距为 0，全局 .subtabs 保留 20px，设置内容区顶部内边距仍为 24px。存在原有分块大小提示。仅一行样式修改，无对应逻辑单测，未执行 E2E。待复核实际页面间距。
