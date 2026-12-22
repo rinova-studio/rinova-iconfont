@@ -77,3 +77,7 @@
 ### 改动文件
 
 新增 design/AI创作-正式视觉稿.html 和同名截图目录，更新 design/AI创作-整卡说明.md、设计规范.md。为避免误开旧稿，同步本期 README.md 第 11 条入口。原型及生产代码未变。
+
+## 2026-12-23 01:19（上海）｜设计｜Rina｜master｜04-optimization
+
+已完成｜对照 AiWorkspace、AiConversation、SelectionDock、InlineCreatorView 与工作台样式，将桌面及窄屏布局、选择和写入反馈归入根层设计规范.md 与 design/AI创作面板设计说明.md。保留原设计素材，核对相对链接、基线内容和差异。纯文档未执行测试，窄屏导航重叠与真人首用仍按产品签收跟踪｜交开发完成归档摘要与索引。
