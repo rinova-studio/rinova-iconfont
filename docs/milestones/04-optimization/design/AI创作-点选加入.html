@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 创作 · 星河商城 | Rinova Iconfont</title>
+<style>
+*{box-sizing:border-box}body{--ink:#171c26;--accent:#33599a;--line:#e1e6ee;--violet:#6133be;--sub:#535e70;--soft:#eef3fa;font:14px/1.5 "Helvetica Neue","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin:0;height:100dvh;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid #bfc9d9;border-radius:0;background:white;padding:6px 11px;min-height:36px;max-width:100%;min-width:0}
+button,select{cursor:pointer}button:hover:enabled{background:var(--soft);color:var(--accent);border-color:var(--accent)}button:disabled{cursor:default;opacity:.56}button[aria-pressed=true],button.blue{background:var(--accent);border-color:var(--accent);color:white}button.blue:hover:enabled{background:#26457c;color:white}button.purple{background:var(--violet);color:white;border-color:var(--violet);font-weight:600}button.purple:hover:enabled{color:white;background:#4e259f}button.link{border:0;background:none;color:var(--accent);padding:4px 6px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+header,.row,footer,.bar,.sizes,.count,.version,.samples,.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{min-height:58px;border-top:3px solid var(--accent);border-bottom:1px solid var(--line);padding:0 3vw;gap:11px;font-size:13px}header strong{letter-spacing:1.4px;margin-right:20px}.push{margin-left:auto}.muted,small,label{color:var(--sub);font-size:13px}b{font-weight:600}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:16px}.violet{color:var(--violet)}.bar{margin:16px 3vw}.bar h1{letter-spacing:-.6px}.bar select{font-size:13px}.bar .push{display:flex;gap:8px;align-items:center}
+main{margin:0 3vw;flex:1;min-height:0;display:grid;grid-template-columns:minmax(395px, .94fr) minmax(410px,1.06fr);border:1px solid var(--line)}
+section{padding:22px;overflow:auto;min-height:0}#left{border-right:1px solid var(--line)}textarea{margin:10px 0 6px;resize:vertical;width:100%;display:block;min-height:66px;line-height:1.6}label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}input,select{color:var(--ink)}.count{margin:15px 0 18px}.count div{display:flex}.count div button{width:36px;padding:0;margin-left:-1px}.count div button[aria-pressed=true]{background:#f3eefe;color:var(--violet);border-color:var(--violet);z-index:1;font-weight:bold}.head{padding-top:15px;border-top:1px solid var(--line)}#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.card{border:1px solid #d5ddea;position:relative;display:flex;flex-direction:column}.card:only-child{grid-column:1/-1}.card .choice{border:none;position:relative;width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;min-height:126px;padding:14px 6px 9px;font-size:13px}.choice svg{width:58px;height:58px}.card:only-child .choice{min-height:176px}.card:only-child .choice svg{width:86px;height:86px}.choice:before{content:' ';position:absolute;right:10px;top:10px;width:17px;height:17px;border:1px solid #aebbd0;line-height:17px}.choice[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}.choice[aria-pressed=true]:before{content:'✓';background:var(--accent);color:white;border-color:var(--accent)}.choice:disabled:before{display:none}.choice:disabled{opacity:1;color:#1f7a4d;background:#ecf7f1}.idx{position:absolute;left:10px;top:9px;font:12px monospace;color:var(--sub)}.view{display:block;width:100%;border:0;border-top:1px solid var(--line);font-size:12px;color:var(--sub);min-height:32px;padding:4px}.view.current{color:var(--violet);background:#f7f4ff;font-weight:600}
+#right{display:flex;flex-direction:column;gap:12px}#right>*{flex-shrink:0}.board{position:relative;display:grid;place-items:center;background-color:#f8f9fc;background-image:radial-gradient(#d7deea .85px,transparent .85px);background-size:14px 14px;min-height:210px;flex:1;border:1px solid var(--line);overflow:hidden}.board svg{width:190px;max-width:65%;height:auto}.board .guide{width:190px;height:190px;border:1px dashed #c4cde0;position:absolute;pointer-events:none}.board.dark,.samples.dark{background-color:#182132;color:white;background-image:none}.board.dark .guide{border-color:#44516a}.board .caption{position:absolute;bottom:8px;left:10px;font:11px monospace;color:#768399}.board.dark .caption{color:#bfc9d9}.samples{padding:10px 12px;gap:18px;border:1px solid var(--line)}.samples span{display:flex;align-items:center;gap:6px;font:12px monospace}.samples button{color:var(--ink);margin-left:auto;font-size:12px;min-height:30px}.version{font-size:13px}.version button{padding:4px 9px;min-height:31px}.version .selected{color:var(--accent);font-weight:bold}.adjust{border-top:1px solid var(--line);padding-top:12px}.adjust input{flex:1}.adjust .row{margin-top:8px}.adjust button{font-size:13px}.version select{max-width:50%}.empty{padding:32px 16px;grid-column:1/-1;text-align:center;background:#f6f8fa;color:var(--sub);font-size:13px}.intro{display:flex;align-items:center;flex-direction:column;text-align:center;gap:10px;color:var(--sub);padding:20px}.intro svg{width:110px;color:var(--violet);opacity:.8}
+footer{margin:0 3vw;padding:14px 0;min-height:70px}.status{flex:1;min-width:0}#summary{display:flex;gap:5px;align-items:center;flex-wrap:wrap}#summary button{font-size:12px;display:flex;gap:5px;align-items:center;padding:4px 7px;min-height:30px}.ok{color:#1f7a4d}.warn{color:#a5441a}#feedback:empty{display:none}#feedback{font-size:13px}#add{font-weight:bold;min-width:208px}#add:disabled{background:#eceff5;color:#657084;border-color:#e1e6ee;opacity:1}#drafts{position:fixed;right:3vw;top:115px;padding:16px;max-width:94vw;width:380px;max-height:70dvh;overflow:auto;background:white;box-shadow:0 12px 36px #13284927;border:1px solid #bfc9d9;z-index:6}.savedrow{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}.savedrow small{font:12px monospace}#back{display:none}#notes{font-size:12px;color:var(--sub);overflow-wrap:anywhere;max-height:74px;overflow:auto}#notes p{border-left:2px solid #d4c2f8;padding-left:7px;margin-top:5px}[hidden]{display:none!important}
+@media(max-width:900px){body{height:auto;min-height:100dvh}header{padding:0 12px;min-height:46px;font-size:11px;gap:6px}header strong{margin:0}.trail{display:none}.bar{margin:10px 12px;gap:5px}h1{font-size:19px}.bar .push{gap:4px}.bar button{font-size:12px}.bar select{max-width:106px;font-size:12px;padding:4px}main{margin:0 10px;display:block}section{overflow:visible;padding:14px}#left{border:0;border-bottom:1px solid var(--line)}.count{gap:7px;font-size:13px}.count div button{width:30px}.count .purple{padding:6px 10px}.choice svg{width:47px;height:47px}.card .choice{min-height:114px}.card .choice b{font-size:12px}#cards{gap:7px}.head small{font-size:12px}#back{display:inline-block}#right{scroll-margin-top:8px}.board{min-height:240px}.samples{gap:9px;padding:7px}.samples span{gap:3px}.samples button{padding:4px 6px}.adjust .row{gap:6px}.adjust input{width:100%;flex-basis:60%}footer{position:sticky;bottom:0;background:white;margin:0;padding:8px 12px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:4;gap:6px;font-size:12px}#add{width:100%;height:40px}.status{flex-basis:100%;gap:5px}#summary{flex-wrap:nowrap;overflow:auto}#summary button{flex:none}#summary svg{display:none}#feedback{font-size:12px}.adjust{padding-bottom:14px}#notes{max-height:100px}#cards{scroll-margin-top:8px}html{scroll-padding-bottom:145px}#drafts{top:96px}}
+</style>
+<header>
+  <svg
+    class="brand-mark"
+    width="26" height="26"
+    viewBox="0 0 26 26"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path d="M1 1H7V25H1Z" fill="var(--ink)" />
+    <path d="M9 1H18V7H9Z" fill="var(--ink)" />
+    <path d="M20 1H25V18H20Z" fill="var(--accent)" />
+    <path d="M9 12H18V18H9Z" fill="var(--ink)" />
+    <path d="M9 20H18L25 25H15Z" fill="var(--ink)" />
+  </svg><strong>RINOVA ICONFONT</strong><span class="trail muted">项目管理　 /　</span><b>星河商城</b><span class="push muted">离线模拟</span></header>
+<div class="bar"><h1><span class="violet">✦</span> AI 创作</h1><div class="push"><select id="round" aria-label="查看创作轮次" hidden></select><button id="draft">图标草稿 (0)</button></div></div>
+<main>
+<section id="left">
+<div class="row"><h2>想画一枚什么样的图标？</h2><small class="push">模拟模型</small></div>
+<textarea rows="2" id="promptText" aria-label="图标描述" maxlength="300">为星河商城设计一枚带环的行星图标，简洁、圆润，适合导航栏。</textarea>
+<div class="row"><label>风格偏好<input id="styleText" value="几何线条"></label><label>参考图标<select id="ref"><option>不使用参考</option><option>星光 · 模拟参考</option></select></label></div>
+<div class="count"><b>生成数量</b><div id="nums" role="group" aria-label="生成数量"></div><button id="gen" class="push purple">生成方案</button></div>
+<div class="row head"><h2 id="resultTitle">生成方案</h2><small class="push" id="hint">点选加入，再点取消</small></div>
+<div id="cards"></div>
+</section>
+<section id="right"></section>
+</main>
+<footer><div class="status"><b id="total">未选择方案</b><div id="summary"></div><span id="feedback" role="status"></span></div><button id="add" class="blue" disabled>加入星河商城草稿</button></footer>
+<aside id="drafts" hidden><div class="row"><b>星河商城 · 图标草稿</b><button class="push link" id="close">关闭 ×</button></div><div id="saved"></div></aside>
+<script>
+const $=id=>document.getElementById(id)
+const names=['环行','星芒','双轨','新月'],slug=['orbit','spark','twin','crescent']
+const shapes=[
+'<circle cx="12" cy="12" r="7"/><path d="M5 11C-4 19 5 20 14 15S26 4 18 7"/>',
+'<path d="M18 11a6.5 6.5 0 1 1-6-6.5M5 11C-3 19 6 19 14 15Q23 10 21 9M17 2Q17 6 13 6Q17 6 17 10Q17 6 21 6Q17 6 17 2Z"/>',
+'<circle cx="12" cy="12" r="5.6"/><ellipse cx="12" cy="12" rx="10.4" ry="3.6" transform="rotate(-35 12 12)"/><path d="M3 6Q2 3 8 5M16 19Q23 22 21 17"/>',
+'<path d="M16 4a8.6 8.6 0 1 0 4 12A8.5 8.5 0 0 1 16 4Z"/><path d="M14 8v5m-2.5-2.5h5M19 10v3m-1.5-1.5h3"/>']
+let qty=1,batches=[],batch=null,focus=0,dark=false,busy=false,drafts=[],edit=null
+const active=()=>batch?.items[focus], version=x=>x.versions[x.v],chosen=()=>batch?batch.items.filter(x=>x.picked&&!x.done):[]
+function art(i,v={},size=32){
+ return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(v.weight||1.65)+'" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(12 12) rotate('+(v.angle||0)+') scale('+(v.scale||1)+') translate(-12 -12)">'+shapes[i]+'</g></svg>'
+}
+function say(text='',warn=false){$('feedback').textContent=text;$('feedback').className=warn?'warn':'ok'}
+function counts(){
+ $('nums').innerHTML=[1,2,3,4].map(i=>'<button aria-pressed="'+(qty===i)+'" '+(busy?'disabled':'')+'>'+i+'</button>').join('')
+ ;[...$('nums').children].forEach((b,i)=>b.onclick=()=>{qty=i+1;counts();$('nums').children[i].focus()})
+ $('gen').textContent=busy?'停止':'生成 '+qty+' 个'
+}
+function drawCards(){
+ $('resultTitle').textContent=batch?'本轮方案 · '+batch.items.length:'生成方案'
+ $('hint').textContent='点击勾选，再点取消'
+ $('cards').innerHTML=batch?batch.items.map((x,i)=>'<div class="card"><button class="choice" data-i="'+i+'" aria-pressed="'+x.picked+'" '+(x.done?'disabled':'')+'><span class="idx">0'+(i+1)+'</span>'+art(i,version(x))+'<b>'+names[i]+' · v'+(x.v+1)+(x.done?'　已加入':'')+'</b></button><button class="view '+(i===focus?'current':'')+'" data-view="'+i+'">'+(i===focus?'预览中 · 查看调整':'预览与调整 ↗')+'</button></div>').join(''):'<div class="empty">生成后在这里选择要加入的图标</div>'
+ document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>pick(+b.dataset.i,b))
+ document.querySelectorAll('.view').forEach(b=>b.onclick=()=>{if(edit){say('请先应用或取消当前调整',true);showRight();return}focus=+b.dataset.view;say();paint();showRight()})
+}
+function showRight(){if(innerWidth<=900)$('right').scrollIntoView({block:'start'})}
+function pick(i,b){
+ const x=batch.items[i];if(x.done||busy)return
+ x.picked=!x.picked;say();update()
+ if(b)b.setAttribute('aria-pressed',x.picked);else drawCards()
+ if(i===focus&&$('previewPick'))$('previewPick').textContent=x.picked?'取消选择':'选中此方案'
+}
+function update(){
+ const a=chosen()
+ $('total').textContent=a.length?'已选 '+a.length+' 个':'未选择方案'
+ $('summary').innerHTML=a.map(x=>'<button aria-label="取消选择'+names[x.id]+'" data-remove="'+x.id+'">'+art(x.id,version(x),19)+names[x.id]+' v'+(x.v+1)+' ×</button>').join('')
+ for(const b of $('summary').children)b.onclick=()=>pick(+b.dataset.remove)
+ $('add').disabled=!a.length||busy||!!edit
+ $('add').textContent='加入星河商城草稿'+(a.length?' ('+a.length+')':'')
+ $('draft').textContent='图标草稿 ('+drafts.length+')'
+ $('round').disabled=busy||!!edit
+ $('gen').disabled=!!edit
+ $('resultTitle').textContent=busy?'正在生成…':batch?'本轮方案 · '+batch.items.length:'生成方案'
+}
+function preview(){
+ const x=active(),r=$('right')
+ if(!x){r.innerHTML='<div class="row"><h2>图标预览</h2><small class="push">24 × 24</small></div><div class="board"><div class="intro">'+art(0)+'<b>行星 · 示例</b><p class="muted">选择数量并生成方案，预览不会自动选中。</p></div></div>';return}
+ const v=edit||version(x)
+ r.innerHTML='<div class="row"><h2>预览 · '+names[focus]+'</h2><small class="violet">'+(edit?'调整预览':'v'+(x.v+1))+'</small><button id="back" class="link push">返回方案 ↑</button><button id="dark" class="link push">'+(dark?'浅色背景':'深色背景')+'</button></div><div class="board '+(dark?'dark':'')+'"><div class="guide"></div>'+art(focus,v,190)+'<span class="caption">24 × 24　 /　'+slug[focus]+'</span></div><div class="samples '+(dark?'dark':'')+'">'+[16,24,32].map(n=>'<span>'+art(focus,v,n)+n+'</span>').join('')+'<button id="previewPick" '+(x.done?'disabled':'')+'>'+(x.done?'已加入':x.picked?'取消选择':'选中此方案')+'</button></div><div class="adjust"></div>'
+ $('dark').onclick=()=>{dark=!dark;preview()}
+ $('back').onclick=()=>$('cards').scrollIntoView()
+ $('previewPick').onclick=()=>pick(focus)
+ const a=r.querySelector('.adjust')
+ if(x.done){a.innerHTML='<span class="ok">已加入星河商城草稿，本轮方案已锁定。</span><div id="notes"></div>';for(const item of x.versions.slice(1,x.v+1)){const line=document.createElement('p');line.textContent=item.text;$('notes').append(line)}return}
+ a.innerHTML='<div class="version"><b>调整当前方案</b><button id="undo" class="push" '+(x.v===0||edit?'disabled':'')+'>撤销</button><button id="redo" '+(x.v===x.versions.length-1||edit?'disabled':'')+'>重做</button></div><div id="notes"></div><div class="row"><input id="instruction" maxlength="100" aria-label="对话修改" placeholder="试试：线条加粗、变细或缩小"><button id="send">模拟修改</button></div><div class="row"><button id="shrink">缩小</button><button id="grow">放大</button><button id="rotate">旋转 15°</button><button id="weight">加粗</button></div>'+(edit?'<div class="row"><small>仅预览，应用后更新该方案</small><button id="discard" class="push">取消</button><button id="apply" class="purple">应用调整</button></div>':'')
+ for(const item of x.versions.slice(1,x.v+1)){const p=document.createElement('p');p.textContent=item.text;$('notes').append(p)}
+ $('notes').scrollTop=$('notes').scrollHeight
+ $('instruction').value=x.text
+ $('instruction').oninput=e=>x.text=e.target.value
+ $('instruction').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('send').click()}
+ $('send').onclick=()=>{const s=x.text.trim();if(!s)return say('请先描述修改内容',true);const k=/缩小/.test(s)?'shrink':/变细|细一点/.test(s)?'thin':/粗/.test(s)?'weight':/旋转/.test(s)?'rotate':/放大/.test(s)?'grow':'';if(!k)return say('模拟修改支持加粗、变细、缩小、放大和旋转',true);adjust(k,s)}
+ for(const k of ['shrink','grow','rotate','weight'])$(k).onclick=()=>adjust(k,$(k).textContent)
+ $('undo').onclick=()=>{x.v--;say();paint()}
+ $('redo').onclick=()=>{x.v++;say();paint()}
+ if(edit){
+ $('discard').onclick=()=>{edit=null;say('已取消调整');paint()}
+ $('apply').onclick=()=>{x.versions.splice(x.v+1);x.versions.push(edit);x.v++;x.text='';edit=null;say('已更新「'+names[focus]+'」至 v'+(x.v+1));paint()}
+ }
+}
+function adjust(k,label){
+ const v=edit||version(active());edit={...v,text:(edit?edit.text+' · ':'')+label}
+ if(k==='rotate')edit.angle+=15
+ if(k==='shrink'||k==='grow')edit.scale=Math.min(1.05,Math.max(.55,edit.scale+(k==='grow'?.05:-.1)))
+ if(k==='weight'||k==='thin')edit.weight=Math.min(2.5,Math.max(1,edit.weight+(k==='weight'?.3:-.3)))
+ say('应用或取消调整后可加入草稿',true);preview();update()
+}
+function paint(){drawCards();preview();update();counts()}
+function load(i){
+ batch=batches[i];focus=batch.focus;qty=batch.items.length;$('promptText').value=batch.prompt;$('styleText').value=batch.style;$('ref').value=batch.ref;$('round').value=i;say();paint()
+}
+let timer
+$('gen').onclick=()=>{
+ if(busy){clearTimeout(timer);finish();paint();say('已停止，上一轮未变');return}
+ const prompt=$('promptText').value.trim();if(!prompt){say('请先填写图标描述',true);$('promptText').focus();return}
+ if(batch)batch.focus=focus
+ busy=true;say();counts();update()
+ $('cards').innerHTML='<div class="empty">正在模拟生成 '+qty+' 个方案…</div>'
+ for(const id of ['right','promptText','styleText','ref','summary'])$(id).inert=true
+ timer=setTimeout(()=>{
+ finish()
+ batches.push({prompt,style:$('styleText').value,ref:$('ref').value,focus:0,items:Array.from({length:qty},(_,i)=>({id:i,text:'',picked:false,done:false,v:0,versions:[{weight:1.65,angle:0,scale:1,text:''}]}))})
+ $('round').add(new Option('第 '+batches.length+' 轮',batches.length-1));$('round').hidden=batches.length<2
+ load(batches.length-1);say('已生成 '+qty+' 个方案，点选后加入')
+ },460)
+}
+function finish(){busy=false;for(const id of ['right','promptText','styleText','ref','summary'])$(id).inert=false}
+$('round').onchange=()=>{batch.focus=focus;load(+$('round').value)}
+$('add').onclick=()=>{
+ const a=chosen();if(!a.length||busy||edit)return
+ let count=0
+ for(const x of a){const v=version(x),key=art(x.id,v)
+ if(drafts.some(d=>d.key===key))continue
+ drafts.push({key,i:x.id,v:x.v,round:batches.indexOf(batch)+1});x.done=true;x.picked=false;count++}
+ paint();say((count?'已加入星河商城草稿 '+count+' 个。':'')+(a.length>count?'重复图形未写入，已保留选择。':''),a.length>count)
+}
+$('draft').onclick=()=>{$('drafts').hidden=false;$('saved').innerHTML=drafts.map(d=>'<div class="row savedrow">'+d.key+'<b>'+names[d.i]+'</b><small>v'+(d.v+1)+' · 第 '+d.round+' 轮</small></div>').join('')||'<p>暂无新增草稿</p>'}
+$('close').onclick=()=>$('drafts').hidden=true
+document.onkeydown=e=>{if(e.key==='Escape'){if(!$('drafts').hidden)$('close').click();else if(edit)$('discard').click()}}
+paint()
+</script></html>
