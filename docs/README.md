@@ -37,3 +37,9 @@
 | [部署与离线运行.md](部署与离线运行.md) | 开发 |
 | [测试用例.md](测试用例.md) | 测试 |
 | [milestones/README.md](milestones/README.md)（里程碑索引） | 开发 |
+
+## 本地开发
+
+使用 Node.js ≥ 22.12 和 pnpm 11.18.0，在仓库根目录首次执行 `pnpm install`，之后运行 `pnpm dev`。共享包构建一次后，打开 http://localhost:5173，前端会把 /api 请求转发到本机 3000 端口。日志按 [web] 和 [server] 区分，按 Ctrl+C 同时停止。任一服务异常退出时另一端也会停止。
+
+单独启动仍可用 `pnpm dev:web` 或 `pnpm dev:server`。
