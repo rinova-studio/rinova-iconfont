@@ -1205,7 +1205,7 @@ watch(mode, prepareSources);
         </div>
 
         <!-- ==================== EXTERNAL ICON LIBRARY + CUSTOM SOURCE ==================== -->
-        <div v-else-if="externalActive" class="creator-single-col ext-view">
+        <div v-else-if="externalActive" class="creator-single-col ext-view" :class="{ 'is-browsing': browsing }">
           <div class="ext-bar ext-heading" :class="browsing ? 'ext-tools' : 'catalog-heading'"
             :inert="browsing && externalFetching">
             <strong v-if="!browsing">{{ managing ? '管理图标库' : '新增图标库' }}</strong>
@@ -1368,7 +1368,8 @@ watch(mode, prepareSources);
             <div v-if="displayed.length" class="browse-grid"
               :style="{gridTemplateColumns: 'repeat(' + layout.columns + ', minmax(0,1fr))',
                 gridAutoRows: layout.row + 'px', paddingTop: layout.before + 'px', paddingBottom: layout.after + 'px'}">
-              <button v-for="item in layout.icons" :key="iconResultKey(item)" class="browse-card"
+              <button v-for="(item, index) in layout.icons" :key="iconResultKey(item)" class="browse-card"
+                :class="{ 'row-end': (index + 1) % layout.columns === 0 }"
                 :disabled="joined(item) || externalFetching" :aria-pressed="picked.has(iconResultKey(item))"
                 :title="item.sourceName + ' · ' + item.iconName" @click="toggleExternalPick(item)">
                 <SvgGlyph :svg="item.svg" :size="28" />
@@ -1916,16 +1917,20 @@ watch(mode, prepareSources);
   padding-block: 6px;
 }
 .ext-tools .ext-actions { justify-content: flex-end; }
-.ext-tools { min-height: 54px; padding: 0 10px; border: 1px solid var(--line); border-bottom: none; }
+.ext-view.is-browsing { padding-inline: 0; min-width: 0; overflow-x: hidden; }
+.ext-tools { min-height: 54px; border-bottom: 1px solid var(--line); }
 .ext-tools .rail-tab { padding: 0 10px; }
-.ext-scroll, .catalog-panel { flex: 1; min-height: 140px; overflow: auto; border: 1px solid var(--line); }
-.ext-scroll { scrollbar-gutter: stable; overflow-anchor: none; }
-.browse-grid { display: grid; }
+.ext-scroll, .catalog-panel { flex: 1; min-height: 140px; overflow: auto; }
+.catalog-panel { border: 1px solid var(--line); }
+.ext-scroll { min-width: 0; overflow-x: hidden; overflow-anchor: none; overflow-wrap: anywhere; }
+.browse-grid { display: grid; min-width: 0; }
 .browse-card {
+  min-width: 0;
   display: flex; position: relative; flex-direction: column; justify-content: center;
   align-items: center; gap: 6px; color: var(--ink); font-size: 13px;
   border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
+.browse-card.row-end { border-right: 0; }
 .browse-card:hover:enabled, .browse-card[aria-pressed=true] {
   background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent);
 }
