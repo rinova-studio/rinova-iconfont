@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type {
   AdminIconifyCatalogItem,
-  AiCandidate,
   CopyAnalyzeItemResult,
   GroupItem,
   IconItem,
@@ -113,7 +112,6 @@ const targetIcon = ref(props.targetIcon);
 const creation = ref<InstanceType<typeof AiWorkspace>>();
 const adjustment = ref<InstanceType<typeof AiWorkspace>>();
 const studio = computed(() => (mode.value === 'edit' ? adjustment.value : creation.value));
-const showReview = ref(false);
 const creating = computed(() => mode.value === 'add' && activeAddTab.value === 'ai');
 const editing = computed(() => mode.value === 'edit');
 const targets = computed(() => props.existingIcons.map(i => ({
@@ -125,7 +123,6 @@ function pickTarget(id: string) {
 const visitedCreation = ref(mode.value === 'add');
 function activate(next: 'add' | 'edit') {
   if (next === 'add') visitedCreation.value = true;
-  showReview.value = false;
   mode.value = next;
   activeEditTab.value = 'ai-adjust';
   activeAddTab.value = 'ai';
@@ -260,20 +257,6 @@ function moveTab(e: KeyboardEvent) {
   const next = tabs[(index + tabs.length + (e.key === 'ArrowRight' ? 1 : -1)) % tabs.length];
   next?.focus();
   next?.click();
-}
-function stage(item: AiCandidate) {
-  checklistError.value = '';
-  stagedItems.value.push({
-    clientKey: item.id + '-' + Date.now(),
-    displayName: item.name,
-    slug: item.suggestedSlug,
-    svg: item.svg,
-    sourceKind: 'ai',
-    sourceName: 'AI 创作',
-    license: 'Team-Owned (AI Generated)',
-    action: 'create',
-  });
-  toast.show('已加入核对清单');
 }
 function slugifyFallback(name: string, index: number): string {
   const ascii = name
@@ -1145,14 +1128,6 @@ watch(mode, prepareSources);
         <strong class="rail-target-name">{{ targetIcon.displayName }}</strong>
         <span class="rail-target-slug mono">{{ targetIcon.slug }}</span>
       </div>
-      <button
-        v-if="mode === 'add' && activeAddTab === 'ai'"
-        class="review"
-        :aria-expanded="showReview"
-        @click="showReview = !showReview"
-      >
-        <AppIcon name="check" /> 核对清单 · {{ stagedItems.length }}
-      </button>
     </aside>
 
     <div id="bench" class="creator-bench">
@@ -1160,16 +1135,16 @@ watch(mode, prepareSources);
         <AiWorkspace
           v-if="visitedCreation" v-show="creating" ref="creation" :key="project.id + '-new'"
           :project-id="project.id" :icons="existingIcons"
-          :visible="creating" :manual="false" :review="showReview"
-          :staged="stagedItems.map((i) => i.svg)"
+          :visible="creating" :manual="false"
+          :group-id="targetGroupId || undefined" :project-name="project.name"
           :locked="analyzingChecklist || committingChecklist"
-          @stage="stage" @close="emit('close')"
+          @refresh="emit('refresh')" @close="emit('close')"
         />
         <AiWorkspace
           v-if="targetIcon" v-show="editing" ref="adjustment" :key="project.id + '-' + targetIcon.id"
           :project-id="project.id" :icons="existingIcons" :icon="targetIcon"
           :visible="editing" :manual="activeEditTab === 'manual'"
-          :staged="[]" :locked="false"
+          :locked="false"
           @saved="finishEdit" @close="emit('close')" @adjust="activeEditTab = 'ai-adjust'"
         />
         <div v-else-if="editing" class="target-picker">
@@ -1576,7 +1551,7 @@ watch(mode, prepareSources);
           v-if="
             mode === 'add' &&
             activeAddTab !== 'project' && activeAddTab !== 'external' &&
-            (activeAddTab !== 'ai' ? stagedItems.length > 0 : showReview)
+            activeAddTab !== 'ai' && stagedItems.length > 0
           "
           :inert="analyzingChecklist || committingChecklist"
           id="checklist"
@@ -1595,9 +1570,6 @@ watch(mode, prepareSources);
             </div>
             <div class="checklist-actions">
               <button type="button" class="btn btn-sm" @click="stagedItems = []">清空清单</button>
-              <button v-if="activeAddTab === 'ai'" class="btn btn-sm" @click="showReview = false">
-                继续创作
-              </button>
               <button
                 type="button"
                 class="btn btn-sm btn-blue"
@@ -1626,9 +1598,6 @@ watch(mode, prepareSources);
             </div>
           </div>
 
-          <p v-if="activeAddTab === 'ai'" class="field-hint">
-            请核对图形、显示名和标识。加入草稿后仍需单独发布。
-          </p>
           <div v-if="checklistError" class="form-error" role="alert">{{ checklistError }}</div>
 
           <div class="checklist-items">
@@ -1702,7 +1671,6 @@ watch(mode, prepareSources);
   gap: 16px;
 }
 .creator-rail .switch-mode { color: var(--accent); flex-shrink: 0 }
-.creator-rail .review { flex-shrink: 0 }
 @media (max-width: 655px) {
   .creator-rail .rail-tabs { justify-content: flex-start; gap: 14px }
 }
@@ -1716,8 +1684,7 @@ watch(mode, prepareSources);
 .creator-rail,
 .rail-tabs,
 .rail-tab,
-.rail-target,
-.review {
+.rail-target {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1732,16 +1699,14 @@ watch(mode, prepareSources);
   gap: clamp(12px, 2vw, 32px);
   overflow-x: auto;
 }
-.rail-tab,
-.review {
+.rail-tab {
   height: 47px;
   white-space: nowrap;
   font-size: 13px;
   color: var(--ink-2);
   border-bottom: 2px solid transparent;
 }
-.rail-tab.active,
-.review {
+.rail-tab.active {
   color: var(--accent);
   font-weight: 600;
 }
@@ -1763,17 +1728,13 @@ watch(mode, prepareSources);
     flex-wrap: wrap;
     gap: 0;
   }
-  .rail-tab,
-  .review {
+  .rail-tab {
     height: 36px;
     font-size: 12px;
   }
   .rail-tab svg,
   .rail-target {
     display: none;
-  }
-  .review {
-    margin-left: auto;
   }
   .rail-tabs {
     width: 100%;

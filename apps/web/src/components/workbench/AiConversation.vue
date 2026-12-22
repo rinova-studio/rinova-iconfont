@@ -178,6 +178,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="composer" ref="composer">
+      <slot name="quantity" />
       <div class="hints">
         <slot name="hints">
           <button

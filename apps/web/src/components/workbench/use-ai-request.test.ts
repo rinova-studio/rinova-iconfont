@@ -85,3 +85,12 @@ it('框选失败不自动重发、不降级成无框续改', async () => {
   expect(propose).not.toHaveBeenCalled();
   expect(request.error.value).toBeTruthy();
 });
+
+it.each([1, 2, 3, 4])('生成按本轮数量 %i 请求，不覆盖成固定值', async count => {
+  const request = scope.run(() => useAiRequest(vi.fn(), vi.fn()))!;
+  const send = vi.spyOn(aiApi, 'streamGeneration').mockResolvedValue(undefined);
+  await request.load();
+  await request.submit({ kind: 'create', projectId: 'p', prompt: '山峰', count });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]![0]).toMatchObject({ count, projectId: 'p', prompt: '山峰' });
+});

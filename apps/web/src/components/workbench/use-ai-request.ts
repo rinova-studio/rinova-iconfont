@@ -12,7 +12,7 @@ import { formatErrorMessage } from '../../utils/error-messages';
 import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 
 type Request =
-  | { kind: 'create'; prompt: string; style?: string; projectId: string; referenceIconId?: string }
+  | { kind: 'create'; count: number; prompt: string; style?: string; projectId: string; referenceIconId?: string }
   | { kind: 'patch'; prompt: string; selection?: AiRegionSelection; svg: string };
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
@@ -128,7 +128,7 @@ export function useAiRequest(
       }
       message.value = '正在提交描述';
       const { kind, ...body } = input;
-      await aiApi.streamGeneration({ ...body, ...params, count: 4 }, signal, (event) => {
+      await aiApi.streamGeneration({ ...body, ...params }, signal, (event) => {
         if (active !== token) return;
         switch (event.type) {
           case 'started':

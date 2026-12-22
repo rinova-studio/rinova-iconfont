@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {
   DEFAULT_TRANSFORM,
-  type AiCandidate,
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { availableSlug, pickCandidate } from './ai-selection';
+import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { aiApi } from '../../api/ai';
 import { useAuthStore } from '../../stores/auth';
@@ -41,11 +42,11 @@ const props = defineProps<{
   icon?: IconItem | null;
   manual: boolean;
   visible: boolean;
-  review?: boolean;
-  staged: string[];
+  projectName?: string;
+  groupId?: string;
   locked: boolean;
 }>();
-const emit = defineEmits<{ stage: [item: AiCandidate]; saved: []; adjust: []; close: [] }>();
+const emit = defineEmits<{ refresh: []; saved: []; adjust: []; close: [] }>();
 const router = useRouter(),
   auth = useAuthStore(),
   toast = useToastStore();
@@ -64,13 +65,23 @@ const concept = ref(''),
   previous = ref(false);
 const items = ref<Workspace[]>([]);
 const index = ref(0);
+const quantity = ref(1);
+const multi = ref(false);
+const chosen = ref<number[]>([]);
+const added = ref(new Set<string>());
+const uncertain = ref(false);
+const historyWarnings = ref(new Map<string, string>());
+function resetSelection() {
+  historyWarnings.value.clear();
+  multi.value = false;
+  chosen.value = [];
+}
 const active = computed(() => items.value[index.value]);
 const editing = computed(() => !!props.icon);
 const region = ref(false),
   selection = ref<AiRegionSelection>();
 const grid = ref(true),
   dark = ref(false),
-  sampleDark = ref(false),
   focus = ref(false),
   original = ref(false);
 const size = ref(20),
@@ -102,6 +113,7 @@ const {
     if (event.type === 'concept') concept.value = event.text;
     if (event.type !== 'candidate') return;
     if (previous.value || !items.value.length) {
+      resetSelection();
       items.value = [];
       index.value = 0;
       previous.value = false;
@@ -122,6 +134,7 @@ const referenceOptions = computed(() => [
   ...props.icons.map((i) => ({ value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug })),
 ]);
 function initialize() {
+  resetSelection();
   const i = props.icon;
   name.value = i?.displayName ?? '';
   items.value = i
@@ -185,7 +198,7 @@ watch([svg, index, () => props.manual], () => {
   saveError.value = '';
 });
 const candidates = computed(() =>
-  Array.from({ length: 4 }, (_, i) => (items.value[i] ? render(items.value[i]!.current) : '')),
+  items.value.map(w => render(w.current)),
 );
 const subject = computed(() => (previous.value ? undefined : active.value));
 const draft = computed({
@@ -299,6 +312,7 @@ function send(confirmed = false) {
     concept.value = '';
     void submit({
       kind: 'create',
+      count: quantity.value,
       projectId: props.projectId,
       prompt: description.value.trim(),
       style: style.value.trim() || undefined,
@@ -328,6 +342,72 @@ function select(i: number) {
   selection.value = undefined;
   original.value = false;
   region.value = false;
+}
+function chooseCard(i: number) {
+  if (frozen.value || drag.value || (previous.value && running.value)) return;
+  if (!added.value.has(candidates.value[i]!)) {
+    chosen.value = pickCandidate(chosen.value, index.value, i, multi.value);
+  }
+  select(i);
+}
+watch(candidates, images => {
+  chosen.value = chosen.value.filter(i => images[i] && !added.value.has(images[i]!));
+});
+function versionLabel(i: number) {
+  const w = items.value[i]!;
+  const id = w.current.version ?? 1;
+  return 'V' + id + (same(w.current, w.versions[id - 1]!.base) ? '' : ' · 手调');
+}
+const historySlugs = computed(() => chosen.value.map(i => historyWarnings.value.get(candidates.value[i]!)).filter(Boolean));
+const cannotAdd = computed(() => locked.value || !!running.value || region.value ||
+  !!drag.value || !chosen.value.length || uncertain.value);
+async function addChosen() {
+  if (cannotAdd.value) return;
+  saving.value = true;
+  saveError.value = '';
+  let writing = false;
+  try {
+    const taken = new Set(props.icons.map(i => i.slug));
+    const ids = [...chosen.value];
+    const batch = ids.map(i => {
+      const candidate = items.value[i]!.candidate;
+      const slug = availableSlug(candidate.suggestedSlug, taken);
+      return {
+        svg: candidates.value[i]!, displayName: candidate.name.slice(0, 40),
+        slug, groupId: props.groupId,
+        confirmHistoryReuse: historyWarnings.value.get(candidates.value[i]!) === slug,
+        sourceMeta: { kind: 'ai' as const, sourceName: 'AI 创作', license: 'Team-Owned (AI Generated)' },
+      };
+    });
+    for (const row of batch) await aiApi.checkCanvas(row.svg);
+    writing = true;
+    const result = await projectsApi.commitImportBatch(props.projectId, batch);
+    const failures: string[] = [];
+    for (const row of result.results) {
+      const item = batch[row.index]!;
+      if (row.status === 'created') added.value.add(item.svg);
+      else if (row.status === 'skipped' && row.reason === 'HISTORY_REUSE_UNCONFIRMED') {
+        historyWarnings.value.set(item.svg, item.slug);
+      } else if (row.status === 'skipped' && row.reason === 'DUPLICATE_GRAPHIC') {
+        failures.push(item.displayName + ' · 图形重复，请调整图形或移除此项');
+      } else failures.push(item.displayName + ' · ' + (row.message || '请检查图形或标识是否重复'));
+    }
+    chosen.value = ids.filter(i => !added.value.has(candidates.value[i]!));
+    if (!chosen.value.length) resetSelection();
+    const createdCount = result.results.filter(row => row.status === 'created').length;
+    if (createdCount) {
+      toast.show('已加入 ' + createdCount + ' 枚图标到当前草稿');
+      emit('refresh');
+    }
+    saveError.value = failures.join('，');
+  } catch (error) {
+    if (writing && (!(error instanceof ApiError) || !error.status || error.status >= 500)) {
+      uncertain.value = true;
+      emit('refresh');
+    } else saveError.value = formatErrorMessage(error, '加入失败，请检查图形与项目状态');
+  } finally {
+    saving.value = false;
+  }
 }
 function mode(local: boolean) {
   if (locked.value || (running.value && local)) return;
@@ -439,6 +519,13 @@ function end(e?: PointerEvent) {
   drag.value = undefined;
 }
 function escape(e: KeyboardEvent) {
+  if (props.visible && !editing.value && /^[1-4]$/.test(e.key) && !e.isComposing &&
+      !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !replacing.value &&
+      !(e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable],[role="combobox"]') &&
+      !document.querySelector('[role="dialog"],[role="listbox"]')) {
+    select(Number(e.key) - 1);
+    return;
+  }
   if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
   if (drag.value) end();
   else if (compared.value) compareId.value = undefined;
@@ -460,7 +547,7 @@ function download() {
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-async function save(action: 'stage' | 'save' | 'copy') {
+async function save(action: 'save' | 'copy') {
   const w = active.value,
     i = props.icon;
   if (!w || locked.value || drag.value) return;
@@ -468,10 +555,6 @@ async function save(action: 'stage' | 'save' | 'copy') {
   saveError.value = '';
   const final = svg.value;
   try {
-    if (action === 'stage' && props.staged.includes(final)) {
-      toast.show('此版本已在核对清单中。');
-      return;
-    }
     if (
       !i ||
       w.current.svg !== w.initial.svg ||
@@ -489,10 +572,6 @@ async function save(action: 'stage' | 'save' | 'copy') {
         box.y + box.height > 24.001
       )
         throw new Error('图形超出画板，请调整位置或缩放。');
-    }
-    if (action === 'stage') {
-      emit('stage', { ...w.candidate, svg: final });
-      return;
     }
     if (!i) return;
     const displayName = name.value.trim();
@@ -539,11 +618,11 @@ async function save(action: 'stage' | 'save' | 'copy') {
 <template>
   <div
     class="studio"
-    :class="{ focus, chatting: !manual, reviewing: review && !running }"
+    :class="{ focus, chatting: !manual }"
     :style="{ '--inset': inset + 'px' }"
   >
     <RModal :open="replacing" title="开始新创作？" size="sm" @close="replacing = false">
-      <p>首枚新方案通过校验后，当前四案的对话、分支和手调将被替换。核对清单中的副本会保留。</p>
+      <p>首枚新方案通过校验后，当前候选的对话、分支和手调将被替换。已加入的草稿会保留。</p>
       <template #footer>
         <button class="btn" @click="replacing = false">取消</button>
         <button class="btn btn-blue" @click="send(true)">确认生成</button>
@@ -650,7 +729,7 @@ async function save(action: 'stage' | 'save' | 'copy') {
                 :disabled="!!running || frozen"
             /></label>
           </div>
-          <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入清单的副本会保留。</p>
+          <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入的草稿会保留。</p>
         </div>
         <details v-if="editing" class="rename">
           <summary>显示名称 · {{ name || icon?.slug }}</summary>
@@ -697,6 +776,13 @@ async function save(action: 'stage' | 'save' | 'copy') {
           <span>{{ readout }}</span>
           <button :disabled="!!running" @click="mode(false)">退出框选</button>
         </template>
+      </template>
+      <template #quantity>
+          <div v-if="!subject" class="quantity" role="group" aria-label="生成数量">
+            生成数量
+            <button v-for="n in 4" :key="n" :disabled="!!running || frozen"
+              :aria-pressed="quantity === n" @click="quantity = n">{{ n }}</button>
+          </div>
       </template>
       <template #options>
         <div class="picker">
@@ -760,9 +846,6 @@ async function save(action: 'stage' | 'save' | 'copy') {
               >
                 {{ saving ? '正在保存' : '保存到草稿' }}
               </button>
-              <button v-else class="btn btn-blue" :disabled="locked" @click="save('stage')">
-                <AppIcon name="plus" />加入核对清单
-              </button>
             </template>
             <button v-if="running" class="canvas-stop" @click="stop">
               {{ stopLabel }} {{ elapsed }}s
@@ -777,7 +860,7 @@ async function save(action: 'stage' | 'save' | 'copy') {
             <button aria-label="网格" :aria-pressed="grid" @click="grid = !grid">
               <AppIcon name="grid" />
             </button>
-            <button aria-label="画布明暗反色" :aria-pressed="dark" @click="dark = !dark">
+            <button :aria-label="dark ? '切换为浅色预览' : '切换为深色预览'" :aria-pressed="dark" @click="dark = !dark">
               <AppIcon name="theme" />
             </button>
             <button
@@ -900,16 +983,18 @@ async function save(action: 'stage' | 'save' | 'copy') {
           >
         </div>
       </div>
-      <div v-if="!editing && !proposal" class="choices" role="group" aria-label="选择图标方案">
+      <template v-if="!editing && !proposal && items.length">
+      <div class="choices" :style="{ gridTemplateColumns: 'repeat(' + items.length + ', minmax(0,1fr))' }" role="group" aria-label="选择图标方案">
         <button
           v-for="(image, i) in candidates"
           :key="i"
-          :aria-pressed="!!image && index === i"
+          :aria-pressed="chosen.includes(i)"
+          :class="{ current: index === i }"
           :disabled="!image || frozen || (previous && !!running)"
-          @click="select(i)"
+          @click="chooseCard(i)"
           @keydown="switchItem($event, i)"
         >
-          <small>0{{ i + 1 }}</small
+          <small>{{ index === i ? '当前画布' : '0' + (i + 1) }}</small
           ><AiGlyph v-if="image" :svg="image" :size="58" />
           <span
             ><b>{{ items[i]?.candidate.name || '方案 0' + (i + 1) }}</b>
@@ -918,10 +1003,29 @@ async function save(action: 'stage' | 'save' | 'copy') {
               (image ? '单色图标' : running ? '等待生成' : '暂无方案')
             }}</span></span
           >
-          <i v-if="image && index === i" aria-label="已选中">✓</i>
+          <i v-if="added.has(image)">已加入</i>
+          <i v-else-if="chosen.includes(i)" aria-label="已选中">✓</i>
         </button>
       </div>
-      <section class="samples" :class="{ 'sample-dark': sampleDark }">
+      <div class="pick-tools summary" aria-live="polite">
+        <button v-if="items.length > 1" :aria-pressed="multi" :disabled="frozen" @click="multi && chosen.length > 1 ? resetSelection() : multi = !multi">
+          {{ !multi ? '多选' : chosen.length > 1 ? '清空并退出' : '退出多选' }}
+        </button>
+
+        <span v-if="!chosen.length">{{ multi ? '点选可累加，再点当前项取消' : '点选方案，尺寸样例仅预览' }}</span>
+        <button v-for="i in chosen" :key="i" :disabled="frozen"
+          @click="chosen = chosen.filter(id => id !== i)">
+          <AiGlyph :svg="candidates[i]!" :size="18" />
+          {{ items[i]!.candidate.name }} {{ versionLabel(i) }} ×
+        </button>
+        <span v-if="historySlugs.length" role="alert">曾使用的标识 {{ historySlugs.join('、') }}</span>
+        <button class="btn btn-blue" :disabled="cannotAdd" @click="addChosen">
+          {{ saving ? '加入中…' : (historySlugs.length ? '确认复用并加入' : '加入') + projectName + '草稿' }}
+        </button>
+      </div>
+      <p v-if="uncertain" role="alert">加入结果未知，请先返回项目核对草稿。</p>
+      </template>
+      <section class="samples" :class="{ 'sample-dark': dark }">
         <strong
           >{{ editing || proposal ? '实际尺寸预览' : '工具栏预览' }}
           <small v-if="!editing && !proposal">实际尺寸</small></strong
@@ -970,13 +1074,6 @@ async function save(action: 'stage' | 'save' | 'copy') {
           ><small v-else>{{
             proposal ? '修改前 → 修改后' : compared ? '历史 → 当前' : '已保存 → 当前'
           }}</small>
-          <button
-            aria-label="切换实际尺寸背景"
-            :aria-pressed="sampleDark"
-            @click="sampleDark = !sampleDark"
-          >
-            <AppIcon name="moon" />
-          </button>
         </div>
       </section>
     </main>

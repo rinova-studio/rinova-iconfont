@@ -374,8 +374,10 @@ button:disabled {
   padding: 1px 5px;
   font-style: normal;
 }
-.choices button[aria-pressed='true'] {
+.choices button.current {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+.choices button[aria-pressed='true'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -587,12 +589,6 @@ button:disabled {
     max-height: none;
     border-right: 0;
   }
-  .studio.reviewing.chatting:not(.focus)::after {
-    height: 0;
-  }
-  .reviewing :deep(.composer) {
-    display: none;
-  }
   .stage {
     flex: none;
     height: clamp(368px, 118vw, 590px);
@@ -657,4 +653,54 @@ button:disabled {
   .heading b {
     font-size: 13px;
   }
+}
+.quantity,
+.pick-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.quantity { padding-bottom: 6px; }
+.pick-tools { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.quantity button,
+.pick-tools button:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.quantity button[aria-pressed=true],
+.pick-tools button[aria-pressed=true] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.pick-tools .btn {
+  margin-left: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dark .choices,
+.dark .pick-tools {
+  background: #182230;
+  color: #f5f8fc;
+  --ink: #f5f8fc;
+  --ink-2: #c7d3e6;
+  --line: #415069;
+  --accent: #aecfff;
+  --accent-soft: #2d4262;
+}
+.dark .pick-tools .btn-blue { color: #132238; background: #aecfff; }
+@container (max-width:880px) {
+  .choices button { padding-top: 23px; }
+  .choices button.current small { display: block; left: 4px; font-size: 10px; }
+  .choices button > span { max-width: 100%; }
+  .choices i { font-size: 10px; padding: 1px 3px; }
+  .choices button:has(i:not([aria-label])) small { display: none; }
+  .pick-tools { padding: 6px; }
 }

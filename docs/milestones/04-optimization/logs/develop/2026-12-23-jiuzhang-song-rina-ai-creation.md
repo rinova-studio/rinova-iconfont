@@ -1,0 +1,13 @@
+# 第四期 AI 创作
+
+## 2026-12-23 00:36 整卡选择与直接加入
+
+开发 · Rina · detached 9ec6c0c · 04-optimization · 待独立测试
+
+### 过程与改动文件
+
+依据 Jove 确认的整卡点选稿，AiConversation、AiWorkspace、ai-workspace.css、use-ai-request 和 ai-selection 实现初始 1 枚、显式传 1–4、单选联动画布、多选追加、数字键与尺寸仅预览，统一右上深浅切换。保留对话历史与手调。InlineCreatorView 移除 AI 清单，保留 SVG 清单。使用原有画板校验及批量导入，重名加版本号，历史复用需确认，重复图形跳过，未知结果阻止再次写入。仅刷新项目，不自动发布。
+
+### 检查与自检
+
+ai-selection、use-ai-request 新增选择及数量传参检查。连同画布、强度、API、服务端模型与导入等相关单测 9 文件 84 项通过。pnpm typecheck、pnpm build、git diff --check 通过。存在 Fastify 弃用和打包体积提示。未调用付费模型、未执行 E2E。原服务监听服务端和共享源码，本步仅快进前端，旧服务已支持显式数量。待测试复核桌面与窄屏、输入焦点、停止生成、历史分支、调整后重选、背景联动、部分成功和重复提交保护。
