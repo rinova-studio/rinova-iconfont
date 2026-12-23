@@ -530,6 +530,7 @@ for(const width of [1440,390]){
     await expect(memberRow).toContainText('已启用');
     await expect(memberRow.getByRole('button')).toHaveCount(0);
     await member.close();
+    expect((await page.request.patch('/api/admin/sources/'+id,{data:{enabled:false}})).ok()).toBeTruthy();
   });
 }
 
@@ -1145,6 +1146,16 @@ test('R5-标签 草稿与版本贴合主标签，设置保留内部间距',async
 
 test('R5-工具栏 左侧库和右侧紧凑操作',async({page})=>{
   const p=await createProjectViaApi(page,'星河商城','shop-'+run);
+  const existingSources=((await (await page.request.get('/api/sources')).json()) as {sources:Array<{id:string;enabled:boolean}>}).sources;
+  const disabledExisting:string[]=[];
+  for(const s of existingSources){
+    if(s.enabled){
+      expect((await page.request.patch('/api/admin/sources/'+s.id,{data:{enabled:false}})).ok()).toBeTruthy();
+      disabledExisting.push(s.id);
+    }
+  }
+  const uploadedIds:string[]=[];
+  try{
   // 从本项目图形库取样，不依赖公网或第三方图库。
   const source=readFileSync(new URL('../../apps/web/src/components/base/AppIcon.vue',import.meta.url),'utf8');
   const shapes=Array.from(source.matchAll(/^  '?([a-z-]+)'?:\s*'(<[^']+)'/gm));
@@ -1158,6 +1169,7 @@ test('R5-工具栏 左侧库和右侧紧凑操作',async({page})=>{
       name:'ui-'+j+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({name,author:'Rina',license:'Internal',icons}))
     }}});
     expect(result.status(),await result.text()).toBe(201);
+    uploadedIds.push(((await result.json()) as {source:{id:string}}).source.id);
   }
   await draft(page,p.id,'外部图标库');
   const toolbar=page.locator('.ext-tools');
@@ -1220,5 +1232,9 @@ test('R5-工具栏 左侧库和右侧紧凑操作',async({page})=>{
     await grid.evaluate(el=>el.scrollTop=el.scrollHeight);
     await expect(grid.getByText('已显示全部')).toBeInViewport();
     await expect(grid.locator('.browse-card').last()).toBeInViewport({ratio:1});
+  }
+  }finally{
+    for(const id of uploadedIds) await page.request.patch('/api/admin/sources/'+id,{data:{enabled:false}});
+    for(const id of disabledExisting) await page.request.patch('/api/admin/sources/'+id,{data:{enabled:true}});
   }
 });

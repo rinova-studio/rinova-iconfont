@@ -114,10 +114,10 @@ test('M3-R6-01: AI 供应商预设回填、本地模型拉取、筛选与手动�
   await expect(modelDialog).toBeHidden();
 });
 
-test('M3-R6-02: POST /api/admin/ai-config/models 鉴权、缺密钥、去重与上游错误脱敏', async ({ page, playwright }) => {
+test('M3-R6-02: POST /api/admin/ai-config/models 鉴权、缺密钥、去重与上游错误脱敏', async ({ page, playwright, baseURL }) => {
   await login(page);
 
-  const anon = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const anon = await playwright.request.newContext({ baseURL });
   const anonRes = await anon.post('/api/admin/ai-config/models', {
     data: { mode: 'local', provider: 'ollama', baseUrl: mockBase },
   });
@@ -131,7 +131,7 @@ test('M3-R6-02: POST /api/admin/ai-config/models 鉴权、缺密钥、去重与�
   const createdBody = (await created.json()) as { temporaryPassword?: string; password?: string };
   const memberPassword = createdBody.temporaryPassword ?? createdBody.password ?? '';
   expect(memberPassword.length).toBeGreaterThan(0);
-  const member = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const member = await playwright.request.newContext({ baseURL });
   const memberLogin = await member.post('/api/auth/login', {
     data: { username: 'r6member', password: memberPassword },
   });

@@ -118,10 +118,10 @@ async function mutate(page: Page, change: Record<string, unknown>) {
   });
 }
 
-test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘要脱敏', async ({ page, playwright }) => {
+test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘要脱敏', async ({ page, playwright, baseURL }) => {
   await login(page);
 
-  const anon = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const anon = await playwright.request.newContext({ baseURL });
   expect((await anon.get('/api/admin/ai-config/catalog')).status()).toBe(401);
   await anon.dispose();
 
@@ -130,7 +130,7 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
   });
   expect(created.status()).toBe(201);
   const body = (await created.json()) as { temporaryPassword?: string; password?: string };
-  const member = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const member = await playwright.request.newContext({ baseURL });
   expect((await member.post('/api/auth/login', { data: { username: 'r7member', password: body.temporaryPassword ?? body.password } })).status()).toBe(200);
   expect((await member.get('/api/admin/ai-config/catalog')).status()).toBe(403);
   expect((await member.post('/api/admin/ai-config/catalog', { data: { revision: 0, change: { action: 'service', enabled: false } } })).status()).toBe(403);
@@ -228,6 +228,7 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
   await expect(creator).toBeVisible();
   await expect(creator.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 
+  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
   await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('一组简洁几何图标');
   await creator.getByRole('button', { name: /生成图标/ }).click();
   const choices = creator.getByRole('group', { name: '选择图标方案' });
@@ -236,32 +237,42 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
   await expect(creator.locator('script')).toHaveCount(0);
 
   await choices.getByRole('button').nth(1).click();
-  await creator.getByRole('button', { name: /加入核对清单/ }).click();
-  await expect(creator.getByRole('button', { name: '核对清单 · 1' })).toBeVisible();
+  const addDraftBtn = creator.getByRole('button', { name: /加入.*草稿/ });
+  await expect(addDraftBtn).toBeEnabled();
+  await addDraftBtn.click();
+  await expect(choices.getByRole('button').nth(1)).toContainText('已加入');
 
+  await creator.getByRole('button', { name: '新创作', exact: true }).click();
+  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
   await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('危险测试 图标');
-  await creator.getByRole('button', { name: /再次生成|生成图标/ }).click();
+  await creator.getByRole('button', { name: /生成图标/ }).click();
+  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   await expect(creator).toContainText(/未通过校验|不合格/);
   await expect(creator.locator('script')).toHaveCount(0);
   expect(await creator.innerHTML()).not.toContain('alert(1)');
 
+  await creator.getByRole('button', { name: '新创作', exact: true }).click();
+  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
   await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('停止测试 图标');
-  await creator.getByRole('button', { name: /再次生成|生成图标/ }).click();
+  await creator.getByRole('button', { name: /生成图标/ }).click();
+  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   const stop = creator.getByRole('button', { name: /停止/ }).first();
   await expect(stop).toBeVisible();
   await stop.click();
   await expect(creator).toContainText(/已停止/);
-  await expect(creator.getByRole('button', { name: /再次生成|生成图标/ })).toBeEnabled();
   await expect.poll(() => upstreamClosedEarly).toBeGreaterThan(0);
 
+  await creator.getByRole('button', { name: '新创作', exact: true }).click();
+  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
   await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('停止后立即重试');
-  await creator.getByRole('button', { name: /再次生成|生成图标/ }).click();
+  await creator.getByRole('button', { name: /生成图标/ }).click();
+  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   await expect(choices.getByRole('button')).toHaveCount(4);
 });
 
-test('M3-R7-03: 成员侧 Iconify 预览与跨库对比的鉴权、参数校验与只读边界', async ({ page, playwright }) => {
+test('M3-R7-03: 成员侧 Iconify 预览与跨库对比的鉴权与参数校验', async ({ page, playwright, baseURL }) => {
   await login(page);
-  const anon = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const anon = await playwright.request.newContext({ baseURL });
   expect((await anon.post('/api/sources/iconify/preview', { data: { mode: 'browse', prefix: 'lucide', query: '', page: 1 } })).status()).toBe(401);
   expect((await anon.post('/api/sources/iconify/compare', { data: { query: 'home' } })).status()).toBe(401);
   await anon.dispose();
@@ -272,7 +283,14 @@ test('M3-R7-03: 成员侧 Iconify 预览与跨库对比的鉴权、参数校验�
   expect(badPage.status()).toBe(400);
   const emptyCompare = await page.request.post('/api/sources/iconify/compare', { data: { query: '   ' } });
   expect(emptyCompare.status()).toBe(400);
+});
 
+test('M3-R7-03-live: 成员侧 Iconify 公网预览与跨库对比只读边界', async ({ page }) => {
+  test.skip(
+    process.env.RINOVA_LIVE_ICONIFY !== '1',
+    '公网 Iconify 需显式设置 RINOVA_LIVE_ICONIFY=1 执行，避免常规全量回归反复触发上游 429 限流',
+  );
+  await login(page);
   const sourcesBefore = await page.request.get('/api/sources');
   const beforeText = await sourcesBefore.text();
   const preview = await page.request.post('/api/sources/iconify/preview', {

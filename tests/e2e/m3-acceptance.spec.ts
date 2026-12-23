@@ -254,9 +254,12 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   await expect(wall).toContainText('M3 正式图标库');
   await expect(wall).not.toContainText('M3 纯草稿库');
 
-  // 点击命中缩略图直达消费态使用页并打开无蒙层检视面板
-  await wall.locator('button[title*="plus"], a[title*="plus"], .thumb-btn').first().click();
+  // 命中卡片展示命中标识，整卡点击进入消费态使用页并点选图标打开无蒙层检视面板
+  const alphaCard = wall.locator('[data-project-slug="m3-alpha"]');
+  await expect(alphaCard).toContainText('命中 plus');
+  await alphaCard.getByRole('button', { name: '进入 M3 正式图标库' }).click();
   await expect(page).toHaveURL(new RegExp('/use/' + alphaProjectId));
+  await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="plus"]').click();
   await expect(page.getByTestId('icon-inspector')).toBeVisible();
 
   // DEF-M3-02: 消费态使用页运行态无原生表单控件

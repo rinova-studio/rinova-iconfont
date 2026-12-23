@@ -139,7 +139,7 @@ test('M3-R8-01: 已有图标局部调整的框选提案、放弃、接受、撤�
   await page.goto('/workbench/' + projectId + '/draft');
   await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="pair"]').click();
   await page.getByRole('button', { name: 'AI 调整' }).click();
-  await expect(page.getByText('AI 局部调整')).toBeVisible();
+  await expect(page.getByText('编辑 · 双块')).toBeVisible();
   const picker = page.getByRole('combobox', { name: '选择模型' });
   if (await picker.count()) {
     await picker.click();
@@ -194,7 +194,7 @@ test('M3-R8-01: 已有图标局部调整的框选提案、放弃、接受、撤�
   expect(conflictIcon.icon.originalSvg).toContain('M2 8h6v6H2z');
 });
 
-test('M3-R8-02: 推理强度五档、诊断请求标识与接口异常不误退出', async ({ page, playwright }) => {
+test('M3-R8-02: 推理强度五档、诊断请求标识与接口异常不误退出', async ({ page, playwright, baseURL }) => {
   await login(page);
   await page.goto('/admin');
   await page.getByTestId('admin-tab-ai').click();
@@ -222,7 +222,7 @@ test('M3-R8-02: 推理强度五档、诊断请求标识与接口异常不误退�
   expect(health.status()).toBe(200);
   expect(health.headers()['x-request-id']).toMatch(/^[a-f0-9-]{36}$/i);
 
-  const anon = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+  const anon = await playwright.request.newContext({ baseURL });
   const denied = await anon.get('/api/auth/me');
   expect(denied.status()).toBe(401);
   expect(denied.headers()['x-request-id']).toMatch(/^[a-f0-9-]{36}$/i);

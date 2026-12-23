@@ -78,19 +78,25 @@ test('M2–M5 关键链路：导入维护、发布交付、多来源图标库、
     },
   });
   expect(srcRes.status()).toBe(201);
+  const srcId = ((await srcRes.json()) as { source: { id: string } }).source.id;
 
   await page.reload();
   await page.getByTestId('wb-add-icon-btn').click();
   const creator = page.getByTestId('inline-creator');
   await expect(creator).toBeVisible();
   await creator.getByRole('tab', { name: '外部图标库' }).click();
-  await creator.getByPlaceholder(/关键词/).fill('bolt');
-  await creator.getByRole('button', { name: '搜索图标' }).click();
-  await creator.locator('.ext-card').first().click();
-  await creator.getByRole('button', { name: /加入核对清单/ }).click();
-  await page.getByTestId('creator-checklist').getByRole('button', { name: /校验并写入项目草稿|确认写入草稿|确认加入草稿/ }).click();
+  await creator.getByLabel('搜索当前范围').fill('bolt');
+  const boltCard = creator.locator('.browse-card', { hasText: 'bolt' }).first();
+  await expect(boltCard).toBeVisible();
+  await boltCard.click();
+  await creator.locator('.selection-dock').getByRole('button', { name: '加入', exact: true }).click();
+  await expect(creator).toContainText('已将 1 个图标加入');
+  await page.getByTestId('wb-creator-back-btn').click();
   await expect(creator).toBeHidden();
   await expect(page.getByTestId('icon-specimen-grid')).toContainText('闪电');
+
+  // 停用临时来源库不影响已导入图标发布，同时避免污染后续用例
+  expect((await page.request.patch('/api/admin/sources/' + srcId, { data: { enabled: false } })).ok()).toBeTruthy();
 
   // 发布 v1 并验证冻结 ZIP 可下载
   const prevRes = await page.request.post('/api/projects/' + projectId + '/releases/preview');
