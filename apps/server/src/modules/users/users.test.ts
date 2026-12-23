@@ -224,7 +224,7 @@ describe('profile endpoints', () => {
     });
     expect(tooLarge.statusCode).toBe(413);
     expect(tooLarge.json()).toEqual({
-      error: { code: 'AVATAR_TOO_LARGE', message: '头像文件不能超过 2 MB' },
+      error: { code: 'AVATAR_TOO_LARGE', message: '头像文件不能超过 1 MB' },
     });
 
     const wrongField = multipartForm('file', 'me.png', 'image/png', PNG_BYTES);
@@ -245,6 +245,29 @@ describe('profile endpoints', () => {
     });
     expect(notMultipart.statusCode).toBe(400);
     expect(notMultipart.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('removes an uploaded avatar and clears avatarPath', async () => {
+    const form = multipartForm('avatar', 'me.png', 'image/png', PNG_BYTES);
+    const uploaded = await app.inject({
+      method: 'POST',
+      url: '/api/profile/avatar',
+      headers: { cookie: adminCookie, ...form.headers },
+      payload: form.payload,
+    });
+    expect(uploaded.statusCode).toBe(200);
+    const avatarPath = (uploaded.json() as UserResponse).user.avatarPath!;
+    const filename = path.basename(avatarPath);
+    expect(existsSync(path.join(dataDir, 'storage', 'avatars', filename))).toBe(true);
+
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: '/api/profile/avatar',
+      headers: { cookie: adminCookie },
+    });
+    expect(removed.statusCode).toBe(200);
+    expect((removed.json() as UserResponse).user.avatarPath).toBeNull();
+    expect(existsSync(path.join(dataDir, 'storage', 'avatars', filename))).toBe(false);
   });
 
   it('returns 404 for missing or unsafe avatar filenames', async () => {
@@ -343,7 +366,7 @@ describe('POST /api/profile/password', () => {
 });
 
 describe('admin member management', () => {
-  it('creates a member with a generated temporary password that can log in', async () => {
+  it('creates a member with a generated temporary password or explicit initial password that can log in', async () => {
     const created = await createMember();
     expect(created.user.username).toBe('linxi');
     expect(created.user.displayName).toBe('林溪');
@@ -354,6 +377,22 @@ describe('admin member management', () => {
     const response = await login('linxi', created.temporaryPassword);
     expect(response.statusCode).toBe(200);
     expect((response.json() as UserResponse).user.username).toBe('linxi');
+
+    const withInitial = await app.inject({
+      method: 'POST',
+      url: '/api/admin/users',
+      headers: { cookie: adminCookie },
+      payload: {
+        username: 'chenyu',
+        displayName: '陈屿',
+        role: 'member',
+        password: 'CustomInit88',
+      },
+    });
+    expect(withInitial.statusCode).toBe(201);
+    const body = withInitial.json() as UserResponse & { temporaryPassword: string };
+    expect(body.temporaryPassword).toBe('CustomInit88');
+    expect((await login('chenyu', 'CustomInit88')).statusCode).toBe(200);
   });
 
   it('supports creating an admin and lists users without password hashes', async () => {
@@ -543,5 +582,228 @@ describe('admin member management', () => {
     });
     expect(missing.statusCode).toBe(404);
     expect(missing.json()).toMatchObject({ error: { code: 'USER_NOT_FOUND' } });
+  });
+});
+
+describe('GET /api/profile/sessions and DELETE /api/profile/sessions/:id', () => {
+  const UA_MAC_CHROME =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const UA_MAC_SAFARI =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15';
+  const UA_IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
+  it('lists active sessions with device summaries, revokes a specific browser session without affecting sibling sessions or PATs', async () => {
+    const member = await createMember('zhoumo', '周末');
+    const sessionARes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_MAC_CHROME },
+      payload: { username: 'zhoumo', password: member.temporaryPassword },
+    });
+    const cookieA = getSessionCookie(sessionARes);
+
+    const sessionBRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_MAC_SAFARI },
+      payload: { username: 'zhoumo', password: member.temporaryPassword },
+    });
+    const cookieB = getSessionCookie(sessionBRes);
+
+    const sessionCRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_IPHONE },
+      payload: { username: 'zhoumo', password: member.temporaryPassword },
+    });
+    const cookieC = getSessionCookie(sessionCRes);
+
+    // 创建个人只读访问令牌，验证定向退出登录会话不会撤销 PAT
+    const patRes = await app.inject({
+      method: 'POST',
+      url: '/api/profile/tokens',
+      headers: { cookie: cookieA },
+      payload: { name: 'CI 只读令牌' },
+    });
+    expect(patRes.statusCode).toBe(201);
+    const plainToken = (patRes.json() as { plainToken: string }).plainToken;
+
+    const listRes = await app.inject({
+      method: 'GET',
+      url: '/api/profile/sessions',
+      headers: { cookie: cookieA, 'user-agent': UA_MAC_CHROME },
+    });
+    expect(listRes.statusCode).toBe(200);
+    const sessionsList = (
+      listRes.json() as {
+        sessions: Array<{
+          id: string;
+          deviceName: string;
+          osName: string;
+          browserName: string;
+          isCurrent: boolean;
+        }>;
+      }
+    ).sessions;
+    expect(sessionsList).toHaveLength(3);
+    expect(sessionsList.filter((s) => s.isCurrent)).toHaveLength(1);
+    expect(sessionsList[0]?.isCurrent).toBe(true);
+    expect(sessionsList[0]?.browserName).toBe('Chrome 131');
+
+    const safariSession = sessionsList.find((s) => s.browserName === 'Safari 18' && s.deviceName === 'Mac 电脑');
+    const iphoneSession = sessionsList.find((s) => s.deviceName === 'iPhone');
+    expect(safariSession).toBeTruthy();
+    expect(iphoneSession).toBeTruthy();
+
+    // 在会话 A 定向退出同一台 Mac 上的 Safari 会话 B
+    const revokeB = await app.inject({
+      method: 'DELETE',
+      url: `/api/profile/sessions/${safariSession!.id}`,
+      headers: { cookie: cookieA },
+    });
+    expect(revokeB.statusCode).toBe(204);
+
+    // 会话 B 立即失效，会话 A 与会话 C 均保持有效
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: cookieB } }))
+        .statusCode,
+    ).toBe(401);
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: cookieA } }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: cookieC } }))
+        .statusCode,
+    ).toBe(200);
+
+    // PAT 保持可用（访问只读 MCP 正常，但不可访问 /api/profile/sessions）
+    const mcpCheck = await app.inject({
+      method: 'POST',
+      url: '/api/mcp',
+      headers: { authorization: `Bearer ${plainToken}` },
+      payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+    });
+    expect(mcpCheck.statusCode).toBe(200);
+
+    const patSessionsForbidden = await app.inject({
+      method: 'GET',
+      url: '/api/profile/sessions',
+      headers: { authorization: `Bearer ${plainToken}` },
+    });
+    expect(patSessionsForbidden.statusCode).toBe(403);
+  });
+
+  it('prevents revoking current session or foreign user sessions, and handles already-logged-out targets cleanly', async () => {
+    const member = await createMember('qiaoan', '乔安');
+    const memberLogin1 = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_MAC_CHROME },
+      payload: { username: 'qiaoan', password: member.temporaryPassword },
+    });
+    const memberCookie1 = getSessionCookie(memberLogin1);
+
+    const memberLogin2 = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_IPHONE },
+      payload: { username: 'qiaoan', password: member.temporaryPassword },
+    });
+    const memberCookie2 = getSessionCookie(memberLogin2);
+
+    // 读取管理员自己的会话 ID
+    const adminSessionsRes = await app.inject({
+      method: 'GET',
+      url: '/api/profile/sessions',
+      headers: { cookie: adminCookie },
+    });
+    const adminSessionId = (
+      adminSessionsRes.json() as { sessions: Array<{ id: string }> }
+    ).sessions[0]!.id;
+
+    // 读取成员会话列表
+    const memberSessionsRes = await app.inject({
+      method: 'GET',
+      url: '/api/profile/sessions',
+      headers: { cookie: memberCookie1 },
+    });
+    const memberSessions = (
+      memberSessionsRes.json() as { sessions: Array<{ id: string; isCurrent: boolean }> }
+    ).sessions;
+    const currentMemberSession = memberSessions.find((s) => s.isCurrent)!;
+    const otherMemberSession = memberSessions.find((s) => !s.isCurrent)!;
+
+    // 1) 不能在此退出当前会话
+    const selfRevoke = await app.inject({
+      method: 'DELETE',
+      url: `/api/profile/sessions/${currentMemberSession.id}`,
+      headers: { cookie: memberCookie1 },
+    });
+    expect(selfRevoke.statusCode).toBe(400);
+    expect(selfRevoke.json()).toMatchObject({
+      error: { code: 'CANNOT_REVOKE_CURRENT_SESSION' },
+    });
+
+    // 2) 不能退出他人会话，且管理员会话不受影响
+    const foreignRevoke = await app.inject({
+      method: 'DELETE',
+      url: `/api/profile/sessions/${adminSessionId}`,
+      headers: { cookie: memberCookie1 },
+    });
+    expect(foreignRevoke.statusCode).toBe(404);
+    expect(foreignRevoke.json()).toMatchObject({
+      error: { code: 'SESSION_NOT_FOUND' },
+    });
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: adminCookie } }))
+        .statusCode,
+    ).toBe(200);
+
+    // 3) 管理员同样不能通过个人登录设备接口退出成员会话
+    const adminCrossRevoke = await app.inject({
+      method: 'DELETE',
+      url: `/api/profile/sessions/${otherMemberSession.id}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(adminCrossRevoke.statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: memberCookie2 } }))
+        .statusCode,
+    ).toBe(200);
+
+    // 4) 目标设备自行退出并重新建立新会话后，对旧会话 ID 的退出返回 SESSION_NOT_FOUND 且不影响新会话
+    await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: { cookie: memberCookie2 },
+    });
+    const memberReLogin = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'user-agent': UA_IPHONE },
+      payload: { username: 'qiaoan', password: member.temporaryPassword },
+    });
+    const memberCookieReLogin = getSessionCookie(memberReLogin);
+
+    const staleRevoke = await app.inject({
+      method: 'DELETE',
+      url: `/api/profile/sessions/${otherMemberSession.id}`,
+      headers: { cookie: memberCookie1 },
+    });
+    expect(staleRevoke.statusCode).toBe(404);
+    expect(staleRevoke.json()).toMatchObject({
+      error: { code: 'SESSION_NOT_FOUND' },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/api/auth/me',
+          headers: { cookie: memberCookieReLogin },
+        })
+      ).statusCode,
+    ).toBe(200);
   });
 });

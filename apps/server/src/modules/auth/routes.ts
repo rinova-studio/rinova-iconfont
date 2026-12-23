@@ -23,14 +23,16 @@ export async function authRoutes(
 
   app.post('/api/auth/setup', { config: { public: true } }, async (request, reply) => {
     const input = parseInput(setupSchema, request.body);
-    const result = await authService.setupAdmin(input);
+    const userAgent = typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
+    const result = await authService.setupAdmin(input, { userAgent });
     setSessionCookie(config, request, reply, result.token);
     return reply.code(201).send({ user: result.user });
   });
 
   app.post('/api/auth/login', { config: { public: true } }, async (request, reply) => {
     const input = parseInput(loginSchema, request.body);
-    const result = await authService.login(input);
+    const userAgent = typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
+    const result = await authService.login(input, { userAgent });
     setSessionCookie(config, request, reply, result.token);
     return reply.code(200).send({ user: result.user });
   });

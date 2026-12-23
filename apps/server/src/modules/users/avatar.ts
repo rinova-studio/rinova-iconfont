@@ -1,6 +1,8 @@
+import { AVATAR_UPLOAD_MAX_BYTES } from '@rinova/shared';
+
 export type AvatarExtension = 'png' | 'jpg' | 'webp';
 
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_MAX_BYTES = AVATAR_UPLOAD_MAX_BYTES;
 
 const AVATAR_FILENAME_PATTERN = /^[A-Za-z0-9_-]+\.(png|jpg|webp)$/;
 

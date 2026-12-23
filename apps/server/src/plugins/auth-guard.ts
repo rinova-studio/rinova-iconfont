@@ -119,9 +119,15 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthGuardOption
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');
     }
 
-    const resolved = options.authService.resolveSession(token, () => {
-      request.authFailure = 'expired_session';
-    });
+    const userAgent =
+      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
+    const resolved = options.authService.resolveSession(
+      token,
+      () => {
+        request.authFailure = 'expired_session';
+      },
+      userAgent,
+    );
     if (!resolved) {
       request.authFailure ??= 'invalid_session';
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, '未登录或会话已过期');

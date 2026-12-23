@@ -1,4 +1,11 @@
-import { ERROR_CODES, createUlid, type AuthUser, type LoginInput, type SetupInput } from '@rinova/shared';
+import {
+  ERROR_CODES,
+  createUlid,
+  sanitizeSessionUserAgent,
+  type AuthUser,
+  type LoginInput,
+  type SetupInput,
+} from '@rinova/shared';
 import { eq, lt } from 'drizzle-orm';
 import type { AppConfig } from '../../config.js';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
@@ -11,6 +18,10 @@ import { createSessionToken, hashSessionToken } from './session.js';
 const INITIALIZED_KEY = 'initialized';
 
 export type UserRow = typeof users.$inferSelect;
+
+export interface SessionClientMeta {
+  userAgent?: string;
+}
 
 export interface SessionResult {
   user: AuthUser;
@@ -26,10 +37,10 @@ export interface ResolvedSession {
 
 export interface AuthService {
   isInitialized(): boolean;
-  setupAdmin(input: SetupInput): Promise<SessionResult>;
-  login(input: LoginInput): Promise<SessionResult>;
+  setupAdmin(input: SetupInput, meta?: SessionClientMeta): Promise<SessionResult>;
+  login(input: LoginInput, meta?: SessionClientMeta): Promise<SessionResult>;
   logout(sessionId: string): void;
-  resolveSession(token: string, onExpired?: () => void): ResolvedSession | null;
+  resolveSession(token: string, onExpired?: () => void, userAgent?: string): ResolvedSession | null;
 }
 
 export interface AuthServiceDeps {
@@ -54,6 +65,7 @@ export function insertSession(
   token: string,
   ttlHours: number,
   now: number,
+  userAgent?: string,
 ): number {
   const expiresAt = now + ttlHours * 60 * 60 * 1000;
   orm
@@ -62,6 +74,7 @@ export function insertSession(
       id: createUlid(now),
       userId,
       tokenHash: hashSessionToken(token),
+      userAgent: sanitizeSessionUserAgent(userAgent),
       expiresAt,
       createdAt: now,
       lastSeenAt: now,
@@ -85,7 +98,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
   return {
     isInitialized,
 
-    async setupAdmin(input: SetupInput): Promise<SessionResult> {
+    async setupAdmin(input: SetupInput, meta?: SessionClientMeta): Promise<SessionResult> {
       const passwordHash = await hashPassword(input.password);
       const now = Date.now();
       const token = createSessionToken();
@@ -122,7 +135,14 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
             updatedAt: now,
           })
           .run();
-        const expiresAt = insertSession(orm, userId, token, config.sessionTtlHours, now);
+        const expiresAt = insertSession(
+          orm,
+          userId,
+          token,
+          config.sessionTtlHours,
+          now,
+          meta?.userAgent,
+        );
 
         return {
           user: {
@@ -138,7 +158,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       });
     },
 
-    async login(input: LoginInput): Promise<SessionResult> {
+    async login(input: LoginInput, meta?: SessionClientMeta): Promise<SessionResult> {
       const row = orm.select().from(users).where(eq(users.username, input.username)).get();
       if (!row) {
         throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, '账号或密码错误');
@@ -160,7 +180,14 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       const now = Date.now();
       const token = createSessionToken();
       orm.delete(sessions).where(lt(sessions.expiresAt, now)).run();
-      const expiresAt = insertSession(orm, row.id, token, config.sessionTtlHours, now);
+      const expiresAt = insertSession(
+        orm,
+        row.id,
+        token,
+        config.sessionTtlHours,
+        now,
+        meta?.userAgent,
+      );
 
       return { user: toAuthUser(row), token, expiresAt };
     },
@@ -169,7 +196,11 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       orm.delete(sessions).where(eq(sessions.id, sessionId)).run();
     },
 
-    resolveSession(token: string, onExpired?: () => void): ResolvedSession | null {
+    resolveSession(
+      token: string,
+      onExpired?: () => void,
+      userAgent?: string,
+    ): ResolvedSession | null {
       const tokenHash = hashSessionToken(token);
       const row = orm
         .select({ session: sessions, user: users })
@@ -189,8 +220,18 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
         return null;
       }
 
-      if (now - row.session.lastSeenAt > 60_000) {
-        orm.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, row.session.id)).run();
+      const sanitizedUa = sanitizeSessionUserAgent(userAgent);
+      const shouldTouch = now - row.session.lastSeenAt > 60_000;
+      const shouldBackfillUa = !row.session.userAgent && sanitizedUa.length > 0;
+      if (shouldTouch || shouldBackfillUa) {
+        orm
+          .update(sessions)
+          .set({
+            ...(shouldTouch ? { lastSeenAt: now } : {}),
+            ...(shouldBackfillUa ? { userAgent: sanitizedUa } : {}),
+          })
+          .where(eq(sessions.id, row.session.id))
+          .run();
       }
 
       return {

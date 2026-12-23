@@ -7,8 +7,22 @@ describe('profile and admin schemas', () => {
     expect(parsed).toEqual({ username: 'linxi', displayName: '林溪', role: 'member' });
   });
 
-  it('accepts an explicit admin role and rejects unknown roles', () => {
+  it('accepts an explicit admin role and optional initial password, and rejects invalid inputs', () => {
     expect(adminCreateUserSchema.parse({ username: 'root', displayName: '管理员', role: 'admin' }).role).toBe('admin');
+    expect(
+      adminCreateUserSchema.parse({
+        username: 'linxi',
+        displayName: '林溪',
+        password: 'InitPassword12',
+      }).password,
+    ).toBe('InitPassword12');
+    expect(
+      adminCreateUserSchema.safeParse({
+        username: 'linxi',
+        displayName: '林溪',
+        password: '123',
+      }).success,
+    ).toBe(false);
     expect(adminCreateUserSchema.safeParse({ username: 'root', displayName: '管理员', role: 'owner' }).success).toBe(false);
   });
 

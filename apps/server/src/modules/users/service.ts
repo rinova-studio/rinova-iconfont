@@ -4,13 +4,15 @@ import path from 'node:path';
 import {
   ERROR_CODES,
   createUlid,
+  parseUserAgentSummary,
   type AdminCreateUserInput,
   type AdminUser,
   type AuthUser,
   type ChangePasswordInput,
   type UpdateProfileInput,
+  type UserSessionItem,
 } from '@rinova/shared';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt, lte } from 'drizzle-orm';
 import type { AppConfig } from '../../config.js';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { sessions, users } from '../../db/schema.js';
@@ -19,7 +21,7 @@ import { AppError } from '../../errors.js';
 import { getDataPaths } from '../../storage/paths.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { createSessionToken } from '../auth/session.js';
-import { insertSession, toAuthUser, type UserRow } from '../auth/service.js';
+import { insertSession, toAuthUser, type SessionClientMeta, type UserRow } from '../auth/service.js';
 import { AVATAR_MAX_BYTES, detectAvatarType } from './avatar.js';
 
 const TEMP_PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -43,7 +45,14 @@ export interface ResetPasswordResult {
 export interface UsersService {
   updateProfile(userId: string, input: UpdateProfileInput): AuthUser;
   updateAvatar(userId: string, buffer: Buffer): AuthUser;
-  changePassword(userId: string, input: ChangePasswordInput): Promise<PasswordChangeResult>;
+  removeAvatar(userId: string): AuthUser;
+  changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+    meta?: SessionClientMeta,
+  ): Promise<PasswordChangeResult>;
+  listSessions(userId: string, currentSessionId: string): UserSessionItem[];
+  revokeSession(userId: string, currentSessionId: string, targetSessionId: string): void;
   listUsers(): AdminUser[];
   createUser(input: AdminCreateUserInput): Promise<CreateUserResult>;
   setUserActive(adminId: string, targetId: string, isActive: boolean): AdminUser;
@@ -108,7 +117,7 @@ export function createUsersService(deps: UsersServiceDeps): UsersService {
 
     updateAvatar(userId: string, buffer: Buffer): AuthUser {
       if (buffer.length > AVATAR_MAX_BYTES) {
-        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 2 MB');
+        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 1 MB');
       }
       const extension = detectAvatarType(buffer);
       if (!extension) {
@@ -142,7 +151,32 @@ export function createUsersService(deps: UsersServiceDeps): UsersService {
       return toAuthUser({ ...user, avatarPath: relativePath, updatedAt: now });
     },
 
-    async changePassword(userId: string, input: ChangePasswordInput): Promise<PasswordChangeResult> {
+    removeAvatar(userId: string): AuthUser {
+      const user = findUser(userId);
+      const now = Date.now();
+      orm
+        .update(users)
+        .set({ avatarPath: null, updatedAt: now })
+        .where(eq(users.id, userId))
+        .run();
+
+      if (user.avatarPath && user.avatarPath.startsWith('avatars/')) {
+        const oldFile = path.join(paths.avatarsDir, path.basename(user.avatarPath));
+        try {
+          fs.rmSync(oldFile, { force: true });
+        } catch {
+          void 0;
+        }
+      }
+
+      return toAuthUser({ ...user, avatarPath: null, updatedAt: now });
+    },
+
+    async changePassword(
+      userId: string,
+      input: ChangePasswordInput,
+      meta?: SessionClientMeta,
+    ): Promise<PasswordChangeResult> {
       const row = findUser(userId);
       const valid = await verifyPassword(input.currentPassword, row.passwordHash);
       if (!valid) {
@@ -164,12 +198,93 @@ export function createUsersService(deps: UsersServiceDeps): UsersService {
           .where(eq(users.id, userId))
           .run();
         orm.delete(sessions).where(eq(sessions.userId, userId)).run();
-        const expiresAt = insertSession(orm, userId, token, config.sessionTtlHours, now);
+        const expiresAt = insertSession(
+          orm,
+          userId,
+          token,
+          config.sessionTtlHours,
+          now,
+          meta?.userAgent,
+        );
         return {
           user: toAuthUser({ ...current, updatedAt: now }),
           token,
           expiresAt,
         };
+      });
+    },
+
+    listSessions(userId: string, currentSessionId: string): UserSessionItem[] {
+      findUser(userId);
+      const now = Date.now();
+      orm
+        .delete(sessions)
+        .where(and(eq(sessions.userId, userId), lte(sessions.expiresAt, now)))
+        .run();
+
+      const rows = orm
+        .select()
+        .from(sessions)
+        .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, now)))
+        .all();
+
+      return rows
+        .map((row): UserSessionItem => {
+          const summary = parseUserAgentSummary(row.userAgent);
+          return {
+            id: row.id,
+            deviceName: summary.deviceName,
+            osName: summary.osName,
+            browserName: summary.browserName,
+            createdAt: row.createdAt,
+            lastSeenAt: row.lastSeenAt,
+            expiresAt: row.expiresAt,
+            isCurrent: row.id === currentSessionId,
+          };
+        })
+        .sort(
+          (left, right) =>
+            Number(right.isCurrent) - Number(left.isCurrent) ||
+            right.lastSeenAt - left.lastSeenAt ||
+            right.createdAt - left.createdAt ||
+            right.id.localeCompare(left.id),
+        );
+    },
+
+    revokeSession(userId: string, currentSessionId: string, targetSessionId: string): void {
+      const normalizedTarget = targetSessionId.trim();
+      if (!normalizedTarget) {
+        throw new AppError(404, ERROR_CODES.SESSION_NOT_FOUND, '目标设备登录状态已变化或已退出');
+      }
+      if (normalizedTarget === currentSessionId) {
+        throw new AppError(
+          400,
+          ERROR_CODES.CANNOT_REVOKE_CURRENT_SESSION,
+          '不能在此退出当前登录设备，请使用退出登录按钮',
+        );
+      }
+
+      withImmediateTransaction(sqlite, () => {
+        findUser(userId);
+        const existing = orm
+          .select({ id: sessions.id, expiresAt: sessions.expiresAt })
+          .from(sessions)
+          .where(and(eq(sessions.id, normalizedTarget), eq(sessions.userId, userId)))
+          .get();
+
+        if (!existing) {
+          throw new AppError(404, ERROR_CODES.SESSION_NOT_FOUND, '目标设备登录状态已变化或已退出');
+        }
+
+        const now = Date.now();
+        orm
+          .delete(sessions)
+          .where(and(eq(sessions.id, normalizedTarget), eq(sessions.userId, userId)))
+          .run();
+
+        if (existing.expiresAt <= now) {
+          throw new AppError(404, ERROR_CODES.SESSION_NOT_FOUND, '目标设备登录状态已过期或已退出');
+        }
       });
     },
 
@@ -183,7 +298,7 @@ export function createUsersService(deps: UsersServiceDeps): UsersService {
     },
 
     async createUser(input: AdminCreateUserInput): Promise<CreateUserResult> {
-      const temporaryPassword = generateTemporaryPassword();
+      const temporaryPassword = input.password ?? generateTemporaryPassword();
       const passwordHash = await hashPassword(temporaryPassword);
       const now = Date.now();
 

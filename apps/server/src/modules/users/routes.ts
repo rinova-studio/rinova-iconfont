@@ -52,7 +52,7 @@ export async function usersRoutes(
       }
       buffer = await file.toBuffer();
       if (buffer.length > AVATAR_MAX_BYTES) {
-        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 2 MB');
+        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 1 MB');
       }
     } catch (error) {
       if (error instanceof AppError) {
@@ -63,7 +63,7 @@ export async function usersRoutes(
           ? (error as { code?: unknown }).code
           : undefined;
       if (code === 'FST_REQ_FILE_TOO_LARGE') {
-        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 2 MB');
+        throw new AppError(413, ERROR_CODES.AVATAR_TOO_LARGE, '头像文件不能超过 1 MB');
       }
       throw error;
     }
@@ -71,12 +71,36 @@ export async function usersRoutes(
     return { user: usersService.updateAvatar(user.id, buffer) };
   });
 
+  app.delete('/api/profile/avatar', async (request) => {
+    const user = requireAuthUser(request);
+    return { user: usersService.removeAvatar(user.id) };
+  });
+
   app.post('/api/profile/password', async (request, reply) => {
     const user = requireAuthUser(request);
     const input = parseInput(changePasswordSchema, request.body);
-    const result = await usersService.changePassword(user.id, input);
+    const userAgent =
+      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
+    const result = await usersService.changePassword(user.id, input, { userAgent });
     setSessionCookie(config, request, reply, result.token);
     return reply.code(200).send({ user: result.user });
+  });
+
+  app.get('/api/profile/sessions', async (request) => {
+    const user = requireAuthUser(request);
+    if (!request.sessionId) {
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, '该接口仅支持浏览器登录会话访问');
+    }
+    return { sessions: usersService.listSessions(user.id, request.sessionId) };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/profile/sessions/:id', async (request, reply) => {
+    const user = requireAuthUser(request);
+    if (!request.sessionId) {
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, '该接口仅支持浏览器登录会话访问');
+    }
+    usersService.revokeSession(user.id, request.sessionId, request.params.id);
+    return reply.code(204).send();
   });
 
   app.get<{ Params: { filename: string } }>('/api/avatars/:filename', async (request, reply) => {
