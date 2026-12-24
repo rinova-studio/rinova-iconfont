@@ -58,9 +58,12 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #glyphs div{display:flex;align-items:center;height:100%}
 #glyphs svg{flex:none;width:20px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 
-.welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.welcome{display:flex;align-items:center;gap:16px;margin-bottom:32px}
 .welcome .brand{margin:0}
-h1{font-size:clamp(21px,5vw,25px);line-height:1.3;letter-spacing:.04em;margin:0;white-space:nowrap}
+.welcome::before{content:"";order:1;flex:1;height:3px;background:repeating-linear-gradient(90deg,var(--line-strong) 0 3px,transparent 3px 8px)}
+h1{order:2;display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;line-height:1.4;letter-spacing:.055em;margin:0;white-space:nowrap}
+h1 svg{width:30px;fill:var(--accent);shape-rendering:crispEdges}
+#user:not(:placeholder-shown){font:500 17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em}
 #notice{border:1px solid var(--mint);border-left-width:4px;background:var(--well);padding:9px 12px;margin:0 0 16px;font-size:12px}
 label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 .field{--edge-ink:var(--accent);position:relative;padding:0 12px;border:1px solid var(--line-strong);background:var(--bg);transition:border-color .18s,box-shadow .18s,background .18s}
@@ -80,19 +83,23 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 #eye{position:absolute;right:4px;top:9px;height:32px;padding:0 8px;color:var(--accent);font-size:13px}
 .msg{color:var(--danger);font-size:12px;min-height:22px;padding-top:2px}
 #formError:not(:empty){border:1px solid var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--bg));color:var(--danger);padding:8px 11px;margin:0 0 12px;font-size:13px}
-#submit{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;flex:none;width:100%;height:52px;font-size:16px;background:var(--accent);color:var(--on);font-weight:700;transition:background .22s,scale .14s}
-#submit:hover{background:var(--deep)}
+#submit{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;flex:none;width:100%;height:54px;font-size:17px;background:var(--deep);color:var(--on);font-weight:650;transition:background .3s,scale .14s}
+#submit span{letter-spacing:.18em;padding-left:.18em;transition:letter-spacing .25s}
+#submit:enabled:hover span{letter-spacing:.3em}
 #submit:active{scale:.98}
-#submit:disabled{cursor:progress;background:var(--deep)}
-#submit::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 25%,currentColor,transparent 75%);opacity:.18;transform:translateX(-100%)}
-#submit.busy::before{animation:sweep 1s infinite}
+#submit:disabled{cursor:progress}
 #submit.success{background:var(--mint)}
-#submit svg{width:20px;height:20px;fill:currentColor;transition:translate .2s}
-#submit:enabled:hover svg{translate:4px}
-#submit.busy rect{animation:pulse .66s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-90ms);transform-box:fill-box;transform-origin:center}
-@keyframes sweep{to{transform:translateX(100%)}}
-@keyframes pulse{from{opacity:.3;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#submit,#submit svg,.field,.field::before,.field::after{transition:none}#submit.busy::before,#submit.busy rect{animation:none}}
+#submit svg{width:20px;height:20px;fill:currentColor}
+#submit:enabled svg{display:none}
+.wing{position:absolute;inset:0 auto 0 0;display:grid;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;gap:2px;width:min(32%,120px);z-index:-1;pointer-events:none}
+.wing:last-child{left:auto;right:0;scale:-1 1}
+.wing i{background:currentColor;opacity:var(--shade);transition:transform .38s,opacity .32s;transition-delay:var(--delay)}
+#submit:enabled:hover .wing i{transform:perspective(80px) rotateY(180deg);opacity:var(--bright)}
+#submit.busy .wing i{animation:relay .8s var(--delay) infinite both}
+#submit.success .wing i{animation:bloom .46s var(--delay) both}
+@keyframes relay{0%,100%{opacity:.05;transform:scale(.72)}38%{opacity:var(--bright);transform:scale(1)}}
+@keyframes bloom{from{opacity:.5;transform:scale(1)}to{opacity:0;transform:scale(.1)}}
+@media(prefers-reduced-motion:reduce){#submit,#submit span,.wing i,.field,.field::before,.field::after{transition:none}#submit.busy .wing i,#submit.success .wing i{animation:none}}
 .note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
 
 /* 模拟首页：结构与尺寸参照 HomeGalleryView.vue */
@@ -134,7 +141,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 
 @media(max-width:900px){#wallcards{grid-template-columns:1fr}}
 @media(max-width:760px){:root{--mast:56px;--edge:12px}.mast{gap:10px}.mast nav{display:none}.mast .avatar{margin-left:auto}.mast nav span{padding:0 10px}.hero{min-height:220px}}
-@media(max-width:560px){#card{padding:24px 24px}.welcome{margin-bottom:22px;padding-bottom:18px}}
+@media(max-width:560px){#card{padding:24px 24px}.welcome{margin-bottom:26px;gap:10px}h1{font-size:18px;gap:7px}h1 svg{width:24px}}
 </style>
 </head>
 <body>
@@ -170,11 +177,13 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 
 <main id="stage">
   <form id="card" novalidate autocomplete="off">
-    <header class="welcome in"><p class="brand"></p><h1>欢迎回来</h1></header>
+    <header class="welcome in"><p class="brand"></p><h1>欢迎回来<svg aria-hidden="true" viewBox="0 0 10 10">
+      <path d="M2 1h1.5v3H2zm5 0h1.5v3H7zM0 5h1.5v1.5H0zm1.5 1.5H3V8H1.5zM3 8h4v1.5H3zm4-1.5h1.5V8H7zM8.5 5H10v1.5H8.5z"/>
+    </svg></h1></header>
     <div id="notice" role="status" hidden>整站恢复已完成，请使用备份中有效的管理员账号重新登录。</div>
     <div class="in">
-      <label for="user">登录名</label>
-      <div class="field"><input id="user" value="lin.xia" placeholder="请输入登录名" aria-describedby="userError" autocapitalize="off" spellcheck="false"></div>
+      <label for="user">账号</label>
+      <div class="field"><input id="user" value="lin.xia" placeholder="请输入账号" aria-describedby="userError" autocapitalize="off" spellcheck="false"></div>
       <div class="msg" id="userError"></div>
     </div>
     <div class="in">
@@ -183,7 +192,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
       <div class="msg" id="pwError"></div>
     </div>
     <div id="formError" role="alert"></div>
-    <button id="submit" class="in"><span aria-live="polite">登录</span><svg aria-hidden="true" viewBox="0 0 20 20"></svg></button>
+    <button id="submit" class="in"><b class="wing" aria-hidden="true"></b><span aria-live="polite">登录</span><svg aria-hidden="true" viewBox="0 0 20 20"></svg><b class="wing" aria-hidden="true"></b></button>
     <p class="note in">当前暂不支持公开注册</p>
   </form>
 </main>
@@ -352,8 +361,20 @@ function showPassword(on){
 }
 function setError(input,text){input.setAttribute('aria-invalid',String(!!text));$('#'+input.id+'Error').textContent=text}
 function clearErrors(){setError(user,'');setError(pw,'');formError.textContent=''}
+// 按钮两端沿用背景砖墙的方格，向文字方向逐列翻转。
+const wing=$('.wing')
+for(let x=0;x<10;x++){
+  for(let y=0;y<5;y++){
+    const cell=document.createElement('i')
+    const weight=(10-x)/10
+    const shade=weight*[.09,.29,.16,.04,.2][(x*3+y*2+x*y)%5]
+    cell.style.cssText=`--shade:${shade};--bright:${(.48-shade)*weight};--delay:${x*24+Math.abs(y-2)*22}ms`
+    wing.append(cell)
+  }
+}
+$('#submit .wing:last-child').innerHTML=wing.innerHTML
 const dots={
-  ready:[[0,2],[1,2],[2,2],[3,2],[4,2],[2,0],[3,1],[3,3],[2,4]],
+  ready:[],
   busy:[[0,2],[2,2],[4,2]],
   success:[[0,2],[1,3],[2,2],[3,1],[4,0]]
 }
@@ -443,9 +464,9 @@ card.onsubmit=e=>{
   if(!reduced.matches)submit.animate([{scale:'1'},{scale:'.965'},{scale:'1'}],220)
   clearErrors()
   const name=user.value.trim().toLowerCase()
-  if(!name)setError(user,'请输入登录名')
-  else if(name.length<2||name.length>32)setError(user,'登录名格式不正确')
-  else if(!/^[a-z0-9][a-z0-9._-]*$/.test(name))setError(user,'登录名仅支持小写字母、数字、点、下划线和连字符，且需以字母或数字开头')
+  if(!name)setError(user,'请输入账号')
+  else if(name.length<2||name.length>32)setError(user,'账号格式不正确')
+  else if(!/^[a-z0-9][a-z0-9._-]*$/.test(name))setError(user,'账号仅支持小写字母、数字、点、下划线和连字符，且需以字母或数字开头')
   if(!pw.value)setError(pw,'请输入密码')
   const bad=$('[aria-invalid=true]');if(bad){bad.focus();return}
   showPassword(false);setBusy(true);const me=run
