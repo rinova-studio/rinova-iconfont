@@ -26,11 +26,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 
 #wall{position:fixed;inset:0;overflow:hidden;perspective:900px;z-index:1}
 #wall.flying{z-index:6;pointer-events:none}
-:root{--lit:#fff;--lit-ink:var(--accent)}
-:root.invert{--lit:var(--accent);--lit-ink:var(--on)}
 .tile{position:absolute;left:0;top:0;display:grid;place-items:center;background:color-mix(in srgb,var(--tile),var(--ground) var(--k,0%));color:color-mix(in srgb,var(--tile-ink),var(--ground) var(--k,0%));backface-visibility:hidden}
-.tile.lit{background:var(--lit);color:var(--lit-ink)}
+.tile.lit{background:#fff}
 .tile svg{width:36%}
+.tile.lit svg{width:44%}
 
 #stage{overflow:clip;position:relative;z-index:2;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;pointer-events:none}
 #card{position:relative;pointer-events:auto;width:400px;max-width:100%;display:flex;flex-direction:column;justify-content:center;background:var(--bg);padding:32px 40px;box-shadow:0 32px 80px -20px #030814b3}
@@ -58,21 +57,41 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #glyphs div{display:flex;align-items:center;height:100%}
 #glyphs svg{flex:none;width:20px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 
-h1{font-size:32px;line-height:1.25;margin:0 0 24px;letter-spacing:-.03em}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.welcome .brand{margin:0}
+h1{font-size:clamp(21px,5vw,25px);line-height:1.3;letter-spacing:.04em;margin:0;white-space:nowrap}
 #notice{border:1px solid var(--mint);border-left-width:4px;background:var(--well);padding:9px 12px;margin:0 0 16px;font-size:12px}
 label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
-.field{position:relative;padding:0 12px;border:1px solid var(--line-strong);background:var(--bg)}
+.field{--edge-ink:var(--accent);position:relative;padding:0 12px;border:1px solid var(--line-strong);background:var(--bg);transition:border-color .18s,box-shadow .18s,background .18s}
 .field.pw{padding-right:58px}
-.field:focus-within{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.field:has([aria-invalid=true]){border-color:var(--danger)}
+.field::before,.field::after{content:"";position:absolute;width:9px;height:9px;pointer-events:none;border:solid var(--edge-ink);opacity:0;transform:scale(.45);transition:opacity .16s,transform .24s}
+.field::before{left:-1px;top:-1px;border-width:2px 0 0 2px;transform-origin:top left}
+.field::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0;transform-origin:bottom right}
+@media(hover:hover){
+  .field:hover{border-color:color-mix(in srgb,var(--edge-ink) 58%,var(--line));background:var(--well)}
+  .field:hover::before,.field:hover::after{opacity:.8;transform:scale(.75)}
+}
+.field:has([aria-invalid=true]){--edge-ink:var(--danger);border-color:var(--danger)}
+.field:focus-within{border-color:var(--edge-ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--edge-ink) 11%,transparent);background:var(--bg)}
+.field:focus-within::before,.field:focus-within::after{opacity:1;transform:scale(1.3)}
 .field input{display:block;width:100%;height:48px;outline:0;padding:0;border:0;background:transparent}
 
 #eye{position:absolute;right:4px;top:9px;height:32px;padding:0 8px;color:var(--accent);font-size:13px}
 .msg{color:var(--danger);font-size:12px;min-height:22px;padding-top:2px}
 #formError:not(:empty){border:1px solid var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--bg));color:var(--danger);padding:8px 11px;margin:0 0 12px;font-size:13px}
-#submit{flex:none;width:100%;height:52px;font-size:16px;background:var(--accent);color:var(--on);font-weight:700}
+#submit{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;flex:none;width:100%;height:52px;font-size:16px;background:var(--accent);color:var(--on);font-weight:700;transition:background .22s,scale .14s}
 #submit:hover{background:var(--deep)}
+#submit:active{scale:.98}
 #submit:disabled{cursor:progress;background:var(--deep)}
+#submit::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 25%,currentColor,transparent 75%);opacity:.18;transform:translateX(-100%)}
+#submit.busy::before{animation:sweep 1s infinite}
+#submit.success{background:var(--mint)}
+#submit svg{width:20px;height:20px;fill:currentColor;transition:translate .2s}
+#submit:enabled:hover svg{translate:4px}
+#submit.busy rect{animation:pulse .66s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-90ms);transform-box:fill-box;transform-origin:center}
+@keyframes sweep{to{transform:translateX(100%)}}
+@keyframes pulse{from{opacity:.3;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#submit,#submit svg,.field,.field::before,.field::after{transition:none}#submit.busy::before,#submit.busy rect{animation:none}}
 .note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
 
 /* 模拟首页：结构与尺寸参照 HomeGalleryView.vue */
@@ -114,7 +133,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 
 @media(max-width:900px){#wallcards{grid-template-columns:1fr}}
 @media(max-width:760px){:root{--mast:56px;--edge:12px}.mast{gap:10px}.mast nav{display:none}.mast .avatar{margin-left:auto}.mast nav span{padding:0 10px}.hero{min-height:220px}}
-@media(max-width:560px){#card{padding:24px 24px}.brand{margin-bottom:14px}h1{font-size:30px}}
+@media(max-width:560px){#card{padding:24px 24px}.welcome{margin-bottom:22px;padding-bottom:18px}}
 </style>
 </head>
 <body>
@@ -150,8 +169,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 
 <main id="stage">
   <form id="card" novalidate autocomplete="off">
-    <p class="brand in"></p>
-    <h1 class="in">欢迎回来</h1>
+    <header class="welcome in"><p class="brand"></p><h1>欢迎回来</h1></header>
     <div id="notice" role="status" hidden>整站恢复已完成，请使用备份中有效的管理员账号重新登录。</div>
     <div class="in">
       <label for="user">登录名</label>
@@ -164,7 +182,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
       <div class="msg" id="pwError"></div>
     </div>
     <div id="formError" role="alert"></div>
-    <button id="submit" class="in">登录</button>
+    <button id="submit" class="in"><span aria-live="polite">登录</span><svg aria-hidden="true" viewBox="0 0 20 20"></svg></button>
     <p class="note in">当前暂不支持公开注册</p>
   </form>
 </main>
@@ -230,8 +248,16 @@ function build(){
   }
   tiles.sort((a,b)=>a.d-b.d).forEach((t,i)=>{t.icon=i%ICONS.length;t.el.innerHTML=svg(t.icon)})
   snap(cols,rows)
-  tiles.filter((t,i)=>i%13===5&&!covers(t,0)).slice(0,7).forEach(t=>t.el.classList.add('lit'))
 }
+// 每一枚彩色图标都由独立色块组成，仅用于翻开的背面。
+const artwork=[
+  '<circle fill="#ffb42e" cx="22" cy="10" r="7"/><path fill="#4378e7" d="M8 27a6 6 0 0 1-1-12 9 9 0 0 1 17 1 5.5 5.5 0 0 1 0 11Z"/><path fill="#74d5ff" d="M8 27a6 6 0 0 1-1-12q9 0 12 12Z"/>',
+  '<path fill="#6744db" d="M2 20l14-7 14 7-14 8Z"/><path fill="#16b69b" d="M2 14l14-7 14 7-14 8Z"/><path fill="#ffae28" d="M2 8l14-7 14 7-14 8Z"/>',
+  '<rect x="2" y="5" width="28" height="22" rx="4" fill="#3069ce"/><circle cx="22" cy="12" r="4" fill="#ffca40"/><path fill="#3fd1b0" d="M2 23l9-11 13 15H6q-4 0-4-4Z"/><path fill="#119d83" d="M15 27l9-10 6 6q0 4-4 4Z"/>',
+  '<path fill="#f65b51" d="M16 3A13 13 0 0 1 29 16H16Z"/><path fill="#ffbf23" d="M13 3v16h16A13 13 0 1 1 13 3Z"/><path fill="#495bdb" d="M13 19l-8 7a13 13 0 0 1 8-23Z"/>',
+  '<rect x="3" y="9" width="26" height="20" rx="4" fill="#f05460"/><path fill="#ffbd35" d="M1 8h30v7H1Z"/><path fill="#6441c5" d="M14 8h4v21h-4Z"/><path stroke="#6441c5" stroke-width="3" fill="none" d="M16 9Q4 8 8 3Q12 0 16 9Q20 0 24 3Q28 8 16 9Z"/>',
+  '<circle cx="16" cy="16" r="14" fill="#3862cd"/><path fill="#ff7955" d="M8 24l4-12 12-4-8 8Z"/><path fill="#ffe995" d="M8 24l8-8 8-8-4 12Z"/>'
+]
 // 卡片按整数格取宽高；格数奇偶与砖墙不一致时偏移半格，四边仍落在砖缝上
 function snap(cols,rows){
   const span=need=>Math.ceil((need-2)/size)
@@ -246,21 +272,42 @@ function covers(t,margin){
   const b=card.getBoundingClientRect()
   return t.x+size>b.left-margin&&t.x<b.right+margin&&t.y+size>b.top-margin&&t.y<b.bottom+margin
 }
-// 空闲时偶尔有一枚砖翻面换图标
-function idle(){
+// 到侧面才交换卡面，翻回恢复原图。重播时取消所有待翻回的计时。
+const flips=new Set()
+async function turn(t,open,index){
+  const half=230*slowly()
+  try{
+    await t.el.animate([{transform:'none'},{transform:'rotateX(90deg)'}],{duration:half,easing:'ease-in'}).finished
+    t.el.classList.toggle('lit',open)
+    t.el.innerHTML=open? `<svg viewBox="0 0 32 32">${artwork[index]}</svg>`:svg(t.icon)
+    await t.el.animate([{transform:'rotateX(-90deg)'},{transform:'none'}],{duration:half,easing:'ease-out'}).finished
+    if(open){
+      const id=setTimeout(()=>{flips.delete(id);if(phase==='idle')turn(t,false,index)},2100*slowly())
+      flips.add(id)
+    }else t.turning=false
+  }catch{/* 重播或调整窗口时动画被取消 */}
+}
+function stopIdle(){
   clearInterval(ambient)
+  flips.forEach(id=>clearTimeout(id))
+  flips.clear()
+}
+function idle(){
+  stopIdle()
   if(reduced.matches)return
+  let next=0
   ambient=setInterval(()=>{
     if(phase!=='idle'||submit.disabled||document.hidden)return
-    const free=tiles.filter(t=>!covers(t,0)),t=free[Math.floor(Math.random()*free.length)]
-    if(!t)return
-    const me=run,half={duration:220*slowly(),easing:'ease-in'}
-    t.el.animate([{transform:'none'},{transform:'rotateX(90deg)'}],half).finished.then(()=>{
-      if(me!==run)return
-      t.el.innerHTML=svg(Math.floor(Math.random()*ICONS.length))
-      t.el.animate([{transform:'rotateX(-90deg)'},{transform:'none'}],{...half,easing:'ease-out'})
-    }).catch(()=>{})
-  },1600)
+    const available=tiles.filter(t=>!t.turning&&!covers(t,-2))
+    const visible=available.filter(t=>t.y>=-size*.2&&t.y+size<=innerHeight+size*.2)
+    const free=visible.length?visible:available
+    const count=Math.min(free.length,innerWidth<600?1:3)
+    for(let i=0;i<count;i++){
+      const [t]=free.splice(Math.floor(Math.random()*free.length),1)
+      t.turning=true
+      turn(t,true,next++%artwork.length)
+    }
+  },1500*slowly())
 }
 $$('.brand').forEach(el=>el.append($('#wordmark').content.cloneNode(true)))
 const passwordIcons=['M3 11 12 3l9 8v10h-6v-6H9v6H3Z','M12 20 4 12C0 7 8 1 12 8c4-7 12-1 8 4Z','M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z','M6 17V10a6 6 0 0 1 12 0v7l2 2H4Zm4 4h4','M7 18a5 5 0 1 1 1-10a6 6 0 0 1 11 3a3.5 3.5 0 0 1-1 7Z','M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10','M5 4h14v17l-7-5-7 5Z','M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5 12 5 5','M8 5l12 7-12 7Z','M3 6h7l2 2h9v12H3Z','M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z','M6 11h12v10H6Zm2 0V8a4 4 0 0 1 8 0v3']
@@ -302,8 +349,21 @@ function showPassword(on){
 }
 function setError(input,text){input.setAttribute('aria-invalid',String(!!text));$('#'+input.id+'Error').textContent=text}
 function clearErrors(){setError(user,'');setError(pw,'');formError.textContent=''}
+const dots={
+  ready:[[0,2],[1,2],[2,2],[3,2],[4,2],[2,0],[3,1],[3,3],[2,4]],
+  busy:[[0,2],[2,2],[4,2]],
+  success:[[0,2],[1,3],[2,2],[3,1],[4,0]]
+}
+function buttonState(state){
+  submit.classList.toggle('busy',state==='busy')
+  submit.classList.toggle('success',state==='success')
+  $('#submit span').textContent={ready:'登录',busy:'登录中',success:'登录成功'}[state]
+  const icon=$('#submit svg')
+  icon.innerHTML=dots[state].map(([x,y],i)=>`<rect x="${4*x}" y="${4*y}" width="3.5" height="3.5" rx=".6" style="--i:${i}"/>`).join('')
+  if(!reduced.matches&&state!=='ready')icon.animate([{transform:'rotateX(-90deg)'},{transform:'none'}],240*slowly())
+}
 function setBusy(on){
-  submit.disabled=on;submit.textContent=on?'登录中…':'登录';user.readOnly=pw.readOnly=on
+  submit.disabled=on;buttonState(on?'busy':'ready');eye.disabled=on;user.readOnly=pw.readOnly=on
   waiting.forEach(a=>a.cancel());waiting=[]
   if(!on||reduced.matches)return
   const b=card.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2
@@ -329,7 +389,7 @@ function enter(){
 
 // 退场约 1.4 秒，按任意处或 Esc 直接到终点
 async function leave(){
-  const me=run;phase='leaving';card.inert=true;clearInterval(ambient)
+  const me=run;phase='leaving';card.inert=true;stopIdle()
   const empty=$('#data').value==='empty'
   $('#wallcards').hidden=empty;$('#empty').hidden=!empty
   home.hidden=false;home.scrollTop=0;wall.className='flying'
@@ -348,7 +408,7 @@ async function leave(){
     const slot=slots[i],b=slot.getBoundingClientRect(),w=size-2
     const lib=Math.floor(i/5),delay=240+lib*70+(i%5)*16
     const x=b.left+b.width/2-w/2,y=b.top+b.height/2-w/2,s=26/(w*.36),from=getComputedStyle(t.el)
-    slot.innerHTML=svg(t.icon);slot.style.opacity='0'
+    slot.innerHTML=t.el.innerHTML;slot.style.opacity='0'
     anims.push(go(t.el,[
       {translate:`${t.x}px ${t.y}px`,scale:'1',backgroundColor:from.backgroundColor,color:from.color},
       {translate:`${(t.x+x)/2}px ${Math.min(t.y,y)-48}px`,scale:String((1+s)/2),offset:.45},
@@ -377,18 +437,22 @@ function fail(kind){
 card.onsubmit=e=>{
   e.preventDefault()
   if(submit.disabled)return
+  if(!reduced.matches)submit.animate([{scale:'1'},{scale:'.965'},{scale:'1'}],220)
   clearErrors()
   const name=user.value.trim().toLowerCase()
-  if(name.length<2||name.length>32)setError(user,'登录名长度需为 2–32 个字符')
+  if(!name)setError(user,'请输入登录名')
+  else if(name.length<2||name.length>32)setError(user,'登录名格式不正确')
   else if(!/^[a-z0-9][a-z0-9._-]*$/.test(name))setError(user,'登录名仅支持小写字母、数字、点、下划线和连字符，且需以字母或数字开头')
-  if(!pw.value)setError(pw,'请填写密码')
+  if(!pw.value)setError(pw,'请输入密码')
   const bad=$('[aria-invalid=true]');if(bad){bad.focus();return}
   showPassword(false);setBusy(true);const me=run
   timer=setTimeout(()=>{
     if(me!==run)return
     const result=$('#outcome').value
     if(result!=='ok')return fail(result)
-    waiting.forEach(a=>a.cancel());waiting=[];leave()
+    waiting.forEach(a=>a.cancel());waiting=[]
+    buttonState('success')
+    timer=setTimeout(leave,reduced.matches?0:480*slowly())
   },Number($('#latency').value))
 }
 user.oninput=()=>{setError(user,'');formError.textContent=''}
@@ -403,7 +467,7 @@ $('#theme').onchange=$('#night').onchange=()=>{document.documentElement.classNam
 $('#restored').onchange=()=>$('#notice').hidden=!$('#restored').checked
 // 窗口变化只重铺图标砖，已输入的内容保留
 let resizing
-addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(phase!=='idle')return skip();const busy=submit.disabled;clearAnimations();build();if(busy)setBusy(true)},150)})
+addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(phase!=='idle')return skip();const busy=submit.disabled;const success=submit.classList.contains('success');clearAnimations();build();idle();if(busy&&!success)setBusy(true)},150)})
 enter()
 </script>
 </body>
