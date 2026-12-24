@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-export type ToastTone = 'default' | 'ok' | 'danger' | 'ai';
+export type ToastTone = 'default' | 'ok' | 'warn' | 'danger' | 'ai';
 
 export interface ToastAction {
   label: string;

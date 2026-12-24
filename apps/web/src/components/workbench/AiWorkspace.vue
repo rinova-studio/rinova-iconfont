@@ -7,7 +7,7 @@ import {
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { availableSlug, pickCandidate } from './ai-selection';
+import { availableSlug, exitCandidateMulti, pickCandidate } from './ai-selection';
 import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { aiApi } from '../../api/ai';
@@ -16,6 +16,7 @@ import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
+import BrandPlateIllustration from '../base/BrandPlateIllustration.vue';
 import RModal from '../base/RModal.vue';
 import RSelect from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
@@ -71,10 +72,27 @@ const chosen = ref<number[]>([]);
 const added = ref(new Set<string>());
 const uncertain = ref(false);
 const historyWarnings = ref(new Map<string, string>());
+const mobileTab = ref<'canvas' | 'talk'>(props.icon ? 'canvas' : 'talk');
 function resetSelection() {
   historyWarnings.value.clear();
   multi.value = false;
   chosen.value = [];
+}
+function toggleMultiMode() {
+  if (!multi.value) {
+    multi.value = true;
+    if (!chosen.value.length && items.value[index.value] && !added.value.has(candidates.value[index.value]!)) {
+      chosen.value = [index.value];
+    }
+    return;
+  }
+  multi.value = false;
+  const currentSvg = candidates.value[index.value];
+  chosen.value = exitCandidateMulti(
+    index.value,
+    items.value.length,
+    Boolean(currentSvg && added.value.has(currentSvg)),
+  );
 }
 const active = computed(() => items.value[index.value]);
 const editing = computed(() => !!props.icon);
@@ -121,10 +139,15 @@ const {
       selection.value = undefined;
     }
     items.value.push(workspace(event.candidate, DEFAULT_TRANSFORM, description.value.trim()));
+    if (items.value.length === 1) {
+      chosen.value = [0];
+      mobileTab.value = 'canvas';
+    }
   },
   (svg, text) => {
     summary.value = text;
     proposal.value = svg;
+    mobileTab.value = 'canvas';
     showCanvas();
     original.value = false;
   },
@@ -158,6 +181,7 @@ function initialize() {
   description.value = concept.value = '';
   selection.value = undefined;
   index.value = 0;
+  mobileTab.value = i ? 'canvas' : 'talk';
 }
 initialize();
 const changed = computed(
@@ -235,7 +259,8 @@ const sendLabel = computed(() =>
   !subject.value ? '生成图标' : region.value ? '重绘选区' : '发送修改',
 );
 function showCanvas() {
-  if (window.matchMedia('(max-width:860px)').matches)
+  mobileTab.value = 'canvas';
+  if (window.matchMedia('(max-width:760px)').matches)
     void nextTick(() => canvas.value?.scrollIntoView({ block: 'start' }));
 }
 function compare(id: number) {
@@ -259,6 +284,9 @@ function newBatch() {
     concept.value = '';
   } else concept.value = retainedConcept.value;
   previous.value = !previous.value;
+  if (previous.value) {
+    mobileTab.value = 'talk';
+  }
   selection.value = undefined;
   original.value = region.value = false;
   message.value = error.value = '';
@@ -619,9 +647,49 @@ async function save(action: 'save' | 'copy') {
 <template>
   <div
     class="studio"
-    :class="{ focus, chatting: !manual }"
+    :class="{
+      focus,
+      chatting: !manual,
+      'mobile-canvas': mobileTab === 'canvas',
+      'mobile-talk': mobileTab === 'talk',
+    }"
     :style="{ '--inset': inset + 'px' }"
   >
+    <div v-if="!manual" class="ai-mobile-tabs" role="tablist" aria-label="创作视图切换">
+      <button
+        type="button"
+        role="tab"
+        class="ai-mobile-tab"
+        :class="{ on: mobileTab === 'canvas' }"
+        :aria-selected="mobileTab === 'canvas'"
+        data-testid="ai-tab-canvas"
+        @click="mobileTab = 'canvas'"
+      >
+        <AppIcon name="grid" :size="15" />
+        <span>画布</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="ai-mobile-tab"
+        :class="{ on: mobileTab === 'talk' }"
+        :aria-selected="mobileTab === 'talk'"
+        data-testid="ai-tab-talk"
+        @click="mobileTab = 'talk'"
+      >
+        <AppIcon name="sparkle" :size="15" />
+        <span>对话记录</span>
+      </button>
+      <button
+        v-if="!editing && active"
+        type="button"
+        class="ai-mobile-new"
+        :disabled="frozen || !!running"
+        @click="newBatch"
+      >
+        {{ previous ? '返回上批' : '新创作' }}
+      </button>
+    </div>
     <RModal :open="replacing" title="开始新创作？" size="sm" @close="replacing = false">
       <p>首枚新方案通过校验后，当前候选的对话、分支和手调将被替换。已加入的草稿会保留。</p>
       <template #footer>
@@ -761,7 +829,18 @@ async function save(action: 'save' | 'copy') {
           <p v-if="!subject && concept">{{ concept }}</p>
           <p v-if="proposal">{{ summary }}，请在画布对比后确认。</p>
           <p v-if="message || loading" role="status">{{ loading ? '正在读取模型' : message }}</p>
-          <p v-if="error" role="alert">{{ error }}</p>
+          <div v-if="error" class="error-line" role="alert">
+            <span>{{ error }}</span>
+            <button
+              v-if="!running && !loading"
+              type="button"
+              class="retry-btn"
+              @click="canSend ? send() : load()"
+            >
+              <AppIcon name="refresh" :size="13" />
+              <span>{{ model ? '重试' : '重新连接' }}</span>
+            </button>
+          </div>
         </div>
       </template>
       <template v-if="proposal || region || compared || original" #hints>
@@ -895,7 +974,10 @@ async function save(action: 'save' | 'copy') {
             @lostpointercapture="end"
           >
             <AiGlyph v-if="svg" :svg="original ? initial : svg" />
-            <span v-else>{{ running ? '等待可用方案' : '图标预览' }}</span>
+            <div v-else class="empty-art">
+              <BrandPlateIllustration />
+              <span>{{ running ? '正在绘制方案…' : '输入描述，开始多轮图标创作' }}</span>
+            </div>
             <div
               v-if="selection && !original"
               class="selection"
@@ -1009,8 +1091,8 @@ async function save(action: 'save' | 'copy') {
         </button>
       </div>
       <div class="pick-tools summary" aria-live="polite">
-        <button v-if="items.length > 1" :aria-pressed="multi" :disabled="frozen" @click="multi && chosen.length > 1 ? resetSelection() : multi = !multi">
-          {{ !multi ? '多选' : chosen.length > 1 ? '清空并退出' : '退出多选' }}
+        <button v-if="items.length > 1" :aria-pressed="multi" :disabled="frozen" @click="toggleMultiMode">
+          {{ !multi ? '多选' : '退出多选' }}
         </button>
 
         <span v-if="!chosen.length">{{ multi ? '点选可累加，再点当前项取消' : '点选方案，尺寸样例仅预览' }}</span>

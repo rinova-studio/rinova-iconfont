@@ -14,8 +14,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ApiError } from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { useToastStore } from '../../stores/toast';
+import { formatErrorMessage } from '../../utils/error-messages';
 import { formatUnicode } from '../../utils/format';
 import { parseKeywordsInput } from '../../utils/svg';
+import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
 import RCheckbox from '../base/RCheckbox.vue';
 import RInput from '../base/RInput.vue';
@@ -29,13 +31,15 @@ const props = withDefaults(
     projectId: string;
     groups: GroupItem[];
     defaultGroupId?: string;
+    replaceIcon?: IconItem | null;
   }>(),
-  { defaultGroupId: '' },
+  { defaultGroupId: '', replaceIcon: null },
 );
 
 const emit = defineEmits<{
   close: [];
   imported: [icons: IconItem[]];
+  groupsChanged: [];
 }>();
 
 const groupOptions = computed<SelectOption[]>(() => [
@@ -63,6 +67,7 @@ interface ImportItemDraft {
   replaceExisting: boolean;
   confirmHistoryReuse: boolean;
   allowDuplicateGraphic: boolean;
+  convertToMonochrome: boolean;
   fieldErrors: Partial<Record<'slug' | 'displayName' | 'keywords' | 'general', string>>;
   commitMessage: string;
 }
@@ -85,6 +90,12 @@ const submitError = ref('');
 const dragging = ref(false);
 const committing = ref(false);
 const items = ref<ImportItemDraft[]>([]);
+const batchGroupId = ref(props.defaultGroupId);
+const creatingGroup = ref(false);
+const newGroupName = ref('');
+const newGroupBusy = ref(false);
+const newGroupError = ref('');
+const isReplaceMode = computed(() => Boolean(props.replaceIcon));
 
 const selectedCount = computed(
   () => items.value.filter((item) => item.selected && item.analysis && !item.analyzing).length,
@@ -117,7 +128,7 @@ function createItem(input: {
     slug: '',
     displayName: '',
     keywordsInput: '',
-    groupId: props.defaultGroupId,
+    groupId: batchGroupId.value || props.defaultGroupId,
     analysis: null,
     itemError: null,
     analyzing: input.rawSvg.trim().length > 0,
@@ -127,9 +138,43 @@ function createItem(input: {
     replaceExisting: false,
     confirmHistoryReuse: false,
     allowDuplicateGraphic: false,
+    convertToMonochrome: false,
     fieldErrors: {},
     commitMessage: '',
   };
+}
+
+function applyBatchGroup(groupId: string): void {
+  batchGroupId.value = groupId;
+  for (const item of items.value) {
+    item.groupId = groupId;
+  }
+}
+
+async function createInlineGroup(): Promise<void> {
+  const name = newGroupName.value.trim();
+  if (!name || name === '未分组') {
+    newGroupError.value = '请输入有效的新分组名称';
+    return;
+  }
+  if (props.groups.some((g) => g.name === name)) {
+    newGroupError.value = '分组名称已存在，请换一个名称';
+    return;
+  }
+  newGroupBusy.value = true;
+  newGroupError.value = '';
+  try {
+    const res = await projectsApi.createGroup(props.projectId, { name });
+    emit('groupsChanged');
+    applyBatchGroup(res.group.id);
+    creatingGroup.value = false;
+    newGroupName.value = '';
+    toast.show(`已创建并选中分组「${res.group.name}」`);
+  } catch (error) {
+    newGroupError.value = formatErrorMessage(error, '创建分组失败');
+  } finally {
+    newGroupBusy.value = false;
+  }
 }
 
 function resetAll(): void {
@@ -146,6 +191,10 @@ function resetAll(): void {
   dragging.value = false;
   committing.value = false;
   items.value = [];
+  batchGroupId.value = props.defaultGroupId;
+  creatingGroup.value = false;
+  newGroupName.value = '';
+  newGroupError.value = '';
 }
 
 watch(
@@ -268,7 +317,8 @@ async function addFiles(files: File[]): Promise<void> {
   analyzeError.value = '';
   submitError.value = '';
   const added: ImportItemDraft[] = [];
-  for (const file of files) {
+  const sourceFiles = isReplaceMode.value ? files.slice(0, 1) : files;
+  for (const file of sourceFiles) {
     const item = createItem({ source: 'file', fileName: file.name, rawSvg: '' });
     if (!file.name.toLowerCase().endsWith('.svg')) {
       item.itemError = { code: 'INVALID_SVG_FILE', message: '仅支持 .svg 文件' };
@@ -295,7 +345,7 @@ async function addFiles(files: File[]): Promise<void> {
     }
     added.push(item);
   }
-  items.value = [...items.value, ...added];
+  items.value = isReplaceMode.value ? added : [...items.value, ...added];
   await analyzeActiveItems();
 }
 
@@ -454,6 +504,25 @@ async function commit(): Promise<void> {
     return;
   }
 
+  if (isReplaceMode.value && props.replaceIcon) {
+    const first = selected[0]!;
+    committing.value = true;
+    try {
+      const res = await projectsApi.replaceIcon(props.projectId, props.replaceIcon.id, {
+        svg: first.rawSvg,
+        expectedVersion: props.replaceIcon.version,
+      });
+      toast.show(`已替换图标「${res.icon.displayName || res.icon.slug}」的 SVG`);
+      emit('imported', [res.icon]);
+      emit('close');
+    } catch (caught) {
+      submitError.value = formatErrorMessage(caught, '替换 SVG 失败，请重试');
+    } finally {
+      committing.value = false;
+    }
+    return;
+  }
+
   const prepared: Array<{ item: ImportItemDraft; payload: ImportBatchItemInput }> = [];
   let firstError = '';
   for (const item of selected) {
@@ -504,6 +573,7 @@ async function commit(): Promise<void> {
     );
     const imported: IconItem[] = [];
     const importedKeys = new Set<string>();
+    const monoTargetIds: string[] = [];
     let skippedCount = 0;
     response.results.forEach((result, index) => {
       const entry = prepared[index];
@@ -514,12 +584,26 @@ async function commit(): Promise<void> {
         importedKeys.add(entry.item.key);
         if (result.icon) {
           imported.push(result.icon);
+          if (entry.item.convertToMonochrome && result.icon.isMulticolor) {
+            monoTargetIds.push(result.icon.id);
+          }
         }
       } else {
         skippedCount += 1;
         applySkippedResult(entry.item, result);
       }
     });
+
+    if (monoTargetIds.length > 0) {
+      try {
+        await projectsApi.monochromeConfirm(props.projectId, {
+          mode: 'ids',
+          ids: monoTargetIds,
+        });
+      } catch {
+        toast.show('SVG 已入库，但部分多色转单色未完成，可在草稿内继续转换', 'warn');
+      }
+    }
 
     if (imported.length > 0) {
       if (skippedCount === 0) {
@@ -574,23 +658,70 @@ async function commit(): Promise<void> {
 </script>
 
 <template>
-  <RModal :open="open" title="导入本地 SVG" size="lg" @close="emit('close')">
-    <div class="import-tabs">
-      <RButton
-        size="sm"
-        :variant="activeTab === 'file' ? 'primary' : 'default'"
-        @click="switchTab('file')"
-      >
-        上传单个/多个 SVG
-      </RButton>
-      <RButton
-        size="sm"
-        :variant="activeTab === 'paste' ? 'primary' : 'default'"
-        @click="switchTab('paste')"
-      >
-        粘贴单枚 SVG 源码
-      </RButton>
+  <RModal
+    :open="open"
+    :title="isReplaceMode && replaceIcon ? `替换 SVG · ${replaceIcon.displayName || replaceIcon.slug}` : '导入 SVG'"
+    size="lg"
+    @close="emit('close')"
+  >
+    <div class="import-top-bar">
+      <div class="import-tabs">
+        <RButton
+          size="sm"
+          :variant="activeTab === 'file' ? 'primary' : 'default'"
+          @click="switchTab('file')"
+        >
+          {{ isReplaceMode ? '选择 SVG 文件' : '上传单个/多个 SVG' }}
+        </RButton>
+        <RButton
+          size="sm"
+          :variant="activeTab === 'paste' ? 'primary' : 'default'"
+          @click="switchTab('paste')"
+        >
+          粘贴 SVG 源码
+        </RButton>
+      </div>
+
+      <div v-if="!isReplaceMode" class="import-group-bar">
+        <template v-if="creatingGroup">
+          <input
+            v-model="newGroupName"
+            type="text"
+            class="input import-group-input"
+            maxlength="32"
+            placeholder="新分组名称"
+            aria-label="新分组名称"
+            @keydown.enter.prevent="createInlineGroup"
+          />
+          <RButton size="sm" :disabled="newGroupBusy" @click="creatingGroup = false; newGroupError = ''">
+            取消
+          </RButton>
+          <RButton size="sm" variant="primary" :disabled="newGroupBusy" @click="createInlineGroup">
+            {{ newGroupBusy ? '创建中…' : '创建并选中' }}
+          </RButton>
+        </template>
+        <template v-else>
+          <span class="field-hint">目标分组</span>
+          <RSelect
+            :model-value="batchGroupId"
+            :options="groupOptions"
+            aria-label="默认目标分组"
+            class="import-group-select"
+            @update:model-value="applyBatchGroup(String($event))"
+          />
+          <button
+            type="button"
+            class="btn btn-sm"
+            title="新建分组"
+            @click="creatingGroup = true; newGroupError = ''"
+          >
+            <AppIcon name="plus" :size="13" />
+            <span>新建分组</span>
+          </button>
+        </template>
+      </div>
     </div>
+    <div v-if="newGroupError" class="form-error" role="alert">{{ newGroupError }}</div>
 
     <template v-if="activeTab === 'file'">
       <input
@@ -763,6 +894,20 @@ async function commit(): Promise<void> {
                 </div>
               </div>
 
+              <div v-if="item.analysis.isMulticolor && !isReplaceMode" class="item-conflict">
+                <p class="field-hint">
+                  检测到多色 SVG：默认保留多色原图并以「仅 SVG」方式导入；如需编译进字体，可勾选下方自动转为单色。
+                </p>
+                <div class="check-line">
+                  <RCheckbox
+                    :model-value="item.convertToMonochrome"
+                    @update:model-value="(val) => (item.convertToMonochrome = val === true)"
+                  >
+                    导入后自动转为单色字体图标
+                  </RCheckbox>
+                </div>
+              </div>
+
               <div v-if="item.analysis.batchSlugConflict" class="item-note danger">
                 <span class="mono">BATCH CONFLICT</span>
                 同一批次内存在重复的英文标识（另涉第
@@ -839,26 +984,50 @@ async function commit(): Promise<void> {
     <div v-if="submitError" class="form-error" role="alert">{{ submitError }}</div>
 
     <template #footer>
-      <span class="mono footer-rule">规则：^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$</span>
-      <span class="mono import-count">已选 {{ selectedCount }} / {{ items.length }} 项</span>
+      <span v-if="!isReplaceMode" class="mono footer-rule">规则：^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$</span>
+      <span v-if="!isReplaceMode" class="mono import-count">已选 {{ selectedCount }} / {{ items.length }} 项</span>
+      <span v-else class="footer-rule field-hint">替换后保留原编码与标识，历史已发布版本不受影响</span>
       <RButton :disabled="committing" @click="emit('close')">取消</RButton>
       <RButton variant="primary" :disabled="!canCommit" @click="commit">
-        {{ committing ? '导入中…' : '确认导入草稿' }}
+        {{ committing ? '处理中…' : isReplaceMode ? '确认替换 SVG' : '确认导入草稿' }}
       </RButton>
     </template>
   </RModal>
 </template>
 
 <style scoped>
+.import-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .import-tabs {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
+.import-group-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.import-group-select {
+  width: 152px;
+}
+
+.import-group-input {
+  width: 152px;
+}
+
 .dropzone {
   border: 1px dashed var(--line-strong);
-  background: var(--bg-2);
+  background: var(--bg-subtle);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -869,13 +1038,13 @@ async function commit(): Promise<void> {
 }
 
 .dropzone.dragging {
-  border-color: var(--klein);
-  background: var(--klein-soft);
+  border-color: var(--accent);
+  background: var(--soft);
 }
 
 .dropzone-kicker {
   font-size: 10.5px;
-  color: var(--klein);
+  color: var(--accent);
   letter-spacing: 0.06em;
 }
 
@@ -925,7 +1094,7 @@ async function commit(): Promise<void> {
 
 .import-select input,
 .check-line input {
-  accent-color: var(--klein);
+  accent-color: var(--accent);
 }
 
 .item-file {
@@ -996,7 +1165,7 @@ async function commit(): Promise<void> {
 
 .analyze-note {
   font-size: 11px;
-  color: var(--klein);
+  color: var(--accent);
 }
 
 .item-conflict {

@@ -1,5 +1,5 @@
 .studio {
-  --side: clamp(355px, 29vw, 458px);
+  --side: clamp(360px, 31vw, 480px);
   --padding: clamp(18px, 1.8vw, 28px);
   min-height: 0;
   min-width: 0;
@@ -10,6 +10,9 @@
   background: var(--bg);
   font-size: 13px;
   color: var(--ink);
+}
+.ai-mobile-tabs {
+  display: none;
 }
 .studio > aside:not(.talk) {
   grid-row: 1/-1;
@@ -114,8 +117,42 @@ p {
   margin-top: 12px;
 }
 [role='alert'] {
-  color: var(--warn);
+  color: var(--danger);
   font-size: 13px;
+}
+.error-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+  background: var(--danger-soft);
+}
+.retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+}
+.empty-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.empty-art :deep(svg) {
+  width: min(220px, 64%);
+  height: auto;
 }
 .save-error {
   padding: 6px 12px;
@@ -142,7 +179,7 @@ p {
 .picker :deep(.r-select-trigger),
 .effort :deep(.r-select-trigger) {
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   padding-inline: 7px;
 }
 .heading b,
@@ -428,19 +465,21 @@ button:disabled {
 }
 .dark .stage,
 .sample-dark {
-  background-color: #182230;
-  color: #f5f8fc;
-  --ink-2: #c7d3e6;
-  --accent-rgb: 167, 197, 255;
+  background-color: #141a24;
+  color: #eef2f8;
+  --ink-2: #c0ccdc;
 }
 .dark .stage {
-  background-image: radial-gradient(circle, #354357 1px, transparent 1px);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 32%, #2b3648) 1px,
+    transparent 1px
+  );
 }
 .dark .bar,
 .dark .grid,
 .sample-dark {
-  --accent: #aecfff;
-  --accent-soft: #2d4262;
+  --accent-soft: color-mix(in srgb, var(--accent) 24%, #141a24);
 }
 .focus main {
   position: fixed;
@@ -549,9 +588,9 @@ button:disabled {
   }
 }
 
-@media (min-width: 861px) and (max-width: 1150px) {
+@media (min-width: 761px) and (max-width: 1150px) {
   .studio {
-    --side: 322px;
+    --side: 332px;
   }
 }
 @media (max-height: 800px) {
@@ -568,33 +607,81 @@ button:disabled {
     padding-block: 6px;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .studio {
     display: flex;
     flex-direction: column;
-    overflow: auto;
+    overflow: hidden;
   }
-  .studio.chatting:not(.focus)::after {
-    content: '';
+  .ai-mobile-tabs {
+    display: flex;
+    align-items: stretch;
+    flex-shrink: 0;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    padding: 0 var(--edge);
+    gap: 4px;
+  }
+  .ai-mobile-tab {
+    min-height: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--ink-2);
+    border-bottom: 2px solid transparent;
+  }
+  .ai-mobile-tab.on {
+    color: var(--accent);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+  }
+  .ai-mobile-new {
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .studio.mobile-canvas :deep(.talk) {
     flex: none;
-    height: var(--inset);
-  }
-  .studio.chatting:not(.focus) {
-    scroll-padding-bottom: var(--inset);
-  }
-  .studio > aside:not(.talk),
-  main {
+    height: 0;
+    min-height: 0;
     overflow: visible;
-    flex: none;
-    max-height: none;
+  }
+  .studio.mobile-canvas :deep(.talk .topic),
+  .studio.mobile-canvas :deep(.talk .flow) {
+    display: none;
+  }
+  .studio.mobile-talk main {
+    display: none;
+  }
+  .studio.mobile-talk :deep(.talk) {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: var(--inset);
+  }
+  .studio.mobile-canvas main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: var(--inset);
+  }
+  .studio > aside:not(.talk) {
+    overflow: auto;
+    flex: 1;
     border-right: 0;
   }
   .stage {
     flex: none;
-    height: clamp(345px, 88.5vw, 590px);
+    height: clamp(280px, 68vw, 440px);
   }
   .focus main {
+    display: flex !important;
     overflow: auto;
+    padding-bottom: 0;
   }
   .focus .stage {
     flex: 1;
@@ -604,7 +691,7 @@ button:disabled {
     display: none;
   }
 }
-@media (min-width: 861px) {
+@media (min-width: 761px) {
   .studio:not(.focus) .canvas-stop {
     display: none;
   }
@@ -687,15 +774,17 @@ button:disabled {
 }
 .dark .choices,
 .dark .pick-tools {
-  background: #182230;
-  color: #f5f8fc;
-  --ink: #f5f8fc;
-  --ink-2: #c7d3e6;
-  --line: #415069;
-  --accent: #aecfff;
-  --accent-soft: #2d4262;
+  background: #141a24;
+  color: #eef2f8;
+  --ink: #eef2f8;
+  --ink-2: #c0ccdc;
+  --line: #2a3446;
+  --accent-soft: color-mix(in srgb, var(--accent) 24%, #141a24);
 }
-.dark .pick-tools .btn-blue { color: #132238; background: #aecfff; }
+.dark .pick-tools .btn-blue {
+  color: var(--button);
+  background: var(--accent);
+}
 @container (max-width:880px) {
   .choices button { padding-top: 23px; }
   .choices button.current small { display: block; left: 4px; font-size: 10px; }

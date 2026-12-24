@@ -14,6 +14,7 @@ const toast = useToastStore();
         class="toast"
         :class="{
           'toast-ok': item.tone === 'ok',
+          'toast-warn': item.tone === 'warn',
           'toast-danger': item.tone === 'danger',
           'toast-ai': item.tone === 'ai',
         }"

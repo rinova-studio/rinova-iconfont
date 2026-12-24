@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { toggleVisible } from '../components/workbench/selection';
 import type {
   GroupItem,
   IconItem,
+  IconSourceItem,
   ProjectSummary,
   ReleaseSummary,
 } from '@rinova/shared';
@@ -11,11 +11,23 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { aiApi } from '../api/ai';
 import { projectsApi } from '../api/projects';
 import AppIcon from '../components/base/AppIcon.vue';
-import { shouldCloseOverlayOnEscape } from '../components/base/escape-guard';
+import {
+  hasActiveModalLayer,
+  hasActivePopperLayer,
+  shouldCloseOverlayOnEscape,
+} from '../components/base/escape-guard';
 import NearPopover from '../components/base/NearPopover.vue';
 import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
+import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
+import AiWorkspace from '../components/workbench/AiWorkspace.vue';
+import BatchAddKeywordsModal from '../components/workbench/BatchAddKeywordsModal.vue';
+import BatchMonochromeModal from '../components/workbench/BatchMonochromeModal.vue';
+import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
+import CrossProjectImportModal from '../components/workbench/CrossProjectImportModal.vue';
+import CustomLibraryModal from '../components/workbench/CustomLibraryModal.vue';
+import ExternalLibraryModal from '../components/workbench/ExternalLibraryModal.vue';
 import IconInspectorPanel, {
   type InspectorDraftPatch,
   type InspectorIconData,
@@ -23,15 +35,16 @@ import IconInspectorPanel, {
 import IconSpecimenGrid, {
   type SpecimenIconView,
 } from '../components/workbench/IconSpecimenGrid.vue';
-import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
+import ImportSvgModal from '../components/workbench/ImportSvgModal.vue';
 import InlineBatchCopyBar, {
   type BatchCopySourceItem,
 } from '../components/workbench/InlineBatchCopyBar.vue';
-import InlineCreatorView, {
-  type CreatorAddTab,
-  type CreatorEditTab,
-} from '../components/workbench/InlineCreatorView.vue';
+import {
+  ADD_ICON_MENU_ITEMS,
+  type AddIconModalKind,
+} from '../components/workbench/import-modals-state';
 import PublishWizardModal from '../components/workbench/PublishWizardModal.vue';
+import { toggleVisible } from '../components/workbench/selection';
 import WorkbenchSettingsPanel from '../components/workbench/WorkbenchSettingsPanel.vue';
 import WorkbenchVersionsPanel from '../components/workbench/WorkbenchVersionsPanel.vue';
 import { useSlidingTabBar } from '../composables/useSlidingTabBar';
@@ -47,6 +60,18 @@ import { canManageProjectArchive } from '../utils/project-admin';
 import { registerUnsavedGuard } from '../utils/unsaved-guard';
 
 type WorkbenchTab = 'draft' | 'versions' | 'settings';
+
+interface SavedDraftContext {
+  activeGroupId: string;
+  search: string;
+  specimenBg: 'light' | 'dark';
+  previewSize: number;
+  activeIconId: string | null;
+  multiSelect: boolean;
+  selectedIds: string[];
+  scrollTop: number;
+  opener: 'toolbar-ai' | 'inspector-ai';
+}
 
 const auth = useAuthStore();
 const basket = useBasketStore();
@@ -76,24 +101,36 @@ const iconsLoading = ref(false);
 const loadError = ref('');
 const aiEnabled = ref(false);
 
-// Header switcher
+// Header switcher & 4-item Add Icon menu
 const switcherOpen = ref(false);
 const switcherAnchor = ref<HTMLElement | null>(null);
+const addMenuOpen = ref(false);
+const addMenuAnchor = ref<HTMLElement | null>(null);
+const aiCreateBtnRef = ref<HTMLButtonElement | null>(null);
+
+// Single-layer import modals (4 entries + single-icon SVG replace)
+const activeAddModal = ref<AddIconModalKind | null>(null);
+const replaceSvgTarget = ref<IconItem | null>(null);
+const externalInitialSourceId = ref<string | null>(null);
 
 // Draft toolbar & state
 const activeGroupId = ref<string>('__all__');
 const search = ref('');
+const draftSearchInputRef = ref<HTMLInputElement | null>(null);
+const previewSize = ref<number>(32);
+const previewSizeOptions: SelectOption[] = [24, 32, 40, 48].map((n) => ({
+  value: String(n),
+  label: `${n} px`,
+}));
 const specimenBg = ref<'light' | 'dark'>('light');
 const draftGridScrollRef = ref<HTMLElement | null>(null);
-const savedScrollTop = ref(0);
 const lastFocusedCellId = ref<string | null>(null);
 
-// Inline Creator
-const creatorOpen = ref(false);
-const creatorMode = ref<'add' | 'edit'>('add');
-const creatorInitialTab = ref<CreatorAddTab | CreatorEditTab>('ai');
-const creatorTargetIcon = ref<IconItem | null>(null);
-const creatorRef = ref<InstanceType<typeof InlineCreatorView> | null>(null);
+// Independent Full-Page AI Creation Studio
+const aiStudioOpen = ref(false);
+const aiStudioTargetIcon = ref<IconItem | null>(null);
+const aiStudioRef = ref<InstanceType<typeof AiWorkspace> | null>(null);
+const savedDraftContext = ref<SavedDraftContext | null>(null);
 
 // Inspector + 4-state save guard
 const activeIconId = ref<string | null>(null);
@@ -104,11 +141,11 @@ const settingsDirty = ref(false);
 const saveState = ref<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 const saveError = ref('');
 
-// Subtabs sliding indicator (declared after refs it depends on)
+// Subtabs sliding indicator
 const wbTabsRef = ref<HTMLElement | null>(null);
 const activeTabKey = computed(
   () =>
-    `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}:${creatorOpen.value ? 1 : 0}`,
+    `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}:${aiStudioOpen.value ? 1 : 0}`,
 );
 const { indicatorStyle: wbTabsIndicatorStyle } = useSlidingTabBar(wbTabsRef, activeTabKey);
 
@@ -122,6 +159,8 @@ const bypassRouteGuard = ref(false);
 // Single delete & Batch operations
 const specimenGridRef = ref<InstanceType<typeof IconSpecimenGrid> | null>(null);
 const moveOpen = ref(false);
+const keywordsModalOpen = ref(false);
+const monochromeModalOpen = ref(false);
 const batchBarRef = ref<InstanceType<typeof InlineBatchCopyBar> | null>(null);
 const deletingIconId = ref<string | null>(null);
 const deleteError = ref('');
@@ -138,6 +177,9 @@ const groupModalMode = ref<'create' | 'rename'>('create');
 const groupNameInput = ref('');
 const groupModalError = ref('');
 const groupBusy = ref(false);
+const deleteGroupOpen = ref(false);
+const deleteGroupBusy = ref(false);
+const deleteGroupError = ref('');
 
 // Publish & Unarchive
 const publishOpen = ref(false);
@@ -148,24 +190,37 @@ const canArchive = computed(
   () => Boolean(project.value) && canManageProjectArchive(project.value!, auth.user),
 );
 
-const creatorHasUnsaved = computed(
-  () => creatorOpen.value && Boolean(creatorRef.value?.hasUnsavedWork),
+const activeCustomGroup = computed<GroupItem | null>(() => {
+  if (activeGroupId.value === '__all__' || activeGroupId.value === '__ungrouped__') {
+    return null;
+  }
+  return groups.value.find((g) => g.id === activeGroupId.value) ?? null;
+});
+
+const defaultModalGroupId = computed(() =>
+  activeGroupId.value !== '__all__' && activeGroupId.value !== '__ungrouped__'
+    ? activeGroupId.value
+    : '',
+);
+
+const aiHasUnsaved = computed(
+  () => aiStudioOpen.value && Boolean(aiStudioRef.value?.dirty),
 );
 
 const anyUnsaved = computed(
   () =>
-    (activeTab.value === 'draft' && (inspectorDirty.value || creatorHasUnsaved.value)) ||
+    (activeTab.value === 'draft' && (inspectorDirty.value || aiHasUnsaved.value)) ||
     (activeTab.value === 'settings' && settingsDirty.value),
 );
 
 const canSaveFromGuard = computed(
   () =>
-    (activeTab.value === 'draft' && inspectorDirty.value && !creatorOpen.value) ||
+    (activeTab.value === 'draft' && inspectorDirty.value && !aiStudioOpen.value) ||
     (activeTab.value === 'settings' && settingsDirty.value),
 );
 
 const filteredIcons = computed(() => {
-  const q = search.value.trim().toLowerCase();
+  const q = search.value.trim().toLowerCase().replace(/^u\+/i, '');
   return icons.value.filter((icon) => {
     if (activeGroupId.value === '__ungrouped__' && icon.groupId !== null) {
       return false;
@@ -202,7 +257,7 @@ const specimenItems = computed<SpecimenIconView[]>(() =>
       displayName: icon.displayName,
       svg: preview.svg,
       preserveColor: preview.preserveColor,
-      unicodeText: formatUnicode(icon.unicode),
+      unicodeText: icon.mode === 'svg-only' ? 'SVG' : formatUnicode(icon.unicode),
       className: `${prefix.value}${icon.slug}`,
       mode: icon.mode,
       scale: 100,
@@ -215,6 +270,18 @@ const specimenItems = computed<SpecimenIconView[]>(() =>
 
 const activeIcon = computed<IconItem | null>(
   () => icons.value.find((i) => i.id === activeIconId.value) ?? null,
+);
+
+const activeFilteredIndex = computed(() =>
+  activeIconId.value
+    ? filteredIcons.value.findIndex((i) => i.id === activeIconId.value)
+    : -1,
+);
+const canStepPrev = computed(() => activeFilteredIndex.value > 0);
+const canStepNext = computed(
+  () =>
+    activeFilteredIndex.value >= 0 &&
+    activeFilteredIndex.value < filteredIcons.value.length - 1,
 );
 
 const groupNameById = computed(() => new Map(groups.value.map((g) => [g.id, g.name])));
@@ -239,7 +306,7 @@ const inspectorData = computed<InspectorIconData | null>(() => {
     originalSvg: icon.originalSvg,
     preserveColor: icon.mode === 'svg-only' && icon.isMulticolor,
     mode: icon.mode,
-    unicodeText: formatUnicode(icon.unicode),
+    unicodeText: icon.mode === 'svg-only' ? 'SVG' : formatUnicode(icon.unicode),
     baseClass: baseClass.value,
     prefix: prefix.value,
     groupId: icon.groupId,
@@ -311,6 +378,9 @@ const statusTag = computed(() => {
   };
 });
 
+watch(aiStudioOpen, (open) => {
+  document.body.classList.toggle('ai-studio-active', open);
+});
 
 function runWithUnsavedGuard(action: () => void): void {
   if (!anyUnsaved.value) {
@@ -351,8 +421,8 @@ async function guardSaveAndProceed(): Promise<void> {
 
 function guardDiscardAndProceed(): void {
   if (activeTab.value === 'draft') {
-    if (creatorOpen.value) {
-      creatorRef.value?.discardUnsavedWork();
+    if (aiStudioOpen.value) {
+      aiStudioRef.value?.discard();
     }
     inspectorRef.value?.discardDraft();
     inspectorDirty.value = false;
@@ -375,24 +445,133 @@ function guardStay(): void {
   pendingAction.value = null;
 }
 
+function snapshotDraftContext(opener: 'toolbar-ai' | 'inspector-ai'): void {
+  savedDraftContext.value = {
+    activeGroupId: activeGroupId.value,
+    search: search.value,
+    specimenBg: specimenBg.value,
+    previewSize: previewSize.value,
+    activeIconId: activeIconId.value,
+    multiSelect: multiSelect.value,
+    selectedIds: [...selectedIds.value],
+    scrollTop: draftGridScrollRef.value?.scrollTop ?? 0,
+    opener,
+  };
+}
+
+function openAiStudio(targetIcon: IconItem | null = null): void {
+  addMenuOpen.value = false;
+  runWithUnsavedGuard(() => {
+    snapshotDraftContext(targetIcon ? 'inspector-ai' : 'toolbar-ai');
+    aiStudioTargetIcon.value = targetIcon;
+    aiStudioOpen.value = true;
+  });
+}
+
+function requestCloseAiStudio(): void {
+  runWithUnsavedGuard(() => {
+    void closeAiStudio(false);
+  });
+}
+
+async function closeAiStudio(reload = false): Promise<void> {
+  const ctx = savedDraftContext.value;
+  savedDraftContext.value = null;
+  aiStudioOpen.value = false;
+  aiStudioTargetIcon.value = null;
+  if (reload) {
+    await loadProjectAll();
+  }
+  if (ctx) {
+    activeGroupId.value =
+      ctx.activeGroupId === '__all__' ||
+      ctx.activeGroupId === '__ungrouped__' ||
+      groups.value.some((g) => g.id === ctx.activeGroupId)
+        ? ctx.activeGroupId
+        : '__all__';
+    search.value = ctx.search;
+    specimenBg.value = ctx.specimenBg;
+    previewSize.value = ctx.previewSize;
+    multiSelect.value = ctx.multiSelect;
+    selectedIds.value = ctx.selectedIds.filter((id) =>
+      icons.value.some((icon) => icon.id === id),
+    );
+    activeIconId.value =
+      ctx.activeIconId && icons.value.some((icon) => icon.id === ctx.activeIconId)
+        ? ctx.activeIconId
+        : null;
+  }
+  await nextTick();
+  if (ctx && draftGridScrollRef.value) {
+    draftGridScrollRef.value.scrollTop = ctx.scrollTop;
+  }
+  if (ctx?.opener === 'inspector-ai') {
+    document
+      .querySelector<HTMLElement>('[data-testid="inspector-ai-adjust-btn"]')
+      ?.focus({ preventScroll: true });
+  } else {
+    aiCreateBtnRef.value?.focus({ preventScroll: true });
+  }
+}
+
+function openAddModal(kind: AddIconModalKind): void {
+  addMenuOpen.value = false;
+  replaceSvgTarget.value = null;
+  if (kind !== 'external') {
+    externalInitialSourceId.value = null;
+  }
+  activeAddModal.value = kind;
+}
+
+function openReplaceSvgModal(): void {
+  if (!activeIcon.value || !editable.value) {
+    return;
+  }
+  runWithUnsavedGuard(() => {
+    replaceSvgTarget.value = activeIcon.value;
+    activeAddModal.value = 'svg';
+  });
+}
+
+function closeAddModal(): void {
+  activeAddModal.value = null;
+  replaceSvgTarget.value = null;
+  externalInitialSourceId.value = null;
+}
+
+function onCustomLibraryCreated(source: IconSourceItem): void {
+  toast.show(`已导入「${source.name}」`, {
+    tone: 'ok',
+    action: {
+      label: '查看图库',
+      onClick: () => {
+        if (editable.value && activeTab.value === 'draft' && !aiStudioOpen.value) {
+          externalInitialSourceId.value = source.id;
+          activeAddModal.value = 'external';
+        }
+      },
+    },
+  });
+}
+
 function applyRouteOpenCreator(): void {
-  const openCreatorParam = typeof route.query.openCreator === 'string' ? route.query.openCreator : '';
+  const openCreatorParam =
+    typeof route.query.openCreator === 'string' ? route.query.openCreator : '';
   if (!openCreatorParam || activeTab.value !== 'draft' || !editable.value) {
     return;
   }
   if (openCreatorParam === 'ai') {
-    creatorMode.value = 'add';
-    creatorInitialTab.value = 'ai';
-    creatorTargetIcon.value = null;
-    creatorOpen.value = true;
+    snapshotDraftContext('toolbar-ai');
+    aiStudioTargetIcon.value = null;
+    aiStudioOpen.value = true;
   } else if (openCreatorParam === 'ai-adjust') {
     const slug = typeof route.query.icon === 'string' ? route.query.icon : '';
     const target = icons.value.find((i) => i.slug === slug) ?? activeIcon.value;
     if (target) {
-      creatorMode.value = 'edit';
-      creatorInitialTab.value = 'ai-adjust';
-      creatorTargetIcon.value = target;
-      creatorOpen.value = true;
+      activeIconId.value = target.id;
+      snapshotDraftContext('inspector-ai');
+      aiStudioTargetIcon.value = target;
+      aiStudioOpen.value = true;
     }
   }
   const restQuery = { ...route.query };
@@ -419,9 +598,23 @@ async function loadIcons(): Promise<void> {
     groups.value = groupsRes.groups;
     ungroupedCount.value = groupsRes.ungroupedCount;
     icons.value = iconsRes.icons;
-    selectedIds.value = selectedIds.value.filter((id) =>
-      iconsRes.icons.some((icon) => icon.id === id),
+    selectedIds.value = selectedIds.value.filter((itemId) =>
+      iconsRes.icons.some((icon) => icon.id === itemId),
     );
+    if (
+      activeGroupId.value !== '__all__' &&
+      activeGroupId.value !== '__ungrouped__' &&
+      !groupsRes.groups.some((g) => g.id === activeGroupId.value)
+    ) {
+      activeGroupId.value = '__all__';
+    }
+    if (activeIconId.value && !iconsRes.icons.some((i) => i.id === activeIconId.value)) {
+      activeIconId.value = null;
+    }
+    if (aiStudioTargetIcon.value) {
+      aiStudioTargetIcon.value =
+        iconsRes.icons.find((i) => i.id === aiStudioTargetIcon.value?.id) ?? null;
+    }
 
     const querySlug = typeof route.query.icon === 'string' ? route.query.icon : '';
     if (querySlug && !activeIconId.value) {
@@ -461,7 +654,10 @@ async function loadProjectAll(): Promise<void> {
 
 watch(projectId, () => {
   activeIconId.value = null;
-  creatorOpen.value = false;
+  aiStudioOpen.value = false;
+  aiStudioTargetIcon.value = null;
+  savedDraftContext.value = null;
+  closeAddModal();
   activeGroupId.value = '__all__';
   search.value = '';
   multiSelect.value = false;
@@ -481,11 +677,13 @@ watch(
 );
 
 function navigateTab(tab: WorkbenchTab): void {
-  if (tab === activeTab.value && !creatorOpen.value) {
+  if (tab === activeTab.value && !aiStudioOpen.value) {
     return;
   }
   runWithUnsavedGuard(() => {
-    creatorOpen.value = false;
+    aiStudioOpen.value = false;
+    aiStudioTargetIcon.value = null;
+    savedDraftContext.value = null;
     bypassRouteGuard.value = true;
     void router.push(`/workbench/${projectId.value}/${tab}`).finally(() => {
       bypassRouteGuard.value = false;
@@ -515,37 +713,6 @@ function switchProject(pid: string): void {
   });
 }
 
-function openCreator(
-  mode: 'add' | 'edit',
-  tab: CreatorAddTab | CreatorEditTab,
-  icon?: IconItem | null,
-): void {
-  runWithUnsavedGuard(() => {
-    savedScrollTop.value = draftGridScrollRef.value?.scrollTop ?? 0;
-    creatorMode.value = mode;
-    creatorInitialTab.value = tab;
-    creatorTargetIcon.value = icon ?? null;
-    creatorOpen.value = true;
-  });
-}
-
-function requestCloseCreator(): void {
-  runWithUnsavedGuard(() => {
-    void closeCreator(false);
-  });
-}
-
-async function closeCreator(reload = false): Promise<void> {
-  creatorOpen.value = false;
-  if (reload) {
-    await loadProjectAll();
-  }
-  await nextTick();
-  if (draftGridScrollRef.value) {
-    draftGridScrollRef.value.scrollTop = savedScrollTop.value;
-  }
-}
-
 function openPublishModal(): void {
   runWithUnsavedGuard(() => {
     publishOpen.value = true;
@@ -563,13 +730,45 @@ function toggleMultiSelect(): void {
   });
 }
 
+function exitMultiSelect(): void {
+  multiSelect.value = false;
+  selectedIds.value = [];
+}
+
 function handleSelectIcon(icon: SpecimenIconView): void {
   if (activeIconId.value === icon.id) {
     return;
   }
   runWithUnsavedGuard(() => {
+    const prevTop = draftGridScrollRef.value?.scrollTop ?? 0;
+    const wasClosed = !activeIconId.value;
     lastFocusedCellId.value = icon.id;
     activeIconId.value = icon.id;
+    saveState.value = 'saved';
+    saveError.value = '';
+    if (wasClosed) {
+      void nextTick(() => {
+        const cell = draftGridScrollRef.value?.querySelector<HTMLElement>(
+          `[data-icon-slug="${icon.slug}"] .specimen-tile`,
+        );
+        if (cell && draftGridScrollRef.value) {
+          cell.scrollIntoView({ block: 'nearest' });
+        } else if (draftGridScrollRef.value) {
+          draftGridScrollRef.value.scrollTop = prevTop;
+        }
+      });
+    }
+  });
+}
+
+function stepInspector(delta: -1 | 1): void {
+  const target = filteredIcons.value[activeFilteredIndex.value + delta];
+  if (!target) {
+    return;
+  }
+  runWithUnsavedGuard(() => {
+    lastFocusedCellId.value = target.id;
+    activeIconId.value = target.id;
     saveState.value = 'saved';
     saveError.value = '';
   });
@@ -577,7 +776,7 @@ function handleSelectIcon(icon: SpecimenIconView): void {
 
 function handleCloseInspector(restoreFocus = false): void {
   const prevScroll = draftGridScrollRef.value?.scrollTop ?? 0;
-  const focusId = lastFocusedCellId.value ?? activeIconId.value;
+  const closingSlug = activeIcon.value?.slug ?? null;
   runWithUnsavedGuard(() => {
     activeIconId.value = null;
     saveState.value = 'saved';
@@ -586,11 +785,11 @@ function handleCloseInspector(restoreFocus = false): void {
       if (draftGridScrollRef.value) {
         draftGridScrollRef.value.scrollTop = prevScroll;
       }
-      if (restoreFocus && focusId) {
+      if (restoreFocus && closingSlug) {
         const el = draftGridScrollRef.value?.querySelector<HTMLElement>(
-          `[data-icon-id="${focusId}"]`,
+          `[data-icon-slug="${closingSlug}"] .specimen-tile`,
         );
-        el?.focus();
+        el?.focus({ preventScroll: true });
       }
     });
   });
@@ -699,6 +898,32 @@ function onBatchCopied(succeededIds: string[]): void {
   selectedIds.value = selectedIds.value.filter((id) => !doneSet.has(id));
 }
 
+function handleQuickBasket(item: SpecimenIconView): void {
+  const raw = icons.value.find((i) => i.id === item.id);
+  if (!raw || !project.value) {
+    return;
+  }
+  const { added } = basket.addMany([
+    {
+      sourceType: 'draft',
+      sourceProjectId: project.value.id,
+      sourceProjectName: project.value.name,
+      sourceIconId: raw.id,
+      slug: raw.slug,
+      displayName: raw.displayName,
+      svg: getIconPreview(raw).svg,
+      expectedSourceUpdatedAt: raw.updatedAt,
+    },
+  ]);
+  toast.show(
+    added > 0 ? `已将「${raw.displayName || raw.slug}」加入图标篮` : '该图标已在图标篮中',
+    {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    },
+  );
+}
+
 function toggleActiveBasket(): void {
   const icon = activeIcon.value;
   if (!icon || !project.value) {
@@ -706,8 +931,13 @@ function toggleActiveBasket(): void {
   }
   const key = [project.value.id, 'draft', 'draft', icon.id].join('::');
   if (activeInBasket.value) {
-    basket.removeKeys([key]);
-    toast.show('已从图标篮移出');
+    const removed = basket.removeKeys([key]);
+    toast.show(`已将「${icon.displayName || icon.slug}」移出图标篮`, {
+      action: {
+        label: '撤销',
+        onClick: () => basket.restoreMany(removed),
+      },
+    });
   } else {
     basket.addMany([
       {
@@ -721,7 +951,10 @@ function toggleActiveBasket(): void {
         expectedSourceUpdatedAt: icon.updatedAt,
       },
     ]);
-    toast.show(`已将「${icon.displayName}」加入图标篮`);
+    toast.show(`已将「${icon.displayName}」加入图标篮`, {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    });
   }
 }
 
@@ -744,9 +977,13 @@ function addSelectedToBasket(): void {
     })),
   );
   toast.show(
-    skipped > 0
-      ? `已加入图标篮 ${added} 项（${skipped} 项自动去重）`
-      : `已将 ${added} 个图标加入图标篮`,
+    added > 0
+      ? `已加入图标篮 ${added} 项${skipped > 0 ? `（${skipped} 项已在篮中）` : ''}`
+      : '所选图标均已在图标篮中',
+    {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    },
   );
 }
 
@@ -787,12 +1024,29 @@ async function executeBatchDelete(): Promise<void> {
     if (activeIconId.value && !icons.value.some((i) => i.id === activeIconId.value)) {
       activeIconId.value = null;
     }
-    await loadIcons();
+    await loadProjectAll();
   } catch (error) {
     batchDeleteError.value = formatErrorMessage(error, '批量删除失败，请重试');
   } finally {
     batchDeleting.value = false;
   }
+}
+
+function openCreateGroupModal(): void {
+  groupModalMode.value = 'create';
+  groupNameInput.value = '';
+  groupModalError.value = '';
+  groupModalOpen.value = true;
+}
+
+function openRenameGroupModal(): void {
+  if (!activeCustomGroup.value) {
+    return;
+  }
+  groupModalMode.value = 'rename';
+  groupNameInput.value = activeCustomGroup.value.name;
+  groupModalError.value = '';
+  groupModalOpen.value = true;
 }
 
 async function submitGroupModal(): Promise<void> {
@@ -805,10 +1059,15 @@ async function submitGroupModal(): Promise<void> {
   groupModalError.value = '';
   try {
     if (groupModalMode.value === 'create') {
-      await projectsApi.createGroup(projectId.value, { name });
+      const res = await projectsApi.createGroup(projectId.value, { name });
       toast.show(`已新建分组「${name}」`);
-    } else if (activeGroupId.value !== '__all__' && activeGroupId.value !== '__ungrouped__') {
-      await projectsApi.renameGroup(projectId.value, activeGroupId.value, { name });
+      groupModalOpen.value = false;
+      await loadIcons();
+      activeGroupId.value = res.group.id;
+      return;
+    }
+    if (activeCustomGroup.value) {
+      await projectsApi.renameGroup(projectId.value, activeCustomGroup.value.id, { name });
       toast.show(`分组已重命名为「${name}」`);
     }
     groupModalOpen.value = false;
@@ -817,6 +1076,26 @@ async function submitGroupModal(): Promise<void> {
     groupModalError.value = formatErrorMessage(error, '保存分组失败');
   } finally {
     groupBusy.value = false;
+  }
+}
+
+async function confirmDeleteGroup(): Promise<void> {
+  const grp = activeCustomGroup.value;
+  if (!grp || deleteGroupBusy.value) {
+    return;
+  }
+  deleteGroupBusy.value = true;
+  deleteGroupError.value = '';
+  try {
+    await projectsApi.deleteGroup(projectId.value, grp.id);
+    deleteGroupOpen.value = false;
+    activeGroupId.value = '__all__';
+    toast.show(`已删除分组「${grp.name}」，组内图标已归入未分组`);
+    await loadIcons();
+  } catch (error) {
+    deleteGroupError.value = formatErrorMessage(error, '删除分组失败');
+  } finally {
+    deleteGroupBusy.value = false;
   }
 }
 
@@ -841,15 +1120,59 @@ async function onPublished(): Promise<void> {
   await loadProjectAll();
 }
 
+async function onModalImported(): Promise<void> {
+  await loadProjectAll();
+}
+
 function onGlobalKeydown(event: KeyboardEvent): void {
+  if (event.isComposing || event.defaultPrevented) {
+    return;
+  }
+  const target = event.target as HTMLElement | null;
+  const inEditable = Boolean(
+    target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable),
+  );
+
+  if (
+    event.key === '/' &&
+    !inEditable &&
+    activeTab.value === 'draft' &&
+    !aiStudioOpen.value &&
+    !hasActiveModalLayer(document) &&
+    !hasActivePopperLayer(document)
+  ) {
+    event.preventDefault();
+    draftSearchInputRef.value?.focus();
+    return;
+  }
+
   if (
     activeTab.value === 'draft' &&
-    !creatorOpen.value &&
-    activeIconId.value &&
-    !multiSelect.value
+    !aiStudioOpen.value &&
+    !hasActiveModalLayer(document) &&
+    !hasActivePopperLayer(document) &&
+    !document.querySelector('.basket-drawer') &&
+    !document.querySelector('#appearance-menu')
   ) {
-    if (shouldCloseOverlayOnEscape(event, 'drawer')) {
-      handleCloseInspector(true);
+    if (activeIconId.value && !multiSelect.value) {
+      if (shouldCloseOverlayOnEscape(event, 'drawer')) {
+        event.preventDefault();
+        handleCloseInspector(true);
+      }
+      return;
+    }
+    if (event.key === 'Escape' && multiSelect.value) {
+      event.preventDefault();
+      exitMultiSelect();
+      return;
+    }
+    if (event.key === 'Escape' && search.value && !inEditable) {
+      event.preventDefault();
+      search.value = '';
     }
   }
 }
@@ -892,6 +1215,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  document.body.classList.remove('ai-studio-active');
   unregisterGuard?.();
   window.removeEventListener('keydown', onGlobalKeydown);
   window.removeEventListener('beforeunload', onBeforeUnload);
@@ -903,11 +1227,18 @@ onBeforeUnmount(() => {
     <!-- Row 1: Breadcrumb + Project Switcher + Status | Contextual Actions -->
     <header class="wb-bar">
       <div class="wb-bar-left">
-        <button type="button" class="btn btn-flat wb-crumb" @click="goProjectsList">
-          <AppIcon name="back" :size="14" />
-          <span>项目管理</span>
+        <button
+          v-if="!aiStudioOpen"
+          type="button"
+          class="btn btn-flat wb-crumb"
+          aria-label="返回项目管理"
+          title="返回项目管理"
+          @click="goProjectsList"
+        >
+          <AppIcon name="back" :size="16" />
+          <span class="wb-crumb-text">项目管理</span>
         </button>
-        <span class="wb-sep" aria-hidden="true">/</span>
+        <span v-if="!aiStudioOpen" class="wb-sep" aria-hidden="true">/</span>
         <button
           ref="switcherAnchor"
           type="button"
@@ -924,40 +1255,47 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="wb-bar-right">
-        <template v-if="creatorOpen">
+        <template v-if="aiStudioOpen">
+          <strong class="wb-ai-context">
+            {{
+              aiStudioTargetIcon
+                ? `AI 调整 · ${aiStudioTargetIcon.displayName || aiStudioTargetIcon.slug}`
+                : 'AI 创作'
+            }}
+          </strong>
           <button
             type="button"
-            class="btn btn-flat"
+            class="btn"
             data-testid="wb-creator-back-btn"
-            @click="requestCloseCreator"
+            @click="requestCloseAiStudio"
           >
             <AppIcon name="back" :size="14" />
-            <span>返回图标草稿</span>
+            <span>返回草稿</span>
           </button>
         </template>
 
         <template v-else>
           <button
-            v-if="editable && activeTab === 'draft'"
+            v-if="editable && activeTab === 'draft' && aiEnabled"
+            ref="aiCreateBtnRef"
             type="button"
-            class="btn btn-flat"
-            @click="
-              groupModalMode = 'create';
-              groupNameInput = '';
-              groupModalError = '';
-              groupModalOpen = true;
-            "
+            class="btn btn-ai-ghost"
+            data-testid="wb-ai-create-btn"
+            @click="openAiStudio(null)"
           >
-            <AppIcon name="plus" :size="14" />
-            <span>新建分组</span>
+            <AppIcon name="sparkle" :size="15" />
+            <span>AI 创作</span>
           </button>
 
           <button
             v-if="editable && activeTab === 'draft'"
+            ref="addMenuAnchor"
             type="button"
             class="btn"
+            aria-haspopup="menu"
+            :aria-expanded="addMenuOpen"
             data-testid="wb-add-icon-btn"
-            @click="openCreator('add', 'ai')"
+            @click="addMenuOpen = !addMenuOpen"
           >
             <AppIcon name="plus" :size="14" />
             <span>添加图标</span>
@@ -988,9 +1326,9 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <!-- Row 2: Full-width Subtabs with FLIP 3px Sliding Indicator -->
+    <!-- Row 2: Full-width Subtabs (hidden when inside Full-Page AI Creation Studio) -->
     <nav
-      v-if="!creatorOpen"
+      v-if="!aiStudioOpen"
       ref="wbTabsRef"
       class="subtabs wb-tabs"
       aria-label="工作台子页签"
@@ -1023,6 +1361,20 @@ onBeforeUnmount(() => {
       <span class="subtab-indicator" :style="wbTabsIndicatorStyle" aria-hidden="true" />
     </nav>
 
+    <!-- Archived Read-only Notice Banner -->
+    <div v-if="project?.status === 'archived' && !aiStudioOpen" class="wb-archived-bar" role="status">
+      <span>当前项目处于已归档只读状态，不可新增、编辑草稿或发布新版本；历史版本与下载不受影响。</span>
+      <button
+        v-if="canArchive"
+        type="button"
+        class="btn btn-sm"
+        :disabled="unarchiving"
+        @click="handleUnarchive"
+      >
+        {{ unarchiving ? '处理中...' : '解除归档' }}
+      </button>
+    </div>
+
     <!-- Project Switcher Popover -->
     <NearPopover
       :open="switcherOpen"
@@ -1050,6 +1402,33 @@ onBeforeUnmount(() => {
       </div>
     </NearPopover>
 
+    <!-- Nearby Non-Modal 4-Item Add Icon Menu (excludes AI Creation!) -->
+    <NearPopover
+      :open="addMenuOpen"
+      :anchor-el="addMenuAnchor"
+      align="right"
+      :width="228"
+      role="menu"
+      aria-label="添加图标"
+      @close="addMenuOpen = false"
+    >
+      <div class="pop-head">添加图标</div>
+      <button
+        v-for="item in ADD_ICON_MENU_ITEMS"
+        :key="item.kind"
+        type="button"
+        class="pop-item add-menu-item"
+        role="menuitem"
+        :data-testid="item.testId"
+        @click="openAddModal(item.kind)"
+      >
+        <span class="add-menu-label">
+          <AppIcon :name="item.icon" :size="15" />
+          <span>{{ item.label }}</span>
+        </span>
+      </button>
+    </NearPopover>
+
     <!-- Loading / Error states -->
     <div v-if="loadError" class="wb-center-box">
       <div class="form-error" role="alert">{{ loadError }}</div>
@@ -1061,206 +1440,291 @@ onBeforeUnmount(() => {
 
     <!-- Main Workbench Body -->
     <div v-else-if="project" class="wb-body">
-      <!-- Inline Creator Mode (Add / Edit) -->
-      <InlineCreatorView
-        v-if="activeTab === 'draft' && creatorOpen"
-        :key="project.id"
-        ref="creatorRef"
-        :project="project"
-        :groups="groups"
-        :existing-icons="icons"
-        :mode="creatorMode"
-        :initial-tab="creatorInitialTab"
-        :target-icon="creatorTargetIcon"
-        :default-group-id="
-          activeGroupId !== '__all__' && activeGroupId !== '__ungrouped__' ? activeGroupId : null
-        "
-        @close="requestCloseCreator"
-        @saved="closeCreator(true)"
-        @refresh="loadIcons"
+      <!-- Independent Full-Page AI Creation Studio -->
+      <AiWorkspace
+        v-if="activeTab === 'draft' && aiStudioOpen"
+        ref="aiStudioRef"
+        :key="`${project.id}-ai-${aiStudioTargetIcon?.id ?? 'new'}`"
+        :project-id="project.id"
+        :project-name="project.name"
+        :icons="icons"
+        :icon="aiStudioTargetIcon"
+        :group-id="defaultModalGroupId || undefined"
+        :manual="false"
+        :visible="aiStudioOpen"
+        :locked="!editable"
+        @refresh="loadProjectAll"
+        @saved="closeAiStudio(true)"
+        @close="requestCloseAiStudio"
       />
 
-      <!-- Draft Specimen Wall + Non-modal Right Inspector -->
-      <div v-else-if="activeTab === 'draft'" class="wb-draft-split">
-        <div class="wb-draft-main">
-          <div class="wb-draft-toolbar">
-            <div class="wb-group-tabs" role="tablist" aria-label="分组筛选">
+      <!-- Draft Workspace: Left Group Rail + Desktop CSS Subgrid Collection & Inspector -->
+      <template v-else-if="activeTab === 'draft'">
+        <div
+          class="wb-draft-workspace"
+          :class="{ 'has-inspector': Boolean(inspectorData && !multiSelect) }"
+        >
+          <aside class="group-rail" aria-label="图标分组">
+            <div class="rail-head">
+              <h4 class="rail-title">图标分组</h4>
               <button
+                v-if="editable"
                 type="button"
-                role="tab"
-                :aria-selected="activeGroupId === '__all__'"
-                class="wb-group-tab"
-                :class="{ active: activeGroupId === '__all__' }"
-                @click="activeGroupId = '__all__'"
+                class="btn btn-xs btn-flat rail-add-btn"
+                title="新建分组"
+                aria-label="新建分组"
+                @click="openCreateGroupModal"
               >
-                全部 ({{ icons.length }})
-              </button>
-              <button
-                v-for="group in groups"
-                :key="group.id"
-                type="button"
-                role="tab"
-                :aria-selected="activeGroupId === group.id"
-                class="wb-group-tab"
-                :class="{ active: activeGroupId === group.id }"
-                @click="activeGroupId = group.id"
-              >
-                {{ group.name }} ({{ group.iconCount }})
-              </button>
-              <button
-                v-if="ungroupedCount > 0"
-                type="button"
-                role="tab"
-                :aria-selected="activeGroupId === '__ungrouped__'"
-                class="wb-group-tab"
-                :class="{ active: activeGroupId === '__ungrouped__' }"
-                @click="activeGroupId = '__ungrouped__'"
-              >
-                未分组 ({{ ungroupedCount }})
+                <AppIcon name="plus" :size="14" />
               </button>
             </div>
 
-            <div class="wb-tools-right">
+            <button
+              type="button"
+              class="rail-item"
+              :class="{ on: activeGroupId === '__all__' }"
+              @click="activeGroupId = '__all__'"
+            >
+              <AppIcon name="tiles" :size="15" />
+              <span class="rail-label">全部图标</span>
+              <small class="mono">{{ icons.length }}</small>
+            </button>
+
+            <button
+              v-for="group in groups"
+              :key="group.id"
+              type="button"
+              class="rail-item"
+              :class="{ on: activeGroupId === group.id }"
+              @click="activeGroupId = group.id"
+            >
+              <AppIcon name="folder" :size="15" />
+              <span class="rail-label">{{ group.name }}</span>
+              <small class="mono">{{ group.iconCount }}</small>
+            </button>
+
+            <button
+              v-if="ungroupedCount > 0 || activeGroupId === '__ungrouped__'"
+              type="button"
+              class="rail-item"
+              :class="{ on: activeGroupId === '__ungrouped__' }"
+              @click="activeGroupId = '__ungrouped__'"
+            >
+              <AppIcon name="folder" :size="15" />
+              <span class="rail-label">未分组</span>
+              <small class="mono">{{ ungroupedCount }}</small>
+            </button>
+
+            <div v-if="editable && activeCustomGroup" class="rail-group-ops">
+              <button type="button" class="btn btn-xs btn-flat" @click="openRenameGroupModal">
+                重命名
+              </button>
+              <button
+                type="button"
+                class="btn btn-xs btn-flat rail-del-btn"
+                @click="deleteGroupError = ''; deleteGroupOpen = true"
+              >
+                删除分组
+              </button>
+            </div>
+          </aside>
+
+          <section class="collection-col">
+            <div class="collection-tools">
               <div class="search-box wb-search">
-                <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
+                <span class="search-box-icon"><AppIcon name="search" :size="15" /></span>
                 <input
+                  ref="draftSearchInputRef"
                   v-model="search"
-                  type="text"
+                  type="search"
                   class="input"
-                  placeholder="搜索图标名称、标识或关键词"
+                  placeholder="搜索名称、标识、Unicode 或关键词"
+                  data-testid="wb-search-input"
                 />
+                <kbd v-if="!search" class="search-kbd mono" aria-hidden="true">/</kbd>
                 <button
                   v-if="search"
                   type="button"
                   class="search-box-clear"
-                  aria-label="清空"
+                  aria-label="清空搜索"
                   @click="search = ''"
                 >
-                  <AppIcon name="close" :size="12" />
+                  <AppIcon name="close" :size="13" />
                 </button>
               </div>
 
-              <div class="seg-filter" role="group" aria-label="预览底色">
-                <button
-                  type="button"
-                  class="seg-btn"
-                  :class="{ active: specimenBg === 'light' }"
-                  :aria-pressed="specimenBg === 'light'"
-                  @click="specimenBg = 'light'"
-                >
-                  <span class="swatch-box swatch-light" aria-hidden="true" />
-                  <span>浅底</span>
-                </button>
-                <button
-                  type="button"
-                  class="seg-btn"
-                  :class="{ active: specimenBg === 'dark' }"
-                  :aria-pressed="specimenBg === 'dark'"
-                  @click="specimenBg = 'dark'"
-                >
-                  <span class="swatch-box swatch-dark" aria-hidden="true" />
-                  <span>深底</span>
-                </button>
-              </div>
+              <span class="tools-grow"></span>
 
-              <button v-if="multiSelect" class="btn btn-sm" :disabled="!visibleIds.length" @click="toggleSelectAllVisible">
-              {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
-            </button>
-            <button
+              <RSelect
+                :model-value="String(previewSize)"
+                :options="previewSizeOptions"
+                mono
+                class="size-select"
+                aria-label="预览尺寸"
+                @update:model-value="(val) => (previewSize = Number(val) || 32)"
+              />
+
+              <button
+                type="button"
+                class="btn btn-flat tool-icon-btn"
+                :class="{ on: specimenBg === 'dark' }"
+                :aria-pressed="specimenBg === 'dark'"
+                aria-label="切换预览底色"
+                title="切换预览底色"
+                @click="specimenBg = specimenBg === 'dark' ? 'light' : 'dark'"
+              >
+                <AppIcon :name="specimenBg === 'dark' ? 'sun' : 'moon'" :size="16" />
+              </button>
+
+              <button
                 type="button"
                 class="btn"
                 :class="{ 'btn-selected': multiSelect }"
                 :aria-pressed="multiSelect"
+                data-testid="wb-multiselect-btn"
                 @click="toggleMultiSelect"
               >
                 <AppIcon name="layers" :size="14" />
                 <span>{{ multiSelect ? '退出多选' : '多选' }}</span>
               </button>
-            </div>
-          </div>
 
-          <div ref="draftGridScrollRef" class="wb-grid-scroll specimen-panel" :class="{ 'specimen-surface-dark': specimenBg === 'dark' }">
-            <div v-if="iconsLoading && icons.length === 0" class="wb-center-box">
-              <span class="field-hint">正在加载草稿图标...</span>
-            </div>
-            <div v-else-if="specimenItems.length === 0" class="wb-center-box">
-              <strong>{{ icons.length === 0 ? '草稿区暂无图标' : '未找到匹配的草稿图标' }}</strong>
-              <p class="field-hint">
-                {{
-                  icons.length === 0
-                    ? '点击上方「添加图标」，可通过 AI 创作、上传 SVG、外部图标库或从其他项目导入。'
-                    : '尝试调整分组或清空搜索词。'
-                }}
-              </p>
               <button
-                v-if="editable && icons.length === 0"
+                v-if="multiSelect"
                 type="button"
-                class="btn btn-blue"
-                @click="openCreator('add', 'ai')"
+                class="btn"
+                :disabled="!visibleIds.length"
+                @click="toggleSelectAllVisible"
               >
-                <AppIcon name="plus" :size="14" />
-                <span>添加图标</span>
+                {{ allVisibleSelected ? '取消全选' : '全选' }}
               </button>
             </div>
 
-            <IconSpecimenGrid
-              v-else
-              ref="specimenGridRef"
-              :icons="specimenItems"
-              :active-id="activeIconId"
-              :multi-select="multiSelect"
-              :selected-ids="selectedIds"
-              :specimen-bg="specimenBg"
-              :glyph-size="34"
-              :editable="editable"
-              :deleting-id="deletingIconId"
-              :delete-error="deleteError"
-              @select="handleSelectIcon"
-              @toggle-check="toggleCheck"
-              @delete-confirm="handleDeleteSingleIcon"
-              @clear-delete-error="deleteError = ''"
-            />
-          </div>
+            <div
+              ref="draftGridScrollRef"
+              class="wb-grid-scroll specimen-panel"
+              :class="{
+                'specimen-surface-dark': specimenBg === 'dark',
+                'has-batch-dock': multiSelect && selectedBatchItems.length > 0,
+              }"
+            >
+              <div v-if="iconsLoading && icons.length === 0" class="wb-center-box">
+                <span class="field-hint">正在加载草稿图标...</span>
+              </div>
 
-          <InlineBatchCopyBar
-            v-if="multiSelect"
-            ref="batchBarRef"
-            :source-project-id="projectId"
-            :selected-items="selectedBatchItems"
-            :editable-draft="editable"
-            :exporting="exportingSvg"
-            :deleting="batchDeleting"
-            :delete-error="batchDeleteError"
-            @clear="selectedIds = []"
-            @remove="toggleCheck"
-            @move="moveOpen = true"
-            @add-to-basket="addSelectedToBasket"
-            @export-svg="exportSelectedSvg"
-            @batch-delete-confirm="executeBatchDelete"
-            @clear-delete-error="batchDeleteError = ''"
-            @copied="onBatchCopied"
+              <div v-else-if="specimenItems.length === 0" class="wb-center-box">
+                <strong>{{ icons.length === 0 ? '从第一枚图标开始' : '没有符合条件的图标' }}</strong>
+                <p class="field-hint">
+                  {{
+                    icons.length === 0
+                      ? '可通过上方「添加图标」从本地 SVG、外部图库、其他项目导入，或点击「AI 创作」生成图标。'
+                      : '尝试切换分组筛选或清空当前搜索词。'
+                  }}
+                </p>
+                <div v-if="editable && icons.length === 0" class="empty-actions">
+                  <button
+                    v-if="aiEnabled"
+                    type="button"
+                    class="btn btn-ai-ghost"
+                    @click="openAiStudio(null)"
+                  >
+                    <AppIcon name="sparkle" :size="14" />
+                    <span>AI 创作</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-blue"
+                    @click="openAddModal('external')"
+                  >
+                    <AppIcon name="tiles" :size="14" />
+                    <span>从外部图库挑选</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    @click="openAddModal('svg')"
+                  >
+                    <AppIcon name="upload" :size="14" />
+                    <span>导入 SVG</span>
+                  </button>
+                </div>
+                <button
+                  v-else-if="search || activeGroupId !== '__all__'"
+                  type="button"
+                  class="btn"
+                  @click="search = ''; activeGroupId = '__all__'"
+                >
+                  清除筛选
+                </button>
+              </div>
+
+              <IconSpecimenGrid
+                v-else
+                ref="specimenGridRef"
+                :icons="specimenItems"
+                :active-id="activeIconId"
+                :multi-select="multiSelect"
+                :selected-ids="selectedIds"
+                :specimen-bg="specimenBg"
+                :glyph-size="previewSize"
+                :editable="editable"
+                :deleting-id="deletingIconId"
+                :delete-error="deleteError"
+                @select="handleSelectIcon"
+                @toggle-check="toggleCheck"
+                @quick-basket="handleQuickBasket"
+                @delete-confirm="handleDeleteSingleIcon"
+                @clear-delete-error="deleteError = ''"
+              />
+            </div>
+          </section>
+
+          <IconInspectorPanel
+            v-if="inspectorData && !multiSelect"
+            ref="inspectorRef"
+            :icon="inspectorData"
+            :editable="editable"
+            :specimen-bg="specimenBg"
+            :save-state="saveState"
+            :save-error="saveError"
+            :in-basket="activeInBasket"
+            :ai-enabled="aiEnabled"
+            :can-prev="canStepPrev"
+            :can-next="canStepNext"
+            @update:specimen-bg="(val) => (specimenBg = val)"
+            @prev="stepInspector(-1)"
+            @next="stepInspector(1)"
+            @close="handleCloseInspector(true)"
+            @dirty-change="(d) => (inspectorDirty = d)"
+            @save="saveInspectorPatch"
+            @toggle-basket="toggleActiveBasket"
+            @open-ai-adjust="openAiStudio(activeIcon)"
+            @open-manual-adjust="openReplaceSvgModal"
           />
         </div>
 
-        <IconInspectorPanel
-          v-if="inspectorData && !multiSelect"
-          ref="inspectorRef"
-          :icon="inspectorData"
-          :editable="editable"
-          :specimen-bg="specimenBg"
-          :save-state="saveState"
-          :save-error="saveError"
-          :in-basket="activeInBasket"
-          :ai-enabled="aiEnabled"
-          @update:specimen-bg="(val) => (specimenBg = val)"
-          @close="handleCloseInspector(false)"
-          @dirty-change="(d) => (inspectorDirty = d)"
-          @save="saveInspectorPatch"
-          @toggle-basket="toggleActiveBasket"
-          @open-ai-adjust="openCreator('edit', 'ai-adjust', activeIcon)"
-          @open-manual-adjust="openCreator('edit', 'manual', activeIcon)"
+        <!-- Floating Batch Dock positioned OUTSIDE the scrolling grid container -->
+        <InlineBatchCopyBar
+          v-if="multiSelect && selectedBatchItems.length > 0"
+          ref="batchBarRef"
+          :source-project-id="projectId"
+          :selected-items="selectedBatchItems"
+          :editable-draft="editable"
+          :exporting="exportingSvg"
+          :deleting="batchDeleting"
+          :delete-error="batchDeleteError"
+          @clear="selectedIds = []"
+          @exit="exitMultiSelect"
+          @remove="toggleCheck"
+          @move="moveOpen = true"
+          @add-to-basket="addSelectedToBasket"
+          @export-svg="exportSelectedSvg"
+          @add-keywords="keywordsModalOpen = true"
+          @convert-monochrome="monochromeModalOpen = true"
+          @batch-delete-confirm="executeBatchDelete"
+          @clear-delete-error="batchDeleteError = ''"
+          @copied="onBatchCopied"
         />
-      </div>
+      </template>
 
       <!-- Versions Panel -->
       <WorkbenchVersionsPanel
@@ -1280,13 +1744,87 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <!-- 4 Dedicated Single-Layer Import Modals -->
+    <ImportSvgModal
+      v-if="project"
+      :open="activeAddModal === 'svg'"
+      :project-id="project.id"
+      :groups="groups"
+      :default-group-id="defaultModalGroupId"
+      :replace-icon="replaceSvgTarget"
+      @close="closeAddModal"
+      @imported="onModalImported"
+      @groups-changed="loadIcons"
+    />
+
+    <ExternalLibraryModal
+      v-if="project"
+      :open="activeAddModal === 'external'"
+      :project="project"
+      :groups="groups"
+      :existing-icons="icons"
+      :default-group-id="defaultModalGroupId"
+      :initial-source-id="externalInitialSourceId"
+      @close="closeAddModal"
+      @imported="onModalImported"
+      @groups-changed="loadIcons"
+      @open-custom-library="activeAddModal = 'custom'"
+    />
+
+    <CrossProjectImportModal
+      v-if="project"
+      :open="activeAddModal === 'cross'"
+      :project="project"
+      :groups="groups"
+      :existing-icons="icons"
+      :default-group-id="defaultModalGroupId"
+      @close="closeAddModal"
+      @imported="onModalImported"
+      @groups-changed="loadIcons"
+    />
+
+    <CustomLibraryModal
+      :open="activeAddModal === 'custom'"
+      @close="closeAddModal"
+      @created="onCustomLibraryCreated"
+    />
+
+    <!-- Batch Modals -->
+    <BatchMoveGroupModal
+      v-if="editable"
+      :open="moveOpen"
+      :project-id="projectId"
+      :groups="groups"
+      :selection="{ mode: 'ids', ids: selectedIds }"
+      :selected-count="selectedIds.length"
+      @close="moveOpen = false"
+      @applied="selectedIds = []; loadIcons()"
+    />
+
+    <BatchAddKeywordsModal
+      v-if="editable"
+      :open="keywordsModalOpen"
+      :project-id="projectId"
+      :selection="{ mode: 'ids', ids: selectedIds }"
+      :selected-count="selectedIds.length"
+      @close="keywordsModalOpen = false"
+      @applied="loadIcons()"
+    />
+
+    <BatchMonochromeModal
+      v-if="editable"
+      :open="monochromeModalOpen"
+      :project-id="projectId"
+      :selection="{ mode: 'ids', ids: selectedIds }"
+      :selected-count="selectedIds.length"
+      @close="monochromeModalOpen = false"
+      @applied="loadIcons()"
+    />
+
     <!-- 3-branch Unsaved Leave Guard Modal -->
-    <BatchMoveGroupModal v-if="editable" :open="moveOpen" :project-id="projectId"
-      :groups="groups" :selection="{ mode: 'ids', ids: selectedIds }" :selected-count="selectedIds.length"
-      @close="moveOpen = false" @applied="selectedIds = []; loadIcons()" />
     <RModal
       :open="unsavedGuardOpen"
-      title="有未保存的修改"
+      title="保留本次修改？"
       size="sm"
       @close="guardStay"
     >
@@ -1294,22 +1832,22 @@ onBeforeUnmount(() => {
         <div v-if="guardError" class="form-error" role="alert">{{ guardError }}</div>
         <p class="field-hint">
           {{
-            creatorHasUnsaved
-              ? '当前创作区仍有未入库的待处理内容或画布改动，离开后这些改动将丢失。'
+            aiHasUnsaved
+              ? '当前 AI 创作工作区仍有未加入草稿的方案或未确认的修改，离开后会话改动将丢失。'
               : '当前图标调整或项目设置存在未保存修改，离开后改动将丢失。请选择如何处理：'
           }}
         </p>
       </div>
       <template #footer>
-        <RButton @click="guardStay">取消</RButton>
-        <RButton @click="guardDiscardAndProceed">放弃修改</RButton>
+        <RButton @click="guardStay">留在此页</RButton>
+        <RButton variant="danger" @click="guardDiscardAndProceed">放弃修改</RButton>
         <RButton
           v-if="canSaveFromGuard"
           variant="primary"
           :disabled="guardBusy"
           @click="guardSaveAndProceed"
         >
-          {{ guardBusy ? '保存中...' : guardError ? '重试并继续' : '保存后继续' }}
+          {{ guardBusy ? '保存中...' : guardError ? '重试并继续' : '保存并继续' }}
         </RButton>
       </template>
     </RModal>
@@ -1323,12 +1861,38 @@ onBeforeUnmount(() => {
     >
       <div style="display: flex; flex-direction: column; gap: 12px">
         <div v-if="groupModalError" class="form-error" role="alert">{{ groupModalError }}</div>
-        <RInput v-model="groupNameInput" label="分组名称" placeholder="例如：导航、操作、状态" />
+        <RInput
+          v-model="groupNameInput"
+          label="分组名称"
+          placeholder="例如：导航、操作、状态"
+          @keydown.enter.prevent="submitGroupModal"
+        />
       </div>
       <template #footer>
         <RButton @click="groupModalOpen = false">取消</RButton>
         <RButton variant="primary" :disabled="groupBusy" @click="submitGroupModal">
           {{ groupBusy ? '保存中...' : '确定' }}
+        </RButton>
+      </template>
+    </RModal>
+
+    <!-- Delete Group Confirmation Modal -->
+    <RModal
+      :open="deleteGroupOpen"
+      title="删除图标分组？"
+      size="sm"
+      @close="deleteGroupOpen = false"
+    >
+      <div class="guard-body">
+        <div v-if="deleteGroupError" class="form-error" role="alert">{{ deleteGroupError }}</div>
+        <p class="field-hint">
+          删除分组「{{ activeCustomGroup?.name }}」后，组内图标不会被删除，将自动归入「未分组」。
+        </p>
+      </div>
+      <template #footer>
+        <RButton :disabled="deleteGroupBusy" @click="deleteGroupOpen = false">取消</RButton>
+        <RButton variant="danger" :disabled="deleteGroupBusy" @click="confirmDeleteGroup">
+          {{ deleteGroupBusy ? '删除中...' : '确认删除分组' }}
         </RButton>
       </template>
     </RModal>
@@ -1351,12 +1915,14 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
 }
 
 .wb-bar {
   flex-shrink: 0;
-  padding: 6px var(--pad);
-  min-height: 52px;
+  padding: 8px var(--edge);
+  min-height: 58px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   display: flex;
@@ -1376,7 +1942,7 @@ onBeforeUnmount(() => {
 
 .wb-crumb {
   color: var(--ink-2);
-  padding-left: 4px;
+  padding-inline: 8px;
 }
 
 .wb-sep {
@@ -1385,20 +1951,29 @@ onBeforeUnmount(() => {
 }
 
 .wb-switcher-btn {
-  max-width: 240px;
+  max-width: 260px;
 }
 
 .wb-proj-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 15px;
-  font-weight: 700;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.wb-ai-context {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: 4px;
 }
 
 .wb-tabs {
   margin-bottom: 0;
   flex-shrink: 0;
-  padding: 0 var(--pad);
+  padding: 0 var(--edge);
   background: var(--bg);
 }
 
@@ -1406,37 +1981,13 @@ onBeforeUnmount(() => {
   margin-left: 6px;
 }
 
-.switcher-list {
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.wb-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.wb-draft-split {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
-.wb-draft-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.wb-draft-toolbar {
+.wb-archived-bar {
   flex-shrink: 0;
-  padding: 0 var(--pad);
+  padding: 8px var(--edge);
   border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--amber-soft);
+  color: var(--ink);
+  font-size: 12.5px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1444,74 +1995,195 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.wb-group-tabs {
+.switcher-list {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.add-menu-item {
+  width: 100%;
+  min-height: var(--ctrl-h);
+}
+
+.add-menu-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.wb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wb-draft-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.group-rail {
+  width: clamp(194px, 15vw, 248px);
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rail-head {
+  padding: 0 8px 6px 12px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.wb-group-tab {
-  position: relative;
-  height: 44px;
-  padding: 0 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-2);
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  transition: color 0.14s ease, border-color 0.14s ease;
-}
-
-.wb-group-tab:hover {
-  color: var(--ink);
-}
-
-.wb-group-tab.active {
-  color: var(--accent);
+.rail-title {
+  margin: 0;
+  font-size: 12px;
   font-weight: 600;
-  border-bottom-color: var(--accent);
+  color: var(--ink-2);
 }
 
-.wb-tools-right {
+.rail-add-btn {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.rail-item {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.rail-item:hover,
+.rail-item.on {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.rail-item.on {
+  font-weight: 600;
+}
+
+.rail-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-item small {
+  color: inherit;
+  opacity: 0.82;
+}
+
+.rail-group-ops {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.rail-del-btn {
+  color: var(--danger);
+}
+
+.collection-col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.collection-tools {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 0;
   flex-wrap: wrap;
+  min-height: 58px;
+  padding: 9px var(--edge);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .wb-search {
-  width: 240px;
+  flex: 1;
+  max-width: 390px;
+  min-width: 160px;
 }
 
-.swatch-box {
-  width: 11px;
-  height: 11px;
-  border: 1px solid var(--line-strong);
-  display: inline-block;
-  flex-shrink: 0;
+.search-kbd {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-3);
+  font-size: 11px;
+  pointer-events: none;
 }
 
-.swatch-light {
-  background: #ffffff;
+.tools-grow {
+  flex: 1;
 }
 
-.swatch-dark {
-  background: #19212f;
+.size-select {
+  width: 96px;
+}
+
+.tool-icon-btn {
+  width: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+}
+
+.tool-icon-btn.on,
+.btn-selected {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .wb-grid-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0;
+  overscroll-behavior: contain;
+}
+
+.wb-grid-scroll.has-batch-dock {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .wb-center-box {
   flex: 1;
-  padding: 64px var(--pad);
+  padding: 64px var(--edge);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1520,37 +2192,124 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
 .guard-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-@media (max-width: 800px) {
-  .wb-draft-split {
-    flex-direction: column;
+/* Desktop CSS Subgrid: aligns collection toolbar & wrapping inspector header on a single 1px crosshair */
+@media (min-width: 961px) {
+  .wb-draft-workspace.has-inspector {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) clamp(334px, 28vw, 400px);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .wb-draft-split :deep(.inspector) {
-    width: 100%;
-    height: 52%;
-    max-height: 52%;
-    border-left: none;
-    border-top: 1px solid var(--line);
+  .wb-draft-workspace.has-inspector > .group-rail {
+    grid-row: 1 / -1;
+  }
+
+  .wb-draft-workspace.has-inspector > .collection-col,
+  .wb-draft-workspace.has-inspector > :deep(.inspector-panel) {
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
   }
 }
 
-@media (max-height: 540px), (max-width: 600px) and (max-height: 720px) {
-  .wb-shell,
-  .wb-body,
-  .wb-draft-split,
-  .wb-draft-main {
-    height: auto;
-    min-height: unset;
+@media (max-width: 1140px) {
+  .group-rail {
+    width: 158px;
+    padding: 14px 6px;
+  }
+}
+
+@media (max-width: 960px) {
+  .wb-draft-workspace {
+    flex-direction: column;
+    position: relative;
   }
 
-  .wb-grid-scroll {
-    overflow: visible;
+  .group-rail {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 6px var(--edge);
+    gap: 6px;
+  }
+
+  .rail-head {
+    padding: 0;
+  }
+
+  .rail-title {
+    display: none;
+  }
+
+  .rail-add-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border: 1px solid var(--line);
+  }
+
+  .rail-item {
+    width: auto;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .rail-group-ops {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    flex: none;
+  }
+
+  .wb-draft-workspace.has-inspector > .group-rail,
+  .wb-draft-workspace.has-inspector > .collection-col {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .wb-crumb-text {
+    display: none;
+  }
+
+  .tool-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .collection-tools {
+    padding: 7px var(--edge);
+  }
+
+  .wb-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .tools-grow {
+    display: none;
   }
 }
 </style>

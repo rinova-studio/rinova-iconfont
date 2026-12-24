@@ -54,6 +54,8 @@ const emit = defineEmits<{
   remove: [id: string];
   addToBasket: [];
   exportSvg: [];
+  addKeywords: [];
+  convertMonochrome: [];
   batchDeleteConfirm: [];
   clearDeleteError: [];
   copied: [succeededIds: string[]];
@@ -83,6 +85,13 @@ const itemActions = ref<Record<string, { action: 'copy' | 'rename' | 'skip'; slu
 
 const deletePopoverOpen = ref(false);
 const deleteAnchor = ref<HTMLElement | null>(null);
+const moreOpen = ref(false);
+const moreAnchor = ref<HTMLElement | null>(null);
+
+function toggleMorePopover(event: MouseEvent): void {
+  moreAnchor.value = event.currentTarget as HTMLElement;
+  moreOpen.value = !moreOpen.value;
+}
 
 let precheckTimer: number | null = null;
 let precheckSeq = 0;
@@ -255,6 +264,7 @@ watch(
   () => [props.selectedItems.map((i) => i.id).join(','), targetProjectId.value],
   () => {
     deletePopoverOpen.value = false;
+    moreOpen.value = false;
     precheckSeq++;
     analyzeResults.value = null;
     analyzing.value = false;
@@ -379,13 +389,36 @@ onBeforeUnmount(() => {
       <button v-if="choosing" class="btn btn-sm" :disabled="committing" @click="cancelCopy">取消复制</button>
       <template v-else>
         <div class="batch-actions" :inert="deleting || exporting">
-          <button v-if="editableDraft" class="btn btn-sm btn-blue" @click="emit('move')">移入分组</button>
-          <button class="btn btn-sm" @click="emit('addToBasket')">加入图标篮</button>
-          <button v-if="editableDraft" class="btn btn-sm btn-danger" @click="openBatchDeletePopover">批量删除</button>
-        </div>
-        <div class="batch-secondary" :inert="deleting || exporting">
-          <button @click="emit('exportSvg')">{{ exporting ? '打包中…' : '导出 SVG' }}</button>
-          <button @click="choosing = true; loadTargets()">复制到项目</button>
+          <button v-if="editableDraft" type="button" class="btn btn-sm" @click="emit('move')">
+            <AppIcon name="folder" :size="14" />
+            <span>移入分组</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-blue" @click="emit('addToBasket')">
+            <AppIcon name="basket" :size="14" />
+            <span>加入图标篮</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            aria-haspopup="menu"
+            :aria-expanded="moreOpen"
+            data-testid="batch-more-btn"
+            @click="toggleMorePopover"
+          >
+            <span>更多操作</span>
+            <AppIcon name="chevron-down" :size="12" />
+          </button>
+          <button
+            v-if="editableDraft"
+            type="button"
+            class="btn btn-sm btn-danger"
+            aria-label="批量删除"
+            title="批量删除"
+            @click="openBatchDeletePopover"
+          >
+            <AppIcon name="trash" :size="14" />
+            <span>删除</span>
+          </button>
         </div>
       </template>
     </template>
@@ -496,6 +529,69 @@ onBeforeUnmount(() => {
     </div>
 
     </template>
+    <!-- Nearby non-modal More Batch Operations popover -->
+    <NearPopover
+      :open="moreOpen"
+      :anchor-el="moreAnchor"
+      :width="196"
+      align="right"
+      prefer="top"
+      role="menu"
+      aria-label="更多批量操作"
+      @close="moreOpen = false"
+    >
+      <div class="more-pop-head">
+        <span>批量操作</span>
+        <button
+          type="button"
+          class="btn btn-xs btn-flat"
+          aria-label="关闭批量操作菜单"
+          @click="moreOpen = false"
+        >
+          <AppIcon name="close" :size="12" />
+        </button>
+      </div>
+      <button
+        type="button"
+        class="pop-item"
+        role="menuitem"
+        :disabled="exporting"
+        @click="moreOpen = false; emit('exportSvg')"
+      >
+        <span>{{ exporting ? '打包中…' : '导出 SVG' }}</span>
+        <AppIcon name="download" :size="13" />
+      </button>
+      <button
+        type="button"
+        class="pop-item"
+        role="menuitem"
+        @click="moreOpen = false; choosing = true; loadTargets()"
+      >
+        <span>复制到项目</span>
+        <AppIcon name="copy" :size="13" />
+      </button>
+      <template v-if="editableDraft">
+        <button
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          @click="moreOpen = false; emit('addKeywords')"
+        >
+          <span>追加关键词</span>
+          <AppIcon name="plus" :size="13" />
+        </button>
+        <button
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          @click="moreOpen = false; emit('convertMonochrome')"
+        >
+          <span>转换为单色</span>
+          <AppIcon name="sun" :size="13" />
+        </button>
+      </template>
+    </NearPopover>
+
     <!-- Nearby batch delete confirmation popover (6px offset, no extra dock confirm bar) -->
     <NearPopover
       :open="deletePopoverOpen"
@@ -637,6 +733,17 @@ onBeforeUnmount(() => {
 .outcome-jump {
   margin-left: auto;
   color: var(--accent);
+}
+
+.more-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
 }
 
 .near-confirm-title {

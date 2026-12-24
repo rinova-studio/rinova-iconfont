@@ -135,3 +135,54 @@
 ### 自检结果
 
 - 已核对磁印组件卸载清理、Subgrid 交线、主动多选与非模态图标篮撤销链路，未引入任何演示专用控件。
+
+
+## 2026-12-24 08:30
+
+- 负责人：Jiuzhang-Song-Rina
+- 分支：`master`
+- 状态：进行中｜已完成 T5.4 工作台独立整页 AI 多轮创作、四项添加图标非模态菜单与单层导入弹窗及单测自检｜待推进 T5.5 平台管理四栏细节、个人中心头像裁剪压缩与登录设备管理｜开发角色继续
+
+### 过程
+
+1. 重构 `ProjectWorkbenchView.vue` 与 `InlineBatchCopyBar.vue`：
+   - 将 AI 多轮创作与「添加图标」彻底解耦：工作台顶栏提供独立「AI 创作」按钮（随平台 AI 总开关显隐）进入整页多轮创作与单图标「AI 调整」，并在离开前快照、返回时完整恢复草稿分组、搜索词、预览尺寸、深浅底、多选状态、检视项、焦点与滚动位置；
+   - 草稿主工作区升级为左纵向分组栏（窄屏折叠为顶部横排）+ 中连续标本墙（支持 `24/32/40/48 px` 预览尺寸与 `/` 搜索快捷键）+ 右 CSS Subgrid 对齐检视器（支持左右步进与未保存守卫），底部浮动批量栏外置并补充「更多操作」就近非模态菜单（导出 SVG、复制到项目、追加关键词、转换为单色）；
+   - 「添加图标」按钮就近展开四项非模态菜单，严格依次提供 `导入 SVG`、`外部图库`、`从其他项目导入`、`自定义图库`，不再重复包含 AI 创作。
+2. 升级整页 AI 创作工作区（`AiWorkspace.vue`、`AiConversation.vue`、`ai-workspace.css`、`ai-selection.ts`）：移除深色画布残余固定蓝色覆写以实现三套主题日夜全联动，空画布接入品牌点阵插画，补齐错误就近「重试 / 重新连接」动作、退出多选回退当前单项预览，以及 `≤ 760px` 窄屏「画布 / 对话记录」双页签切换（输入栏 `44px` 固定首屏可达）。
+3. 实现并升级四项单层导入弹窗与纯函数状态机（`import-modals-state.ts`、`ImportSvgModal.vue`、`ExternalLibraryModal.vue`、`CrossProjectImportModal.vue`、`CustomLibraryModal.vue`、`project-source.ts`）：
+   - `ImportSvgModal.vue`：支持批量/粘贴 SVG 安全预检、多色保留或自动转单色、重名/同形/历史标识处理、内联新建分组及单图标「替换 SVG」模式，不含任何示例填充按钮；
+   - `ExternalLibraryModal.vue`：打开即加载首个可用图库首屏图标；桌面左栏筛库并展示真实服务器副本版本/失败保留状态（仅管理员可见触发同步按钮，不含模拟限流开关），窄屏折叠切库；默认单选（两击直入未分组）与显式多选、内联新建分组（重名保留已选图标）及快速切库令牌防串台；
+   - `CrossProjectImportModal.vue`：同窗选择可读来源项目、已发布版本或草稿及目标分组，支持按来源分组与关键词找图；切换来源项目或版本立即清空失效选择，接入真实复制预检、改名避让及目标分组归入；
+   - `CustomLibraryModal.vue`：提供在线 JSON 服务根地址、本地 JSON、本地 SVG ZIP 三入口（不含填入示例控件），校验失败保留原输入，注册成功后不直接写入项目并提供 Toast 快捷跳转外部图库查看。
+
+### 改动文件
+
+- `docs/milestones/05-planning/开发任务.md`
+- `apps/web/src/stores/toast.ts`
+- `apps/web/src/components/base/RToast.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `apps/web/src/components/workbench/InlineBatchCopyBar.vue`
+- `apps/web/src/components/workbench/AiWorkspace.vue`
+- `apps/web/src/components/workbench/AiConversation.vue`
+- `apps/web/src/components/workbench/ai-workspace.css`
+- `apps/web/src/components/workbench/ai-selection.ts`
+- `apps/web/src/components/workbench/ai-selection.test.ts`
+- `apps/web/src/components/workbench/project-source.ts`
+- `apps/web/src/components/workbench/project-source.test.ts`
+- `apps/web/src/components/workbench/import-modals-state.ts`
+- `apps/web/src/components/workbench/import-modals-state.test.ts`
+- `apps/web/src/components/workbench/ImportSvgModal.vue`
+- `apps/web/src/components/workbench/ExternalLibraryModal.vue`
+- `apps/web/src/components/workbench/CrossProjectImportModal.vue`
+- `apps/web/src/components/workbench/CustomLibraryModal.vue`
+
+### 检查结果
+
+- 构建与类型检查：执行 `vue-tsc -p apps/web/tsconfig.json --noEmit` 与 `vite build apps/web`，通过。
+- 受影响单元测试：执行 `vitest run apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/use-ai-request.test.ts apps/web/src/components/workbench/library-query.test.ts apps/web/src/components/workbench/iconify-catalog.test.ts apps/web/src/components/workbench/project-source.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/stores/toast.test.ts`，9 个文件共 33 项测试全部通过。
+- E2E 测试：未执行（由测试角色负责）。
+
+### 自检结果
+
+- 已核对独立整页 AI 入口、四项非模态添加菜单、跨项目切源清空选区、外部图库首屏直出与副本权限边界，未带入任何原型模拟控件。

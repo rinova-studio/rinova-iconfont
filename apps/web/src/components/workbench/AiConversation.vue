@@ -301,10 +301,11 @@ article {
 }
 .mine,
 .messages :deep(.mine) {
-  background: var(--accent-soft);
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
   margin: 0 0 10px auto;
   padding: 8px 13px;
-  border-radius: 12px 12px 2px 12px;
+  border-radius: 0;
   width: fit-content;
   white-space: pre-wrap;
   max-width: 90%;
@@ -320,14 +321,14 @@ article {
 }
 .ver {
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 0;
   padding: 7px 9px;
   margin-left: 22px;
   gap: 4px;
 }
 .marked {
-  background: color-mix(in srgb, var(--accent-soft) 54%, var(--bg));
-  border-color: color-mix(in srgb, var(--accent) 33%, var(--line));
+  background: color-mix(in srgb, var(--soft) 68%, var(--bg));
+  border-color: var(--accent);
   color: var(--accent);
 }
 .snapshot {
@@ -368,7 +369,7 @@ article {
   padding: 4px 10px;
   background: var(--bg-subtle);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 0;
 }
 .write {
   position: relative;
@@ -379,14 +380,17 @@ textarea {
   width: 100%;
   height: 76px;
   padding: 10px 50px 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
   background: var(--bg);
   color: var(--ink);
   resize: none;
   font: inherit;
   font-size: 14px;
   line-height: 1.55;
+}
+textarea:focus {
+  border-color: var(--accent);
 }
 textarea:read-only {
   padding-right: 100px;
@@ -395,13 +399,14 @@ textarea:read-only {
   display: grid;
   place-items: center;
   position: absolute;
-  right: 9px;
-  bottom: 10px;
+  right: 8px;
+  bottom: 8px;
   min-width: 32px;
   height: 32px;
   background: var(--accent);
-  color: var(--bg);
-  border-radius: 4px;
+  color: var(--button);
+  border-radius: 0;
+  font-weight: 600;
 }
 .stopping {
   display: flex;
@@ -450,22 +455,23 @@ textarea:focus-visible,
     padding-inline: 12px;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .talk {
-    flex: none;
+    flex: 1;
+    min-height: 0;
     border-right: 0;
   }
   .flow {
-    flex: none;
-    height: clamp(190px, 28dvh, 240px);
-    border-bottom: 1px solid var(--line);
+    flex: 1;
+    min-height: 0;
+    border-bottom: 0;
   }
   .composer {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 6;
+    z-index: 12;
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   }
   .topic {
@@ -476,8 +482,17 @@ textarea:focus-visible,
     margin: 6px 0;
   }
   textarea {
-    height: 56px;
+    height: 44px;
+    min-height: 44px;
+    padding: 10px 46px 8px 10px;
     font-size: 16px;
+    line-height: 1.4;
+  }
+  .send {
+    right: 6px;
+    bottom: 6px;
+    min-width: 32px;
+    height: 32px;
   }
 }
 @media (max-width: 360px) {
