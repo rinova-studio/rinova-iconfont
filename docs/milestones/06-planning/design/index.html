@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录页对比评审 · 第六期设计稿 · Rinova Iconfont</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f4f6fa;
+  --ink: #171c26;
+  --ink-2: #505c6f;
+  --ink-3: #6c788b;
+  --line: #dfe5ef;
+  --accent: #33599a;
+  --accent-hover: #24447b;
+  --accent-soft: #edf3fc;
+  --sans: "Helvetica Neue", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+}
+
+.review-shell {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+}
+
+.toolbar {
+  background: var(--bg);
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.tab-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+
+.tab-btn {
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.tab-btn:last-child {
+  border-right: 0;
+}
+
+.tab-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tab-btn[aria-selected="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn, .ctrl-link {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 500 12.5px/1 var(--sans);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.ctrl-btn:hover, .ctrl-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ctrl-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.info-strip {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.info-summary strong {
+  color: var(--ink);
+  margin-right: 8px;
+}
+
+.info-file {
+  font: 12px/1 var(--mono);
+  color: var(--ink-3);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: auto;
+  background: var(--bg-subtle);
+}
+
+.stage.is-mobile {
+  padding: 20px 12px;
+}
+
+.preview-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #ffffff;
+  display: block;
+  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1), height 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stage.is-mobile .preview-frame {
+  width: 390px;
+  height: min(844px, calc(100% - 8px));
+  border: 1px solid #bfc9d9;
+  box-shadow: 0 20px 44px -22px rgba(23, 28, 38, 0.28);
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    padding: 10px 12px;
+  }
+  .tab-group {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .info-strip {
+    padding: 8px 12px;
+  }
+  .stage.is-mobile .preview-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+}
+</style>
+</head>
+<body>
+<div class="review-shell">
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <div class="brand-title">
+        <svg width="20" height="20" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <path d="M1 1H7V25H1Z" fill="currentColor"/>
+          <path d="M9 1H18V7H9Z" fill="currentColor"/>
+          <path d="M20 1H25V18H20Z" fill="var(--accent)"/>
+          <path d="M9 12H18V18H9Z" fill="currentColor"/>
+          <path d="M9 20H18L25 25H15Z" fill="currentColor"/>
+        </svg>
+        <span>登录页对比评审</span>
+      </div>
+
+      <div class="tab-group" role="tablist" aria-label="登录页设计方案切换">
+        <button type="button" class="tab-btn" role="tab" data-variant="a" aria-selected="true">方案 A · 铸字工坊</button>
+        <button type="button" class="tab-btn" role="tab" data-variant="b" aria-selected="false">方案 B · 暗室聚焦</button>
+        <button type="button" class="tab-btn" role="tab" data-variant="c" aria-selected="false">方案 C · 活字矩阵</button>
+        <button type="button" class="tab-btn" role="tab" data-variant="base" aria-selected="false">现有稿件（保留对照）</button>
+      </div>
+    </div>
+
+    <div class="toolbar-right">
+      <button type="button" class="ctrl-btn" id="desktopBtn" aria-pressed="true">桌面视图</button>
+      <button type="button" class="ctrl-btn" id="mobileBtn" aria-pressed="false">手机 390px</button>
+      <button type="button" class="ctrl-btn" id="reloadBtn">刷新当前稿</button>
+      <a class="ctrl-link" id="openNewTab" href="login-foundry-atelier.html" target="_blank" rel="noopener">新标签全屏打开</a>
+    </div>
+  </header>
+
+  <div class="info-strip">
+    <div class="info-summary" id="infoSummary">
+      <strong>方案 A · 铸字工坊光学版台</strong>
+      非对称档案暖白制版台 + 活字 R 贝塞尔定标入场 + 压印成册双开帷幕退场（支持切换三套官方色系）。
+    </div>
+    <span class="info-file" id="infoFile">login-foundry-atelier.html</span>
+  </div>
+
+  <main class="stage" id="stage">
+    <iframe class="preview-frame" id="previewFrame" src="login-foundry-atelier.html" title="登录页设计稿实时预览"></iframe>
+  </main>
+</div>
+
+<script>
+const VARIANTS = {
+  a: {
+    file: 'login-foundry-atelier.html',
+    title: '方案 A · 铸字工坊光学版台',
+    desc: '非对称档案暖白制版台 + 活字 R 贝塞尔定标入场 + 压印成册双开帷幕退场（支持切换三套官方色系）。'
+  },
+  b: {
+    file: 'login-obsidian-studio.html',
+    title: '方案 B · 暗室矢量光刻聚焦',
+    desc: '暗室居中悬浮单轴卡片 + 光学光圈去模糊对焦入场 + 矢量空间推镜跃迁退场。'
+  },
+  c: {
+    file: 'login-kinetic-gallery.html',
+    title: '方案 C · 活字矩阵标本墙',
+    desc: '左表单右图库纯白极简布局 + 敏捷入席与标本波纹点亮 + 对角编译封包双幕退场。'
+  },
+  base: {
+    file: 'login.html',
+    title: '现有稿件（保留对照）',
+    desc: '原有左右 50/50 淡蓝点阵稿件，保持原样用于对照评审。'
+  }
+};
+
+const tabs = [...document.querySelectorAll('.tab-btn')];
+const frame = document.getElementById('previewFrame');
+const stage = document.getElementById('stage');
+const infoSummary = document.getElementById('infoSummary');
+const infoFile = document.getElementById('infoFile');
+const openNewTab = document.getElementById('openNewTab');
+const desktopBtn = document.getElementById('desktopBtn');
+const mobileBtn = document.getElementById('mobileBtn');
+const reloadBtn = document.getElementById('reloadBtn');
+
+let activeKey = 'a';
+
+function selectVariant(key) {
+  const item = VARIANTS[key] || VARIANTS.a;
+  activeKey = key;
+  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.variant === key)));
+  frame.src = item.file;
+  openNewTab.href = item.file;
+  infoSummary.innerHTML = `<strong>${item.title}</strong>${item.desc}`;
+  infoFile.textContent = item.file;
+  history.replaceState(null, '', `#${key}`);
+}
+
+tabs.forEach(btn => {
+  btn.addEventListener('click', () => selectVariant(btn.dataset.variant));
+});
+
+desktopBtn.addEventListener('click', () => {
+  stage.classList.remove('is-mobile');
+  desktopBtn.setAttribute('aria-pressed', 'true');
+  mobileBtn.setAttribute('aria-pressed', 'false');
+});
+
+mobileBtn.addEventListener('click', () => {
+  stage.classList.add('is-mobile');
+  desktopBtn.setAttribute('aria-pressed', 'false');
+  mobileBtn.setAttribute('aria-pressed', 'true');
+});
+
+reloadBtn.addEventListener('click', () => {
+  const item = VARIANTS[activeKey];
+  frame.src = item.file;
+});
+
+const initialHash = location.hash.replace('#', '');
+if (VARIANTS[initialHash]) {
+  selectVariant(initialHash);
+}
+</script>
+</body>
+</html>
