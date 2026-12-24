@@ -47,3 +47,49 @@
 
 - 已核对写入范围仅限开发职责文档、代码与单元测试，产品和设计未提交资料原样保留。
 - `docs/milestones/README.md` 含设计角色未提交的设计索引链接混合改动，按协作规则保留在工作区暂不纳入本次提交，其余本批开发文件与 `docs/接口契约.md` 一并本地提交。
+
+## 2026-12-24 08:06 完成第二批点阵品牌字标、三色盘昼夜联动、顶栏认证壳层与全局 Toast 升级
+
+- 分支：master
+- 状态：进行中｜已完成 T5.2 点阵品牌体系、主题去紫联动、顶栏/认证壳层与支持动作撤销的左色条 Toast 及单测自检｜待推进 T5.3 首页磁印与浏览检视模块｜开发角色继续
+
+### 过程
+
+1. 接入第五期 7 尺寸透明背景 `apps/web/public/favicon.ico` 并在 `apps/web/index.html` 配置多尺寸图标声明与安全区视口属性。
+2. 对齐 `tokens.css` 与 `base.css` 中雾蓝石青、陶土柔砂、鼠尾草玉三套色盘的日夜语义令牌（含 `--button` 高对比按钮字色、桌面 `40px` / 窄屏 `44px` 触控高度、响应式模态弹窗/底抽屉），彻底取消 AI 模块独立紫色覆写并统一跟随当前主题 `--accent` / `--soft`。
+3. 升级 `BrandLogo.vue` 与新增 `BrandPlateIllustration.vue`：顶栏直接使用 `rinova-b-matrix.svg` 完整点阵字标（单枚点阵 `R`，不再重复文字）；登录与首次初始化页使用正面点阵 `R` 拼接 `INOVA ICONFONT` 并配齐密码显隐开关（`RInput.vue`）。
+4. 重构 `Masthead.vue`：桌面 `66px` / 手机 `56px` 顶栏高度，右侧账号按钮带左分割线与对称内边距、展示真实头像或首字并直达 `/profile`；非模态外观浮层右对齐且连续切换色盘（`1/2/3`）与夜间模式（`Shift+D`）保持展开；`≤ 760px` 提供非模态站点导航菜单。
+5. 升级 `stores/toast.ts` 与 `RToast.vue`：支持左侧 `4px` 语义色条、反色底、普通 `3.6s` / 带动作 `6s` 停留、手动关闭及对底部操作栏、图标篮与 AI 工作区的自动避让，并补齐 `theme.test.ts` 与 `toast.test.ts`。
+
+### 改动文件
+
+- `docs/milestones/05-planning/开发任务.md`
+- `apps/web/index.html`
+- `apps/web/public/favicon.ico`
+- `apps/web/src/assets/tokens.css`
+- `apps/web/src/assets/base.css`
+- `apps/web/src/composables/useSlidingTabBar.ts`
+- `apps/web/src/stores/theme.ts`
+- `apps/web/src/stores/theme.test.ts`
+- `apps/web/src/stores/toast.ts`
+- `apps/web/src/stores/toast.test.ts`
+- `apps/web/src/components/base/AppIcon.vue`
+- `apps/web/src/components/base/BrandLogo.vue`
+- `apps/web/src/components/base/BrandPlateIllustration.vue`
+- `apps/web/src/components/base/RInput.vue`
+- `apps/web/src/components/base/RModal.vue`
+- `apps/web/src/components/base/RToast.vue`
+- `apps/web/src/components/layout/Masthead.vue`
+- `apps/web/src/components/layout/AuthShell.vue`
+- `apps/web/src/views/LoginView.vue`
+- `apps/web/src/views/SetupView.vue`
+
+### 检查结果
+
+- 构建与类型检查：执行 `vue-tsc -p apps/web/tsconfig.json --noEmit` 与 `vite build apps/web`，通过。
+- 受影响单元测试：执行 `vitest run apps/web/src/stores/theme.test.ts apps/web/src/stores/toast.test.ts apps/web/src/components/base/escape-guard.test.ts`，3 个文件共 11 项测试全部通过。
+- E2E 测试：未执行（由测试角色负责）。
+
+### 自检结果
+
+- 已核对无独立紫色残留，点阵字标无双 `R` 叠排，工作区未提交的产品与设计材料保持未暂存原貌。

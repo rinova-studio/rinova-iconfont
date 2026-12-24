@@ -93,6 +93,7 @@ async function submit(): Promise<void> {
         v-model="password"
         label="密码"
         type="password"
+        password-toggle
         placeholder="至少 6 位"
         autocomplete="new-password"
         :error="fieldErrors.password"

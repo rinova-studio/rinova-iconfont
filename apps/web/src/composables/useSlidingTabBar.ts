@@ -30,7 +30,6 @@ export function useSlidingTabBar(
     }
     const left = activeEl.offsetLeft;
     const width = activeEl.offsetWidth;
-    const isAi = activeEl.classList.contains('subtab-ai');
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +38,7 @@ export function useSlidingTabBar(
       transform: `translateX(${Math.round(left)}px)`,
       width: `${Math.round(width)}px`,
       opacity: '1',
-      background: isAi ? 'var(--violet)' : 'var(--accent)',
+      background: 'var(--accent)',
       transition:
         animate && hasMeasured && !reduced
           ? 'transform 185ms cubic-bezier(0.2, 0.8, 0.2, 1), width 185ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease'

@@ -14,7 +14,7 @@ export const THEME_OPTIONS: ReadonlyArray<{
   swatch: string;
 }> = [
   { id: 'slate', code: '01', label: '雾蓝石青', swatch: '#33599A' },
-  { id: 'terracotta', code: '02', label: '陶土柔砂', swatch: '#B5533C' },
+  { id: 'terracotta', code: '02', label: '陶土柔砂', swatch: '#AC4933' },
   { id: 'sage', code: '03', label: '鼠尾草玉', swatch: '#2E6B5B' },
 ];
 

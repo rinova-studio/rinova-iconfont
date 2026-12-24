@@ -11,6 +11,7 @@ export type AppIconName =
   | 'sparkle'
   | 'palette'
   | 'theme'
+  | 'half'
   | 'sun'
   | 'moon'
   | 'more'
@@ -18,11 +19,13 @@ export type AppIconName =
   | 'back'
   | 'close'
   | 'cart'
+  | 'basket'
   | 'refresh'
   | 'edit'
   | 'folder'
   | 'layers'
   | 'eye'
+  | 'eye-off'
   | 'undo'
   | 'external'
   | 'book'
@@ -31,11 +34,18 @@ export type AppIconName =
   | 'logout'
   | 'chevron-down'
   | 'chevron-right'
+  | 'chevron-left'
   | 'sliders'
   | 'crop'
   | 'archive'
   | 'shield'
-  | 'box';
+  | 'box'
+  | 'menu'
+  | 'rows'
+  | 'tiles'
+  | 'send'
+  | 'history'
+  | 'devices';
 
 withDefaults(
   defineProps<{
@@ -71,6 +81,8 @@ const PATHS: Record<AppIconName, string> = {
     '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="13" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>',
   theme:
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
+  half:
+    '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 1 0-18z" fill="currentColor" stroke="none"/>',
   sun:
     '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:
@@ -85,6 +97,8 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M6 6l12 12M18 6L6 18"/>',
   cart:
     '<path d="M3.5 5h2.5l2 10h10.5l2-7.5H7.2"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  basket:
+    '<path d="M2 9h20l-3 12H5z"/><path d="M6 9l4-6m8 6-4-6M9 13v4m6-4v4"/>',
   refresh:
     '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.5H15"/>',
   edit:
@@ -95,6 +109,8 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M12 4l8.5 4.5L12 13 3.5 8.5 12 4z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.5L12 21l8.5-4.5"/>',
   eye:
     '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/>',
+  'eye-off':
+    '<path d="M3 3l18 18"/><path d="M10.6 5.9A9.8 9.8 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a17 17 0 0 1-3.3 4.1"/><path d="M6.3 6.3C3.9 8.1 2.5 12 2.5 12s3.5 6.2 9.5 6.2c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   undo:
     '<path d="M7 8H3.5V4.5"/><path d="M4 8a8 8 0 1 1 2.2 8.8"/>',
   external:
@@ -111,6 +127,8 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M6.5 9.5L12 15l5.5-5.5"/>',
   'chevron-right':
     '<path d="M9.5 6.5L15 12l-5.5 5.5"/>',
+  'chevron-left':
+    '<path d="M14.5 6.5L9 12l5.5 5.5"/>',
   sliders:
     '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="10" cy="17" r="2" fill="var(--bg)"/>',
   crop:
@@ -121,6 +139,18 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M12 3.5l7.5 3v5.5c0 4.6-3.2 7.6-7.5 8.8-4.3-1.2-7.5-4.2-7.5-8.8V6.5l7.5-3z"/>',
   box:
     '<path d="M12 3.5l8 4.2v8.6l-8 4.2-8-4.2V7.7L12 3.5z"/><path d="M4 7.7l8 4.3 8-4.3"/><path d="M12 12v8.5"/>',
+  menu:
+    '<path d="M3 5h18M3 12h18M3 19h18"/>',
+  rows:
+    '<path d="M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13"/>',
+  tiles:
+    '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+  send:
+    '<path d="M12 21V3m-7 7 7-7 7 7"/>',
+  history:
+    '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l3 2"/>',
+  devices:
+    '<rect x="3" y="4" width="14" height="10"/><path d="M7 18h6M10 14v4"/><rect x="16" y="10" width="5" height="9"/>',
 };
 </script>
 

@@ -103,6 +103,7 @@ async function submit(): Promise<void> {
         v-model="password"
         label="密码"
         type="password"
+        password-toggle
         placeholder="输入密码"
         autocomplete="current-password"
         :error="fieldErrors.password"

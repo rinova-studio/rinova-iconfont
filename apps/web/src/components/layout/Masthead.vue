@@ -3,46 +3,45 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { useBasketStore } from '../../stores/basket';
-import { useRuntimeStore } from '../../stores/runtime';
 import { THEME_OPTIONS, useThemeStore } from '../../stores/theme';
-import { useToastStore } from '../../stores/toast';
 import { runWithGlobalUnsavedGuard } from '../../utils/unsaved-guard';
-import AppIcon from '../base/AppIcon.vue';
+import AppIcon, { type AppIconName } from '../base/AppIcon.vue';
 import BrandLogo from '../base/BrandLogo.vue';
 import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 
 const auth = useAuthStore();
 const basket = useBasketStore();
-const runtime = useRuntimeStore();
 const theme = useThemeStore();
-const toast = useToastStore();
 const route = useRoute();
 const router = useRouter();
 
 const appearanceOpen = ref(false);
-const userMenuOpen = ref(false);
+const mobileNavOpen = ref(false);
 const appearanceRoot = ref<HTMLElement | null>(null);
 const appearanceBtn = ref<HTMLButtonElement | null>(null);
 const appearanceMenuEl = ref<HTMLElement | null>(null);
-const userMenuRoot = ref<HTMLElement | null>(null);
-const userMenuBtn = ref<HTMLButtonElement | null>(null);
+const mobileNavRoot = ref<HTMLElement | null>(null);
+const mobileNavBtn = ref<HTMLButtonElement | null>(null);
 
 const navItems = computed(() => {
   const items: Array<{
     key: string;
     label: string;
+    icon: AppIconName;
     to: string;
     match: (name: unknown) => boolean;
   }> = [
     {
       key: 'home',
-      label: '首页',
+      label: '图标广场',
+      icon: 'tiles',
       to: '/home',
       match: (name: unknown) => name === 'home' || name === 'project-usage',
     },
     {
       key: 'projects',
       label: '项目管理',
+      icon: 'folder',
       to: '/projects',
       match: (name: unknown) =>
         name === 'projects' ||
@@ -56,6 +55,7 @@ const navItems = computed(() => {
     items.push({
       key: 'admin',
       label: '平台管理',
+      icon: 'settings',
       to: '/admin',
       match: (name: unknown) => name === 'admin',
     });
@@ -63,11 +63,25 @@ const navItems = computed(() => {
   return items;
 });
 
-const roleLabel = computed(() => (auth.user?.role === 'admin' ? '管理员' : '普通成员'));
+const avatarUrl = computed(() => {
+  const avatarPath = auth.user?.avatarPath;
+  if (!avatarPath) {
+    return null;
+  }
+  const filename = avatarPath.split('/').pop();
+  return filename ? `/api/avatars/${encodeURIComponent(filename)}` : null;
+});
+
+const avatarInitial = computed(() => {
+  const name = auth.user?.displayName?.trim() || auth.user?.username || '成员';
+  return Array.from(name)[0] ?? '员';
+});
+
+const isProfileActive = computed(() => route.name === 'profile');
 
 function openBasket(): void {
   appearanceOpen.value = false;
-  userMenuOpen.value = false;
+  mobileNavOpen.value = false;
   runWithGlobalUnsavedGuard(() => {
     basket.openDrawer();
   });
@@ -81,8 +95,8 @@ function closeMenusOnOutside(event: PointerEvent): void {
   if (appearanceOpen.value && appearanceRoot.value && !appearanceRoot.value.contains(target)) {
     appearanceOpen.value = false;
   }
-  if (userMenuOpen.value && userMenuRoot.value && !userMenuRoot.value.contains(target)) {
-    userMenuOpen.value = false;
+  if (mobileNavOpen.value && mobileNavRoot.value && !mobileNavRoot.value.contains(target)) {
+    mobileNavOpen.value = false;
   }
 }
 
@@ -94,8 +108,8 @@ function closeMenusOnFocusOut(event: FocusEvent): void {
   if (appearanceOpen.value && appearanceRoot.value && !appearanceRoot.value.contains(target)) {
     appearanceOpen.value = false;
   }
-  if (userMenuOpen.value && userMenuRoot.value && !userMenuRoot.value.contains(target)) {
-    userMenuOpen.value = false;
+  if (mobileNavOpen.value && mobileNavRoot.value && !mobileNavRoot.value.contains(target)) {
+    mobileNavOpen.value = false;
   }
 }
 
@@ -123,15 +137,23 @@ function onGlobalKeydown(event: KeyboardEvent): void {
       appearanceBtn.value?.focus();
       return;
     }
-    if (userMenuOpen.value) {
+    if (mobileNavOpen.value) {
       event.preventDefault();
-      userMenuOpen.value = false;
-      userMenuBtn.value?.focus();
+      mobileNavOpen.value = false;
+      mobileNavBtn.value?.focus();
       return;
     }
     return;
   }
   if (event.metaKey || event.ctrlKey || event.altKey || isTypingElement(event.target)) {
+    return;
+  }
+  if (event.shiftKey && (event.key === 'D' || event.key === 'd')) {
+    event.preventDefault();
+    theme.toggle();
+    return;
+  }
+  if (event.shiftKey) {
     return;
   }
   if (event.key === '1') {
@@ -144,40 +166,37 @@ function onGlobalKeydown(event: KeyboardEvent): void {
 }
 
 async function toggleAppearance(): Promise<void> {
-  userMenuOpen.value = false;
+  mobileNavOpen.value = false;
   appearanceOpen.value = !appearanceOpen.value;
   if (appearanceOpen.value) {
     await nextTick();
     const activeBtn = appearanceMenuEl.value?.querySelector<HTMLButtonElement>(
       'button[aria-pressed="true"]',
     );
-    activeBtn?.focus();
+    activeBtn?.focus({ preventScroll: true });
   }
 }
 
-function toggleUserMenu(): void {
+function closeAppearance(): void {
   appearanceOpen.value = false;
-  userMenuOpen.value = !userMenuOpen.value;
+  appearanceBtn.value?.focus({ preventScroll: true });
 }
 
-function goProfile(): void {
-  userMenuOpen.value = false;
+function toggleMobileNav(): void {
+  appearanceOpen.value = false;
+  mobileNavOpen.value = !mobileNavOpen.value;
+}
+
+function navigateTo(to: string): void {
+  appearanceOpen.value = false;
+  mobileNavOpen.value = false;
   runWithGlobalUnsavedGuard(() => {
-    void router.push('/profile');
+    void router.push(to);
   });
 }
 
-async function logout(): Promise<void> {
-  userMenuOpen.value = false;
-  try {
-    await auth.logout();
-  } catch {
-    toast.show('暂时无法确认退出，请检查连接后重试', 'danger');
-    return;
-  }
-  auth.logRedirect();
-  toast.show('已退出登录');
-  await router.push('/login');
+function goProfile(): void {
+  navigateTo('/profile');
 }
 
 onMounted(() => {
@@ -195,9 +214,8 @@ onBeforeUnmount(() => {
 
 <template>
   <header class="masthead">
-    <RouterLink class="mast-brand" to="/home">
-      <BrandLogo :size="26" />
-      <span class="mast-name">Rinova Iconfont</span>
+    <RouterLink class="mast-brand" to="/home" aria-label="Rinova Iconfont">
+      <BrandLogo variant="wordmark" />
     </RouterLink>
 
     <nav class="mast-nav" aria-label="主导航">
@@ -221,7 +239,7 @@ onBeforeUnmount(() => {
         data-testid="basket-trigger"
         @click="openBasket"
       >
-        <AppIcon name="cart" :size="19" />
+        <AppIcon name="basket" :size="18" />
         <span class="mast-btn-text">图标篮</span>
         <span class="basket-badge mono">{{ basket.count }}</span>
       </button>
@@ -230,15 +248,16 @@ onBeforeUnmount(() => {
         <button
           ref="appearanceBtn"
           type="button"
-          class="btn btn-flat"
+          class="btn btn-flat mast-icon-btn"
+          aria-label="外观"
+          title="外观"
           aria-controls="appearance-menu"
-          aria-haspopup="true"
+          aria-haspopup="dialog"
           :aria-expanded="appearanceOpen"
           data-testid="appearance-trigger"
           @click="toggleAppearance"
         >
-          <AppIcon name="theme" :size="17" />
-          <span class="mast-btn-text">外观</span>
+          <AppIcon name="half" :size="18" />
         </button>
 
         <div
@@ -246,14 +265,27 @@ onBeforeUnmount(() => {
           id="appearance-menu"
           ref="appearanceMenuEl"
           class="popover popover-appearance"
-          aria-label="外观设置"
+          role="dialog"
+          aria-label="外观"
           data-testid="appearance-menu"
         >
+          <div class="pop-compact-head">
+            <strong>外观</strong>
+            <button
+              type="button"
+              class="pop-close-btn"
+              aria-label="关闭"
+              @click="closeAppearance"
+            >
+              <AppIcon name="close" :size="15" />
+            </button>
+          </div>
+
           <button
-            v-for="opt in THEME_OPTIONS"
+            v-for="(opt, idx) in THEME_OPTIONS"
             :key="opt.id"
             type="button"
-            class="pop-item"
+            class="pop-item appearance-item"
             :class="{ active: theme.palette === opt.id }"
             :aria-pressed="theme.palette === opt.id"
             @click="theme.setPalette(opt.id)"
@@ -262,61 +294,101 @@ onBeforeUnmount(() => {
               <span class="appearance-swatch" :style="{ background: opt.swatch }"></span>
               <span>{{ opt.label }}</span>
             </span>
-            <AppIcon v-if="theme.palette === opt.id" name="check" :size="14" />
+            <span class="pop-option-right">
+              <AppIcon v-if="theme.palette === opt.id" name="check" :size="15" />
+              <kbd class="appearance-kbd mono">{{ idx + 1 }}</kbd>
+            </span>
           </button>
 
           <div class="pop-sep"></div>
           <button
             type="button"
-            class="pop-item"
+            class="pop-item appearance-item appearance-switch"
+            role="switch"
+            :aria-checked="theme.invert"
             :class="{ active: theme.invert }"
-            :aria-pressed="theme.invert"
             @click="theme.toggle()"
           >
             <span class="pop-option-label">
-              <AppIcon name="moon" :size="14" />
+              <AppIcon name="moon" :size="15" />
               <span>夜间模式</span>
             </span>
-            <AppIcon v-if="theme.invert" name="check" :size="14" />
+            <span class="switch-track" :class="{ on: theme.invert }" aria-hidden="true">
+              <span class="switch-thumb"></span>
+            </span>
           </button>
         </div>
       </div>
 
-      <div ref="userMenuRoot" class="mast-dropdown">
+      <button
+        type="button"
+        class="btn btn-flat mast-account"
+        :class="{ active: isProfileActive }"
+        aria-label="个人中心"
+        data-testid="account-trigger"
+        @click="goProfile"
+      >
+        <span class="avatar avatar-sm" :class="{ 'has-img': Boolean(avatarUrl) }">
+          <img v-if="avatarUrl" :src="avatarUrl" alt="" />
+          <template v-else>{{ avatarInitial }}</template>
+        </span>
+        <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }}</span>
+      </button>
+
+      <div ref="mobileNavRoot" class="mast-dropdown mast-mobile-only">
         <button
-          ref="userMenuBtn"
-          class="btn btn-flat"
+          ref="mobileNavBtn"
           type="button"
-          aria-haspopup="menu"
-          :aria-expanded="userMenuOpen"
-          @click="toggleUserMenu"
+          class="btn btn-flat mast-icon-btn"
+          aria-label="站点导航"
+          aria-haspopup="dialog"
+          :aria-expanded="mobileNavOpen"
+          data-testid="mobile-nav-trigger"
+          @click="toggleMobileNav"
         >
-          <span
-            class="status-dot"
-            :class="runtime.offlineMode ? 'offline' : 'online'"
-            :title="runtime.offlineMode ? '内网离线模式' : '联网在线'"
-          ></span>
-          <AppIcon name="user" :size="16" />
-          <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }} · {{ roleLabel }}</span>
+          <AppIcon name="menu" :size="19" />
         </button>
 
-        <div v-if="userMenuOpen" class="popover" role="menu">
-          <div class="pop-head">当前成员</div>
-          <div class="pop-identity">
-            <strong>{{ auth.user?.displayName }}</strong>
-            <span class="mono mast-index">@{{ auth.user?.username }} · {{ roleLabel }}</span>
+        <div
+          v-if="mobileNavOpen"
+          class="popover popover-mobile-nav"
+          role="dialog"
+          aria-label="站点导航"
+          data-testid="mobile-nav-menu"
+        >
+          <div class="pop-compact-head">
+            <strong>站点导航</strong>
+            <button
+              type="button"
+              class="pop-close-btn"
+              aria-label="关闭"
+              @click="mobileNavOpen = false; mobileNavBtn?.focus({ preventScroll: true })"
+            >
+              <AppIcon name="close" :size="15" />
+            </button>
           </div>
-          <button class="pop-item" type="button" role="menuitem" @click="goProfile">
+          <button
+            v-for="item in navItems"
+            :key="item.key"
+            type="button"
+            class="pop-item mobile-nav-item"
+            :class="{ active: item.match(route.name) }"
+            @click="navigateTo(item.to)"
+          >
             <span class="pop-option-label">
-              <AppIcon name="user" :size="13" />
-              <span>个人资料、密码与 MCP 令牌</span>
+              <AppIcon :name="item.icon" :size="16" />
+              <span>{{ item.label }}</span>
             </span>
           </button>
-          <div class="pop-sep"></div>
-          <button class="pop-item danger" type="button" role="menuitem" @click="logout">
+          <button
+            type="button"
+            class="pop-item mobile-nav-item"
+            :class="{ active: isProfileActive }"
+            @click="goProfile"
+          >
             <span class="pop-option-label">
-              <AppIcon name="logout" :size="13" />
-              <span>退出登录</span>
+              <AppIcon name="user" :size="16" />
+              <span>个人中心</span>
             </span>
           </button>
         </div>
@@ -330,9 +402,46 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
+.mast-icon-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.mast-icon-btn[aria-expanded='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.pop-compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 6px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  font-size: 13.5px;
+}
+
+.pop-close-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-2);
+}
+
+.pop-close-btn:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+
 .appearance-swatch {
-  width: 10px;
-  height: 10px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
 }
@@ -340,14 +449,77 @@ onBeforeUnmount(() => {
 .pop-option-label {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
+}
+
+.pop-option-right {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
 
+.appearance-kbd {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
 .popover-appearance {
-  width: 220px;
-  max-width: calc(100vw - 8px);
-  max-height: calc(100dvh - 68px);
+  width: min(248px, calc(100vw - 16px));
+  max-height: calc(100dvh - 74px);
   overflow-y: auto;
+  box-shadow: var(--lift);
+  border-color: var(--line);
+  animation: panel-in 150ms var(--ease);
+}
+
+.popover-mobile-nav {
+  width: min(228px, calc(100vw - 16px));
+  box-shadow: var(--lift);
+  border-color: var(--line);
+  animation: panel-in 150ms var(--ease);
+}
+
+.appearance-item,
+.mobile-nav-item {
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.switch-track {
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 160ms var(--ease);
+}
+
+.switch-track.on {
+  background: var(--accent);
+}
+
+.switch-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform 160ms var(--ease);
+}
+
+.switch-track.on .switch-thumb {
+  transform: translateX(14px);
+}
+
+.mast-basket-btn {
+  padding: 0 12px;
+  height: 36px;
+  min-height: 36px;
 }
 
 .mast-basket-btn.has-items {
@@ -357,29 +529,124 @@ onBeforeUnmount(() => {
 .basket-badge {
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-well);
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 700;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.mast-basket-btn.has-items .basket-badge {
-  background: var(--accent);
-  color: var(--bg);
+.mast-account {
+  position: relative;
+  border: 0;
+  border-left: 1px solid var(--line);
+  margin-left: 4px;
+  padding: 0 13px;
+  height: 38px;
+  min-height: 38px;
+  max-width: 176px;
+  gap: 8px;
+}
+
+.mast-account:hover:not(:disabled) {
+  border-left-color: var(--line);
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.mast-account.active {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.mast-account .avatar.has-img {
+  border-color: transparent;
+  background: var(--soft);
 }
 
 .mast-user-name {
-  max-width: 168px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
 }
 
-@media (max-width: 860px) {
-  .mast-btn-text {
+.mast-mobile-only {
+  display: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .mast-btn-text,
+  .mast-user-name {
+    display: none;
+  }
+
+  .mast-nav a {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .mast-brand {
+    margin-right: 0;
+  }
+
+  .mast-nav {
+    display: none;
+  }
+
+  .mast-mobile-only {
+    display: block;
+  }
+
+  .mast-icon-btn,
+  .mast-basket-btn,
+  .mast-account {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .mast-icon-btn {
+    width: 44px;
+  }
+
+  .mast-basket-btn {
+    padding: 0 6px;
+  }
+
+  .mast-account {
+    border-left: 0;
+    margin-left: 0;
+    padding: 0 5px;
+  }
+
+  .appearance-item,
+  .mobile-nav-item {
+    min-height: 44px;
+  }
+
+  .appearance-kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .basket-badge {
     display: none;
   }
 }

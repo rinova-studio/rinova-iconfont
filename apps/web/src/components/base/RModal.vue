@@ -1,20 +1,39 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
+import AppIcon from './AppIcon.vue';
 import { consumeModalEscape } from './escape-guard';
 
 const props = withDefaults(
   defineProps<{
     open: boolean;
     title: string;
-    size?: 'sm' | 'lg';
+    size?: 'xs' | 'sm' | 'lg' | 'xl';
+    closable?: boolean;
   }>(),
-  { size: 'lg' },
+  {
+    size: 'lg',
+    closable: true,
+  },
 );
 
 const emit = defineEmits<{ close: [] }>();
 
 function onKeydown(event: KeyboardEvent): void {
-  if (props.open && consumeModalEscape(event)) {
+  if (!props.open) {
+    return;
+  }
+  if (!props.closable && event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  if (props.closable && consumeModalEscape(event)) {
+    emit('close');
+  }
+}
+
+function onMaskMousedown(): void {
+  if (props.closable) {
     emit('close');
   }
 }
@@ -49,17 +68,29 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="modal-mask" @mousedown.self="emit('close')">
+    <div v-if="open" class="modal-mask" @mousedown.self="onMaskMousedown">
       <div
         class="modal"
-        :class="size === 'sm' ? 'modal-sm' : ''"
+        :class="{
+          'modal-xs': size === 'xs',
+          'modal-sm': size === 'sm',
+          'modal-xl': size === 'xl',
+        }"
         role="dialog"
         aria-modal="true"
         :aria-label="title"
       >
         <header class="modal-head">
           <h3>{{ title }}</h3>
-          <button class="btn btn-sm" type="button" @click="emit('close')">关闭</button>
+          <button
+            v-if="closable"
+            class="btn btn-flat modal-close-btn"
+            type="button"
+            aria-label="关闭"
+            @click="emit('close')"
+          >
+            <AppIcon name="close" :size="17" />
+          </button>
         </header>
         <div class="modal-body">
           <slot />
@@ -71,3 +102,21 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.modal-close-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .modal-close-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+</style>
