@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>归位成台 · 登录 · Rinova Iconfont</title>
+<style>
+/* 取值同 apps/web/src/assets/tokens.css */
+:root{--bg:#fff;--well:#f5f8fb;--ink:#171c26;--ink-2:#576477;--line:#dce3ed;--line-strong:#bfc9d9;--accent:#33599a;--deep:#213e72;--on:#fff;--danger:#b63232;--mint:#238869;--soft:color-mix(in srgb,var(--accent) 9%,var(--bg));
+  --ground:var(--deep);--tile:var(--accent);--tile-ink:#dbe5fa;--mast:66px;--edge:clamp(16px,2vw,40px)}
+:root.terracotta{--well:#faf7f4;--line:#e7ded7;--line-strong:#cbc0b7;--accent:#ac4933;--deep:#763321;--tile-ink:#fbe5df}
+:root.sage{--well:#f6f9f7;--line:#dce6e0;--line-strong:#bccac3;--accent:#2e6b5b;--deep:#1a473c;--tile-ink:#dcefe9}
+:root.invert{color-scheme:dark;--bg:#13171f;--well:#1a202b;--ink:#eef2f8;--ink-2:#b0bed2;--line:#313c50;--line-strong:#4e5e78;--accent:#91b6f4;--deep:#a9c7f7;--on:#111923;--danger:#ff968f;--mint:#8bd0b8;--ground:#0d1017;--tile:#232b39;--tile-ink:#91b6f4}
+:root.invert.terracotta{--bg:#191715;--well:#221f1c;--line:#3e3835;--line-strong:#5e554d;--accent:#f5a58e;--deep:#f8b9a7;--ground:#100f0e;--tile:#2b2723;--tile-ink:#f5a58e}
+:root.invert.sage{--bg:#131917;--well:#1b2320;--line:#35453f;--line-strong:#4f635a;--accent:#86c5b4;--deep:#9ed3c5;--ground:#0d110f;--tile:#242e2a;--tile-ink:#86c5b4}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;overflow-x:hidden;background:var(--ground);color:var(--ink);font:14px/1.55 'Helvetica Neue',Arial,'PingFang SC','Hiragino Sans GB',sans-serif}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:'SF Mono',Menlo,Consolas,ui-monospace,monospace}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#wall{position:fixed;inset:0;overflow:hidden;perspective:900px;z-index:1}
+#wall.flying{z-index:6;pointer-events:none}
+:root{--lit:#fff;--lit-ink:var(--accent)}
+:root.invert{--lit:var(--accent);--lit-ink:var(--on)}
+.tile{position:absolute;left:0;top:0;display:grid;place-items:center;background:color-mix(in srgb,var(--tile),var(--ground) var(--k,0%));color:color-mix(in srgb,var(--tile-ink),var(--ground) var(--k,0%));backface-visibility:hidden}
+.tile.lit{background:var(--lit);color:var(--lit-ink)}
+.tile svg{width:36%}
+
+#stage{overflow:clip;position:relative;z-index:2;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;pointer-events:none}
+#card{position:relative;pointer-events:auto;width:400px;max-width:100%;display:flex;flex-direction:column;justify-content:center;background:var(--bg);padding:32px 40px;box-shadow:0 32px 80px -20px #030814b3}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.03em;margin:0 0 22px}
+.plate-b {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 48px;
+  color: var(--ink);
+}
+
+.plate-b .mark {
+  fill: var(--accent);
+}
+
+.plate-b .caption {
+  stroke: var(--ink-2);
+}
+@media(max-width:760px){.plate-b{height:40px}#card input{font-size:16px}}
+#pw[type=password]{font:16px/1.5 Arial,sans-serif;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+#pw::placeholder{-webkit-text-fill-color:var(--ink-2);color:var(--ink-2)}
+#pw::selection{background:var(--soft)}
+#glyphs{position:absolute;inset:0 58px 0 12px;overflow:hidden;pointer-events:none;color:var(--accent)}
+#glyphs div{display:flex;align-items:center;height:100%}
+#glyphs svg{flex:none;width:20px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+
+h1{font-size:38px;line-height:1.25;margin:0 0 8px;letter-spacing:-.03em}
+.sub{margin:0 0 20px;color:var(--ink-2)}
+#notice{border:1px solid var(--mint);border-left-width:4px;background:var(--well);padding:9px 12px;margin:0 0 16px;font-size:12px}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
+input{width:100%;height:50px;background:var(--bg);border:1px solid var(--line-strong);padding:0 12px;outline:0}
+input:focus{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+input[aria-invalid=true]{border-color:var(--danger)}
+.pw{position:relative;padding:0 58px 0 12px;border:1px solid var(--line-strong)}
+.pw:focus-within{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pw:has([aria-invalid=true]){border-color:var(--danger)}
+.pw input,.pw input:focus{outline:0;padding:0;height:48px;border:0;box-shadow:none}
+
+#eye{position:absolute;right:4px;top:9px;height:32px;padding:0 8px;color:var(--accent);font-size:13px}
+.msg{color:var(--danger);font-size:12px;min-height:22px;padding-top:2px}
+#formError:not(:empty){border:1px solid var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--bg));color:var(--danger);padding:8px 11px;margin:0 0 12px;font-size:13px}
+#submit{flex:none;width:100%;height:52px;font-size:16px;background:var(--accent);color:var(--on);font-weight:700}
+#submit:hover{background:var(--deep)}
+#submit:disabled{cursor:progress;background:var(--deep)}
+.note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+
+/* 模拟首页：结构与尺寸参照 HomeGalleryView.vue */
+#home{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);color:var(--ink)}
+.mast{height:var(--mast);display:flex;align-items:center;gap:28px;padding:0 var(--edge);border-top:3px solid var(--accent);border-bottom:1px solid var(--line)}
+.mast .brand{margin:0}
+.mast nav{display:flex;height:100%;flex:1;font-weight:550;color:var(--ink-2)}
+.mast nav span{display:flex;align-items:center;padding:0 18px;white-space:nowrap}
+.mast nav span:first-child{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:700;flex:none}
+.hero{min-height:282px;padding:30px var(--edge);border-bottom:1px solid var(--line);background:radial-gradient(var(--line) .95px,transparent 1px) 0 0/16px 16px,var(--well);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero h2{font-size:clamp(36px,3.6vw,56px);letter-spacing:-.035em;line-height:1.1;margin:0 0 20px;outline:0}
+.hero h2 b{color:var(--accent)}
+.search{width:min(100%,630px);height:54px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);border:1px solid var(--accent);box-shadow:4px 4px 0 var(--soft);color:var(--ink-2)}
+.search svg{width:20px;color:var(--accent);flex:none}
+.facts{margin:18px 0 0;color:var(--ink-2);font-size:13px}
+.bar{display:flex;justify-content:space-between;align-items:baseline;padding:22px var(--edge) 16px}
+.bar h3{margin:0;font-size:19px}
+#wallcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 var(--edge) 24px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.lib{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 22px 14px}
+.lib h4{margin:0;font-size:17px}
+.lib p{margin:12px 0;color:var(--ink-2);font-size:13px}
+.proof{display:flex;background:var(--well);height:68px}
+.slot{flex:1;display:grid;place-items:center}
+.slot svg{width:26px;height:26px}
+.lib footer{padding-top:10px;color:var(--ink-2);font-size:12.5px}
+#empty{margin:0 var(--edge) 24px;border:1px solid var(--line);background:var(--well);padding:52px 24px;text-align:center}
+#again{margin:0 var(--edge) 80px;border:1px solid var(--accent);color:var(--accent);padding:8px 18px}
+
+#demo{position:fixed;right:12px;bottom:12px;z-index:30;font-size:13px}
+#demo>summary{list-style:none;cursor:pointer;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);padding:6px 14px;float:right}
+#demo>div{clear:both;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);padding:12px;width:230px;display:grid;gap:8px;max-height:70svh;overflow:auto;margin-bottom:6px}
+#demo:not([open])>div{display:none}
+#demo[open]{display:flex;flex-direction:column-reverse;align-items:flex-end}
+#demo label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;font-weight:400}
+#demo select{background:var(--bg);border:1px solid var(--line-strong);max-width:130px}
+#demo input[type=checkbox]{width:16px;height:16px}
+#replay{border:1px solid var(--line-strong);padding:6px}
+
+@media(max-width:900px){#wallcards{grid-template-columns:1fr}}
+@media(max-width:760px){:root{--mast:56px;--edge:12px}.mast{gap:10px}.mast nav{display:none}.mast .avatar{margin-left:auto}.mast nav span{padding:0 10px}.hero{min-height:220px}}
+@media(max-width:560px){#card{padding:24px 24px}.brand{margin-bottom:14px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<!-- BrandLogo.vue · wordmark -->
+<template id="wordmark"><svg
+    xmlns="http://www.w3.org/2000/svg"
+    class="plate-b"
+    width="128"
+    height="48"
+    viewBox="0 0 128 48"
+    role="img"
+    aria-label="Rinova Iconfont"
+  >
+    <title>Rinova Iconfont</title>
+    <path
+      class="mark"
+      d="M2.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM8.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM11.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM14.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM8.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM11.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM14.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 6.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 6.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 6.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 6.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM8.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM11.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM14.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM8.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM11.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM14.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM14.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM17.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM2.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM5.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM20.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM23.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63Z"
+    />
+    <path
+      fill="currentColor"
+      d="M30.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM47.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM50.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM47.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM50.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM41.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM44.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM53.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM56.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM70.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM73.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM70.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM73.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM64.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM70.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM73.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM79.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM67.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM70.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM73.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM76.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM86.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM89.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM100.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM103.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM87.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM90.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM99.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM102.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM88.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM91.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM98.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM101.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM89.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM92.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM97.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM100.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM90.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM93.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM96.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM99.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM92.25 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM95.25 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM98.25 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM93.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM96.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM93.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM96.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 9.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 12.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 15.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 18.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM110.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 21.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM110.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 24.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM110.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 27.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM113.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM116.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM119.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM122.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM125.75 30.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM30.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 0.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63ZM33.75 3.12h1.5q.63 0 .63 .63v1.5q0 .63-.63 .63h-1.5q-.63 0-.63-.63v-1.5q0-.63 .63-.63Z"
+    />
+    <path class="mark" d="M2 41h4v4H2zM9.5 41h4v4h-4zM17 41h4v4h-4z" />
+    <path class="mark" opacity=".38" d="M24.5 41h4v4h-4zM32 41h4v4h-4z" />
+    <path
+      class="caption"
+      fill="none"
+      stroke-width="1.85"
+      d="M44 38v10 M55 39h-4q-2 0-2 2v4q0 2 2 2h4 M61 39h3q2 0 2 2v4q0 2-2 2h-3q-2 0-2-2v-4q0-2 2-2Z M71 48V39h1l6 8h.5v-9 M83 48V39h7M83 43h6 M96 39h3q2 0 2 2v4q0 2-2 2h-3q-2 0-2-2v-4q0-2 2-2Z M106 48V39h1l6 8h.5v-9 M118 39h9M122.5 39v9"
+    />
+  </svg></template>
+<div id="wall" aria-hidden="true"></div>
+
+<main id="stage">
+  <form id="card" novalidate autocomplete="off">
+    <p class="brand in"></p>
+    <h1 class="in">图标各就各位</h1>
+    <p class="sub in">登录后取用团队图标，或接着改草稿。</p>
+    <div id="notice" role="status" hidden>整站恢复已完成，请使用备份中有效的管理员账号重新登录。</div>
+    <div class="in">
+      <label for="user">登录名</label>
+      <input id="user" value="lin.xia" placeholder="输入登录名" aria-describedby="userError" autocapitalize="off" spellcheck="false">
+      <div class="msg" id="userError"></div>
+    </div>
+    <div class="in">
+      <label for="pw">密码</label>
+      <div class="pw"><input id="pw" type="password" value="demo-123" autocomplete="new-password" placeholder="输入密码" aria-describedby="pwError"><div id="glyphs" aria-hidden="true"><div></div></div><button id="eye" type="button" aria-pressed="false">显示</button></div>
+      <div class="msg" id="pwError"></div>
+    </div>
+    <div id="formError" role="alert"></div>
+    <button id="submit" class="in">登录</button>
+    <p class="note in">账号由管理员统一创建，不支持公开注册。忘记密码请联系管理员重置。</p>
+  </form>
+</main>
+
+<section id="home" hidden>
+  <header class="mast">
+    <p class="brand"></p>
+    <nav aria-label="主导航（示意）"><span>图标广场</span><span>项目管理</span></nav>
+    <span class="avatar">林</span>
+  </header>
+  <div class="hero">
+    <h2 tabindex="-1">图标广场<b>.</b></h2>
+    <div class="search"><svg class="i" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5 12 5 5"/></svg>搜索项目、图标、英文标识或 Unicode</div>
+    <p class="facts">演示数据，没有连接任何服务。</p>
+  </div>
+  <div class="bar"><h3>已发布图标库</h3></div>
+  <div id="wallcards"></div>
+  <div id="empty" hidden><strong>暂无已发布的图标库</strong><br>前往项目管理创建项目并发布首个版本后，图标库会自动展示在此处。</div>
+  <button id="again">再体验一次</button>
+</section>
+
+<details id="demo">
+  <summary>演示设置</summary>
+  <div>
+    <label>登录结果<select id="outcome"><option value="ok">成功</option><option value="wrong">密码错误</option><option value="disabled">账号已停用</option><option value="network">服务异常</option></select></label>
+    <label>服务响应<select id="latency"><option value="200">0.2 秒</option><option value="1200" selected>1.2 秒</option><option value="4000">4 秒</option></select></label>
+    <label>首页数据<select id="data"><option value="full">有图标库</option><option value="empty">空图库</option></select></label>
+    <label>主题<select id="theme"><option value="">雾蓝石青</option><option value="terracotta">陶土柔砂</option><option value="sage">鼠尾草玉</option></select></label>
+    <label>夜间模式<input id="night" type="checkbox"></label>
+    <label>整站恢复提示<input id="restored" type="checkbox"></label>
+    <label>4 倍慢放<input id="slow" type="checkbox"></label>
+    <button id="replay" type="button">重播入场</button>
+  </div>
+</details>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const card=$('#card'),stage=$('#stage'),wall=$('#wall'),home=$('#home'),user=$('#user'),pw=$('#pw'),eye=$('#eye'),submit=$('#submit'),formError=$('#formError'),demo=$('#demo')
+const ICONS=['M3 11 12 3l9 8v10h-6v-6H9v6H3Z','M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5 12 5 5','M6 17V10a6 6 0 0 1 12 0v7l2 2H4Zm4 4h4','M12 3v12m-5-5 5 5 5-5M4 20h16','M4 6h16v14H4Zm0 5h16M9 3v5m6-5v5','M12 20 4 12C0 7 8 1 12 8c4-7 12-1 8 4Z','M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 21c1-8 15-8 16 0','M3 6h7l2 2h9v12H3Z','M5 4h14v17l-7-5-7 5Z','M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z','M4 12l5 5L20 6','M12 5v14M5 12h14','M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z','M3 5h18v14H3Zm0 1 9 7 9-7','M6 11h12v10H6Zm2 0V8a4 4 0 0 1 8 0v3','M8 5l12 7-12 7Z','M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c-5 5-5 13 0 18c5-5 5-13 0-18','M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14','M4 20l4-1L19 8l-3-3L5 16Z','M7 18a5 5 0 1 1 1-10a6 6 0 0 1 11 3a3.5 3.5 0 0 1-1 7Z','M4 5h16v11H9l-5 4Z','M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2','M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10','M5 21V4h13l-3 5 3 5H5','M4 7h16M4 12h16M4 17h10','M12 3l9 5-9 5-9-5Zm-9 10 9 5 9-5','M5 5l14 14M19 5 5 19','M4 18 10 8l4 6 2-3 4 7Z','M9 7 4 12l5 5m6-10 5 5-5 5','M12 8v5l3 2M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18']
+const svg=i=>`<svg class="i" viewBox="0 0 24 24"><path d="${ICONS[i%ICONS.length]}"/></svg>`
+const LIBS=[['产品控制台','导航与操作图标'],['移动端','标签栏与手势提示'],['官网','营销页插图级图标'],['运营后台','数据与表格操作'],['帮助中心','状态与引导'],['硬件面板','设备指示符号']]
+$('#wallcards').innerHTML=LIBS.map(([n,d])=>`<article class="lib"><h4>${n}</h4><p>${d}</p><div class="proof">${'<span class="slot"></span>'.repeat(5)}</div><footer>示例图标库</footer></article>`).join('')
+
+let tiles=[],size=0,run=0,phase='idle',waiting=[],timer,ambient
+const slowly=()=>$('#slow').checked?4:1
+function go(el,frames,duration,delay=0,easing='cubic-bezier(.16,1,.3,1)'){
+  const k=reduced.matches?0:slowly()
+  return el.animate(frames,{duration:duration*k,delay:delay*k,easing,fill:'both'})
+}
+const clearAnimations=()=>document.getAnimations().forEach(a=>a.cancel())
+
+function build(){
+  wall.textContent='';tiles=[]
+  const cols=Math.max(4,Math.round(innerWidth/104))
+  size=innerWidth/cols
+  const rows=Math.ceil(innerHeight/size),top=(innerHeight-rows*size)/2
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const el=document.createElement('div'),x=c*size+1,y=top+r*size+1
+    const dx=c+.5-cols/2,dy=r+.5-rows/2,d=Math.hypot(dx,dy)
+    el.className='tile';el.style.cssText=`width:${size-2}px;height:${size-2}px;translate:${x}px ${y}px;--k:${Math.min(62,Math.max(0,(d-2.5)*11))}%`
+    wall.append(el);tiles.push({el,x,y,dx,dy,d})
+  }
+  tiles.sort((a,b)=>a.d-b.d).forEach((t,i)=>{t.icon=i%ICONS.length;t.el.innerHTML=svg(t.icon)})
+  snap(cols,rows)
+  tiles.filter((t,i)=>i%13===5&&!covers(t,0)).slice(0,7).forEach(t=>t.el.classList.add('lit'))
+}
+// 卡片按整数格取宽高；格数奇偶与砖墙不一致时偏移半格，四边仍落在砖缝上
+function snap(cols,rows){
+  const span=need=>Math.ceil((need-2)/size)
+  const shift=(total,n)=>n<total&&(total-n)%2?-size/2+'px':'0px'
+  const w=Math.min(span(Math.min(400,innerWidth)),cols)
+  card.style.width=w*size-2+'px';card.style.minHeight=''
+  const h=span(card.offsetHeight)
+  card.style.minHeight=h*size-2+'px'
+  card.style.left=shift(cols,w);card.style.top=shift(rows,h)
+}
+function covers(t,margin){
+  const b=card.getBoundingClientRect()
+  return t.x+size>b.left-margin&&t.x<b.right+margin&&t.y+size>b.top-margin&&t.y<b.bottom+margin
+}
+// 空闲时偶尔有一枚砖翻面换图标
+function idle(){
+  clearInterval(ambient)
+  if(reduced.matches)return
+  ambient=setInterval(()=>{
+    if(phase!=='idle'||submit.disabled||document.hidden)return
+    const free=tiles.filter(t=>!covers(t,0)),t=free[Math.floor(Math.random()*free.length)]
+    if(!t)return
+    const me=run,half={duration:220*slowly(),easing:'ease-in'}
+    t.el.animate([{transform:'none'},{transform:'rotateX(90deg)'}],half).finished.then(()=>{
+      if(me!==run)return
+      t.el.innerHTML=svg(Math.floor(Math.random()*ICONS.length))
+      t.el.animate([{transform:'rotateX(-90deg)'},{transform:'none'}],{...half,easing:'ease-out'})
+    }).catch(()=>{})
+  },1600)
+}
+$$('.brand').forEach(el=>el.append($('#wordmark').content.cloneNode(true)))
+const passwordIcons=['M3 11 12 3l9 8v10h-6v-6H9v6H3Z','M12 20 4 12C0 7 8 1 12 8c4-7 12-1 8 4Z','M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z','M6 17V10a6 6 0 0 1 12 0v7l2 2H4Zm4 4h4','M7 18a5 5 0 1 1 1-10a6 6 0 0 1 11 3a3.5 3.5 0 0 1-1 7Z','M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10','M5 4h14v17l-7-5-7 5Z','M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5 12 5 5','M8 5l12 7-12 7Z','M3 6h7l2 2h9v12H3Z','M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z','M6 11h12v10H6Zm2 0V8a4 4 0 0 1 8 0v3']
+const strip=$('#glyphs div')
+const segmenter=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+// 让原生密码圆点的步距与图标一致，保留浏览器的光标、选择和滚动。
+const measure=document.createElement('canvas').getContext('2d')
+measure.font='16px Arial'
+const spacing=(20-measure.measureText('•').width)+'px'
+function alignStrip(){
+  strip.style.transform='translateX('+(-pw.scrollLeft)+'px)'
+}
+function drawPassword(){
+  $('#glyphs').hidden=pw.type!=='password'
+  if($('#glyphs').hidden)return
+  const count=Array.from(segmenter.segment(pw.value)).length
+  while(strip.childElementCount>count)strip.lastChild.remove()
+  while(strip.childElementCount<count){
+    const i=strip.childElementCount
+    const path=passwordIcons[(i*5+2)%passwordIcons.length]
+    strip.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>')
+    if(i===count-1 && document.activeElement===pw)
+      go(strip.lastChild,[{opacity:0,transform:'translateY(-6px) rotate(-40deg)'},{opacity:1,transform:'none'}],240)
+  }
+  alignStrip()
+  requestAnimationFrame(alignStrip)
+}
+pw.addEventListener('scroll',alignStrip)
+pw.addEventListener('input',drawPassword)
+eye.onmousedown=e=>e.preventDefault()
+function showPassword(on){
+  const {selectionStart,selectionEnd,selectionDirection}=pw
+  pw.type=on?'text':'password'
+  pw.style.letterSpacing=on?'normal':spacing
+  pw.setSelectionRange(selectionStart,selectionEnd,selectionDirection)
+  eye.textContent=on?'隐藏':'显示'
+  eye.setAttribute('aria-pressed',String(on))
+  drawPassword()
+}
+function setError(input,text){input.setAttribute('aria-invalid',String(!!text));$('#'+input.id+'Error').textContent=text}
+function clearErrors(){setError(user,'');setError(pw,'');formError.textContent=''}
+function setBusy(on){
+  submit.disabled=on;submit.textContent=on?'登录中…':'登录';user.readOnly=pw.readOnly=on
+  waiting.forEach(a=>a.cancel());waiting=[]
+  if(!on||reduced.matches)return
+  const b=card.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2
+  const angle=t=>Math.atan2(t.y+size/2-cy,t.x+size/2-cx)
+  const ring=tiles.filter(t=>!covers(t,0)&&covers(t,size/2)).sort((p,q)=>angle(p)-angle(q))
+  waiting=ring.map((t,i)=>t.el.animate(
+    [{filter:'brightness(1)'},{filter:'brightness(1.9)',offset:.08},{filter:'brightness(1)',offset:.3},{filter:'brightness(1)'}],
+    {duration:1200*slowly(),delay:i/ring.length*1200*slowly(),iterations:Infinity}))
+}
+
+// 入场约 1.2 秒；输入框从第一帧起就能输入
+function enter(){
+  run++;phase='idle';clearTimeout(timer);clearAnimations()
+  home.hidden=true;stage.hidden=false;card.inert=false;wall.hidden=false;wall.className='';card.reset();showPassword(false);clearErrors();setBusy(false)
+  $('#notice').hidden=!$('#restored').checked
+  scrollTo(0,0);build();idle()
+  const far=Math.max(...tiles.map(t=>t.d))
+  tiles.forEach(t=>go(t.el,[{transform:`translate(${t.dx*42}px,${t.dy*42}px) scale(.55)`,opacity:0},{transform:'none',opacity:1}],520,(far-t.d)*55,'cubic-bezier(.2,1.2,.35,1)'))
+  go(card,[{opacity:0,transform:'scale(1.12)'},{opacity:1,transform:'none'}],420,380,'cubic-bezier(.2,1.15,.35,1)')
+  $$('#card .in').forEach((el,i)=>go(el,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],320,540+i*45))
+  user.focus({preventScroll:true});user.select()
+}
+
+// 退场约 1.4 秒，按任意处或 Esc 直接到终点
+async function leave(){
+  const me=run;phase='leaving';card.inert=true;clearInterval(ambient)
+  const empty=$('#data').value==='empty'
+  $('#wallcards').hidden=empty;$('#empty').hidden=!empty
+  home.hidden=false;home.scrollTop=0;wall.className='flying'
+  const reveal=go(home,[{clipPath:'circle(0% at 50% 50%)'},{clipPath:'circle(150% at 50% 50%)'}],620,300,'cubic-bezier(.65,0,.25,1)')
+  // 只飞向首屏里真实可见的缩略图位置
+  const slots=$$('.slot').filter(s=>{const b=s.getBoundingClientRect();return b.width&&b.bottom<=innerHeight})
+  const chosen=tiles.slice(0,slots.length).sort((a,b)=>a.y-b.y||a.x-b.x)
+  const anims=[reveal]
+  $$('.slot').forEach((s,i)=>{s.innerHTML=svg(i);s.style.opacity=''})
+  $$('#card .in').forEach(el=>anims.push(go(el,[{opacity:1},{opacity:0}],120)))
+  anims.push(go(card,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.82)'}],260,60,'cubic-bezier(.5,0,.8,.3)'))
+  const keep=new Set(chosen)
+  tiles.filter(t=>!keep.has(t)).forEach(t=>anims.push(go(t.el,[{transform:'none',opacity:1},{transform:'scale(0)',opacity:0}],300,140+Math.min(t.d*55,330),'cubic-bezier(.5,0,.8,.3)')))
+  const ink=getComputedStyle(home).color
+  chosen.forEach((t,i)=>{
+    const slot=slots[i],b=slot.getBoundingClientRect(),w=size-2
+    const lib=Math.floor(i/5),delay=240+lib*70+(i%5)*16
+    const x=b.left+b.width/2-w/2,y=b.top+b.height/2-w/2,s=26/(w*.36),from=getComputedStyle(t.el)
+    slot.innerHTML=svg(t.icon);slot.style.opacity='0'
+    anims.push(go(t.el,[
+      {translate:`${t.x}px ${t.y}px`,scale:'1',backgroundColor:from.backgroundColor,color:from.color},
+      {translate:`${(t.x+x)/2}px ${Math.min(t.y,y)-48}px`,scale:String((1+s)/2),offset:.45},
+      {translate:`${x}px ${y}px`,scale:String(s),backgroundColor:'transparent',color:ink}
+    ],640,delay,'cubic-bezier(.6,0,.2,1)'))
+    // 一张卡片的图标到齐时，缩略图栏亮一下
+    if(i%5===4&&!reduced.matches){
+      const flash=slot.parentElement.animate([{backgroundColor:getComputedStyle(home).getPropertyValue('--soft')},{backgroundColor:getComputedStyle(slot.parentElement).backgroundColor}],{duration:240*slowly(),delay:(delay+640)*slowly()})
+      anims.push(flash)
+    }
+  })
+  try{await Promise.all(anims.map(a=>a.finished))}catch{return}
+  if(me!==run)return
+  slots.forEach(s=>s.style.opacity='')
+  wall.hidden=true;stage.hidden=true;phase='done'
+  $('#home h2').focus({preventScroll:true})
+}
+const skip=()=>{if(phase==='leaving')document.getAnimations().forEach(a=>a.finish())}
+
+function fail(kind){
+  setBusy(false)
+  formError.textContent={wrong:'账号或密码错误',disabled:'该账号已被管理员停用，无法查看项目或下载历史包',network:'登录失败，请稍后重试'}[kind]
+  if(!reduced.matches)card.animate([0,-8,7,-4,2,0].map(x=>({translate:x+'px'})),{duration:320*slowly()})
+  if(kind==='wrong'){pw.focus();pw.select()}else submit.focus()
+}
+card.onsubmit=e=>{
+  e.preventDefault()
+  if(submit.disabled)return
+  clearErrors()
+  const name=user.value.trim().toLowerCase()
+  if(name.length<2||name.length>32)setError(user,'登录名长度需为 2–32 个字符')
+  else if(!/^[a-z0-9][a-z0-9._-]*$/.test(name))setError(user,'登录名仅支持小写字母、数字、点、下划线和连字符，且需以字母或数字开头')
+  if(!pw.value)setError(pw,'请填写密码')
+  const bad=$('[aria-invalid=true]');if(bad){bad.focus();return}
+  showPassword(false);setBusy(true);const me=run
+  timer=setTimeout(()=>{
+    if(me!==run)return
+    const result=$('#outcome').value
+    if(result!=='ok')return fail(result)
+    waiting.forEach(a=>a.cancel());waiting=[];leave()
+  },Number($('#latency').value))
+}
+user.oninput=()=>{setError(user,'');formError.textContent=''}
+pw.oninput=()=>{setError(pw,'');formError.textContent=''}
+eye.onclick=()=>showPassword(pw.type==='password')
+addEventListener('pointerdown',e=>{if(!demo.contains(e.target))skip()})
+addEventListener('keydown',e=>{if(e.key==='Escape'){demo.open=false;skip()}})
+const replay=()=>{demo.open=false;enter()}
+$('#replay').onclick=replay
+$('#again').onclick=replay
+$('#theme').onchange=$('#night').onchange=()=>{document.documentElement.className=[$('#theme').value,$('#night').checked?'invert':''].join(' ').trim()}
+$('#restored').onchange=()=>$('#notice').hidden=!$('#restored').checked
+// 窗口变化只重铺图标砖，已输入的内容保留
+let resizing
+addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(phase!=='idle')return skip();const busy=submit.disabled;clearAnimations();build();if(busy)setBusy(true)},150)})
+enter()
+</script>
+</body>
+</html>
