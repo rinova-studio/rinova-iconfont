@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
-import { consumeModalEscape } from './escape-guard';
+import { pushModalLayer, removeModalLayer } from './escape-guard';
 
 const props = withDefaults(
   defineProps<{
@@ -17,20 +17,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ close: [] }>();
-
-function onKeydown(event: KeyboardEvent): void {
-  if (!props.open) {
-    return;
-  }
-  if (!props.closable && event.key === 'Escape') {
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-  }
-  if (props.closable && consumeModalEscape(event)) {
-    emit('close');
-  }
-}
+const modalId = Symbol('r-modal');
 
 function onMaskMousedown(): void {
   if (props.closable) {
@@ -39,15 +26,15 @@ function onMaskMousedown(): void {
 }
 
 function bind(open: boolean): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
   if (open) {
-    window.addEventListener('keydown', onKeydown, true);
+    pushModalLayer({
+      id: modalId,
+      closable: () => props.closable,
+      onClose: () => emit('close'),
+    });
   } else {
-    window.removeEventListener('keydown', onKeydown, true);
+    removeModalLayer(modalId);
   }
-  document.body.classList.toggle('no-scroll', open);
 }
 
 watch(
@@ -57,12 +44,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', onKeydown, true);
-  }
-  if (typeof document !== 'undefined') {
-    document.body.classList.remove('no-scroll');
-  }
+  removeModalLayer(modalId);
 });
 </script>
 

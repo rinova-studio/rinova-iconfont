@@ -383,3 +383,37 @@
 
 - 受影响单元测试：执行 `./node_modules/.bin/vitest run packages/svg-engine/src apps/server/src/modules/sources/sync-service.test.ts apps/server/src/modules/sources/custom-source.test.ts apps/server/src/modules/users/users.test.ts apps/server/src/modules/tokens apps/web/src/utils/clipboard.test.ts apps/web/src/utils/avatar-crop.test.ts apps/web/src/stores/auth.test.ts apps/web/src/stores/theme.test.ts apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts apps/web/src/components/base apps/web/src/components/workbench/inspector-optical.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/components/workbench/project-source.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/components/admin/model-tests.test.ts`，22 个测试文件共 171 项用例全部通过（耗时 1.84s）。
 - 范围与契约核对：仅涵盖第五期剩余交付项，未纳入任何第六期新功能；无对外接口契约变更（`docs/接口契约.md` 无需修改）；工作区中产品与设计角色未提交文件保持原状未触碰；本次仅精确暂存并提交本步 34 个开发与测试文件及开发日志，未执行 `git push`。
+
+
+## 2026-12-24 20:21 修复第 3 轮测试检出缺陷 D-M5-12（叠层弹窗按 Esc 仅由最顶层处理）
+
+- 分支：master
+- 状态：待验证｜已修复第 3 轮重要缺陷 D-M5-12（维护全局弹窗层级栈，仅最顶层弹窗响应或阻断 `Escape`，同步多弹窗 `body.no-scroll` 生命周期），完成受影响范围 5 文件 / 21 用例单测、类型检查与前端构建自检并本地提交｜待测试角色执行第 4 轮快速复验（重跑 `R3-03` 完整链路及叠层弹窗 `Esc` 检查），另 D-M5-13 保持待产品/设计确认不擅自改动｜测试角色接手执行第 4 轮复验
+
+### 过程
+
+1. **根因确认（D-M5-12）**：`RModal.vue` 与 `ManualCopyModal.vue` 各自在 `window` 捕获阶段注册 `keydown` 监听；当 `:closable="false"` 的 `RModal`（如「只读访问令牌已创建」）先打开、其上再叠放 `ManualCopyModal` 时，底层 `RModal` 先触发并无条件执行 `preventDefault()` + `stopPropagation()`，吞掉了本应关闭上层 `ManualCopyModal` 的 `Escape` 按键。
+2. **集中弹窗层级栈修复**：
+   - 在 `apps/web/src/components/base/escape-guard.ts` 新增 LIFO 弹窗栈管理（`pushModalLayer`、`removeModalLayer`、`clearModalLayers`、`getModalStackSize`、`handleModalStackEscape`），由单一捕获阶段 `keydown` 监听统一调度，并按栈非空状态同步 `document.body.classList.toggle('no-scroll', modalStack.length > 0)`，避免关闭上层弹窗误清底层滚动锁定。
+   - `handleModalStackEscape` 先经 `shouldCloseOverlayOnEscape(event, 'modal', root)` 放行上层下拉菜单、浮层或重连对话框，再仅针对栈顶弹窗处理：若栈顶 `closable()` 为 `true`，消费 `Escape` 并关闭栈顶弹窗（保留底层弹窗）；若栈顶 `closable()` 为 `false`，消费并阻断 `Escape` 不下传。
+   - 将 `RModal.vue` 与 `ManualCopyModal.vue` 统一接入 `pushModalLayer` / `removeModalLayer`（卸载自动出栈），并为 `ManualCopyModal.vue` 补齐 `aria-modal="true"`。
+3. **单元测试补齐**：在 `apps/web/src/components/base/escape-guard.test.ts` 新增 3 项栈行为单测，覆盖 `closable=false` 底层弹窗叠放可关闭弹窗（首按 `Esc` 仅关上层、次按 `Esc` 底层阻断）、双可关闭弹窗逐层关闭，以及上层下拉/重连对话框不被底层 `closable=false` 弹窗吞键。
+4. **范围边界**：第 3 轮登记的 `D-M5-13`（`/home` Hero 主搜索框与 `AiStudio` 紧凑微按钮是否豁免 `36px`）属「待产品/设计确认」事项，按协作规则本步不擅自变更，保留待产品与设计拍板。
+
+### 改动文件
+
+- `apps/web/src/components/base/escape-guard.ts`
+- `apps/web/src/components/base/escape-guard.test.ts`
+- `apps/web/src/components/base/RModal.vue`
+- `apps/web/src/components/base/ManualCopyModal.vue`
+- `docs/milestones/05-planning/logs/develop/2026-12-24-jiuzhang-song-rina-m5-development.md`
+
+### 检查结果
+
+- 类型检查与构建：执行 `./apps/web/node_modules/.bin/vue-tsc -p apps/web/tsconfig.json --noEmit && ./apps/web/node_modules/.bin/vite build apps/web`，全部通过（exit 0；前端产物 `index-DigU4yy0.js` 为 `1,141.11 kB`，gzip `407.96 kB`）。
+- E2E 测试：未执行（按协作规则由测试角色负责）。
+
+### 自检结果
+
+- 受影响单元测试：执行 `./node_modules/.bin/vitest run apps/web/src/components/base apps/web/src/utils/clipboard.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/stores/basket.test.ts`，5 个测试文件共 21 项用例全部通过（耗时 114ms；其中 `escape-guard.test.ts` 10/10 通过）。
+- 范围与契约核对：仅修复第 3 轮重要缺陷 D-M5-12，未改动测试、产品、设计未提交文件，无对外接口契约变化，未引入第六期新功能；仅精确暂存并提交本步 5 个文件，未执行 `git push`。

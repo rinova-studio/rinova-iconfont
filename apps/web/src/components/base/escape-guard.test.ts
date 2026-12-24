@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { consumeModalEscape, shouldCloseOverlayOnEscape } from './escape-guard';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearModalLayers,
+  consumeModalEscape,
+  getModalStackSize,
+  handleModalStackEscape,
+  pushModalLayer,
+  removeModalLayer,
+  shouldCloseOverlayOnEscape,
+} from './escape-guard';
 
 function mockRoot(matches: string[]): Pick<Document, 'querySelector'> {
   return {
@@ -61,4 +69,82 @@ it('弹窗不消费属于上层下拉菜单或重连对话框的 Esc', () => {
     expect(consumeModalEscape(event, mockRoot([layer]))).toBe(false);
     expect(event.defaultPrevented).toBe(false);
   }
+});
+
+describe('modal escape stack', () => {
+  afterEach(() => {
+    clearModalLayers();
+  });
+
+  it('closes top closable modal stacked above a closable=false modal, then blocks Esc on the bottom modal', () => {
+    const bottomId = Symbol('token-modal');
+    const topId = Symbol('manual-copy-modal');
+    const closeBottom = vi.fn(() => removeModalLayer(bottomId));
+    const closeTop = vi.fn(() => removeModalLayer(topId));
+
+    pushModalLayer({ id: bottomId, closable: () => false, onClose: closeBottom });
+    pushModalLayer({ id: topId, closable: () => true, onClose: closeTop });
+    expect(getModalStackSize()).toBe(2);
+
+    const firstEsc = escapeKey();
+    const firstStop = vi.spyOn(firstEsc, 'stopPropagation');
+    expect(handleModalStackEscape(firstEsc, mockRoot(['.modal-mask']))).toBe('closed');
+    expect(firstEsc.defaultPrevented).toBe(true);
+    expect(firstStop).toHaveBeenCalledTimes(1);
+    expect(closeTop).toHaveBeenCalledTimes(1);
+    expect(closeBottom).not.toHaveBeenCalled();
+    expect(getModalStackSize()).toBe(1);
+
+    const secondEsc = escapeKey();
+    const secondStop = vi.spyOn(secondEsc, 'stopPropagation');
+    expect(handleModalStackEscape(secondEsc, mockRoot(['.modal-mask']))).toBe('blocked');
+    expect(secondEsc.defaultPrevented).toBe(true);
+    expect(secondStop).toHaveBeenCalledTimes(1);
+    expect(closeBottom).not.toHaveBeenCalled();
+    expect(getModalStackSize()).toBe(1);
+  });
+
+  it('closes stacked closable modals strictly from top to bottom one Esc at a time', () => {
+    const firstId = Symbol('first');
+    const secondId = Symbol('second');
+    const order: string[] = [];
+
+    pushModalLayer({
+      id: firstId,
+      closable: () => true,
+      onClose: () => {
+        order.push('first');
+        removeModalLayer(firstId);
+      },
+    });
+    pushModalLayer({
+      id: secondId,
+      closable: () => true,
+      onClose: () => {
+        order.push('second');
+        removeModalLayer(secondId);
+      },
+    });
+
+    expect(handleModalStackEscape(escapeKey(), mockRoot(['.modal-mask']))).toBe('closed');
+    expect(order).toEqual(['second']);
+    expect(getModalStackSize()).toBe(1);
+
+    expect(handleModalStackEscape(escapeKey(), mockRoot(['.modal-mask']))).toBe('closed');
+    expect(order).toEqual(['second', 'first']);
+    expect(getModalStackSize()).toBe(0);
+  });
+
+  it('does not swallow Esc when an active popper or reconnect dialog sits above a closable=false modal', () => {
+    const bottomId = Symbol('locked');
+    pushModalLayer({ id: bottomId, closable: () => false, onClose: vi.fn() });
+
+    for (const layer of ['[role="listbox"]', 'dialog[data-auth-reconnect][open]']) {
+      const esc = escapeKey();
+      const stop = vi.spyOn(esc, 'stopPropagation');
+      expect(handleModalStackEscape(esc, mockRoot(['.modal-mask', layer]))).toBe('ignored');
+      expect(esc.defaultPrevented).toBe(false);
+      expect(stop).not.toHaveBeenCalled();
+    }
+  });
 });

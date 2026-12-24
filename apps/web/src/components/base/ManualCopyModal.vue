@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import AppIcon from './AppIcon.vue';
-import { consumeModalEscape } from './escape-guard';
+import { pushModalLayer, removeModalLayer } from './escape-guard';
 
 const props = defineProps<{
   open: boolean;
@@ -18,37 +18,30 @@ const emit = defineEmits<{
 const toast = useToastStore();
 const textRef = ref<HTMLTextAreaElement | null>(null);
 const retryError = ref('');
-
-function onKeydown(event: KeyboardEvent): void {
-  if (props.open && consumeModalEscape(event)) {
-    emit('close');
-  }
-}
+const modalId = Symbol('manual-copy-modal');
 
 watch(
   () => props.open,
   async (open) => {
     retryError.value = '';
-    if (typeof window !== 'undefined') {
-      if (open) {
-        window.addEventListener('keydown', onKeydown, true);
-      } else {
-        window.removeEventListener('keydown', onKeydown, true);
-      }
-    }
     if (open) {
+      pushModalLayer({
+        id: modalId,
+        closable: () => true,
+        onClose: () => emit('close'),
+      });
       await nextTick();
       textRef.value?.focus();
       textRef.value?.select();
+    } else {
+      removeModalLayer(modalId);
     }
   },
   { immediate: true },
 );
 
 onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', onKeydown, true);
-  }
+  removeModalLayer(modalId);
 });
 
 async function retryCopy(): Promise<void> {
@@ -68,7 +61,7 @@ async function retryCopy(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="modal-mask" @click.self="emit('close')">
-      <div class="modal modal-sm" role="dialog" :aria-label="title">
+      <div class="modal modal-sm" role="dialog" aria-modal="true" :aria-label="title">
         <div class="modal-head">
           <h3>{{ title }}</h3>
           <button type="button" class="btn btn-flat btn-icon" aria-label="关闭" @click="emit('close')">
