@@ -1,0 +1,603 @@
+@font-face {
+  font-family: Greeting;
+  src: url('/fonts/greeting.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+.login-page {
+  --ground: var(--deep);
+  --tile: var(--accent);
+  --tile-ink: #dbe5fa;
+  --on: var(--button);
+  --soft: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    14px/1.55 'Helvetica Neue',
+    Arial,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    sans-serif;
+}
+.theme-terracotta .login-page {
+  --tile-ink: #fbe5df;
+}
+.theme-sage .login-page {
+  --tile-ink: #dcefe9;
+}
+.invert .login-page {
+  --tile: var(--bg-well);
+  --tile-ink: var(--accent);
+  --ground: #0d1017;
+}
+.invert.theme-terracotta .login-page {
+  --ground: #100f0e;
+}
+.invert.theme-sage .login-page {
+  --ground: #0d110f;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+svg.i {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#wall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  perspective: 900px;
+  z-index: 1;
+}
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tile), var(--ground) var(--k, 0%));
+  color: color-mix(in srgb, var(--tile-ink), var(--ground) var(--k, 0%));
+  backface-visibility: hidden;
+}
+.tile.lit {
+  background: #fff;
+  color: var(--accent);
+}
+.invert .tile.lit {
+  color: var(--tile);
+}
+.tile svg {
+  width: 36%;
+}
+.tile.lit svg {
+  width: 44%;
+}
+
+#stage {
+  overflow: clip;
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+}
+#card {
+  position: relative;
+  pointer-events: auto;
+  width: 400px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--bg);
+  padding: 26px 40px 18px;
+  box-shadow: 0 32px 80px -20px #030814b3;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  margin: 0 0 22px;
+}
+@media (max-width: 760px) {
+  .plate-b {
+    height: 40px;
+  }
+  #card input {
+    font-size: 16px;
+  }
+}
+#pw.masked[type='password']:not(:placeholder-shown) {
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  letter-spacing: var(--spacing);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+}
+#card input::placeholder {
+  opacity: 1;
+  letter-spacing: normal;
+  -webkit-text-fill-color: var(--ink-2);
+  color: var(--ink-2);
+}
+#pw::selection {
+  background: var(--soft);
+}
+#glyphs {
+  position: absolute;
+  inset: 0 58px 0 12px;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent);
+}
+#glyphs div {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+#glyphs svg {
+  flex: none;
+  width: 20px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.welcome {
+  container-type: inline-size;
+  margin: 0 0 20px;
+}
+.welcome .brand {
+  margin: 0 0 16px;
+}
+.welcome .plate-b {
+  height: 36px;
+}
+h1 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0 -0.04em;
+  font:
+    700 15.9cqw/1.08 'Greeting',
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+h1 span {
+  display: block;
+  overflow: hidden;
+  padding: 0.02em 0.02em 0.06em;
+}
+h1 b {
+  display: block;
+  font-weight: inherit;
+}
+#user:not(:placeholder-shown) {
+  font:
+    500 17px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+}
+#notice {
+  border: 1px solid var(--mint);
+  border-left-width: 4px;
+  background: var(--well);
+  padding: 9px 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.field {
+  display: block;
+  --edge-ink: var(--accent);
+  position: relative;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s,
+    background 0.18s;
+}
+.field.pw {
+  padding-right: 58px;
+}
+.field::before,
+.field::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border: solid var(--edge-ink);
+  opacity: 0;
+  transform: scale(0.45);
+  transition:
+    opacity 0.16s,
+    transform 0.24s;
+}
+.field::before {
+  left: -1px;
+  top: -1px;
+  border-width: 2px 0 0 2px;
+  transform-origin: top left;
+}
+.field::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+  transform-origin: bottom right;
+}
+@media (hover: hover) {
+  .field:hover {
+    border-color: color-mix(in srgb, var(--edge-ink) 58%, var(--line));
+    background: var(--well);
+  }
+  .field:hover::before,
+  .field:hover::after {
+    opacity: 0.8;
+    transform: scale(0.75);
+  }
+}
+.field:has([aria-invalid='true']) {
+  --edge-ink: var(--danger);
+  border-color: var(--danger);
+}
+.field:focus-within {
+  border-color: var(--edge-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--edge-ink) 11%, transparent);
+  background: var(--bg);
+}
+.field:focus-within::before,
+.field:focus-within::after {
+  opacity: 1;
+  transform: scale(1.3);
+}
+.field input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  outline: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#eye {
+  position: absolute;
+  right: 4px;
+  top: 9px;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.msg {
+  color: var(--danger);
+  font-size: 12px;
+  min-height: 22px;
+  padding-top: 2px;
+}
+#formError:not(:empty) {
+  border: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 9%, var(--bg));
+  color: var(--danger);
+  padding: 8px 11px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+/* 登录带：通栏实色，是卡片里唯一顶到两边的元素 */
+#submit {
+  --x: 50%;
+  --y: 50%;
+  --fill: var(--accent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  width: calc(100% + 80px);
+  height: 66px;
+  margin: 0 -40px;
+  padding: 0 40px;
+  background: var(--fill);
+  color: var(--on);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s;
+}
+/* 深色从指针进入处铺开，沿用全站的入点扩散 */
+#submit::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: var(--x);
+  top: var(--y);
+  width: 900px;
+  height: 900px;
+  margin: -450px;
+  border-radius: 50%;
+  background: var(--deep);
+  scale: 0;
+  transition: scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#submit .label {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  white-space: nowrap;
+}
+.arrow {
+  display: flex;
+  align-items: center;
+  transition: translate 0.2s;
+}
+.arrow i {
+  display: block;
+  width: 26px;
+  height: 2px;
+  margin-right: -13px;
+  background: currentColor;
+  transition: width 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.arrow svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+.rail {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--on);
+  transform-origin: left;
+  scale: 0 1;
+}
+#submit:focus-visible::before {
+  scale: 1;
+}
+#submit:focus-visible .arrow i {
+  width: 64px;
+}
+@media (hover: hover) {
+  #submit:enabled:hover::before {
+    scale: 1;
+  }
+  #submit:enabled:hover .arrow i {
+    width: 64px;
+  }
+}
+/* 按下：颜色当即铺开，文字和箭头一起下沉 */
+#submit:enabled:active::before,
+#submit.pressed::before,
+#submit:disabled::before {
+  scale: 1;
+  transition-duration: 0.16s;
+}
+#submit:enabled:active .label,
+#submit.pressed .label,
+#submit:enabled:active .arrow,
+#submit.pressed .arrow {
+  translate: 0 2px;
+}
+#submit:enabled:active .arrow i,
+#submit.pressed .arrow i {
+  width: 64px;
+  transition-duration: 0.1s;
+}
+#submit:disabled {
+  cursor: progress;
+}
+#submit.busy .arrow {
+  animation: shoot 0.9s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+@keyframes shoot {
+  0% {
+    translate: -18px 0;
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: 8px 0;
+    opacity: 0;
+  }
+}
+#submit.failed {
+  --fill: var(--danger);
+}
+#submit.failed::before {
+  scale: 0 !important;
+  transition: none;
+}
+#submit:focus-visible {
+  outline: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #submit,
+  #submit::before,
+  .arrow,
+  .arrow i,
+  .field,
+  .field::before,
+  .field::after {
+    transition: none;
+  }
+  #submit.busy .arrow {
+    animation: none;
+  }
+}
+/* 背景砖：指针经过时轻抬，离开后慢慢暗回去 */
+@media (hover: hover) {
+  .tile {
+    transition: filter 0.9s;
+  }
+  .tile svg {
+    transition: scale 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .tile:hover {
+    filter: brightness(1.3);
+    transition-duration: 0.05s;
+  }
+  .tile:hover svg {
+    color: #fff;
+  }
+  .tile.lit:hover svg {
+    color: inherit;
+  }
+  .tile:hover svg {
+    scale: 1.18;
+    transition-duration: 0.25s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile svg {
+    transition: none;
+  }
+  .tile:hover svg {
+    scale: 1;
+  }
+}
+.note {
+  margin: 0;
+  padding-top: 14px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+@media (max-width: 560px) {
+  #card {
+    padding: 22px 24px 16px;
+  }
+  #submit {
+    width: calc(100% + 48px);
+    margin-left: -24px;
+    margin-right: -24px;
+    padding: 0 24px;
+  }
+  .welcome {
+    margin-bottom: 18px;
+  }
+  .welcome .brand {
+    margin-bottom: 14px;
+  }
+  .welcome .plate-b {
+    height: 32px;
+  }
+}
+@media (max-height: 640px) {
+  #card {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+  .welcome,
+  .welcome .brand {
+    margin-bottom: 14px;
+  }
+  .welcome .plate-b {
+    height: 28px;
+  }
+  #submit {
+    height: 58px;
+    margin-top: 0;
+  }
+  .note {
+    margin-top: 0;
+    padding-top: 10px;
+  }
+}
+
+#submit:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--on);
+}
+#submit.busy .rail {
+  scale: 0.9 1;
+  transition: scale 5s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+#submit.success .rail {
+  scale: 1 1;
+  transition: scale 0.18s;
+}
+#submit.failed {
+  background: linear-gradient(to right, var(--danger) 50%, var(--accent) 50%) 0 0/200% 100%;
+  animation: wipe 0.26s both;
+}
+@keyframes wipe {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #submit.busy .rail,
+  #submit.success .rail {
+    transition: none;
+  }
+  #submit.failed {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .field:focus-within,
+  #submit:focus-visible {
+    outline: 2px solid Highlight;
+  }
+  #glyphs {
+    display: none;
+  }
+  #pw.masked[type='password']:not(:placeholder-shown) {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    letter-spacing: normal;
+  }
+}
