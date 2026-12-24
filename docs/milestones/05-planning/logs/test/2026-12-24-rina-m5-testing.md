@@ -142,3 +142,36 @@
 - 角色边界：仅改动测试脚本、测试报告与测试日志，未触碰应用源码、单测、`接口契约.md` 或工作区既有产品/设计未提交文件。
 - 历史记录：第 1–3 轮报告与日志保持原样未回改，第 4 轮以追加方式记录，日志不含 commit 哈希。
 - 提交说明：仅精确提交以上 4 份测试文件，不执行 `git push`。
+
+## 2026-12-24 20:57 完成第五期第 5 轮复验（Toast 右下角统一与动态避让）
+
+- 分支：master
+- 状态：有条件通过｜已复验 Toast 右下角统一与底部工具栏动态避让改动，类型检查/构建、5 文件 24 项增量单测、`m5-planning.spec.ts`（9/9）及 `m5-round5-toast.spec.ts`（1/1，7 组实测场景 `overlaps: []`）均通过，无新增缺陷｜仍剩 D-M5-13 待产品/设计确认、D-M5-11 存量旧 E2E 待适配及外部环境依赖项待补测｜交回产品/用户决定第五期签收与收尾
+
+### 过程
+
+1. 核对分支、时间与最新提交，审阅 `base.css`、`RToast.vue`、`toast-position.ts` 与 `toast-position.test.ts` 改动差异；并发设计提交仅涉及第六期登录页设计稿，未影响代码与测试。
+2. 执行前端 `vue-tsc`、生产构建、E2E `tsc` 及 5 个受影响单元测试文件（全部通过）。
+3. 编写 `tests/e2e/m5-round5-toast.spec.ts`（`R5-01`），启动独立服务进程与 `/tmp/rinova-e2e-m5` 数据目录，先跑 `m5-planning.spec.ts`（9/9 无回归），再跑 `m5-round5-toast.spec.ts` 实测普通页、桌面/手机多选底栏、图标篮抽屉、桌面/手机外部图库弹窗、头像裁剪弹窗与 AI 工作区 CSS 基线。
+4. 逐张核查 7 张实测截图（`r5-toast-home-1440`、`r5-toast-dock-1440/390`、`r5-toast-basket-1440`、`r5-toast-ext-modal-1440/390`、`r5-toast-crop-modal-1440`），确认所有场景 Toast 均稳居右下角且与底部工具栏零重叠；清理临时服务后台进程。
+5. 追加第 5 轮测试报告与本日志，不回改第 1–4 轮历史记录；仅精确提交本轮 3 份测试文件，不触碰产品/设计未提交文件，不执行 `git push`。
+
+### 改动文件
+
+- `tests/e2e/m5-round5-toast.spec.ts`（新建）
+- `docs/milestones/05-planning/测试报告.md`（追加第 5 轮复验结果与结论）
+- `docs/milestones/05-planning/logs/test/2026-12-24-rina-m5-testing.md`（追加本节）
+
+### 检查结果
+
+- 类型检查与构建：通过（exit 0；`apps/web/dist/assets/index-C5wtiepB.js` 为 `1,143.84 kB`，gzip `409.49 kB`）。
+- 单元测试（增量）：`5 passed (5)`、`24 passed (24)`、耗时 `151ms`（其中新增 `toast-position.test.ts` `8/8` 通过）。
+- `m5-planning.spec.ts`：`9/9` 通过（无回归）。
+- `m5-round5-toast.spec.ts`：`1 passed (8.0s)`（7 组实测场景 `overlaps: []`，均位于右下角）。
+- 未验证范围：AI 工作区高 `.composer` 下实时触发 Toast 截图（仅验证单测与 CSS 基线 `bottom: 84px / 128px`）、存量 11 份旧 E2E 适配（D-M5-11）、真实公网 Google/Iconify 与公网 AI、整站备份上传还原闭环、Docker 部署与 `.run` 包、真机软键盘。
+
+### 自检结果
+
+- 角色边界：仅新增/修改测试脚本、测试报告与测试日志，未触碰应用源码、单测、`接口契约.md` 或产品/设计未提交文件。
+- 历史记录：第 1–4 轮报告与日志原样保留，第 5 轮采用追加方式记录，日志不含 commit 哈希。
+- 提交说明：仅精确提交以上 3 份测试文件，不执行 `git push`。
