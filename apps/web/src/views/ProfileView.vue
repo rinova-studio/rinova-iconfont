@@ -16,6 +16,8 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
+import AvatarPresetModal from '../components/profile/AvatarPresetModal.vue';
+import { presetFile, type AvatarPreset } from '../utils/avatar-presets';
 import AvatarCropModal from '../components/profile/AvatarCropModal.vue';
 import ProfileDevicesPanel from '../components/profile/ProfileDevicesPanel.vue';
 import { useAuthStore } from '../stores/auth';
@@ -154,6 +156,7 @@ const nicknameChanged = computed(
 
 const avatarInput = ref<HTMLInputElement | null>(null);
 const pendingCropFile = ref<File | null>(null);
+const presetOpen = ref(false);
 const cropModalOpen = ref(false);
 const avatarBusy = ref(false);
 const avatarError = ref('');
@@ -200,19 +203,20 @@ function onCropDecodeFailed(message: string): void {
   toast.show(message, 'danger');
 }
 
-async function uploadCroppedAvatar(croppedFile: File): Promise<void> {
+async function saveAvatar(source: File | (() => Promise<File>)): Promise<void> {
   cropModalOpen.value = false;
   pendingCropFile.value = null;
   avatarBusy.value = true;
   avatarError.value = '';
   try {
     const form = new FormData();
-    form.append('avatar', croppedFile);
+    form.append('avatar', typeof source === 'function' ? await source() : source);
     const response = await apiRequest<{ user: AuthUser }>('/api/profile/avatar', {
       method: 'POST',
       body: form,
     });
     auth.setUser(response.user, true);
+    presetOpen.value = false;
     toast.show('头像已更新', 'ok');
   } catch (error) {
     avatarError.value = formatErrorMessage(error, '头像上传失败，原头像已保留');
@@ -220,6 +224,10 @@ async function uploadCroppedAvatar(croppedFile: File): Promise<void> {
   } finally {
     avatarBusy.value = false;
   }
+}
+
+function savePreset(sheet: HTMLImageElement, preset: AvatarPreset) {
+  return saveAvatar(() => presetFile(sheet, preset));
 }
 
 async function removeAvatar(): Promise<void> {
@@ -595,6 +603,14 @@ onMounted(() => {
                   type="button"
                   class="btn btn-sm"
                   :disabled="avatarBusy"
+                  @click="avatarError = ''; presetOpen = true"
+                >
+                  内置头像
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :disabled="avatarBusy"
                   data-testid="profile-avatar-change-btn"
                   @click="pickAvatar"
                 >
@@ -892,11 +908,18 @@ onMounted(() => {
     </div>
 
     <!-- Avatar Crop & Progressive Compression Modal -->
+    <AvatarPresetModal
+      v-if="presetOpen"
+      :busy="avatarBusy"
+      :error="avatarError"
+      @close="presetOpen = false; avatarError = ''"
+      @save="savePreset"
+    />
     <AvatarCropModal
       :open="cropModalOpen"
       :file="pendingCropFile"
       @close="onCropClose"
-      @cropped="uploadCroppedAvatar"
+      @cropped="saveAvatar"
       @decode-failed="onCropDecodeFailed"
     />
 
