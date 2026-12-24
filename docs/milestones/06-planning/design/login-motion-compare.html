@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录页三种动效角度对比</title>
+<style>
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:14px/1.5 system-ui,"PingFang SC",sans-serif;color:#171c26}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #d9dee8}
+button{font:inherit;background:#fff;border:1px solid #c9d2df;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#171c26;border-color:#171c26;color:#fff}
+a{margin-left:auto;color:#33599a}
+iframe{flex:1;width:100%;border:0}
+</style>
+</head>
+<body>
+<nav aria-label="选择登录页方案">
+  <button data-src="login-outline.html">描形入字</button>
+  <button data-src="login-mosaic.html">归位成台</button>
+  <button data-src="login-specimen.html">字样长卷</button>
+  <button data-src="login.html">原稿（点阵 R）</button>
+  <a id="open" target="_blank">单独打开当前稿</a>
+</nav>
+<iframe id="view" title="登录页方案预览"></iframe>
+<script>
+const tabs=[...document.querySelectorAll('button')]
+function pick(tab){
+  tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===tab)))
+  document.getElementById('view').src=document.getElementById('open').href=tab.dataset.src
+}
+tabs.forEach(t=>t.onclick=()=>pick(t))
+pick(tabs[0])
+</script>
+</body>
+</html>

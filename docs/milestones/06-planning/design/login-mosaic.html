@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>归位成台 · Rinova Iconfont</title>
+<style>
+:root{--cobalt:#2846b4;--deep:#1d3488;--sun:#ffc445;--ink:#111a33;--dim:#56607a;--line:#d9def0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC",sans-serif;min-height:100svh;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#tools{position:fixed;z-index:30;right:14px;bottom:12px;display:flex;gap:8px;font-size:13px}
+#tools button{background:#fff;border:1px solid var(--line);padding:5px 11px}
+#tools button[aria-pressed=true]{background:var(--sun);border-color:var(--sun)}
+#wall{position:fixed;inset:0;perspective:900px;overflow:hidden}
+.tile{position:absolute;left:0;top:0;display:grid;place-items:center;background:var(--cobalt);color:#c9d4ff;border:0;backface-visibility:hidden}
+.tile svg{width:38%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.hot{background:var(--sun);color:var(--ink)}
+#stage{position:relative;z-index:2;min-height:100svh;display:grid;place-items:center;padding:24px 18px 60px;pointer-events:none}
+#card{pointer-events:auto;width:min(100%,400px);background:#fff;padding:36px 34px 30px;box-shadow:0 30px 70px -20px #07104088}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:24px}
+.brand i{width:22px;height:22px;background:linear-gradient(var(--sun),var(--sun)) 100% 0/45% 45% no-repeat,linear-gradient(var(--cobalt),var(--cobalt)) 0 0/45% 100% no-repeat,linear-gradient(var(--cobalt),var(--cobalt)) 100% 100%/45% 45% no-repeat}
+h1{font-size:32px;line-height:1.3;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+.sub{margin:0 0 22px;color:var(--dim)}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
+input{width:100%;height:48px;border:2px solid var(--line);padding:0 13px;border-radius:0;outline:0}
+input:focus{border-color:var(--cobalt)}
+.pw{position:relative}.pw input{padding-right:60px}
+#eye{position:absolute;right:4px;top:8px;height:32px;border:0;background:none;color:var(--cobalt);font-size:13px}
+#error{color:#b4233c;font-size:13px;min-height:22px;margin-top:4px}
+#submit{width:100%;height:50px;border:0;background:var(--cobalt);color:#fff;font-weight:700;position:relative;overflow:hidden}
+#submit:hover{background:var(--deep)}
+#submit:disabled{cursor:wait}
+.note{margin:16px 0 0;font-size:13px;color:var(--dim)}
+#app{position:fixed;inset:0;z-index:5;overflow:auto;pointer-events:none}
+#head{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:26px;padding:0 28px;background:#fff;border-top:4px solid var(--cobalt);border-bottom:1px solid var(--line)}
+#head span{color:var(--dim);font-size:14px}
+#title{position:absolute;left:var(--gx);top:88px}
+#title h2{margin:0;font-size:26px;outline:0}
+#title p{margin:0;color:var(--dim);font-size:13px}
+#again{position:absolute;pointer-events:auto;left:var(--gx);border:2px solid var(--cobalt);background:#fff;color:var(--cobalt);padding:7px 18px;font-weight:600}
+@media(max-width:560px){
+ #card{padding:24px 22px}
+ .brand{margin-bottom:14px}h1{font-size:26px}
+ #head{padding:0 16px;gap:16px}#head span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+<main id="stage">
+  <form id="card" novalidate autocomplete="off">
+    <div class="brand in"><i></i>Rinova Iconfont</div>
+    <h1 class="in">图标各就各位</h1>
+    <p class="sub in">登录后接着上次的草稿往下做。</p>
+    <div class="in"><label for="user">账号</label><input id="user" value="lin.xia" placeholder="管理员分配的账号"></div>
+    <div class="in"><label for="pw">密码</label><div class="pw"><input id="pw" type="password" value="demo-only-1234" autocomplete="new-password" placeholder="输入密码"><button id="eye" type="button" aria-pressed="false">显示</button></div></div>
+    <div id="error" role="alert"></div>
+    <button id="submit" class="in">进入工作台</button>
+    <p class="note in">账号由管理员统一创建，不支持公开注册。忘记密码请联系管理员重置。</p>
+  </form>
+</main>
+<section id="app" hidden>
+  <div id="head"><strong>Rinova Iconfont</strong><span>项目管理</span><span>模拟工作台</span></div>
+  <div id="title"><h2 tabindex="-1">已进入工作台</h2><p>演示用的占位页面，没有连接任何服务。</p></div>
+  <button id="again">再体验一次</button>
+</section>
+<div id="tools"><button id="slow" aria-pressed="false">慢放</button><button id="replay">重播入场</button></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let slow=1,run=0,tiles=[],size=0,phase='login'
+const E='cubic-bezier(.2,.8,.2,1)'
+const go=(el,frames,dur,delay=0,easing=E)=>el.animate(frames,{duration:reduced.matches?0:dur*slow,delay:reduced.matches?0:delay*slow,easing,fill:'both'})
+const wait=ms=>new Promise(r=>setTimeout(r,reduced.matches?0:ms*slow))
+const card=$('#card'),app=$('#app'),stage=$('#stage'),wall=$('#wall'),submit=$('#submit'),pw=$('#pw'),eye=$('#eye'),err=$('#error')
+const ICONS=['M3 11 12 3l9 8v10h-6v-6H9v6H3Z','M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5 12 5 5','M6 17V10a6 6 0 0 1 12 0v7l2 2H4Zm4 4h4','M12 3v12m-5-5 5 5 5-5M4 20h16','M4 6h16v14H4Zm0 5h16M9 3v5m6-5v5','M12 20 4 12C0 7 8 1 12 8c4-7 12-1 8 4Z','M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 21c1-8 15-8 16 0','M3 6h7l2 2h9v12H3Z','M5 4h14v17l-7-5-7 5Z','M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z','M4 12l5 5L20 6','M12 5v14M5 12h14','M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z','M3 5h18v14H3Zm0 1 9 7 9-7','M6 11h12v10H6Zm2 0V8a4 4 0 0 1 8 0v3','M8 5l12 7-12 7Z','M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c-5 5-5 13 0 18c5-5 5-13 0-18','M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14','M4 20l4-1L19 8l-3-3L5 16Z','M7 18a5 5 0 1 1 1-10a6 6 0 0 1 11 3a3.5 3.5 0 0 1-1 7Z','M4 5h16v11H9l-5 4Z','M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2','M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10','M5 21V4h13l-3 5 3 5H5']
+
+function build(){
+  wall.textContent='';tiles=[]
+  const cols=Math.max(4,Math.round(innerWidth/92))
+  size=innerWidth/cols
+  const rows=Math.ceil(Math.max(innerHeight,stage.offsetHeight)/size)
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const el=document.createElement('div'),i=tiles.length
+    el.className='tile'+((r*7+c*3)%23===4?' hot':'')
+    el.style.cssText=`width:${size-3}px;height:${size-3}px;translate:${c*size+1.5}px ${r*size+1.5}px`
+    wall.append(el)
+    tiles.push({el,x:c*size+1.5,y:r*size+1.5,d:Math.hypot(c+.5-cols/2,r+.5-rows/2),i})
+  }
+  // 按离中心的远近发图标，飞进工作台的那批因此互不重复
+  ;[...tiles].sort((a,b)=>a.d-b.d).forEach((t,i)=>t.el.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICONS[i%ICONS.length]}"/></svg>`)
+}
+function show(on){pw.type=on?'text':'password';eye.textContent=on?'隐藏':'显示';eye.setAttribute('aria-pressed',String(on))}
+// 入场：图标砖从中心向外翻面，卡片随后由一条横缝撑开
+function enter(){
+  run++;phase='login'
+  document.getAnimations().forEach(a=>a.cancel())
+  app.hidden=true;stage.hidden=false;card.inert=false;card.reset();show(false);err.textContent=''
+  submit.disabled=false;submit.textContent='进入工作台';document.body.style.background=''
+  scrollTo(0,0);build()
+  tiles.forEach(t=>go(t.el,[{transform:'rotateY(-100deg) scale(.7)',opacity:0},{transform:'none',opacity:1}],620,t.d*85))
+  go(card,[{clipPath:'inset(49.5% 50% 49.5% 50%)'},{clipPath:'inset(49.5% 0% 49.5% 0%)',offset:.4},{clipPath:'inset(-20% -20% -20% -20%)'}],820,420,'cubic-bezier(.7,0,.2,1)')
+  $$('#card .in').forEach((el,i)=>go(el,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],460,900+i*60))
+}
+function layout(){
+  const small=innerWidth<561,cols=small?4:8,count=small?16:24
+  const w=Math.min(innerWidth-32,960),gx=(innerWidth-w)/2,cell=w/cols
+  app.style.setProperty('--gx',gx+'px')
+  $('#again').style.top=164+Math.ceil(count/cols)*cell+20+'px'
+  return{cols,count,gx,cell}
+}
+// 退场：卡片折回成一条缝 → 中心那批砖飞到工作台网格里 → 其余翻走 → 顶栏落下
+async function leave(){
+  const me=run;phase='app'
+  card.inert=true;scrollTo(0,0)
+  $$('#card .in').forEach((el,i)=>go(el,[{opacity:1},{opacity:0}],180,i*25))
+  go(card,[{clipPath:'inset(-20% -20% -20% -20%)'},{clipPath:'inset(49.5% 0% 49.5% 0%)',offset:.65},{clipPath:'inset(49.5% 50% 49.5% 50%)'}],560,180,'cubic-bezier(.7,0,.2,1)')
+  await wait(560);if(me!==run)return
+  const g=layout()
+  const order=[...tiles].sort((a,b)=>a.d-b.d)
+  const chosen=order.slice(0,g.count).sort((a,b)=>a.y-b.y||a.x-b.x)
+  const keep=new Set(chosen)
+  tiles.filter(t=>!keep.has(t)).forEach(t=>go(t.el,[{transform:'none',opacity:1},{transform:'rotateY(100deg) scale(.6)',opacity:0}],420,t.d*40,'cubic-bezier(.5,0,.8,.3)'))
+  document.body.style.background='#fff'
+  go(document.body,[{backgroundColor:'#1d3488'},{backgroundColor:'#ffffff'}],800,200)
+  chosen.forEach((t,i)=>{
+    const s=(g.cell-1)/(size-3),x=g.gx+(i%g.cols)*g.cell,y=164+Math.floor(i/g.cols)*g.cell
+    const hot=t.el.classList.contains('hot')
+    go(t.el,[
+      {translate:`${t.x}px ${t.y}px`,scale:'1',transformOrigin:'0 0',backgroundColor:hot?'#ffc445':'#2846b4',color:hot?'#111a33':'#c9d4ff'},
+      {translate:`${x}px ${y}px`,scale:String(s),transformOrigin:'0 0',backgroundColor:'#f0f3fd',color:'#111a33'}
+    ],900,120+i*22,'cubic-bezier(.75,0,.15,1)')
+  })
+  await wait(900);if(me!==run)return
+  app.hidden=false
+  go($('#head'),[{transform:'translateY(-100%)'},{transform:'none'}],460)
+  go($('#title'),[{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],460,160)
+  go($('#again'),[{opacity:0},{opacity:1}],300,500)
+  await wait(700);if(me!==run)return
+  stage.hidden=true
+  $('#title h2').focus({preventScroll:true})
+}
+card.onsubmit=async e=>{
+  e.preventDefault()
+  if(submit.disabled)return
+  const empty=[$('#user'),pw].find(i=>!i.value.trim())
+  if(empty){err.textContent=empty===pw?'请输入密码':'请输入账号';empty.focus();return}
+  err.textContent='';show(false);submit.disabled=true;submit.textContent='正在核对';const me=run
+  // 等待时黄色砖沿中心扩散一圈
+  if(!reduced.matches)tiles.forEach(t=>t.el.animate([{filter:'brightness(1)'},{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:420*slow,delay:t.d*70*slow}))
+  await wait(900);if(me===run)leave()
+}
+eye.onclick=()=>show(pw.type==='password')
+$('#replay').onclick=enter
+$('#again').onclick=()=>{enter();$('#user').focus({preventScroll:true})}
+$('#slow').onclick=e=>{slow=slow===1?4:1;e.target.setAttribute('aria-pressed',String(slow>1));enter()}
+let last=innerWidth,timer
+addEventListener('resize',()=>{if(innerWidth===last)return;last=innerWidth;clearTimeout(timer);timer=setTimeout(enter,200)})
+enter()
+</script>
+</body>
+</html>
