@@ -13,6 +13,7 @@ import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
 import { sourcesApi } from '../api/sources';
 import AdminAiConfigPanel from '../components/admin/AdminAiConfigPanel.vue';
+import AdminLoginLogsPanel from '../components/admin/AdminLoginLogsPanel.vue';
 import AdminSiteBackupPanel from '../components/admin/AdminSiteBackupPanel.vue';
 import AppIcon from '../components/base/AppIcon.vue';
 import RButton from '../components/base/RButton.vue';
@@ -36,7 +37,7 @@ import { formatErrorMessage } from '../utils/error-messages';
 import { formatDate, formatDateTime } from '../utils/format';
 import { formatFileSize } from '../utils/release';
 
-type AdminTab = 'members' | 'backup' | 'offline-sync' | 'ai';
+type AdminTab = 'members' | 'backup' | 'offline-sync' | 'ai' | 'login-logs';
 type MemberStatusFilter = 'all' | 'active' | 'disabled';
 type ConfirmType = 'reset' | 'disable' | 'enable';
 
@@ -77,6 +78,11 @@ const ADMIN_SECTIONS: ReadonlyArray<{
     label: 'AI 服务',
     subtitle: '配置模型服务商连接、加密密钥与可用模型；通过合规测试并启用后对成员生效。',
   },
+  {
+    id: 'login-logs',
+    label: '登录日志',
+    subtitle: '回查平台账号的登录时间、来源客户端与认证结果；默认保留最近 90 天，仅管理员可见。',
+  },
 ];
 
 const SCHEDULE_OPTIONS: SelectOption[] = [
@@ -93,7 +99,7 @@ const runtime = useRuntimeStore();
 const toast = useToastStore();
 
 function normalizeTab(raw: unknown): AdminTab {
-  if (raw === 'backup' || raw === 'ai') {
+  if (raw === 'backup' || raw === 'ai' || raw === 'login-logs') {
     return raw;
   }
   if (raw === 'offline-sync' || raw === 'sync') {
@@ -1346,7 +1352,10 @@ onMounted(() => {
         </div>
 
         <!-- ==================== TAB 4: AI SERVICE ==================== -->
-        <AdminAiConfigPanel v-else />
+        <AdminAiConfigPanel v-else-if="activeTab === 'ai'" />
+
+        <!-- ==================== TAB 5: LOGIN LOGS ==================== -->
+        <AdminLoginLogsPanel v-else-if="activeTab === 'login-logs'" />
       </section>
     </div>
 

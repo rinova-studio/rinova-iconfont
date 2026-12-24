@@ -20,7 +20,12 @@ import { aiRoutes } from './modules/ai/routes.js';
 import { createAiService } from './modules/ai/service.js';
 import type { AiFetchFn } from './modules/ai/provider.js';
 import { authRoutes } from './modules/auth/routes.js';
-import { createAuthService } from './modules/auth/service.js';
+import { createAuthService, type LoginBeforeCheck } from './modules/auth/service.js';
+import { loginLogsRoutes } from './modules/login-logs/routes.js';
+import {
+  createLoginLogsCleanupScheduler,
+  createLoginLogsService,
+} from './modules/login-logs/service.js';
 import { backupsRoutes } from './modules/backups/routes.js';
 import { createBackupsService } from './modules/backups/service.js';
 import { createSiteBackupService, type SiteBackupHooks } from './modules/backups/site-backup.js';
@@ -59,6 +64,9 @@ export interface BuildAppOptions {
   logger?: boolean;
   siteBackupHooks?: SiteBackupHooks;
   aiFetchFn?: AiFetchFn;
+  beforeLogin?: LoginBeforeCheck;
+  loginLogsNow?: () => number;
+  loginLogsCleanupIntervalMs?: number;
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
@@ -77,7 +85,25 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const sqlite = databaseHolder.sqlite;
   const orm = databaseHolder.orm;
   app.decorate('databaseHolder', databaseHolder);
-  const authService = createAuthService({ sqlite, orm, config });
+  const loginLogsService = createLoginLogsService({
+    orm,
+    now: options.loginLogsNow,
+  });
+  const loginLogsCleanupScheduler = createLoginLogsCleanupScheduler({
+    loginLogsService,
+    intervalMs: options.loginLogsCleanupIntervalMs,
+    now: options.loginLogsNow,
+    onError: (error) => {
+      app.log.warn({ err: error }, '登录日志定期清理失败');
+    },
+  });
+  const authService = createAuthService({
+    sqlite,
+    orm,
+    config,
+    loginLogsService,
+    beforeLogin: options.beforeLogin,
+  });
   const tokensService = createTokensService({ sqlite, orm });
   const usersService = createUsersService({ sqlite, orm, config });
   const dataPaths = getDataPaths(config.dataDir);
@@ -108,11 +134,24 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const adminSourcesService = createAdminSourcesService({ sqlite, orm, config });
   const syncService = createSyncService({ sqlite, orm, config });
   const syncScheduler = createSyncScheduler({ orm, syncService });
+  const backgroundScheduler = {
+    start() {
+      syncScheduler.start();
+      loginLogsCleanupScheduler.start();
+    },
+    stop() {
+      syncScheduler.stop();
+      loginLogsCleanupScheduler.stop();
+    },
+    isRunning() {
+      return syncScheduler.isRunning() || loginLogsCleanupScheduler.isRunning();
+    },
+  };
   const siteBackupService = createSiteBackupService({
     config,
     paths: dataPaths,
     holder: databaseHolder,
-    scheduler: syncScheduler,
+    scheduler: backgroundScheduler,
     hooks: options.siteBackupHooks,
   });
   const hasProjectsTable = sqlite
@@ -184,6 +223,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   app.register(healthRoutes, { sqlite });
   app.register(authRoutes, { config, authService });
+  app.register(loginLogsRoutes, { loginLogsService });
   app.register(tokensRoutes, { tokensService });
   app.register(usersRoutes, { config, usersService });
   app.register(projectsRoutes, { projectsService, homeGalleryService });
@@ -196,9 +236,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(sourcesRoutes, { sourcesService, adminSourcesService, config });
   app.register(adminSourcesRoutes, { adminService: adminSourcesService, config });
   app.register(syncRoutes, { syncService, orm, config });
-  syncScheduler.start();
+  backgroundScheduler.start();
   app.addHook('onClose', async () => {
-    syncScheduler.stop();
+    backgroundScheduler.stop();
   });
 
   return app;

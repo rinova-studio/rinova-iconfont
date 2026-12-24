@@ -329,3 +329,27 @@ export const apiTokens = sqliteTable(
   },
   (table) => [index('idx_api_tokens_user_id').on(table.userId)],
 );
+
+export const loginLogs = sqliteTable(
+  'login_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    username: text('username').notNull(),
+    displayName: text('display_name'),
+    ipAddress: text('ip_address'),
+    deviceName: text('device_name'),
+    osName: text('os_name'),
+    browserName: text('browser_name'),
+    status: text('status', { enum: ['success', 'failed'] }).notNull(),
+    failureReason: text('failure_reason', {
+      enum: ['invalid_credentials', 'account_disabled', 'rate_limited'],
+    }),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [
+    index('idx_login_logs_created_at_id').on(table.createdAt, table.id),
+    index('idx_login_logs_username_created_at').on(table.username, table.createdAt),
+    index('idx_login_logs_status_created_at').on(table.status, table.createdAt),
+  ],
+);

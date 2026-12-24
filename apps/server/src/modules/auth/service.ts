@@ -12,6 +12,7 @@ import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
 import { sessions, systemSettings, users } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
+import type { LoginLogsService } from '../login-logs/service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { createSessionToken, hashSessionToken } from './session.js';
 
@@ -21,7 +22,16 @@ export type UserRow = typeof users.$inferSelect;
 
 export interface SessionClientMeta {
   userAgent?: string;
+  ipAddress?: string;
 }
+
+export interface LoginBeforeCheckContext {
+  username: string;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+export type LoginBeforeCheck = (context: LoginBeforeCheckContext) => void | Promise<void>;
 
 export interface SessionResult {
   user: AuthUser;
@@ -47,6 +57,8 @@ export interface AuthServiceDeps {
   sqlite: SqliteDatabase;
   orm: OrmDatabase;
   config: AppConfig;
+  loginLogsService?: LoginLogsService;
+  beforeLogin?: LoginBeforeCheck;
 }
 
 export function toAuthUser(row: UserRow): AuthUser {
@@ -84,7 +96,27 @@ export function insertSession(
 }
 
 export function createAuthService(deps: AuthServiceDeps): AuthService {
-  const { sqlite, orm, config } = deps;
+  const { sqlite, orm, config, loginLogsService, beforeLogin } = deps;
+
+  function recordLoginSafely(
+    input: Parameters<LoginLogsService['recordAttempt']>[0],
+  ): void {
+    if (!loginLogsService) {
+      return;
+    }
+    try {
+      loginLogsService.recordAttempt(input);
+    } catch {
+      // 日志写入失败不应改变登录认证结果或对外提示。
+    }
+  }
+
+  function isRateLimitError(error: unknown): boolean {
+    if (!(error instanceof AppError)) {
+      return false;
+    }
+    return error.statusCode === 429 || error.code === ERROR_CODES.RATE_LIMITED;
+  }
 
   function isInitialized(): boolean {
     const row = orm
@@ -159,17 +191,72 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
     },
 
     async login(input: LoginInput, meta?: SessionClientMeta): Promise<SessionResult> {
+      if (beforeLogin) {
+        try {
+          await beforeLogin({
+            username: input.username,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          });
+        } catch (error) {
+          if (isRateLimitError(error)) {
+            const matched = orm
+              .select({ id: users.id, username: users.username, displayName: users.displayName })
+              .from(users)
+              .where(eq(users.username, input.username))
+              .get();
+            recordLoginSafely({
+              userId: matched?.id ?? null,
+              username: matched?.username ?? input.username,
+              displayName: matched?.displayName ?? null,
+              ipAddress: meta?.ipAddress,
+              userAgent: meta?.userAgent,
+              status: 'failed',
+              failureReason: 'rate_limited',
+            });
+          }
+          throw error;
+        }
+      }
+
       const row = orm.select().from(users).where(eq(users.username, input.username)).get();
       if (!row) {
+        recordLoginSafely({
+          userId: null,
+          username: input.username,
+          displayName: null,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          status: 'failed',
+          failureReason: 'invalid_credentials',
+        });
         throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, '账号或密码错误');
       }
 
       const valid = await verifyPassword(input.password, row.passwordHash);
       if (!valid) {
+        recordLoginSafely({
+          userId: row.id,
+          username: row.username,
+          displayName: row.displayName,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          status: 'failed',
+          failureReason: 'invalid_credentials',
+        });
         throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, '账号或密码错误');
       }
 
       if (!row.isActive) {
+        recordLoginSafely({
+          userId: row.id,
+          username: row.username,
+          displayName: row.displayName,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          status: 'failed',
+          failureReason: 'account_disabled',
+        });
         throw new AppError(
           403,
           ERROR_CODES.ACCOUNT_DISABLED,
@@ -179,15 +266,27 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 
       const now = Date.now();
       const token = createSessionToken();
-      orm.delete(sessions).where(lt(sessions.expiresAt, now)).run();
-      const expiresAt = insertSession(
-        orm,
-        row.id,
-        token,
-        config.sessionTtlHours,
-        now,
-        meta?.userAgent,
-      );
+      const expiresAt = withImmediateTransaction(sqlite, () => {
+        orm.delete(sessions).where(lt(sessions.expiresAt, now)).run();
+        const nextExpiresAt = insertSession(
+          orm,
+          row.id,
+          token,
+          config.sessionTtlHours,
+          now,
+          meta?.userAgent,
+        );
+        recordLoginSafely({
+          userId: row.id,
+          username: row.username,
+          displayName: row.displayName,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          status: 'success',
+          failureReason: null,
+        });
+        return nextExpiresAt;
+      });
 
       return { user: toAuthUser(row), token, expiresAt };
     },
