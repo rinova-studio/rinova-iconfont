@@ -49,6 +49,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   clear: [];
+  exit: [];
   move: [];
   remove: [id: string];
   addToBasket: [];
@@ -373,7 +374,7 @@ onBeforeUnmount(() => {
 <template>
   <SelectionDock :items="selected" data-testid="inline-batch-copy-bar"
     :busy="committing || deleting || exporting" :step="choosing"
-    @clear="emit('clear')" @remove="emit('remove', $event)" @back="cancelCopy">
+    @clear="emit('clear')" @exit="emit('exit'); emit('clear')" @remove="emit('remove', $event)" @back="cancelCopy">
     <template #actions>
       <button v-if="choosing" class="btn btn-sm" :disabled="committing" @click="cancelCopy">取消复制</button>
       <template v-else>

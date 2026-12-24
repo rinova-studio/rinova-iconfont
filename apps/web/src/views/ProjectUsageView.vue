@@ -47,7 +47,7 @@ const loadError = ref('');
 const activeGroup = ref('__all__');
 const search = ref('');
 const specimenBg = ref<'light' | 'dark'>('light');
-const previewSize = ref(34);
+const previewSize = ref(32);
 
 const multiSelect = ref(false);
 const selectedIds = ref<string[]>([]);
@@ -57,6 +57,13 @@ const downloadingZip = ref(false);
 const guideOpen = ref(false);
 const gridScrollEl = ref<HTMLElement | null>(null);
 
+const previewSizeOptions: SelectOption[] = [
+  { value: '24', label: '24 px', mono: true },
+  { value: '32', label: '32 px', mono: true },
+  { value: '40', label: '40 px', mono: true },
+  { value: '48', label: '48 px', mono: true },
+];
+
 const currentRelease = computed(
   () => releases.value.find((r) => r.id === selectedReleaseId.value) ?? null,
 );
@@ -64,7 +71,7 @@ const currentRelease = computed(
 const releaseOptions = computed<SelectOption[]>(() =>
   releases.value.map((rel, idx) => ({
     value: rel.id,
-    label: `${formatVersionLabel(rel.version)}${idx === 0 ? ' (最新)' : ''} · ${rel.iconCount} 枚`,
+    label: `${formatVersionLabel(rel.version)}${idx === 0 ? ' · 最新' : ''} (${rel.iconCount})`,
     mono: true,
   })),
 );
@@ -84,7 +91,7 @@ const groupTabs = computed(() => {
     }
   }
   const tabs: Array<{ key: string; label: string; count: number }> = [
-    { key: '__all__', label: '全部', count: allIcons.value.length },
+    { key: '__all__', label: '全部图标', count: allIcons.value.length },
   ];
   for (const [name, count] of counts.entries()) {
     tabs.push({ key: name, label: name, count });
@@ -96,7 +103,7 @@ const groupTabs = computed(() => {
 });
 
 const filteredIcons = computed(() => {
-  const q = search.value.trim().toLowerCase();
+  const q = search.value.trim().toLowerCase().replace(/^u\+/i, '');
   return allIcons.value.filter((icon) => {
     if (activeGroup.value === '__ungrouped__' && icon.groupName) {
       return false;
@@ -120,7 +127,6 @@ const filteredIcons = computed(() => {
     );
   });
 });
-
 
 function resolveSvg(icon: ReleaseIconItem): string {
   if (icon.mode === 'font' && icon.monochromeSvg) {
@@ -151,6 +157,25 @@ const specimenIcons = computed<SpecimenIconView[]>(() => {
 const activeIcon = computed(
   () => allIcons.value.find((i) => i.id === activeIconId.value) ?? null,
 );
+
+const activeFilteredIndex = computed(() =>
+  activeIconId.value ? filteredIcons.value.findIndex((i) => i.id === activeIconId.value) : -1,
+);
+
+const canStepPrev = computed(() => activeFilteredIndex.value > 0);
+const canStepNext = computed(
+  () =>
+    activeFilteredIndex.value >= 0 &&
+    activeFilteredIndex.value < filteredIcons.value.length - 1,
+);
+
+function stepInspector(delta: -1 | 1): void {
+  const nextIdx = activeFilteredIndex.value + delta;
+  const target = filteredIcons.value[nextIdx];
+  if (target) {
+    activeIconId.value = target.id;
+  }
+}
 
 const inspectorData = computed<InspectorIconData | null>(() => {
   const icon = activeIcon.value;
@@ -326,6 +351,11 @@ function toggleMultiSelect(): void {
   }
 }
 
+function exitMultiSelect(): void {
+  multiSelect.value = false;
+  selectedIds.value = [];
+}
+
 function toggleCheck(id: string): void {
   if (selectedIds.value.includes(id)) {
     selectedIds.value = selectedIds.value.filter((item) => item !== id);
@@ -341,6 +371,33 @@ function toggleSelectAllVisible(): void {
 function handleCopiedRemoveSucceeded(ids: string[]): void {
   const removeSet = new Set(ids);
   selectedIds.value = selectedIds.value.filter((id) => !removeSet.has(id));
+}
+
+function handleQuickBasket(item: SpecimenIconView): void {
+  const raw = allIcons.value.find((i) => i.id === item.id);
+  if (!raw || !project.value || !currentRelease.value) {
+    return;
+  }
+  const { added } = basket.addMany([
+    {
+      sourceType: 'release',
+      sourceProjectId: project.value.id,
+      sourceProjectName: project.value.name,
+      sourceReleaseId: currentRelease.value.id,
+      sourceReleaseVersion: formatVersionLabel(currentRelease.value.version),
+      sourceIconId: raw.id,
+      slug: raw.slug,
+      displayName: raw.displayName,
+      svg: resolveSvg(raw),
+    },
+  ]);
+  toast.show(
+    added > 0 ? `已将「${raw.displayName || raw.slug}」加入图标篮` : '该图标已在图标篮中',
+    {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    },
+  );
 }
 
 function handleAddSelectedToBasket(): void {
@@ -360,11 +417,15 @@ function handleAddSelectedToBasket(): void {
       svg: item.svg,
     })),
   );
-  if (added > 0) {
-    toast.show(`已加入图标篮 ${added} 个图标${skipped > 0 ? `（跳过重复 ${skipped} 个）` : ''}`);
-  } else {
-    toast.show('所选图标均已在图标篮中');
-  }
+  toast.show(
+    added > 0
+      ? `已加入图标篮 ${added} 枚${skipped > 0 ? `，其余已在篮中` : ''}`
+      : '所选图标均已在图标篮中',
+    {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    },
+  );
 }
 
 function toggleActiveInBasket(): void {
@@ -374,8 +435,15 @@ function toggleActiveInBasket(): void {
   }
   const key = `${project.value.id}::release::${currentRelease.value.id}::${icon.id}`;
   if (activeInBasket.value) {
-    basket.removeKeys([key]);
-    toast.show(`已将 ${icon.displayName} 移出图标篮`);
+    const removed = basket.removeKeys([key]);
+    toast.show(`已将「${icon.displayName || icon.slug}」移出图标篮`, {
+      action: {
+        label: '撤销',
+        onClick: () => {
+          basket.restoreMany(removed);
+        },
+      },
+    });
   } else {
     basket.addMany([
       {
@@ -390,7 +458,10 @@ function toggleActiveInBasket(): void {
         svg: resolveSvg(icon),
       },
     ]);
-    toast.show(`已将 ${icon.displayName} 加入图标篮`);
+    toast.show(`已将「${icon.displayName || icon.slug}」加入图标篮`, {
+      tone: 'ok',
+      action: { label: '打开图标篮', onClick: () => basket.openDrawer() },
+    });
   }
 }
 
@@ -407,7 +478,7 @@ async function exportSelectedSvg(): Promise<void> {
       'adjusted',
     );
     saveBlob(blob, filename || `${project.value.slug}-${currentRelease.value.version}-svg.zip`);
-    toast.show(`已导出 ${selectedIds.value.length} 个 SVG`);
+    toast.show(`已导出 ${selectedIds.value.length} 枚 SVG`, 'ok');
   } catch (error) {
     toast.show(formatErrorMessage(error, '导出 SVG 失败'), 'danger');
   } finally {
@@ -426,7 +497,7 @@ async function downloadReleaseZip(): Promise<void> {
       currentRelease.value.id,
     );
     saveBlob(blob, filename || `${project.value.slug}-${currentRelease.value.version}.zip`);
-    toast.show(`已下载 ${formatVersionLabel(currentRelease.value.version)} ZIP`);
+    toast.show(`已下载 ${formatVersionLabel(currentRelease.value.version)} ZIP`, 'ok');
   } catch (error) {
     toast.show(formatErrorMessage(error, '下载 ZIP 失败'), 'danger');
   } finally {
@@ -440,7 +511,9 @@ async function selectInspectorIcon(icon: SpecimenIconView): Promise<void> {
   activeIconId.value = icon.id;
   if (wasClosed) {
     await nextTick();
-    const cell = gridScrollEl.value?.querySelector<HTMLElement>(`[data-icon-slug="${icon.slug}"]`);
+    const cell = gridScrollEl.value?.querySelector<HTMLElement>(
+      `[data-icon-slug="${icon.slug}"] .specimen-tile`,
+    );
     if (cell && gridScrollEl.value) {
       cell.scrollIntoView({ block: 'nearest' });
     } else if (gridScrollEl.value) {
@@ -454,7 +527,9 @@ async function closeInspector(restoreFocus = false): Promise<void> {
   activeIconId.value = null;
   if (restoreFocus && closingSlug) {
     await nextTick();
-    const cell = gridScrollEl.value?.querySelector<HTMLElement>(`[data-icon-slug="${closingSlug}"]`);
+    const cell = gridScrollEl.value?.querySelector<HTMLElement>(
+      `[data-icon-slug="${closingSlug}"] .specimen-tile`,
+    );
     if (cell) {
       cell.scrollIntoView({ block: 'nearest' });
       cell.focus();
@@ -469,7 +544,7 @@ function onEscapeInspector(event: KeyboardEvent): void {
   if (
     hasActivePopperLayer(document) ||
     hasActiveModalLayer(document) ||
-    Boolean(document.querySelector('.drawer-mask')) ||
+    Boolean(document.querySelector('.basket-drawer')) ||
     Boolean(document.querySelector('#appearance-menu'))
   ) {
     return;
@@ -490,13 +565,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="usage-shell">
-    <!-- Top Project Header (spec order: Left = 首页 / Name [Release] [Archived], Right = 管理此项目 -> 使用与安装指南 -> 下载版本 ZIP) -->
+    <!-- Top Project Header -->
     <header class="usage-head">
       <div class="usage-head-left">
-        <button type="button" class="btn btn-flat usage-crumb-link" @click="router.push('/home')">
-          首页
+        <button
+          type="button"
+          class="btn btn-flat usage-back-btn"
+          aria-label="返回图标广场"
+          title="返回图标广场"
+          @click="router.push('/home')"
+        >
+          <AppIcon name="back" :size="17" />
         </button>
-        <span class="crumb-sep" aria-hidden="true">/</span>
         <h2 class="usage-title">{{ project?.name || '图标库' }}</h2>
         <RSelect
           v-if="releases.length > 0"
@@ -511,17 +591,13 @@ onBeforeUnmount(() => {
 
       <div class="usage-head-right">
         <RouterLink class="btn btn-flat" :to="`/workbench/${projectId}/draft`">
-          管理此项目
+          <AppIcon name="edit" :size="14" />
+          <span>管理项目</span>
         </RouterLink>
 
-        <button
-          type="button"
-          class="btn"
-          :disabled="!currentRelease"
-          @click="guideOpen = true"
-        >
+        <button type="button" class="btn" :disabled="!currentRelease" @click="guideOpen = true">
           <AppIcon name="book" :size="14" />
-          <span>使用与安装指南</span>
+          <span>接入指南</span>
         </button>
 
         <button
@@ -531,96 +607,105 @@ onBeforeUnmount(() => {
           @click="downloadReleaseZip"
         >
           <AppIcon name="download" :size="14" />
-          <span>{{ downloadingZip ? '下载中...' : '下载版本 ZIP' }}</span>
+          <span>{{ downloadingZip ? '下载中...' : '下载 ZIP' }}</span>
         </button>
       </div>
     </header>
 
-    <!-- Toolbar -->
-    <div class="usage-toolbar">
-      <div class="usage-tools-left">
-        <div class="search-box usage-search">
-          <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
-          <input
-            v-model="search"
-            type="text"
-            class="input"
-            placeholder="搜索图标"
-            data-testid="usage-search-input"
-          />
-          <button
-            v-if="search"
-            type="button"
-            class="search-box-clear"
-            aria-label="清空搜索"
-            @click="search = ''"
-          >
-            <AppIcon name="close" :size="13" />
-          </button>
-        </div>
-
-        <span class="mono usage-count">共 {{ filteredIcons.length }} 枚</span>
-
-        <div v-if="groupTabs.length > 1" class="usage-group-tabs" role="tablist" aria-label="分组筛选">
-          <button
-            v-for="tab in groupTabs"
-            :key="tab.key"
-            type="button"
-            role="tab"
-            :aria-selected="activeGroup === tab.key"
-            class="subtab"
-            :class="{ active: activeGroup === tab.key }"
-            @click="activeGroup = tab.key"
-          >
-            {{ tab.label }} ({{ tab.count }})
-          </button>
-        </div>
-      </div>
-
-      <div class="usage-tools-right">
-        <div class="seg-filter" role="group" aria-label="样张底色">
-          <button
-            type="button"
-            class="seg-btn"
-            :class="{ active: specimenBg === 'light' }"
-            :aria-pressed="specimenBg === 'light'"
-            @click="specimenBg = 'light'"
-          >
-            <span class="surface-swatch swatch-light" aria-hidden="true"></span>
-            <span>浅底</span>
-          </button>
-          <button
-            type="button"
-            class="seg-btn"
-            :class="{ active: specimenBg === 'dark' }"
-            :aria-pressed="specimenBg === 'dark'"
-            @click="specimenBg = 'dark'"
-          >
-            <span class="surface-swatch swatch-dark" aria-hidden="true"></span>
-            <span>深底</span>
-          </button>
-        </div>
-
-        <button v-if="multiSelect" class="btn btn-sm" :disabled="!visibleIds.length" @click="toggleSelectAllVisible">
-              {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
-            </button>
-            <button
+    <!-- Workspace with Left Group Rail + Desktop CSS Subgrid Collection & Inspector -->
+    <div
+      class="usage-workspace"
+      :class="{ 'has-inspector': Boolean(inspectorData && !multiSelect) }"
+    >
+      <aside class="group-rail" aria-label="图标分组">
+        <h4 class="rail-title">图标分组</h4>
+        <button
+          v-for="tab in groupTabs"
+          :key="tab.key"
           type="button"
-          class="btn"
-          :class="{ 'btn-selected': multiSelect }"
-          :aria-pressed="multiSelect"
-          data-testid="usage-multiselect-btn"
-          @click="toggleMultiSelect"
+          class="rail-item"
+          :class="{ on: activeGroup === tab.key }"
+          @click="activeGroup = tab.key"
         >
-          <span>{{ multiSelect ? '退出多选' : '多选' }}</span>
+          <AppIcon :name="tab.key === '__all__' ? 'tiles' : 'folder'" :size="15" />
+          <span class="rail-label">{{ tab.label }}</span>
+          <small class="mono">{{ tab.count }}</small>
         </button>
-      </div>
-    </div>
+      </aside>
 
-    <!-- Main Split: Edge-to-Edge Continuous Grid + Non-modal Right Inspector -->
-    <div class="usage-split">
-      <div class="usage-main-col">
-        <div ref="gridScrollEl" class="usage-grid-scroll specimen-panel" :class="{ 'specimen-surface-dark': specimenBg === 'dark' }">
+      <section class="collection-col">
+        <div class="collection-tools">
+          <div class="search-box usage-search">
+            <span class="search-box-icon"><AppIcon name="search" :size="15" /></span>
+            <input
+              v-model="search"
+              type="search"
+              class="input"
+              placeholder="搜索名称、标识、Unicode"
+              data-testid="usage-search-input"
+            />
+            <button
+              v-if="search"
+              type="button"
+              class="search-box-clear"
+              aria-label="清空搜索"
+              @click="search = ''"
+            >
+              <AppIcon name="close" :size="13" />
+            </button>
+          </div>
+
+          <span class="tools-grow"></span>
+
+          <RSelect
+            :model-value="String(previewSize)"
+            :options="previewSizeOptions"
+            mono
+            class="size-select"
+            aria-label="预览尺寸"
+            @update:model-value="(val) => (previewSize = Number(val) || 32)"
+          />
+
+          <button
+            type="button"
+            class="btn btn-flat tool-icon-btn"
+            :class="{ on: specimenBg === 'dark' }"
+            :aria-pressed="specimenBg === 'dark'"
+            aria-label="切换预览底色"
+            title="切换预览底色"
+            @click="specimenBg = specimenBg === 'dark' ? 'light' : 'dark'"
+          >
+            <AppIcon :name="specimenBg === 'dark' ? 'sun' : 'moon'" :size="16" />
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            :class="{ 'btn-selected': multiSelect }"
+            :aria-pressed="multiSelect"
+            data-testid="usage-multiselect-btn"
+            @click="toggleMultiSelect"
+          >
+            <AppIcon name="layers" :size="14" />
+            <span>{{ multiSelect ? '退出多选' : '多选' }}</span>
+          </button>
+
+          <button
+            v-if="multiSelect"
+            type="button"
+            class="btn"
+            :disabled="!visibleIds.length"
+            @click="toggleSelectAllVisible"
+          >
+            {{ allVisibleSelected ? '取消全选' : '全选' }}
+          </button>
+        </div>
+
+        <div
+          ref="gridScrollEl"
+          class="usage-grid-scroll specimen-panel"
+          :class="{ 'specimen-surface-dark': specimenBg === 'dark' }"
+        >
           <div v-if="loadError" class="usage-state">
             <div class="form-error" role="alert">{{ loadError }}</div>
             <button type="button" class="btn btn-blue" @click="loadProjectAndReleases">重试</button>
@@ -644,25 +729,27 @@ onBeforeUnmount(() => {
             :specimen-bg="specimenBg"
             :glyph-size="previewSize"
             :editable="false"
-            empty-text="当前筛选条件下没有匹配的已发布图标"
+            empty-text="没有符合条件的图标"
             @select="selectInspectorIcon"
             @toggle-check="toggleCheck"
-          />
+            @quick-basket="handleQuickBasket"
+          >
+            <template #empty>
+              <div class="usage-empty-inner">
+                <p class="field-hint">没有符合条件的图标</p>
+                <button
+                  v-if="search || activeGroup !== '__all__'"
+                  type="button"
+                  class="btn"
+                  @click="search = ''; activeGroup = '__all__'"
+                >
+                  清除筛选
+                </button>
+              </div>
+            </template>
+          </IconSpecimenGrid>
         </div>
-
-        <InlineBatchCopyBar
-          v-if="multiSelect && currentRelease"
-          :source-project-id="projectId"
-          :selected-items="selectedBatchItems"
-          :editable-draft="false"
-          :exporting="exporting"
-          @clear="selectedIds = []"
-            @remove="toggleCheck"
-            @add-to-basket="handleAddSelectedToBasket"
-          @export-svg="exportSelectedSvg"
-          @copied="handleCopiedRemoveSucceeded"
-        />
-      </div>
+      </section>
 
       <IconInspectorPanel
         v-if="inspectorData && !multiSelect"
@@ -670,11 +757,30 @@ onBeforeUnmount(() => {
         :editable="false"
         :specimen-bg="specimenBg"
         :in-basket="activeInBasket"
+        :can-prev="canStepPrev"
+        :can-next="canStepNext"
         @close="closeInspector(true)"
+        @prev="stepInspector(-1)"
+        @next="stepInspector(1)"
         @update:specimen-bg="(val) => (specimenBg = val)"
         @toggle-basket="toggleActiveInBasket"
       />
     </div>
+
+    <!-- Floating Batch Dock positioned OUTSIDE the scrolling grid container -->
+    <InlineBatchCopyBar
+      v-if="multiSelect && currentRelease && selectedBatchItems.length > 0"
+      :source-project-id="projectId"
+      :selected-items="selectedBatchItems"
+      :editable-draft="false"
+      :exporting="exporting"
+      @clear="selectedIds = []"
+      @exit="exitMultiSelect"
+      @remove="toggleCheck"
+      @add-to-basket="handleAddSelectedToBasket"
+      @export-svg="exportSelectedSvg"
+      @copied="handleCopiedRemoveSucceeded"
+    />
 
     <InstallGuideDrawer
       v-if="project && currentRelease"
@@ -689,7 +795,9 @@ onBeforeUnmount(() => {
       :sample-font-slug="sampleFontIcon?.slug"
       :sample-svg-slug="sampleSvgOnlyIcon?.slug"
       :sample-glyph-svg="sampleFontIcon ? resolveSvg(sampleFontIcon) : undefined"
-      :sample-preserve-color="sampleFontIcon ? sampleFontIcon.mode === 'svg-only' && sampleFontIcon.isMulticolor : false"
+      :sample-preserve-color="
+        sampleFontIcon ? sampleFontIcon.mode === 'svg-only' && sampleFontIcon.isMulticolor : false
+      "
       :downloading="downloadingZip"
       @close="guideOpen = false"
       @download="downloadReleaseZip"
@@ -709,12 +817,13 @@ onBeforeUnmount(() => {
 
 .usage-head {
   flex-shrink: 0;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 10px var(--pad);
+  padding: 8px var(--edge);
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
@@ -727,24 +836,23 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.usage-crumb-link {
-  padding: 0 6px;
-}
-
-.crumb-sep {
-  color: var(--ink-3);
+.usage-back-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
 }
 
 .usage-title {
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--ink);
   margin: 0;
 }
 
 .release-select {
-  width: 210px;
+  width: 200px;
 }
 
 .usage-head-right {
@@ -754,85 +862,67 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.usage-toolbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px var(--pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.usage-tools-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  flex-wrap: wrap;
-  flex: 1;
-}
-
-.usage-search {
-  width: min(320px, 100%);
-}
-
-.usage-count {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.usage-group-tabs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  overflow-x: auto;
-}
-
-.usage-group-tabs .subtab {
-  height: 36px;
-}
-
-.usage-tools-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.surface-swatch {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--line-strong);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.swatch-light {
-  background: #ffffff;
-}
-
-.swatch-dark {
-  background: #19212f;
-}
-
-.btn-selected {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.usage-split {
+.usage-workspace {
   flex: 1;
   min-height: 0;
   display: flex;
   overflow: hidden;
 }
 
-.usage-main-col {
+.group-rail {
+  width: clamp(194px, 15vw, 248px);
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  padding: 18px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rail-title {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.rail-item {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.rail-item:hover,
+.rail-item.on {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.rail-item.on {
+  font-weight: 600;
+}
+
+.rail-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-item small {
+  color: inherit;
+  opacity: 0.82;
+}
+
+.collection-col {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -841,11 +931,51 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.collection-tools {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 58px;
+  padding: 9px var(--edge);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.usage-search {
+  flex: 1;
+  max-width: 390px;
+  min-width: 160px;
+}
+
+.tools-grow {
+  flex: 1;
+}
+
+.size-select {
+  width: 96px;
+}
+
+.tool-icon-btn {
+  width: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+}
+
+.tool-icon-btn.on,
+.btn-selected {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .usage-grid-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0;
+  overscroll-behavior: contain;
 }
 
 .usage-state {
@@ -853,23 +983,99 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: center;
 }
 
-@media (max-width: 800px) {
-  .usage-split {
-    flex-direction: column;
+.usage-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Desktop CSS Subgrid: aligns collection toolbar & inspector header bottom rule seamlessly */
+@media (min-width: 961px) {
+  .usage-workspace.has-inspector {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) clamp(334px, 28vw, 400px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .usage-workspace.has-inspector > .group-rail {
+    grid-row: 1 / -1;
+  }
+
+  .usage-workspace.has-inspector > .collection-col,
+  .usage-workspace.has-inspector > :deep(.inspector-panel) {
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
   }
 }
 
-@media (max-height: 540px), (max-width: 600px) and (max-height: 720px) {
-  .usage-shell,
-  .usage-split,
-  .usage-main-col,
-  .usage-grid-scroll {
-    height: auto;
-    overflow: visible;
+@media (max-width: 1140px) {
+  .group-rail {
+    width: 158px;
+    padding: 14px 6px;
+  }
+}
+
+@media (max-width: 960px) {
+  .usage-workspace {
+    flex-direction: column;
+    position: relative;
+  }
+
+  .group-rail {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 6px var(--edge);
+    gap: 6px;
+  }
+
+  .rail-title {
+    display: none;
+  }
+
+  .rail-item {
+    width: auto;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .usage-workspace.has-inspector > .group-rail,
+  .usage-workspace.has-inspector > .collection-col {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .usage-back-btn,
+  .tool-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .collection-tools {
+    padding: 7px var(--edge);
+  }
+
+  .usage-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .tools-grow {
+    display: none;
   }
 }
 </style>

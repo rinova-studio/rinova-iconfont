@@ -149,15 +149,44 @@ export const useBasketStore = defineStore('basket', () => {
     return { added, skipped };
   }
 
-  function removeKeys(keys: string[]): void {
+  function removeKeys(keys: string[]): BasketIconItem[] {
     const removeSet = new Set(keys);
+    const removed = items.value.filter((item) => removeSet.has(item.key));
+    if (removed.length === 0) {
+      return [];
+    }
     items.value = items.value.filter((item) => !removeSet.has(item.key));
     persist();
+    return removed;
   }
 
-  function clear(): void {
+  function clear(): BasketIconItem[] {
+    const removed = [...items.value];
+    if (removed.length === 0) {
+      return [];
+    }
     items.value = [];
     persist();
+    return removed;
+  }
+
+  function restoreMany(snapshots: BasketIconItem[]): number {
+    if (snapshots.length === 0) {
+      return 0;
+    }
+    const existing = new Set(items.value.map((item) => item.key));
+    const restored: BasketIconItem[] = [];
+    for (const snap of snapshots) {
+      if (!existing.has(snap.key)) {
+        existing.add(snap.key);
+        restored.push(snap);
+      }
+    }
+    if (restored.length > 0) {
+      items.value = [...restored, ...items.value];
+      persist();
+    }
+    return restored.length;
   }
 
   function openDrawer(): void {
@@ -177,6 +206,7 @@ export const useBasketStore = defineStore('basket', () => {
     addMany,
     removeKeys,
     clear,
+    restoreMany,
     openDrawer,
     closeDrawer,
   };

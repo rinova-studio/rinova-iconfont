@@ -8,23 +8,28 @@ import type {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { projectsApi } from '../../api/projects';
-import { type BasketIconItem, useBasketStore } from '../../stores/basket';
+import { useBasketStore } from '../../stores/basket';
 import { useToastStore } from '../../stores/toast';
+import { saveBlob } from '../../utils/download';
 import { formatErrorMessage } from '../../utils/error-messages';
-import SelectionDock from './SelectionDock.vue';
+import { runWithGlobalUnsavedGuard } from '../../utils/unsaved-guard';
+import { buildSvgBundleZipBlob } from '../../utils/svg-zip';
 import AppIcon from '../base/AppIcon.vue';
-import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
-import NearPopover from '../base/NearPopover.vue';
-import RCheckbox from '../base/RCheckbox.vue';
+import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+
+type BasketPhase = 'list' | 'clear' | 'copy';
 
 const router = useRouter();
 const basket = useBasketStore();
 const toast = useToastStore();
 
 const search = ref('');
+const basketMulti = ref(false);
 const selectedKeys = ref<string[]>([]);
+const phase = ref<BasketPhase>('list');
+
 const targetQuery = ref('');
 const projects = ref<ProjectSummary[]>([]);
 const targetProjectId = ref('');
@@ -35,13 +40,6 @@ const analyzeResults = ref<CopyAnalyzeItemResult[] | null>(null);
 const commitResult = ref<CopyCommitResponse | null>(null);
 const copyError = ref('');
 const itemActions = ref<Record<string, { action: 'copy' | 'rename' | 'skip'; slug: string }>>({});
-
-const removePopoverKey = ref<string | null>(null);
-const removePopoverAnchor = ref<HTMLElement | null>(null);
-const batchRemoveOpen = ref(false);
-const batchRemoveAnchor = ref<HTMLElement | null>(null);
-const clearPopoverOpen = ref(false);
-const clearPopoverAnchor = ref<HTMLElement | null>(null);
 
 let precheckTimer: number | null = null;
 let precheckSeq = 0;
@@ -70,29 +68,6 @@ const filteredItems = computed(() => {
   );
 });
 
-const groupedItems = computed(() => {
-  const map = new Map<
-    string,
-    { groupKey: string; label: string; badge: string; items: BasketIconItem[] }
-  >();
-  for (const item of filteredItems.value) {
-    const groupKey = `${item.sourceProjectId}::${item.sourceType}::${item.sourceReleaseId ?? 'draft'}`;
-    if (!map.has(groupKey)) {
-      map.set(groupKey, {
-        groupKey,
-        label: item.sourceProjectName,
-        badge:
-          item.sourceType === 'release'
-            ? item.sourceReleaseVersion ?? '已发布版本'
-            : '草稿区',
-        items: [],
-      });
-    }
-    map.get(groupKey)!.items.push(item);
-  }
-  return Array.from(map.values());
-});
-
 const visibleKeys = computed(() => filteredItems.value.map((item) => item.key));
 const selectedVisibleCount = computed(
   () => visibleKeys.value.filter((key) => selectedKeys.value.includes(key)).length,
@@ -104,27 +79,21 @@ const someVisibleSelected = computed(
   () => selectedVisibleCount.value > 0 && !allVisibleSelected.value,
 );
 
+const selectAllGlyph = computed(() => {
+  if (allVisibleSelected.value) return '☑';
+  if (someVisibleSelected.value) return '⊟';
+  return '☐';
+});
+
 const selectedItems = computed(() => {
   const set = new Set(selectedKeys.value);
   return basket.items.filter((item) => set.has(item.key));
 });
 
-const choosing = ref(false);
-const dockItems = computed(() => selectedItems.value.map(i => ({
-  id: i.key, name: i.sourceProjectName + ' · ' + (i.displayName || i.slug), svg: i.svg,
-})));
-function cancelCopy() {
-  if (committing.value) return;
-  choosing.value = false;
-  targetQuery.value = targetProjectId.value = copyError.value = '';
-  analyzeResults.value = commitResult.value = null;
-  precheckSeq++;
-}
 const selectedSourceProjectIds = computed(
   () => new Set(selectedItems.value.map((item) => item.sourceProjectId)),
 );
 
-// Automatically exclude archived projects AND all source projects of currently selected icons
 const editableProjects = computed(() => {
   const q = targetQuery.value.trim().toLowerCase();
   const excludedSources = selectedSourceProjectIds.value;
@@ -189,26 +158,48 @@ async function loadProjects(): Promise<void> {
   try {
     const res = await projectsApi.list('');
     projects.value = res.projects.filter((p) => p.status === 'active');
+    if (editableProjects.value.length > 0 && !editableProjects.value.some((p) => p.id === targetProjectId.value)) {
+      targetProjectId.value = editableProjects.value[0]!.id;
+    }
   } catch {
     void 0;
   }
 }
 
+function resetCopyPhase(): void {
+  if (committing.value) return;
+  phase.value = 'list';
+  targetQuery.value = '';
+  targetProjectId.value = '';
+  copyError.value = '';
+  analyzeResults.value = null;
+  commitResult.value = null;
+  precheckSeq += 1;
+}
+
 watch(
   () => basket.drawerOpen,
   (open) => {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('basket-drawer-open', open);
+    }
     if (open) {
-      selectedKeys.value = basket.items.map((item) => item.key);
+      basketMulti.value = false;
+      selectedKeys.value = [];
+      phase.value = 'list';
       analyzeResults.value = null;
       commitResult.value = null;
       copyError.value = '';
-      cancelCopy();
+    } else if (typeof document !== 'undefined') {
+      const trigger = document.querySelector<HTMLButtonElement>('[data-testid="basket-trigger"]');
+      trigger?.focus({ preventScroll: true });
     }
   },
+  { immediate: true },
 );
 
 watch(editableProjects, (list) => {
-  if (choosing.value && !list.some((p) => p.id === targetProjectId.value)) {
+  if (phase.value === 'copy' && !list.some((p) => p.id === targetProjectId.value)) {
     targetProjectId.value = list[0]?.id ?? '';
   }
 });
@@ -218,11 +209,19 @@ watch(
   () => {
     const valid = new Set(basket.items.map((i) => i.key));
     selectedKeys.value = selectedKeys.value.filter((k) => valid.has(k));
+    if (basket.items.length === 0 && phase.value !== 'list') {
+      resetCopyPhase();
+    }
   },
 );
 
 async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void> {
-  if (!choosing.value || !basket.drawerOpen || !targetProjectId.value || selectedItems.value.length === 0) {
+  if (
+    phase.value !== 'copy' ||
+    !basket.drawerOpen ||
+    !targetProjectId.value ||
+    selectedItems.value.length === 0
+  ) {
     analyzeResults.value = null;
     copyError.value = '';
     return;
@@ -256,7 +255,8 @@ async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void
         };
       } else if (isResolvableCopyConflict(row.status)) {
         nextActions[key] = prev ?? {
-          action: row.status === 'duplicate_graphic' || row.status === 'history_slug' ? 'copy' : 'rename',
+          action:
+            row.status === 'duplicate_graphic' || row.status === 'history_slug' ? 'copy' : 'rename',
           slug:
             row.status === 'slug_conflict' || row.status === 'batch_slug_conflict'
               ? `${row.targetSlug || row.sourceSlug || 'icon'}-copy`
@@ -278,15 +278,16 @@ async function runPrecheck(overrideSlugs?: Record<string, string>): Promise<void
 }
 
 watch(
-  () => [selectedKeys.value.join(','), targetProjectId.value, basket.drawerOpen],
+  () => [selectedKeys.value.join(','), targetProjectId.value, phase.value, basket.drawerOpen],
   () => {
-    precheckSeq++;
+    precheckSeq += 1;
     analyzing.value = false;
     analyzeResults.value = null;
-    if (!selectedKeys.value.length || !basket.drawerOpen) cancelCopy();
     itemActions.value = {};
     if (precheckTimer !== null) window.clearTimeout(precheckTimer);
-    if (!choosing.value) return;
+    if (phase.value !== 'copy' || !basket.drawerOpen || selectedKeys.value.length === 0) {
+      return;
+    }
     precheckTimer = window.setTimeout(() => {
       void runPrecheck();
     }, 150);
@@ -303,11 +304,22 @@ function recheckRenames(): void {
   void runPrecheck(overrides);
 }
 
+function toggleBasketMulti(): void {
+  basketMulti.value = !basketMulti.value;
+  selectedKeys.value = [];
+  resetCopyPhase();
+}
+
 function toggleSelectAllVisible(): void {
+  if (!basketMulti.value) return;
   selectedKeys.value = toggleVisible(selectedKeys.value, visibleKeys.value);
 }
 
 function toggleItem(key: string): void {
+  if (!basketMulti.value) {
+    selectedKeys.value = selectedKeys.value[0] === key ? [] : [key];
+    return;
+  }
   if (selectedKeys.value.includes(key)) {
     selectedKeys.value = selectedKeys.value.filter((k) => k !== key);
   } else {
@@ -315,45 +327,66 @@ function toggleItem(key: string): void {
   }
 }
 
-function openRemoveConfirm(key: string, event: MouseEvent): void {
-  event.stopPropagation();
-  removePopoverKey.value = key;
-  removePopoverAnchor.value = event.currentTarget as HTMLElement;
-}
-
-function confirmRemoveSingle(): void {
-  if (!removePopoverKey.value) return;
-  basket.removeKeys([removePopoverKey.value]);
-  selectedKeys.value = selectedKeys.value.filter((k) => k !== removePopoverKey.value);
-  removePopoverKey.value = null;
-  toast.show('已从图标篮移除');
-}
-
-function openBatchRemoveConfirm(event: MouseEvent): void {
-  batchRemoveAnchor.value = event.currentTarget as HTMLElement;
-  batchRemoveOpen.value = true;
-}
-
-function confirmBatchRemove(): void {
-  const count = selectedKeys.value.length;
-  basket.removeKeys(selectedKeys.value);
+function removeSelected(): void {
+  if (selectedKeys.value.length === 0) return;
+  const removed = basket.removeKeys(selectedKeys.value);
   selectedKeys.value = [];
-  batchRemoveOpen.value = false;
-  toast.show(`已从图标篮移除 ${count} 枚图标`);
-}
-
-function openClearConfirm(event: MouseEvent): void {
-  clearPopoverAnchor.value = event.currentTarget as HTMLElement;
-  clearPopoverOpen.value = true;
+  phase.value = 'list';
+  if (removed.length > 0) {
+    toast.show(`已移出 ${removed.length} 枚图标`, {
+      action: {
+        label: '撤销',
+        onClick: () => {
+          basket.restoreMany(removed);
+        },
+      },
+    });
+  }
 }
 
 function confirmClearBasket(): void {
-  basket.clear();
+  const removed = basket.clear();
   selectedKeys.value = [];
-  analyzeResults.value = null;
-  commitResult.value = null;
-  clearPopoverOpen.value = false;
-  toast.show('已清空图标篮');
+  resetCopyPhase();
+  if (removed.length > 0) {
+    toast.show(`已清空 ${removed.length} 枚暂存图标`, {
+      action: {
+        label: '撤销',
+        onClick: () => {
+          basket.restoreMany(removed);
+        },
+      },
+    });
+  }
+}
+
+function exportSelectedSvg(): void {
+  if (selectedItems.value.length === 0) return;
+  if (selectedItems.value.length === 1) {
+    const single = selectedItems.value[0]!;
+    const blob = new Blob([single.svg], { type: 'image/svg+xml;charset=utf-8' });
+    saveBlob(blob, `${single.slug}.svg`);
+    toast.show(`已导出 ${single.slug}.svg`, 'ok');
+    return;
+  }
+  const zipBlob = buildSvgBundleZipBlob(
+    selectedItems.value.map((item) => ({ slug: item.slug, svg: item.svg })),
+  );
+  saveBlob(zipBlob, 'rinova-basket-svg.zip');
+  toast.show(`已打包导出 ${selectedItems.value.length} 枚 SVG`, 'ok');
+}
+
+function enterCopyPhase(): void {
+  if (selectedItems.value.length === 0) return;
+  phase.value = 'copy';
+  void loadProjects();
+}
+
+function goHomeToPick(): void {
+  basket.closeDrawer();
+  runWithGlobalUnsavedGuard(() => {
+    void router.push('/home');
+  });
 }
 
 async function runCommit(): Promise<void> {
@@ -387,7 +420,9 @@ async function runCommit(): Promise<void> {
       })
       .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
-    const res = await projectsApi.commitCopy(targetProjectId.value, { items: commitItems });
+    const targetId = targetProjectId.value;
+    const targetName = selectedTargetProject.value?.name ?? '目标项目';
+    const res = await projectsApi.commitCopy(targetId, { items: commitItems });
     commitResult.value = res;
     const succeededKeys = res.results
       .filter((r) => r.status === 'created')
@@ -396,10 +431,21 @@ async function runCommit(): Promise<void> {
     if (res.createdCount > 0) {
       basket.removeKeys(succeededKeys);
       selectedKeys.value = selectedKeys.value.filter((k) => !succeededKeys.includes(k));
-      toast.show(`已复制 ${res.createdCount} 枚图标到「${selectedTargetProject.value?.name ?? '目标项目'}」草稿`);
+      toast.show(`已复制 ${res.createdCount} 枚图标到「${targetName}」草稿`, {
+        tone: 'ok',
+        action: {
+          label: '查看草稿',
+          onClick: () => {
+            basket.closeDrawer();
+            runWithGlobalUnsavedGuard(() => {
+              void router.push(`/workbench/${targetId}/draft`);
+            });
+          },
+        },
+      });
     }
     if (res.failedCount === 0) {
-      analyzeResults.value = null;
+      resetCopyPhase();
     }
   } catch (error) {
     copyError.value = formatErrorMessage(error, '复制提交失败，请重试');
@@ -408,24 +454,20 @@ async function runCommit(): Promise<void> {
   }
 }
 
-function openTargetDraft(): void {
-  if (!targetProjectId.value) return;
-  const id = targetProjectId.value;
-  basket.closeDrawer();
-  void router.push(`/workbench/${id}/draft`);
-}
-
 function onKeydown(event: KeyboardEvent): void {
-  if (!basket.drawerOpen) {
+  if (!basket.drawerOpen || event.key !== 'Escape' || event.defaultPrevented) {
     return;
   }
-  if (clearPopoverOpen.value || batchRemoveOpen.value || removePopoverKey.value) {
+  if (hasActiveModalLayer(document) || hasActivePopperLayer(document)) {
     return;
   }
-  if (selectedKeys.value.length) return;
-  if (shouldCloseOverlayOnEscape(event, 'drawer')) {
-    basket.closeDrawer();
+  event.preventDefault();
+  event.stopPropagation();
+  if (phase.value !== 'list' && !committing.value) {
+    resetCopyPhase();
+    return;
   }
+  basket.closeDrawer();
 }
 
 onMounted(() => {
@@ -435,32 +477,60 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown, true);
   if (precheckTimer !== null) window.clearTimeout(precheckTimer);
+  if (typeof document !== 'undefined') {
+    document.body.classList.remove('basket-drawer-open');
+  }
 });
 </script>
 
 <template>
   <Teleport to="body">
-    <div
+    <aside
       v-if="basket.drawerOpen"
-      class="drawer-mask"
-      @click.self="basket.closeDrawer()"
+      class="basket-drawer"
+      role="dialog"
+      aria-modal="false"
+      aria-label="图标篮"
+      data-testid="icon-basket-drawer"
     >
-      <aside class="drawer basket-drawer" role="dialog" aria-label="跨项目图标篮">
-        <!-- Header -->
-        <div class="drawer-head">
-          <div class="basket-head-title">
-            <AppIcon name="cart" :size="18" />
-            <h3>图标篮 <span class="mono">({{ basket.count }})</span></h3>
-            <span class="basket-session-note">当前账号 · 刷新保留，移除不影响来源</span>
-          </div>
-          <div class="basket-head-actions">
+      <header class="basket-head">
+        <div class="basket-title-wrap">
+          <h3>
+            图标篮 <span class="mono">({{ basket.count }})</span>
+          </h3>
+          <small>跨项目暂存与复用 · 移除不影响来源</small>
+        </div>
+        <button
+          type="button"
+          class="btn btn-flat basket-close-btn"
+          aria-label="关闭图标篮"
+          @click="basket.closeDrawer()"
+        >
+          <AppIcon name="close" :size="17" />
+        </button>
+      </header>
+
+      <section class="basket-body" :inert="committing">
+        <div v-if="basket.count === 0" class="basket-empty">
+          <AppIcon name="basket" :size="32" />
+          <strong>图标篮是空的</strong>
+          <p class="field-hint">
+            在已发布库或项目草稿中选择图标，点击「加入图标篮」即可跨项目暂存。
+          </p>
+          <button type="button" class="btn btn-blue" @click="goHomeToPick">
+            去图标广场挑选
+          </button>
+        </div>
+
+        <template v-else>
+          <div class="basket-toolbar">
             <div class="search-box basket-search">
-              <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
+              <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
               <input
                 v-model="search"
-                type="text"
+                type="search"
                 class="input"
-                placeholder="筛选名称、标识或来源项目..."
+                placeholder="筛选名称、标识或来源项目"
               />
               <button
                 v-if="search"
@@ -472,148 +542,100 @@ onBeforeUnmount(() => {
                 <AppIcon name="close" :size="12" />
               </button>
             </div>
-            <button
-              type="button"
-              class="btn btn-sm btn-flat btn-icon"
-              aria-label="关闭图标篮"
-              @click="basket.closeDrawer()"
-            >
-              <AppIcon name="close" :size="15" />
-            </button>
-          </div>
-        </div>
 
-        <!-- Body: Cross-project multi-column continuous grids -->
-        <div v-if="basket.count" class="cart-row" :inert="committing">
-          <RCheckbox :model-value="someVisibleSelected ? 'indeterminate' : allVisibleSelected"
-            :disabled="!filteredItems.length" @change="toggleSelectAllVisible">
-            {{ allVisibleSelected ? '取消全选当前' : '全选当前' }}
-          </RCheckbox>
-          <button class="btn btn-sm btn-flat" @click="openClearConfirm">清空图标篮</button>
-        </div>
-        <div class="drawer-body basket-body" :inert="committing">
-          <div v-if="basket.count === 0" class="basket-empty">
-            <AppIcon name="cart" :size="28" />
-            <strong>图标篮为空</strong>
-            <p class="field-hint">
-              在已发布图标库或项目草稿中勾选图标并加入图标篮，可跨页面暂存后原地复制到可写目标项目。
-            </p>
-          </div>
-
-          <div v-else-if="filteredItems.length === 0" class="basket-empty">
-            <strong>未找到匹配的暂存图标</strong>
-            <p class="field-hint">调整筛选词，或清空搜索查看全部 {{ basket.count }} 枚图标。</p>
-          </div>
-
-          <div v-else class="basket-groups">
-            <section
-              v-for="group in groupedItems"
-              :key="group.groupKey"
-              class="basket-group"
-            >
-              <header class="basket-group-head">
-                <span class="basket-group-name">{{ group.label }}</span>
-                <span class="tag">{{ group.badge }}</span>
-                <span class="mono basket-group-count">{{ group.items.length }} 枚</span>
-              </header>
-
-              <div class="basket-grid">
-                <div
-                  v-for="item in group.items"
-                  :key="item.key"
-                  class="basket-tile wave-surface"
-                  :class="{ 'is-selected': selectedKeys.includes(item.key) }"
-                  role="button"
-                  tabindex="0"
-                  :aria-pressed="selectedKeys.includes(item.key)"
-                  @click="toggleItem(item.key)"
-                  @keydown.enter.prevent="toggleItem(item.key)"
-                  @keydown.space.prevent="toggleItem(item.key)"
-                >
-                  <span
-                    v-if="selectedKeys.includes(item.key)"
-                    class="tile-check"
-                    aria-hidden="true"
-                  >
-                    <AppIcon name="check" :size="11" />
-                  </span>
-                  <button
-                    type="button"
-                    class="tile-remove"
-                    title="移出图标篮"
-                    :aria-label="`移出 ${item.displayName}`"
-                    @click="openRemoveConfirm(item.key, $event)"
-                  >
-                    <AppIcon name="close" :size="12" />
-                  </button>
-
-                  <div class="tile-glyph">
-                    <SvgGlyph :svg="item.svg" :size="32" />
-                  </div>
-                  <div class="tile-name">{{ item.displayName || item.slug }}</div>
-                  <div class="tile-slug mono">{{ item.slug }}</div>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-
-        <SelectionDock :items="dockItems" :step="choosing" :busy="committing"
-          @remove="toggleItem" @clear="selectedKeys = []" @back="cancelCopy">
-          <template #actions>
-            <button v-if="choosing" class="btn btn-sm" :disabled="committing" @click="cancelCopy">取消复制</button>
-            <template v-else>
-              <button class="btn btn-sm btn-danger" @click="openBatchRemoveConfirm">批量移除</button>
-              <button class="btn btn-sm btn-flat" @click="choosing = true; loadProjects()">复制到项目</button>
-            </template>
-          </template>
-          <template v-if="choosing">
-          <div class="cart-route-line" :inert="committing">
-            <div class="search-box">
-              <span class="search-box-icon"><AppIcon name="search" :size="13" /></span>
-              <input
-                v-model="targetQuery"
-                type="text"
-                class="input"
-                placeholder="搜索目标项目"
-              />
-            </div>
-
-            <RSelect
-              v-model="targetProjectId"
-              :options="targetSelectOptions"
-              placeholder="选择目标项目（已自动排除来源与归档项目）"
-              empty-text="暂无可写目标项目"
-              aria-label="选择目标项目"
-            />
-
-            <span class="mono precheck-stat" aria-live="polite">
-              <template v-if="selectedItems.length === 0">未选择图标</template>
-              <template v-else-if="analyzing">预检中...</template>
-              <template v-else>可复制 {{ readyCount }} · 待处理 {{ conflictItems.length }}</template>
-            </span>
-
-            <button
-              type="button"
-              class="btn btn-blue"
-              :disabled="selectedItems.length === 0 || !targetProjectId || analyzing || committing || readyCount === 0"
-              @click="runCommit"
-            >
-              <AppIcon name="copy" :size="14" />
-              <span>{{ committing ? '复制中...' : '确认复制' }}</span>
-            </button>
-          </div>
-
-          <div v-if="copyError" class="form-error" role="alert">{{ copyError }}</div>
-
-          <div v-if="conflictItems.length > 0" class="basket-conflicts">
-            <div class="basket-conflict-head">
-              <strong>待处理冲突（{{ conflictItems.length }} 枚）</strong>
-              <button type="button" class="btn btn-xs" :disabled="analyzing" @click="recheckRenames">
-                核对改名
+            <div class="basket-mode-row">
+              <button
+                type="button"
+                class="btn btn-sm"
+                :class="{ 'btn-selected': basketMulti }"
+                :aria-pressed="basketMulti"
+                @click="toggleBasketMulti"
+              >
+                {{ basketMulti ? '退出多选' : '多选' }}
+              </button>
+              <button
+                v-if="basketMulti"
+                type="button"
+                class="btn btn-sm btn-flat mono"
+                :disabled="!filteredItems.length"
+                @click="toggleSelectAllVisible"
+              >
+                {{ selectAllGlyph }} 全选
+              </button>
+              <span class="basket-grow"></span>
+              <button
+                type="button"
+                class="btn btn-sm btn-flat text-danger"
+                @click="phase = phase === 'clear' ? 'list' : 'clear'"
+              >
+                清空
               </button>
             </div>
-            <div class="basket-conflict-list">
+          </div>
+
+          <div v-if="phase === 'clear'" class="basket-clear-confirm" role="region" aria-label="确认清空">
+            <span>仅移出当前账号暂存，来源项目与已发布版本不受影响。</span>
+            <div class="basket-clear-btns">
+              <button type="button" class="btn btn-sm" @click="phase = 'list'">取消</button>
+              <button type="button" class="btn btn-sm btn-danger-solid" @click="confirmClearBasket">
+                确认清空
+              </button>
+            </div>
+          </div>
+
+          <div v-if="filteredItems.length === 0" class="basket-empty">
+            <strong>未找到匹配的暂存图标</strong>
+            <button type="button" class="btn btn-sm" @click="search = ''">清除筛选</button>
+          </div>
+
+          <div v-else class="basket-grid" :class="{ 'is-multi': basketMulti }">
+            <button
+              v-for="item in filteredItems"
+              :key="item.key"
+              type="button"
+              class="basket-tile"
+              :aria-pressed="selectedKeys.includes(item.key)"
+              @click="toggleItem(item.key)"
+            >
+              <span v-if="basketMulti" class="basket-check" aria-hidden="true">
+                <AppIcon name="check" :size="11" />
+              </span>
+              <SvgGlyph :svg="item.svg" :size="28" />
+              <span class="basket-tile-name">{{ item.displayName || item.slug }}</span>
+              <small class="basket-tile-src">{{ item.sourceProjectName }}</small>
+            </button>
+          </div>
+
+          <!-- Inline Copy-to-Project Preflight -->
+          <div v-if="phase === 'copy'" class="basket-copy-pane">
+            <div class="field">
+              <label class="field-label">复制到目标项目草稿</label>
+              <RSelect
+                v-model="targetProjectId"
+                :options="targetSelectOptions"
+                placeholder="选择可写目标项目（已排除来源与归档项目）"
+                empty-text="暂无可写目标项目"
+                aria-label="选择目标项目"
+              />
+              <span class="field-hint">仅写入目标项目草稿，不修改来源项目与已发布版本。</span>
+            </div>
+
+            <div v-if="targetProjectId" class="basket-precheck-summary mono" aria-live="polite">
+              <template v-if="analyzing">正在核对标识冲突...</template>
+              <template v-else>
+                预检结果：可复制 {{ readyCount }} 枚 · 待处理冲突 {{ conflictItems.length }} 枚
+              </template>
+            </div>
+
+            <div v-if="copyError" class="form-error" role="alert">{{ copyError }}</div>
+
+            <div v-if="conflictItems.length > 0" class="basket-conflicts">
+              <div class="basket-conflict-head">
+                <strong>待处理项（{{ conflictItems.length }} 枚）</strong>
+                <button type="button" class="btn btn-xs" :disabled="analyzing" @click="recheckRenames">
+                  核对改名
+                </button>
+              </div>
               <div
                 v-for="row in conflictItems"
                 :key="rowKey(row)"
@@ -632,300 +654,304 @@ onBeforeUnmount(() => {
                     :model-value="itemActions[rowKey(row)]!.action"
                     :options="copyActionOptions(row.status)"
                     aria-label="冲突处理方式"
-                    style="width: 120px"
-                    @update:model-value="(val) => (itemActions[rowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')"
+                    style="width: 118px"
+                    @update:model-value="
+                      (val) => (itemActions[rowKey(row)]!.action = val as 'copy' | 'rename' | 'skip')
+                    "
                   />
                   <input
                     v-if="itemActions[rowKey(row)]!.action === 'rename'"
                     v-model="itemActions[rowKey(row)]!.slug"
                     type="text"
-                    class="input mono"
-                    style="width: 150px; height: 30px; min-height: 30px"
+                    class="input mono basket-rename-input"
                     placeholder="新标识 slug"
                   />
                 </template>
               </div>
             </div>
           </div>
+        </template>
+      </section>
 
-          <div v-if="commitResult" class="basket-outcome" role="status">
-            <span class="tag tag-mint">成功 {{ commitResult.createdCount }}</span>
-            <span v-if="commitResult.skippedCount > 0" class="tag">跳过 {{ commitResult.skippedCount }}</span>
-            <span v-if="commitResult.failedCount > 0" class="tag tag-danger">
-              失败 {{ commitResult.failedCount }}
-            </span>
-            <button
-              v-if="commitResult.createdCount > 0 && targetProjectId"
-              type="button"
-              class="btn btn-xs btn-flat outcome-jump"
-              @click="openTargetDraft"
-            >
-              查看目标草稿 →
-            </button>
-          </div>
-          </template>
-        </SelectionDock>
+      <footer
+        v-if="basket.count > 0 && (basketMulti || selectedItems.length > 0 || phase === 'copy')"
+        class="basket-foot"
+      >
+        <template v-if="phase === 'copy'">
+          <button type="button" class="btn" :disabled="committing" @click="resetCopyPhase">
+            返回
+          </button>
+          <span class="basket-grow"></span>
+          <button
+            type="button"
+            class="btn btn-blue"
+            :disabled="
+              selectedItems.length === 0 ||
+              !targetProjectId ||
+              analyzing ||
+              committing ||
+              readyCount === 0
+            "
+            @click="runCommit"
+          >
+            {{ committing ? '复制中...' : `确认复制 ${readyCount} 枚` }}
+          </button>
+        </template>
 
-        <!-- Nearby popovers -->
-        <NearPopover
-          :open="Boolean(removePopoverKey)"
-          :anchor-el="removePopoverAnchor"
-          :width="248"
-          align="right"
-          aria-label="确认移出图标篮"
-          @close="removePopoverKey = null"
-        >
-          <div class="near-confirm-title">从图标篮移出此图标？</div>
-          <p class="near-confirm-desc">不会影响源项目或已发布版本。</p>
-          <div class="near-confirm-actions">
-            <button type="button" class="btn btn-sm" data-autofocus @click="removePopoverKey = null">
-              取消
-            </button>
-            <button type="button" class="btn btn-sm btn-danger-solid" @click="confirmRemoveSingle">
-              确认移出
-            </button>
-          </div>
-        </NearPopover>
-
-        <NearPopover
-          :open="batchRemoveOpen"
-          :anchor-el="batchRemoveAnchor"
-          :width="260"
-          align="right"
-          prefer="top"
-          aria-label="确认批量移出图标篮"
-          @close="batchRemoveOpen = false"
-        >
-          <div class="near-confirm-title">移出已选 {{ selectedKeys.length }} 枚图标？</div>
-          <p class="near-confirm-desc">仅从图标篮移出，不会影响源项目与已发布版本。</p>
-          <div class="near-confirm-actions">
-            <button type="button" class="btn btn-sm" data-autofocus @click="batchRemoveOpen = false">
-              取消
-            </button>
-            <button type="button" class="btn btn-sm btn-danger-solid" @click="confirmBatchRemove">
-              确认移出
-            </button>
-          </div>
-        </NearPopover>
-
-        <NearPopover
-          :open="clearPopoverOpen"
-          :anchor-el="clearPopoverAnchor"
-          :width="260"
-          align="right"
-          prefer="top"
-          aria-label="确认清空图标篮"
-          @close="clearPopoverOpen = false"
-        >
-          <div class="near-confirm-title">清空全部 {{ basket.count }} 枚图标？</div>
-          <p class="near-confirm-desc">仅清空当前账号暂存，不影响任何源项目。</p>
-          <div class="near-confirm-actions">
-            <button type="button" class="btn btn-sm" data-autofocus @click="clearPopoverOpen = false">
-              取消
-            </button>
-            <button type="button" class="btn btn-sm btn-danger-solid" @click="confirmClearBasket">
-              确认清空
-            </button>
-          </div>
-        </NearPopover>
-      </aside>
-    </div>
+        <template v-else>
+          <small class="basket-foot-summary">
+            <template v-if="selectedItems.length > 0">
+              {{
+                basketMulti
+                  ? `已选 ${selectedItems.length} 枚`
+                  : selectedItems[0]!.displayName || selectedItems[0]!.slug
+              }}
+            </template>
+            <template v-else>选择图标后可执行操作</template>
+          </small>
+          <button
+            type="button"
+            class="btn"
+            :disabled="selectedItems.length === 0"
+            @click="removeSelected"
+          >
+            移除
+          </button>
+          <button
+            type="button"
+            class="btn"
+            :disabled="selectedItems.length === 0"
+            @click="exportSelectedSvg"
+          >
+            导出 SVG
+          </button>
+          <button
+            type="button"
+            class="btn btn-blue"
+            :disabled="selectedItems.length === 0"
+            @click="enterCopyPhase"
+          >
+            复制到项目
+          </button>
+        </template>
+      </footer>
+    </aside>
   </Teleport>
 </template>
 
 <style scoped>
+/* Non-modal right drawer: 560px desktop / 100vw mobile, NO blocking dark backdrop */
 .basket-drawer {
-  width: min(900px, 98vw);
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  z-index: 70;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--lift);
   display: flex;
   flex-direction: column;
+  animation: basket-drawer-in 320ms var(--ease);
 }
 
-.basket-head-title {
+@keyframes basket-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.basket-head {
+  flex-shrink: 0;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.basket-head-title h3 {
+.basket-title-wrap h3 {
   font-size: 16px;
   font-weight: 700;
 }
 
-.basket-session-note {
+.basket-title-wrap small {
+  display: block;
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  margin-top: 2px;
 }
 
-.basket-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.basket-search {
-  width: 240px;
+.basket-close-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
 }
 
 .basket-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .basket-empty {
-  padding: 64px 24px;
+  padding: 56px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: center;
-  color: var(--ink-2);
 }
 
-.basket-groups {
+.basket-toolbar {
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
-.basket-group-head {
+.basket-mode-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.basket-group-name {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
+.basket-grow {
+  flex: 1;
 }
 
-.basket-group-count {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--ink-3);
+.btn-selected {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+.basket-clear-confirm {
+  padding: 12px 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.basket-clear-btns {
+  display: flex;
+  gap: 8px;
 }
 
 .basket-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
 }
 
 .basket-tile {
   position: relative;
-  height: 112px;
-  padding: 12px 10px 8px;
+  min-height: 108px;
+  padding: 14px 6px 10px;
+  border: 0;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--bg);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
-  user-select: none;
-}
-
-.tile-check {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 18px;
-  background: var(--accent);
-  color: var(--bg);
-  display: grid;
-  place-items: center;
-  z-index: 3;
-}
-
-.tile-remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  color: var(--ink-3);
-  z-index: 5;
-  opacity: 0;
-  transition: opacity 0.12s, background 0.12s, color 0.12s;
-}
-
-.basket-tile:hover .tile-remove,
-.basket-tile:focus-within .tile-remove {
-  opacity: 1;
-}
-
-.tile-remove:hover {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.tile-glyph {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  color: var(--ink);
-}
-
-.tile-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tile-slug {
-  font-size: 11px;
-  color: var(--ink-3);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cart-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.cart-route-line {
-  display: grid;
-  grid-template-columns: minmax(140px, 190px) minmax(200px, 1fr) auto auto;
-  align-items: center;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
 }
 
-.precheck-stat {
-  font-size: 12px;
-  color: var(--ink-2);
+.basket-tile:hover {
+  background: var(--well);
+}
+
+.basket-tile[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.basket-check {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--ink-2);
+  background: var(--bg);
+  color: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.basket-tile[aria-pressed='true'] .basket-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--button);
+}
+
+.basket-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.basket-tile-src {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.basket-copy-pane {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.basket-precheck-summary {
+  font-size: 12.5px;
+  color: var(--accent);
+  background: var(--soft);
+  padding: 8px 12px;
 }
 
 .basket-conflicts {
   border: 1px solid var(--line);
-  background: var(--bg);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 150px;
-  overflow-y: auto;
 }
 
 .basket-conflict-head {
@@ -933,12 +959,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   font-size: 12.5px;
-}
-
-.basket-conflict-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 .basket-conflict-row {
@@ -949,46 +969,60 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.basket-outcome {
+.basket-rename-input {
+  width: 148px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.basket-foot {
+  flex-shrink: 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--well);
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--mint) 35%, var(--line));
-  background: var(--mint-soft);
 }
 
-.outcome-jump {
-  margin-left: auto;
-  color: var(--accent);
-}
-
-.near-confirm-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.near-confirm-desc {
+.basket-foot-summary {
+  flex: 1;
+  min-width: 100px;
   font-size: 12.5px;
   color: var(--ink-2);
-  line-height: 1.5;
-}
-
-.near-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
-  .basket-search {
-    width: 150px;
+  .basket-close-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .basket-body,
+  .basket-foot {
+    padding-inline: 12px;
   }
 
-  .cart-route-line {
-    grid-template-columns: minmax(0, 1fr);
+  .basket-foot-summary {
+    flex-basis: 100%;
+  }
+
+  .basket-foot .btn {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .basket-drawer {
+    animation: none;
   }
 }
 </style>

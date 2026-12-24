@@ -62,8 +62,18 @@ describe('useBasketStore', () => {
       sourceType: 'draft',
       sourceIconId: 'icon-1',
     });
-    basket.removeKeys([key]);
+    const removed = basket.removeKeys([key]);
+    expect(removed).toHaveLength(1);
     expect(basket.count).toBe(0);
+
+    expect(basket.restoreMany(removed)).toBe(1);
+    expect(basket.count).toBe(1);
+
+    const cleared = basket.clear();
+    expect(cleared).toHaveLength(1);
+    expect(basket.count).toBe(0);
+    expect(basket.restoreMany(cleared)).toBe(1);
+    expect(basket.count).toBe(1);
   });
 
   it('isolates basket items per user account', () => {

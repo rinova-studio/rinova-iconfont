@@ -93,3 +93,45 @@
 ### 自检结果
 
 - 已核对无独立紫色残留，点阵字标无双 `R` 叠排，工作区未提交的产品与设计材料保持未暂存原貌。
+
+## 2026-12-24 08:14 完成第三批首页第四版「磁印」舞台、CSS Subgrid 检视器、主动多选条与非模态图标篮
+
+- 分支：master
+- 状态：进行中｜已完成 T5.3 首页磁印动画与搜索优先布局、CSS Subgrid 检视器步进、主动多选操作条、非模态图标篮抽屉及单测自检｜待推进 T5.4 工作台独立整页 AI 创作与四项添加图标弹窗｜开发角色继续
+
+### 过程
+
+1. 实现首页第四版「磁印」动画组件与纯函数算法（`magnetic-mark.ts` + `HomeBrandStage.vue`）：3 层铭牌顺序归位、384 枚点阵分 5 批汇聚、32 秒/周恒俯角旋转、桌面指针靠近按 `240ms` 缓速并产生高斯推开（`1.4 · exp(-d²/1080)`）、移开按 `580ms` 恢复、点击/键盘比例倒带重播、`prefers-reduced-motion` 静态完成态落定及卸载时彻底清理帧循环与监听。
+2. 升级 `HomeGalleryView.vue`：左列优先呈现主搜索框（支持 `/` 聚焦与一键清空）和 3 项指标，右列承载磁印舞台（搜索与换色不重播）；补齐平铺 / 列表布局切换以及项目卡片代表图标点击直达项目消费检视器。
+3. 升级 `IconSpecimenGrid.vue`、`IconInspectorPanel.vue`、`SelectionDock.vue`、`InlineBatchCopyBar.vue` 与 `ProjectUsageView.vue`：
+   - 桌面采用 CSS Subgrid 令图标集工具条与检视器头部共用首行轨道，长显示名完整换行增高且两侧底线交汇于唯一 `1px` 分割线；检视器补齐上一个/下一个图标步进（支持左右方向键，首尾禁用）及两列 `44px` 操作区（`svg-only` 自动隐藏复制 HTML 且第 3 按钮通栏）；
+   - 仅显式点击「多选」才展示左上勾选框，桌面悬停呈现径向光晕与 `4px` 浮起快捷复制/加篮动作；浮动批量操作条置于主滚动区外，支持安全区留白与右端退出多选按钮。
+4. 重构 `IconBasketDrawer.vue`、`stores/basket.ts` 与 `utils/svg-zip.ts`：改为无暗色阻塞遮罩的非模态右侧抽屉（`560px` / `100vw`），默认单选、显式切换多选与三态全选；移除与行内二次确认清空均提供 6 秒「撤销」Toast 恢复；支持前端打包导出 SVG ZIP、内联跨项目复制预检及 `Esc` 逐层回退。
+
+### 改动文件
+
+- `docs/milestones/05-planning/开发任务.md`
+- `apps/web/src/components/home/magnetic-mark.ts`
+- `apps/web/src/components/home/magnetic-mark.test.ts`
+- `apps/web/src/components/home/HomeBrandStage.vue`
+- `apps/web/src/views/HomeGalleryView.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/components/workbench/IconSpecimenGrid.vue`
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/SelectionDock.vue`
+- `apps/web/src/components/workbench/InlineBatchCopyBar.vue`
+- `apps/web/src/components/workbench/IconBasketDrawer.vue`
+- `apps/web/src/stores/basket.ts`
+- `apps/web/src/stores/basket.test.ts`
+- `apps/web/src/utils/svg-zip.ts`
+- `apps/web/src/utils/svg-zip.test.ts`
+
+### 检查结果
+
+- 构建与类型检查：执行 `vue-tsc -p apps/web/tsconfig.json --noEmit` 与 `vite build apps/web`，通过。
+- 受影响单元测试：执行 `vitest run apps/web/src/components/home/magnetic-mark.test.ts apps/web/src/utils/svg-zip.test.ts apps/web/src/stores/basket.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/utils/pointer-wave.test.ts`，5 个文件共 9 项测试全部通过。
+- E2E 测试：未执行（由测试角色负责）。
+
+### 自检结果
+
+- 已核对磁印组件卸载清理、Subgrid 交线、主动多选与非模态图标篮撤销链路，未引入任何演示专用控件。

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import { saveBlob } from '../../utils/download';
 import AppIcon from '../base/AppIcon.vue';
+import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
@@ -48,6 +49,8 @@ const props = withDefaults(
     saveError?: string;
     inBasket?: boolean;
     aiEnabled?: boolean;
+    canPrev?: boolean;
+    canNext?: boolean;
   }>(),
   {
     editable: false,
@@ -56,11 +59,15 @@ const props = withDefaults(
     saveError: '',
     inBasket: false,
     aiEnabled: false,
+    canPrev: false,
+    canNext: false,
   },
 );
 
 const emit = defineEmits<{
   close: [];
+  prev: [];
+  next: [];
   'update:specimenBg': [val: 'light' | 'dark'];
   save: [patch: InspectorDraftPatch];
   dirtyChange: [dirty: boolean];
@@ -77,13 +84,12 @@ const manualCopyText = ref('');
 const draftName = ref('');
 const draftKeywords = ref('');
 const draftScale = ref(100);
-// Store horizontal/vertical offsets in 24px grid units (-4..4 px, step 0.5) mapped to % of 24px
 const draftOffsetXPx = ref(0);
 const draftOffsetYPx = ref(0);
 const draftRotate = ref<0 | 90 | 180 | 270>(0);
 
 function pctToPx(pct: number): number {
-  return Math.round(((pct / 100) * 24) * 2) / 2;
+  return Math.round((pct / 100) * 24 * 2) / 2;
 }
 
 function pxToPct(px: number): number {
@@ -171,16 +177,13 @@ const htmlSnippet = computed(() => {
     return '';
   }
   if (props.icon.mode === 'svg-only') {
-    return `<img src="svg/${props.icon.slug}.svg" width="20" height="20" alt="${props.icon.displayName}" />`;
+    return `<img src="svg/${props.icon.slug}.svg" width="20" height="20" alt="${props.icon.displayName || props.icon.slug}" />`;
   }
   return `<i class="${props.icon.baseClass} ${fullClassName.value}" aria-hidden="true"></i>`;
 });
 
-const svgPathSnippet = computed(() =>
-  props.icon ? `svg/${props.icon.slug}.svg` : '',
-);
+const svgPathSnippet = computed(() => (props.icon ? `svg/${props.icon.slug}.svg` : ''));
 
-// Always respect saved transforms in read-only mode too
 const previewScale = computed(() =>
   props.editable ? draftScale.value : props.icon?.scale ?? 100,
 );
@@ -264,6 +267,43 @@ function discardDraft(): void {
   emit('dirtyChange', false);
 }
 
+function onArrowKeydown(event: KeyboardEvent): void {
+  if (!props.icon || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+    return;
+  }
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+    return;
+  }
+  const target = event.target as HTMLElement | null;
+  if (
+    target &&
+    (target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable)
+  ) {
+    return;
+  }
+  if (hasActiveModalLayer(document) || hasActivePopperLayer(document)) {
+    return;
+  }
+  if (event.key === 'ArrowLeft' && props.canPrev) {
+    event.preventDefault();
+    emit('prev');
+  } else if (event.key === 'ArrowRight' && props.canNext) {
+    event.preventDefault();
+    emit('next');
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onArrowKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onArrowKeydown);
+});
+
 defineExpose({
   isDirty,
   getCurrentPatch,
@@ -278,10 +318,10 @@ defineExpose({
     aria-label="图标检查器"
     data-testid="icon-inspector"
   >
-    <!-- Sticky Top Header with slug + 4-state save badge + close -->
-    <div class="inspector-head">
-      <div class="inspector-title-group">
-        <h3 class="mono">{{ icon.slug }}</h3>
+    <!-- Header track participates in desktop CSS Subgrid so long names wrap cleanly -->
+    <header class="inspector-head">
+      <div id="inspectorName" class="inspector-title-group">
+        <strong class="inspector-display-name">{{ icon.displayName || icon.slug }}</strong>
         <span
           v-if="editable"
           class="tag"
@@ -291,329 +331,392 @@ defineExpose({
           {{ effectiveSaveBadge.label }}
         </span>
       </div>
-      <button
-        type="button"
-        class="btn btn-sm btn-flat btn-icon"
-        aria-label="关闭检视面板"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" :size="15" />
-      </button>
-    </div>
 
-    <div class="inspector-body">
-      <!-- 24×24 Optical Keyline Stage with square + inscribed circle + bottom-right Unicode/SVG -->
-      <section
-        class="optical-stage"
-        :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
-      >
-        <svg class="stage-keylines" viewBox="0 0 120 120" aria-hidden="true">
-          <defs>
-            <pattern id="insp-grid-8" width="10" height="10" patternUnits="userSpaceOnUse">
-              <path d="M10 0H0V10" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.14" />
-            </pattern>
-          </defs>
-          <rect width="120" height="120" fill="url(#insp-grid-8)" />
-          <line x1="60" y1="0" x2="60" y2="120" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
-          <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
-          <rect x="12" y="12" width="96" height="96" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.28" />
-          <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.24" />
-        </svg>
+      <div class="inspector-head-btns">
+        <button
+          type="button"
+          class="btn btn-flat inspect-step-btn"
+          aria-label="上一个图标"
+          title="上一个图标"
+          :disabled="!canPrev"
+          data-testid="inspector-prev-btn"
+          @click="emit('prev')"
+        >
+          <AppIcon name="chevron-left" :size="17" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-flat inspect-step-btn"
+          aria-label="下一个图标"
+          title="下一个图标"
+          :disabled="!canNext"
+          data-testid="inspector-next-btn"
+          @click="emit('next')"
+        >
+          <AppIcon name="chevron-right" :size="17" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-flat inspect-step-btn"
+          aria-label="关闭检视面板"
+          title="关闭"
+          data-testid="inspector-close-btn"
+          @click="emit('close')"
+        >
+          <AppIcon name="close" :size="17" />
+        </button>
+      </div>
+    </header>
 
-        <SvgGlyph
-          class="stage-glyph"
-          :svg="icon.svg"
-          :size="96"
-          :preserve-color="icon.preserveColor"
-          :scale="previewScale"
-          :offset-x="previewOffsetX"
-          :offset-y="previewOffsetY"
-          :rotate="previewRotate"
-        />
+    <div class="inspector-scroll">
+      <div class="inspector-body">
+        <!-- 24×24 Optical Keyline Stage -->
+        <section
+          class="optical-stage"
+          :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
+        >
+          <svg class="stage-keylines" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <pattern id="insp-grid-8" width="10" height="10" patternUnits="userSpaceOnUse">
+                <path d="M10 0H0V10" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.14" />
+              </pattern>
+            </defs>
+            <rect width="120" height="120" fill="url(#insp-grid-8)" />
+            <line x1="60" y1="0" x2="60" y2="120" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
+            <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" stroke-width="0.6" opacity="0.22" />
+            <rect x="12" y="12" width="96" height="96" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.28" />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.24" />
+          </svg>
 
-        <span class="stage-code mono">
-          {{ icon.mode === 'font' ? icon.unicodeText : 'SVG' }}
-        </span>
-      </section>
+          <SvgGlyph
+            class="stage-glyph"
+            :svg="icon.svg"
+            :size="96"
+            :preserve-color="icon.preserveColor"
+            :scale="previewScale"
+            :offset-x="previewOffsetX"
+            :offset-y="previewOffsetY"
+            :rotate="previewRotate"
+          />
 
-      <!-- Draft Edit Controls (immediately below optical stage per spec) -->
-      <section v-if="editable" class="inspector-section inspector-edit">
-        <div class="edit-ai-row">
+          <span class="stage-code mono">
+            {{ icon.mode === 'font' ? icon.unicodeText : 'SVG' }}
+          </span>
+        </section>
+
+        <!-- Read-only / Usage Primary 2×2 44px Actions (svg-only hides HTML and spans 3rd button) -->
+        <div v-if="!editable" class="inspect-actions">
+          <button
+            v-if="icon.mode === 'font'"
+            type="button"
+            class="btn btn-blue"
+            @click="copyText('复制 HTML', htmlSnippet)"
+          >
+            <AppIcon name="copy" :size="14" />
+            <span>复制 HTML</span>
+          </button>
           <button
             type="button"
-            class="btn edit-ai-btn"
-            @click="emit('openAiAdjust')"
+            class="btn"
+            :class="{ 'btn-blue': icon.mode === 'svg-only' }"
+            @click="copyText('复制 SVG', icon.svg)"
           >
-            <AppIcon name="sparkle" :size="14" />
-            <span>AI 调整</span>
+            <AppIcon name="copy" :size="14" />
+            <span>复制 SVG</span>
+          </button>
+          <button type="button" class="btn" @click="downloadSingleSvg">
+            <AppIcon name="download" :size="14" />
+            <span>下载 SVG</span>
           </button>
           <button
             type="button"
             class="btn"
             :class="{ 'btn-blue': inBasket }"
-            :title="inBasket ? '已在图标篮' : '加入图标篮'"
             @click="emit('toggleBasket')"
           >
-            <AppIcon name="cart" :size="14" />
-            <span>{{ inBasket ? '已在图标篮' : '加图标篮' }}</span>
-          </button>
-        </div>
-
-        <div class="field">
-          <label class="field-label">显示名称</label>
-          <input
-            v-model="draftName"
-            type="text"
-            class="input"
-            :placeholder="icon.slug"
-            data-testid="inspector-display-name"
-          />
-        </div>
-
-        <div class="field">
-          <label class="field-label">搜索关键词（逗号分隔）</label>
-          <input
-            v-model="draftKeywords"
-            type="text"
-            class="input"
-            placeholder="如：查询, 放大镜, search"
-          />
-        </div>
-
-        <div class="optical-head">
-          <span class="section-label">光学微调</span>
-          <button type="button" class="btn btn-xs btn-flat" @click="resetOptical">
-            <AppIcon name="undo" :size="12" />
-            <span>重置图形</span>
-          </button>
-        </div>
-
-        <div class="optical-sliders">
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>缩放</span>
-              <span class="mono">{{ Math.round(draftScale) }}%</span>
-            </div>
-            <RSlider
-              v-model="draftScale"
-              :min="60"
-              :max="130"
-              :step="1"
-              width="100%"
-              aria-label="光学缩放"
-            />
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>水平</span>
-              <span class="mono">{{ draftOffsetXPx }}px</span>
-            </div>
-            <RSlider
-              v-model="draftOffsetXPx"
-              :min="-4"
-              :max="4"
-              :step="0.5"
-              width="100%"
-              aria-label="水平位移"
-            />
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>垂直</span>
-              <span class="mono">{{ draftOffsetYPx }}px</span>
-            </div>
-            <RSlider
-              v-model="draftOffsetYPx"
-              :min="-4"
-              :max="4"
-              :step="0.5"
-              width="100%"
-              aria-label="垂直位移"
-            />
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-label">
-              <span>旋转</span>
-              <span class="mono">{{ draftRotate }}°</span>
-            </div>
-            <RSlider
-              :model-value="draftRotate"
-              :min="0"
-              :max="270"
-              :step="90"
-              width="100%"
-              aria-label="旋转角度"
-              @update:model-value="(val) => (draftRotate = normalizeRotate(val))"
-            />
-          </div>
-        </div>
-
-        <div v-if="saveError" class="form-error" role="alert">{{ saveError }}</div>
-      </section>
-
-      <!-- Multi-size optical preview (16 / 20 / 24 / 32px) -->
-      <section class="inspector-section">
-        <div class="section-label">真实像素尺寸</div>
-        <div
-          class="size-strip"
-          :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
-        >
-          <div v-for="px in [16, 20, 24, 32]" :key="px" class="size-cell">
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="px"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-              :rotate="previewRotate"
-            />
-            <span class="mono">{{ px }}px</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- UI Context Preview (示例操作 + 列表项目) -->
-      <section class="inspector-section">
-        <div class="section-label">界面实景</div>
-        <div class="context-preview">
-          <div class="ctx-btn">
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="18"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-              :rotate="previewRotate"
-            />
-            <span>示例操作</span>
-          </div>
-          <div class="ctx-nav">
-            <SvgGlyph
-              :svg="icon.svg"
-              :size="18"
-              :preserve-color="icon.preserveColor"
-              :scale="previewScale"
-              :offset-x="previewOffsetX"
-              :offset-y="previewOffsetY"
-              :rotate="previewRotate"
-            />
-            <span>列表项目</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Separate Code Copy Blocks -->
-      <section class="inspector-section">
-        <div class="code-block-head">
-          <span class="section-label">HTML 引用</span>
-          <button
-            type="button"
-            class="btn btn-xs btn-flat"
-            @click="copyText('复制 HTML', htmlSnippet)"
-          >
-            <AppIcon name="copy" :size="12" />
-            <span>复制 HTML</span>
-          </button>
-        </div>
-        <pre class="code inspector-code">{{ htmlSnippet }}</pre>
-
-        <template v-if="icon.mode === 'font'">
-          <div class="code-block-head" style="margin-top: 10px">
-            <span class="section-label">类名</span>
-            <button
-              type="button"
-              class="btn btn-xs btn-flat"
-              @click="copyText('复制类名', fullClassName)"
-            >
-              <AppIcon name="copy" :size="12" />
-              <span>复制类名</span>
-            </button>
-          </div>
-          <pre class="code inspector-code">{{ fullClassName }}</pre>
-        </template>
-
-        <template v-else>
-          <div class="code-block-head" style="margin-top: 10px">
-            <span class="section-label">SVG 路径</span>
-            <button
-              type="button"
-              class="btn btn-xs btn-flat"
-              @click="copyText('复制 SVG 路径', svgPathSnippet)"
-            >
-              <AppIcon name="copy" :size="12" />
-              <span>复制 SVG 路径</span>
-            </button>
-          </div>
-          <pre class="code inspector-code">{{ svgPathSnippet }}</pre>
-        </template>
-
-        <div class="copy-actions">
-          <button type="button" class="btn btn-sm" @click="downloadSingleSvg">
-            <AppIcon name="download" :size="13" />
-            <span>下载 SVG</span>
-          </button>
-          <button
-            v-if="!editable"
-            type="button"
-            class="btn btn-sm"
-            :class="{ 'btn-blue': inBasket }"
-            @click="emit('toggleBasket')"
-          >
-            <AppIcon name="cart" :size="13" />
+            <AppIcon name="basket" :size="14" />
             <span>{{ inBasket ? '已在图标篮' : '加入图标篮' }}</span>
           </button>
         </div>
-      </section>
 
-      <!-- Meta Info -->
-      <section class="inspector-section inspector-meta">
-        <div class="meta-row">
-          <span>显示名称</span>
-          <span>{{ icon.displayName }}</span>
-        </div>
-        <div class="meta-row">
-          <span>输出模式</span>
-          <span class="mono">{{ icon.mode === 'font' ? '字体 + SVG' : '仅独立 SVG' }}</span>
-        </div>
-        <div v-if="icon.groupName" class="meta-row">
-          <span>分组</span>
-          <span>{{ icon.groupName }}</span>
-        </div>
-        <div v-if="icon.sourceLabel" class="meta-row">
-          <span>来源</span>
-          <span>{{ icon.sourceLabel }}</span>
-        </div>
-        <div class="meta-row">
-          <span>许可证</span>
-          <span class="mono">{{ icon.license || 'unknown' }}</span>
-        </div>
-      </section>
-    </div>
+        <!-- Draft Edit Controls -->
+        <section v-if="editable" class="inspector-section inspector-edit">
+          <div class="edit-ai-row">
+            <button
+              v-if="aiEnabled"
+              type="button"
+              class="btn btn-ai-ghost edit-ai-btn"
+              data-testid="inspector-ai-adjust-btn"
+              @click="emit('openAiAdjust')"
+            >
+              <AppIcon name="sparkle" :size="14" />
+              <span>AI 调整</span>
+            </button>
+            <button
+              type="button"
+              class="btn edit-basket-btn"
+              :class="{ 'btn-blue': inBasket }"
+              @click="emit('toggleBasket')"
+            >
+              <AppIcon name="basket" :size="14" />
+              <span>{{ inBasket ? '已在图标篮' : '加入图标篮' }}</span>
+            </button>
+          </div>
 
-    <!-- Sticky bottom save bar in editable draft mode -->
-    <div v-if="editable" class="inspector-save-foot">
-      <button
-        type="button"
-        class="btn"
-        :disabled="!isDirty || saveState === 'saving'"
-        @click="discardDraft"
-      >
-        放弃修改
-      </button>
-      <button
-        type="button"
-        class="btn btn-blue"
-        :disabled="!isDirty || saveState === 'saving'"
-        data-testid="inspector-save-btn"
-        @click="submitSave"
-      >
-        {{ saveState === 'saving' ? '保存中...' : saveState === 'error' ? '重试保存' : '保存更改' }}
-      </button>
+          <div class="field">
+            <label class="field-label">显示名称</label>
+            <input
+              v-model="draftName"
+              type="text"
+              class="input"
+              :placeholder="icon.slug"
+              data-testid="inspector-display-name"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label">搜索关键词（逗号分隔）</label>
+            <input
+              v-model="draftKeywords"
+              type="text"
+              class="input"
+              placeholder="如：查询, 放大镜, search"
+            />
+          </div>
+
+          <div class="optical-head">
+            <span class="section-label">光学微调</span>
+            <button type="button" class="btn btn-xs btn-flat" @click="resetOptical">
+              <AppIcon name="undo" :size="12" />
+              <span>重置图形</span>
+            </button>
+          </div>
+
+          <div class="optical-sliders">
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>缩放</span>
+                <span class="mono">{{ Math.round(draftScale) }}%</span>
+              </div>
+              <RSlider
+                v-model="draftScale"
+                :min="60"
+                :max="130"
+                :step="1"
+                width="100%"
+                aria-label="光学缩放"
+              />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>水平</span>
+                <span class="mono">{{ draftOffsetXPx }}px</span>
+              </div>
+              <RSlider
+                v-model="draftOffsetXPx"
+                :min="-4"
+                :max="4"
+                :step="0.5"
+                width="100%"
+                aria-label="水平位移"
+              />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>垂直</span>
+                <span class="mono">{{ draftOffsetYPx }}px</span>
+              </div>
+              <RSlider
+                v-model="draftOffsetYPx"
+                :min="-4"
+                :max="4"
+                :step="0.5"
+                width="100%"
+                aria-label="垂直位移"
+              />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label">
+                <span>旋转</span>
+                <span class="mono">{{ draftRotate }}°</span>
+              </div>
+              <RSlider
+                :model-value="draftRotate"
+                :min="0"
+                :max="270"
+                :step="90"
+                width="100%"
+                aria-label="旋转角度"
+                @update:model-value="(val) => (draftRotate = normalizeRotate(val))"
+              />
+            </div>
+          </div>
+
+          <div class="draft-extra-row">
+            <button type="button" class="btn btn-sm" @click="emit('openManualAdjust')">
+              <AppIcon name="upload" :size="13" />
+              <span>替换 SVG</span>
+            </button>
+            <button type="button" class="btn btn-sm" @click="copyText('复制 SVG', icon.svg)">
+              <AppIcon name="copy" :size="13" />
+              <span>复制 SVG</span>
+            </button>
+            <button type="button" class="btn btn-sm" @click="downloadSingleSvg">
+              <AppIcon name="download" :size="13" />
+              <span>下载 SVG</span>
+            </button>
+          </div>
+
+          <div v-if="saveError" class="form-error" role="alert">{{ saveError }}</div>
+        </section>
+
+        <!-- Multi-size optical preview (16 / 20 / 24 / 32px) -->
+        <section class="inspector-section">
+          <div class="section-label">多尺寸预览</div>
+          <div
+            class="size-strip"
+            :class="specimenBg === 'dark' ? 'specimen-surface-dark' : 'specimen-surface-light'"
+          >
+            <div v-for="px in [16, 20, 24, 32]" :key="px" class="size-cell">
+              <SvgGlyph
+                :svg="icon.svg"
+                :size="px"
+                :preserve-color="icon.preserveColor"
+                :scale="previewScale"
+                :offset-x="previewOffsetX"
+                :offset-y="previewOffsetY"
+                :rotate="previewRotate"
+              />
+              <span class="mono">{{ px }}px</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- UI Context Preview -->
+        <section class="inspector-section">
+          <div class="section-label">界面实景</div>
+          <div class="context-preview">
+            <div class="ctx-btn">
+              <SvgGlyph
+                :svg="icon.svg"
+                :size="18"
+                :preserve-color="icon.preserveColor"
+                :scale="previewScale"
+                :offset-x="previewOffsetX"
+                :offset-y="previewOffsetY"
+                :rotate="previewRotate"
+              />
+              <span>示例操作</span>
+            </div>
+            <div class="ctx-nav">
+              <SvgGlyph
+                :svg="icon.svg"
+                :size="18"
+                :preserve-color="icon.preserveColor"
+                :scale="previewScale"
+                :offset-x="previewOffsetX"
+                :offset-y="previewOffsetY"
+                :rotate="previewRotate"
+              />
+              <span>列表项目</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reference Code Snippets -->
+        <section class="inspector-section">
+          <template v-if="icon.mode === 'font'">
+            <div class="code-block-head">
+              <span class="section-label">类名</span>
+              <button
+                type="button"
+                class="btn btn-xs btn-flat"
+                @click="copyText('复制类名', fullClassName)"
+              >
+                <AppIcon name="copy" :size="12" />
+                <span>复制类名</span>
+              </button>
+            </div>
+            <pre class="code inspector-code">{{ fullClassName }}</pre>
+
+            <div class="code-block-head" style="margin-top: 8px">
+              <span class="section-label">HTML 引用</span>
+              <button
+                type="button"
+                class="btn btn-xs btn-flat"
+                @click="copyText('复制 HTML', htmlSnippet)"
+              >
+                <AppIcon name="copy" :size="12" />
+                <span>复制 HTML</span>
+              </button>
+            </div>
+            <pre class="code inspector-code">{{ htmlSnippet }}</pre>
+          </template>
+
+          <template v-else>
+            <div class="code-block-head">
+              <span class="section-label">SVG 路径</span>
+              <button
+                type="button"
+                class="btn btn-xs btn-flat"
+                @click="copyText('复制 SVG 路径', svgPathSnippet)"
+              >
+                <AppIcon name="copy" :size="12" />
+                <span>复制路径</span>
+              </button>
+            </div>
+            <pre class="code inspector-code">{{ svgPathSnippet }}</pre>
+          </template>
+        </section>
+
+        <!-- Meta Info -->
+        <section class="inspector-section inspector-meta">
+          <div class="meta-row">
+            <span>英文标识</span>
+            <span class="mono">{{ icon.slug }}</span>
+          </div>
+          <div class="meta-row">
+            <span>输出模式</span>
+            <span class="mono">{{ icon.mode === 'font' ? `字体 (${icon.unicodeText})` : '仅独立 SVG' }}</span>
+          </div>
+          <div v-if="icon.groupName" class="meta-row">
+            <span>分组</span>
+            <span>{{ icon.groupName }}</span>
+          </div>
+          <div v-if="icon.sourceLabel" class="meta-row">
+            <span>来源</span>
+            <span>{{ icon.sourceLabel }}</span>
+          </div>
+          <div class="meta-row">
+            <span>许可证</span>
+            <span class="mono">{{ icon.license || 'unknown' }}</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky bottom save bar in editable draft mode -->
+      <div v-if="editable" class="inspector-save-foot">
+        <button
+          type="button"
+          class="btn"
+          :disabled="!isDirty || saveState === 'saving'"
+          @click="discardDraft"
+        >
+          放弃修改
+        </button>
+        <button
+          type="button"
+          class="btn btn-blue"
+          :disabled="!isDirty || saveState === 'saving'"
+          data-testid="inspector-save-btn"
+          @click="submitSave"
+        >
+          {{ saveState === 'saving' ? '保存中...' : saveState === 'error' ? '重试保存' : '保存更改' }}
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -627,7 +730,7 @@ defineExpose({
 
 <style scoped>
 .inspector-panel {
-  width: clamp(356px, 32vw, 480px);
+  width: clamp(334px, 28vw, 400px);
   flex-shrink: 0;
   border-left: 1px solid var(--line);
   background: var(--bg);
@@ -639,51 +742,76 @@ defineExpose({
 }
 
 .inspector-head {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 8px;
+  min-height: 58px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
 
 .inspector-title-group {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  flex-wrap: wrap;
 }
 
-.inspector-title-group h3 {
+.inspector-display-name {
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.inspector-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.inspect-step-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.inspector-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .inspector-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .optical-stage {
   position: relative;
-  height: 164px;
+  height: 158px;
   border: 1px solid var(--specimen-line);
   background: var(--specimen-bg);
   color: var(--specimen-ink);
   display: grid;
   place-items: center;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .stage-keylines {
@@ -708,6 +836,23 @@ defineExpose({
   z-index: 2;
 }
 
+.inspect-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.inspect-actions .btn {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+.inspect-actions .btn:nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
 .inspector-section {
   display: flex;
   flex-direction: column;
@@ -725,9 +870,16 @@ defineExpose({
   gap: 8px;
 }
 
-.edit-ai-btn {
-  color:var(--accent);
+.edit-ai-btn,
+.edit-basket-btn {
   flex: 1;
+}
+
+.draft-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
 }
 
 .optical-head {
@@ -796,41 +948,37 @@ defineExpose({
   gap: 8px;
   padding: 0 12px;
   height: 36px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   background: var(--bg);
+  font-size: 12.5px;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .ctx-nav {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 12px;
   height: 36px;
-  background: var(--bg-subtle);
-  color: var(--ink);
-  font-size: 13px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .code-block-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
 }
 
 .inspector-code {
+  font-size: 11.5px;
+  padding: 8px 10px;
   white-space: pre-wrap;
   word-break: break-all;
-}
-
-.copy-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
 }
 
 .inspector-meta {
@@ -843,31 +991,40 @@ defineExpose({
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: 12px;
+  color: var(--ink-2);
 }
 
-.meta-row span:first-child {
-  color: var(--ink-3);
+.meta-row span:last-child {
+  color: var(--ink);
+  text-align: right;
+  word-break: break-all;
 }
 
 .inspector-save-foot {
   flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--well);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
 }
 
-@media (max-width: 800px) {
+.inspector-save-foot .btn {
+  flex: 1;
+}
+
+@media (max-width: 960px) {
   .inspector-panel {
     width: 100%;
-    height: 52%;
-    border-left: none;
-    border-top: 2px solid var(--accent);
+    border-left: 0;
+  }
+
+  .inspect-step-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 }
 </style>
