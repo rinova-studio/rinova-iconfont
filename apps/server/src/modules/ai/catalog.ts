@@ -285,6 +285,15 @@ export function createCatalog(
           }
           Object.assign(prev, next);
         }
+      } else if (input.action === 'delete_connection') {
+        const prev = state.connections.find((c) => c.id === input.connectionId);
+        if (!prev) conflict();
+        if (prev.models.some((m) => m.key === state.defaultKey)) {
+          if (state.connections.some((c) => c !== prev && c.models.some((m) => m.enabled)))
+            invalid('删除含平台默认模型的服务商前，请先将其他服务商的已启用模型设为平台默认');
+          clearDefault(state);
+        }
+        state.connections = state.connections.filter((c) => c.id !== prev.id);
       } else if (input.action === 'add') {
         const c = state.connections.find((c) => c.id === input.connectionId);
         if (!c) conflict();
@@ -314,6 +323,13 @@ export function createCatalog(
           uniqueName(state, input.displayName, m.key);
           m.displayName = input.displayName;
           m.initial = input.initial;
+        } else if (input.action === 'delete_model') {
+          if (m.key === state.defaultKey) {
+            if (state.connections.some((p) => p.models.some((x) => x !== m && x.enabled)))
+              invalid('删除默认模型前，请先将其他已启用模型设为平台默认');
+            clearDefault(state);
+          }
+          c.models = c.models.filter((row) => row.key !== m.key);
         } else if (input.action === 'default') {
           if (!m.enabled || m.lastTestStatus !== 'passed') invalid('只能选用已启用的合格模型');
           state.defaultKey = m.key;

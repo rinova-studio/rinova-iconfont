@@ -18,6 +18,7 @@ import { ApiError } from '../../api/client';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { effortOptions } from '../workbench/reasoning-effort';
 import AiModelPicker from '../AiModelPicker.vue';
+import RInput from '../base/RInput.vue';
 import RSelect from '../base/RSelect.vue';
 import RSwitch from '../base/RSwitch.vue';
 import RModal from '../base/RModal.vue';
@@ -70,7 +71,8 @@ const working = ref(false);
 const busy = computed(() => working.value || checks.pending.size > 0);
 const error = ref(''),
   dialog = ref<'connection' | 'model' | ''>(''),
-  editing = ref('');
+  editing = ref(''),
+  deleteConfirm = ref<{ kind: 'connection' | 'model'; id: string; name: string } | null>(null);
 const form = reactive({
   name: '',
   mode: 'cloud' as AiServiceMode,
@@ -82,28 +84,42 @@ const form = reactive({
   displayName: '',
   initial: '',
 });
-const modes = [
-  { value: 'cloud', label: '云端' },
-  { value: 'local', label: '本地（可免密）' },
-  { value: 'custom', label: '自定义兼容' },
+const interfaceKinds = [
+  { value: 'cloud:openai-compatible', label: 'OpenAI 兼容（云端）' },
+  { value: 'cloud:openai', label: 'OpenAI 官方协议' },
+  { value: 'cloud:anthropic', label: 'Anthropic (Claude)' },
+  { value: 'custom:openai-compatible', label: '自定义兼容接口' },
+  { value: 'local:openai-compatible', label: '本地免密（OpenAI 兼容 / vLLM / LM Studio）' },
+  { value: 'local:ollama', label: '本地免密（Ollama）' },
 ];
-const protocols = ['openai', 'openai-compatible', 'anthropic', 'ollama'].map((value) => ({
-  value,
-  label: value,
-}));
+const currentInterfaceKind = computed(() => `${form.mode}:${form.provider}`);
+function setInterfaceKind(composite: string) {
+  const [m, p] = composite.split(':') as [AiServiceMode, AiProvider];
+  if (!m || !p) return;
+  const modeChanged = form.mode !== m;
+  form.mode = m;
+  form.provider = p;
+  form.apiKey = '';
+  if (modeChanged && !editing.value) {
+    preset.value = '';
+  }
+}
+async function runDeleteConfirm() {
+  const target = deleteConfirm.value;
+  if (!target || busy.value) return;
+  if (target.kind === 'connection') {
+    await change({ action: 'delete_connection', connectionId: target.id });
+  } else {
+    await change({ action: 'delete_model', key: target.id });
+  }
+  if (!error.value) {
+    deleteConfirm.value = null;
+  }
+}
 const presets = computed(() =>
   AI_ENDPOINT_PRESETS.filter((p) => p.mode === form.mode || form.mode === 'custom'),
 );
 const preset = ref('');
-function usePreset(id: string) {
-  preset.value = id;
-  const p = presets.value.find((x) => x.id === id);
-  if (!p) return;
-  form.baseUrl = p.baseUrl;
-  form.provider = p.provider;
-  form.apiKey = '';
-  if (!editing.value) form.name = p.label;
-}
 const fetched = ref<AiModelOption[]>([]);
 const search = ref('');
 const filtered = computed(() =>
@@ -322,9 +338,18 @@ function toggle(m: AiManagedModel) {
       <main v-if="current">
         <header>
           <h3>{{ current.name }}</h3>
-          <button class="btn btn-sm" :disabled="busy" @click="open('connection', current.id)">
-            <AppIcon name="sliders" /> 编辑连接
-          </button>
+          <div class="line">
+            <button class="btn btn-sm" :disabled="busy" @click="open('connection', current.id)">
+              <AppIcon name="sliders" /> 编辑连接
+            </button>
+            <button
+              class="btn btn-sm btn-danger"
+              :disabled="busy"
+              @click="deleteConfirm = { kind: 'connection', id: current.id, name: current.name }"
+            >
+              <AppIcon name="trash" :size="13" /> 删除服务商
+            </button>
+          </div>
         </header>
         <div class="summary">
           <div>
@@ -407,7 +432,14 @@ function toggle(m: AiManagedModel) {
             >
               <i v-if="checks.pending.has(m.key)" class="test-spinner" aria-hidden="true"></i>
               {{ checks.label(m.key) }}</button
-            ><button :disabled="busy" @click="open('model', m.key)">编辑</button>
+            ><button :disabled="busy" @click="open('model', m.key)">编辑</button
+            ><button
+              :disabled="busy"
+              class="del-link"
+              @click="deleteConfirm = { kind: 'model', id: m.key, name: m.displayName }"
+            >
+              删除
+            </button>
           </div>
         </div>
       </main>
@@ -467,81 +499,76 @@ function toggle(m: AiManagedModel) {
       "
       @close="close"
     >
-      <form class="config-form" :inert="busy" @submit.prevent="save">
+      <form id="ai-admin-dialog-form" class="config-form" :inert="busy" @submit.prevent="save">
         <template v-if="dialog === 'connection'">
-          <label
-            >服务商名称<input ref="field" v-model="form.name" maxlength="120" class="input"
-          /></label>
-          <label
-            >服务模式<RSelect
-              :model-value="form.mode"
-              :options="modes"
-              @change="
-                form.mode = $event as AiServiceMode;
-                preset = '';
-                form.apiKey = '';
-                form.baseUrl = '';
-              "
-          /></label>
-          <label
-            >服务地址预设<RSelect
-              :model-value="preset"
-              :options="[
-                ...presets.map((p) => ({ value: p.id, label: p.label })),
-                { value: '', label: '自定义服务地址' },
-              ]"
-              @change="usePreset"
-          /></label>
-          <label
-            >兼容协议<RSelect
-              :model-value="form.provider"
-              :options="protocols"
-              @change="
-                form.provider = $event as AiProvider;
-                form.apiKey = '';
-              "
-          /></label>
-          <label
-            >接口地址<input
-              data-testid="ai-base-url-input"
+          <div class="full-row-field">
+            <RInput
+              v-model="form.name"
+              label="名称"
+              placeholder="例如：云端服务商 A"
+              required
+            />
+          </div>
+
+          <div class="full-row-field">
+            <span class="field-label">接口类型</span>
+            <RSelect
+              :model-value="currentInterfaceKind"
+              :options="interfaceKinds"
+              aria-label="接口类型"
+              @change="setInterfaceKind"
+            />
+          </div>
+
+          <div class="full-row-field">
+            <RInput
               v-model="form.baseUrl"
-              class="input"
-              maxlength="500"
-              placeholder="请勿在地址中填写凭据"
-              @input="
+              label="Base URL"
+              placeholder="https://api.example.com/v1"
+              mono
+              required
+              data-testid="ai-base-url-input"
+              @update:model-value="
                 preset = '';
                 form.apiKey = '';
               "
-          /></label>
-          <label
-            >API 密钥<input
+            />
+          </div>
+
+          <div class="full-row-field">
+            <RInput
               v-model="form.apiKey"
-              class="input"
+              label="API Key"
               type="password"
               autocomplete="new-password"
-              maxlength="500"
+              mono
               :disabled="form.clearApiKey"
               :placeholder="
-                editing && current?.hasApiKey ? '已配置，连接不变时留空沿用' : '本地模式可免密'
+                editing && current?.hasApiKey
+                  ? '已加密保存（不回显），连接不变时留空沿用'
+                  : form.mode === 'local'
+                    ? '本地模式可留空免密'
+                    : '输入服务商密钥（加密存储，保存后不回显）'
               "
-          /></label>
-          <div v-if="editing && current?.hasApiKey" class="line">
+              hint="密钥仅加密存储在服务端，保存后永不回显。"
+            />
+          </div>
+
+          <div v-if="editing && current?.hasApiKey" class="line full-row-field">
             <RSwitch
               v-model="form.clearApiKey"
               @change="form.apiKey = ''"
               aria-label="清除密钥"
             />清除已保存密钥
           </div>
-          <p v-if="editing">
-            更换连接或密钥会停用该服务商的
-            {{
-              current?.models.length
-            }}
-            个模型，需逐一复测。若包含平台默认，请先切换默认，否则服务将暂停。更换地址或协议需重新填写密钥。
+          <p v-if="editing" class="full-row-field">
+            修改接口类型、Base URL 或密钥会停用该服务商下的
+            {{ current?.models.length }}
+            个模型并重置测试结果，需逐一重新测试通过后启用。
           </p>
         </template>
         <template v-else>
-          <div v-if="!editing" class="line">
+          <div v-if="!editing" class="line full-row-field">
             <button
               data-testid="ai-fetch-models-btn"
               class="btn"
@@ -549,7 +576,7 @@ function toggle(m: AiManagedModel) {
               :disabled="busy || (!current?.hasApiKey && current?.mode !== 'local')"
               @click="list"
             >
-              获取模型
+              获取模型列表
             </button>
             <input
               v-if="fetched.length"
@@ -565,7 +592,7 @@ function toggle(m: AiManagedModel) {
               @change="form.model = $event"
             />
           </div>
-          <label
+          <label class="full-row-field"
             >模型 ID<input
               v-model="form.model"
               :readonly="!!editing"
@@ -573,35 +600,84 @@ function toggle(m: AiManagedModel) {
               maxlength="120"
             /><small class="failed">{{ idError }}</small></label
           >
-          <label
-            >显示名<input
+          <label class="full-row-field"
+            >显示名称<input
               ref="field"
               v-model="form.displayName"
               maxlength="120"
               class="input"
             /><small class="failed">{{ nameError }}</small></label
           >
-          <label
+          <label class="full-row-field"
             >默认推理强度<RSelect
               v-model="form.initial"
               :options="effortOptions()"
           /></label>
-          <p>未知能力仅支持默认。添加后须通过连接及图标检测才能启用。</p>
+          <p class="full-row-field">未知能力仅支持默认。添加后须通过连接及 SVG 合规检测才能启用。</p>
         </template>
-        <div v-if="error" role="alert">{{ error }}</div>
-        <div class="line">
-          <button type="button" class="btn" :disabled="busy" @click="close">取消</button
-          ><button class="btn btn-blue" :disabled="busy">保存配置</button>
-        </div>
+        <div v-if="error" class="form-error full-row-field" role="alert">{{ error }}</div>
       </form>
+      <template #footer>
+        <button type="button" class="btn" :disabled="busy" @click="close">取消</button>
+        <button
+          type="submit"
+          form="ai-admin-dialog-form"
+          class="btn btn-blue"
+          :disabled="busy"
+          data-testid="ai-dialog-submit-btn"
+        >
+          {{
+            dialog === 'connection'
+              ? editing
+                ? '保存配置'
+                : '确定添加'
+              : editing
+                ? '保存'
+                : '确定添加'
+          }}
+        </button>
+      </template>
+    </RModal>
+
+    <RModal
+      :open="Boolean(deleteConfirm)"
+      :title="
+        deleteConfirm?.kind === 'connection'
+          ? `删除服务商「${deleteConfirm.name}」？`
+          : `删除模型「${deleteConfirm?.name ?? ''}」？`
+      "
+      size="sm"
+      @close="!busy && (deleteConfirm = null)"
+    >
+      <p>
+        {{
+          deleteConfirm?.kind === 'connection'
+            ? '删除后其下模型与服务端保存的加密密钥将一并移除，成员端不再可选。'
+            : '删除后成员端将不再可选该模型。'
+        }}
+      </p>
+      <div v-if="error" class="form-error" role="alert">{{ error }}</div>
+      <template #footer>
+        <button type="button" class="btn" :disabled="busy" @click="deleteConfirm = null">
+          取消
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger-solid"
+          :disabled="busy"
+          @click="runDeleteConfirm"
+        >
+          确认删除
+        </button>
+      </template>
     </RModal>
   </div>
 </template>
 <style scoped>
 .ai-admin {
   flex: 1;
-  padding: 26px 4vw;
-  background: var(--bg-subtle);
+  padding: 0;
+  background: transparent;
   font-size: 14px;
 }
 header,
@@ -711,12 +787,22 @@ b {
 }
 nav i {
   background: var(--accent);
-  color: white;
+  color: var(--button);
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   font: 600 16px var(--sans);
+}
+.del-link {
+  color: var(--danger) !important;
+}
+.full-row-field {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .primary {
   margin: auto 8px 0;

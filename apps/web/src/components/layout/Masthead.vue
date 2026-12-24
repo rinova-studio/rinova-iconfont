@@ -63,14 +63,7 @@ const navItems = computed(() => {
   return items;
 });
 
-const avatarUrl = computed(() => {
-  const avatarPath = auth.user?.avatarPath;
-  if (!avatarPath) {
-    return null;
-  }
-  const filename = avatarPath.split('/').pop();
-  return filename ? `/api/avatars/${encodeURIComponent(filename)}` : null;
-});
+const avatarUrl = computed(() => auth.avatarUrl);
 
 const avatarInitial = computed(() => {
   const name = auth.user?.displayName?.trim() || auth.user?.username || '成员';

@@ -394,6 +394,8 @@ export const aiChangeSchema = z.discriminatedUnion('action', [
     displayName: label,
     initial: reasoningEffortSchema.nullable(),
   }),
+  z.object({ action: z.literal('delete_model'), key: label }),
+  z.object({ action: z.literal('delete_connection'), connectionId: label }),
   z.object({ action: z.literal('test'), key: label }),
   z.object({
     action: z.literal('enable'),

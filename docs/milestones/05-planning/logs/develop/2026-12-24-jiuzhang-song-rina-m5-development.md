@@ -186,3 +186,56 @@
 ### 自检结果
 
 - 已核对独立整页 AI 入口、四项非模态添加菜单、跨项目切源清空选区、外部图库首屏直出与副本权限边界，未带入任何原型模拟控件。
+
+
+## 2026-12-24 08:42
+
+- 负责人：Jiuzhang-Song-Rina
+- 分支：`master`
+- 状态：待交接｜已完成 T5.1–T5.5 全部第五期开发任务、接口契约与架构文档同步及增量单测/构建自检｜正式全量回归、E2E 测试与测试报告待执行｜移交测试角色
+
+### 过程
+
+1. 实现登录设备客户端与组件（`apps/web/src/api/sessions.ts`、`ProfileDevicesPanel.vue`）：
+   - 对接 `GET /api/profile/sessions` 与 `DELETE /api/profile/sessions/:id`，支持手动刷新与有效会话计数；
+   - 当前会话始终置顶且唯一标记「当前设备」（不提供退出按钮）；其他独立会话点击「退出登录」展开行内非模态确认条，确认后按精确 `session_id` 定向吊销，不影响当前会话、同名设备的其他浏览器会话及个人访问令牌；
+   - 目标会话已过期或已自行退出（`404 SESSION_NOT_FOUND`）时提示状态已变化并自动刷新列表；请求失败时不误报成功并保留列表供刷新重试；仅剩当前会话时明确提示「当前没有其他已登录设备」，不含任何离线演示调试折叠块。
+2. 实现头像本机裁剪压缩工具与弹窗（`apps/web/src/utils/avatar-crop.ts`、`AvatarCropModal.vue`、`stores/auth.ts`、`Masthead.vue`）：
+   - 原图选择仅校验 PNG / JPEG / WebP 类型，不设原图字节门槛；损坏或无法解码立即提示并保留原头像；
+   - 弹窗内提供 `512 × 512` 交互画布（指针拖动、方向键 `1/50` 步进微调、`1.00×–4.00×` 缩放）与圆形实时预览，关闭或取消时释放 `ImageBitmap`；
+   - 点击「确认裁剪」后按 WebP 质量 `0.92 → 0.80 → 0.65 → 0.45` 逐级压缩（不支持 WebP 编码时回退 JPEG），仅在 `≤ 1,000,000` 字节时上传 `POST /api/profile/avatar`，并支持 `DELETE /api/profile/avatar` 移除头像；更新后通过 `auth.avatarUrl` 版本参数令顶栏与个人中心即时一致刷新。
+3. 升级 `ProfileView.vue`、`AdminView.vue`、`AdminAiConfigPanel.vue` 及 AI 目录删除能力（`packages/shared/src/ai.ts`、`apps/server/src/modules/ai/catalog.ts`）：
+   - 个人中心与平台管理统一为左导航栏 + 右连续 `1px` 竖线内容区（`≤ 960px` 收为顶部横排标签，`≤ 860px` 表格自动切换卡片），个人中心顶部保留「退出登录」并支持 `#devices` / `?tab=devices` 直达；昵称修改支持 6 秒撤销 Toast，修改密码配齐三框显隐切换、4 格强度条与二次确认，新创访问令牌明文弹窗仅允许点「我已保存」关闭并附 6 项只读 MCP 工具说明；
+   - 平台成员账号支持昵称/登录名搜索与状态筛选，添加成员严格按「登录名 → 显示昵称 → 角色 → 初始密码（重新生成 / 复制）」接入 `POST /api/admin/users`（不带演示用撤销创建动作）；离线同步页补齐完整图库来源列表（许可、图标数、副本状态与失败重试、定时计划、启停与立即同步，与工作台外部图库共用同一服务端状态）；
+   - AI 服务补齐服务端与前端的「删除服务商 (`delete_connection`)」和「删除模型 (`delete_model`)」能力（保护平台默认模型），「添加服务商」弹窗将名称、接口类型、Base URL、API Key 四字段全部改为整行独占且密钥显隐按钮不挤窄输入框，唯一实底主按钮为「确定添加」。
+4. 同步更新 `docs/接口契约.md` 与 `docs/架构设计.md` 现行形态说明。另注：根层索引 `docs/milestones/README.md` 已在工作区补记第五期进行中状态，因其中包含设计角色尚未提交的链接改动，按协作规则保持未暂存分离，不混入本次开发提交。
+
+### 改动文件
+
+- `docs/接口契约.md`
+- `docs/架构设计.md`
+- `docs/milestones/05-planning/开发任务.md`
+- `packages/shared/src/ai.ts`
+- `apps/server/src/modules/ai/catalog.ts`
+- `apps/server/src/modules/ai/catalog.test.ts`
+- `apps/web/src/stores/auth.ts`
+- `apps/web/src/components/layout/Masthead.vue`
+- `apps/web/src/api/sessions.ts`
+- `apps/web/src/api/sessions.test.ts`
+- `apps/web/src/utils/avatar-crop.ts`
+- `apps/web/src/utils/avatar-crop.test.ts`
+- `apps/web/src/components/profile/AvatarCropModal.vue`
+- `apps/web/src/components/profile/ProfileDevicesPanel.vue`
+- `apps/web/src/views/ProfileView.vue`
+- `apps/web/src/views/AdminView.vue`
+- `apps/web/src/components/admin/AdminAiConfigPanel.vue`
+
+### 检查结果
+
+- 构建与类型检查：执行 `packages/shared`、`packages/svg-engine`、`packages/font-compiler`、`apps/server` 的 `tsc` 编译与类型检查，`apps/web` 的 `vue-tsc --noEmit` 与 `vite build apps/web`，全部通过。
+- 受影响单元测试：执行 `vitest run` 覆盖共享包、服务端（认证会话、用户与头像、访问令牌、AI 目录管理）与前端（主题、通知、图标篮、认证、磁印算法、SVG 打包、头像裁剪与密码强度、登录设备会话、AI 选区、导入状态机、跨项目源筛选、模型串行检测）共 18 个测试文件 111 项用例，全部通过。
+- E2E 与正式全量回归：未执行（按协作规范交由测试角色负责）。
+
+### 自检结果
+
+- 已完成 `AGENTS.md` 收尾自检：角色写入范围清晰、工作区未提交的产品与设计资料完整保留、`docs/接口契约.md` 与 `docs/架构设计.md` 已同步、无演示专用模拟控件、本地分批提交且未执行 `git push`。开发阶段工作完成，停在交接点移交测试角色。

@@ -221,3 +221,43 @@ it.each([original, changed.replace('cx="12"', 'cx="24"'), '<svg onload="alert(1)
       .rejects.toMatchObject({ code: 'AI_SVG_INVALID' });
   },
 );
+
+it('支持删除模型与删除服务商，存在其他已启用模型时保护平台默认', async () => {
+  const { service, change } = setup();
+  const addedConn = await change({
+    action: 'connection',
+    name: '备用服务商',
+    provider: 'openai-compatible',
+    mode: 'local',
+    baseUrl: 'http://localhost:11434/v1',
+  });
+  const connId = addedConn.connections[1]!.id;
+  const withModel = await change({
+    action: 'add',
+    connectionId: connId,
+    model: 'icon-7b',
+    displayName: '备用模型',
+    initial: null,
+  });
+  const modelKey = withModel.connections[1]!.models[0]!.key;
+  await change({ action: 'test', key: modelKey });
+  await change({ action: 'enable', key: modelKey, enabled: true });
+
+  // legacy 为平台默认，且备用模型已启用 -> 直接删除 legacy 模型或服务商被拦截
+  await expect(change({ action: 'delete_model', key: 'legacy' })).rejects.toThrow('平台默认');
+  await expect(change({ action: 'delete_connection', connectionId: 'legacy' })).rejects.toThrow('平台默认');
+
+  // 删除非默认的备用模型成功
+  const afterDelModel = await change({ action: 'delete_model', key: modelKey });
+  expect(afterDelModel.connections[1]!.models).toHaveLength(0);
+
+  // 删除备用服务商成功
+  const afterDelConn = await change({ action: 'delete_connection', connectionId: connId });
+  expect(afterDelConn.connections).toHaveLength(1);
+
+  // 仅剩唯一默认模型时允许删除并自动关闭全局服务
+  const afterDelLast = await change({ action: 'delete_model', key: 'legacy' });
+  expect(afterDelLast.defaultKey).toBeNull();
+  expect(afterDelLast.enabled).toBe(false);
+  expect(service.getPublicStatus().enabled).toBe(false);
+});

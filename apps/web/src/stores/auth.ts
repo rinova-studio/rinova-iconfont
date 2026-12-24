@@ -19,7 +19,20 @@ export const useAuthStore = defineStore('auth', () => {
   const bootstrapped = ref(false);
   const unavailable = ref(false);
   const checking = ref(false);
+  const avatarVersion = ref(0);
   const isAdmin = computed(() => user.value?.role === 'admin');
+  const avatarUrl = computed(() => {
+    const avatarPath = user.value?.avatarPath;
+    if (!avatarPath) {
+      return null;
+    }
+    const filename = avatarPath.split('/').pop();
+    if (!filename) {
+      return null;
+    }
+    const suffix = avatarVersion.value > 0 ? `?v=${avatarVersion.value}` : '';
+    return `/api/avatars/${encodeURIComponent(filename)}${suffix}`;
+  });
   let pending: Promise<void> | undefined;
   let lastLoss: { reason: Outcome; trace: Trace } | undefined;
 
@@ -142,13 +155,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function setUser(next: AuthUser): void {
+  function setUser(next: AuthUser, bumpAvatar = false): void {
     if (bootstrapped.value && user.value?.id !== next?.id) return;
     user.value = checkedUser(next);
+    if (bumpAvatar) {
+      avatarVersion.value += 1;
+    }
   }
 
   return {
-    initialized, user, bootstrapped, isAdmin, unavailable, checking,
+    initialized, user, bootstrapped, isAdmin, avatarUrl, avatarVersion, unavailable, checking,
     bootstrap, verifySession, setup, login, logout, setUser, clear, logRedirect,
   };
 });
