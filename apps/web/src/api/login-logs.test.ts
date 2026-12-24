@@ -37,6 +37,12 @@ describe('login-logs web api helpers', () => {
     expect(validateLoginLogsDateRange('2026-12-25', '2026-12-24')).toBe(
       '开始日期不能晚于结束日期，请修正后重试',
     );
+    expect(validateLoginLogsDateRange('2026/12/24', '')).toBe(
+      '开始日期格式无效，请使用 YYYY-MM-DD',
+    );
+    expect(validateLoginLogsDateRange('', '2026-02-30')).toBe(
+      '结束日期格式无效，请使用 YYYY-MM-DD',
+    );
   });
 
   it('builds normalized query parameters and rejects before network call when date range is inverted', async () => {

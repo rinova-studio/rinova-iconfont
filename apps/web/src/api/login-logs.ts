@@ -73,10 +73,10 @@ export function validateLoginLogsDateRange(startDate: string, endDate: string): 
   const endStartMs = hasEnd ? parseLocalDateStartMs(endDate) : null;
 
   if (hasStart && startMs === null) {
-    return '开始日期格式无效，请重新选择';
+    return '开始日期格式无效，请使用 YYYY-MM-DD';
   }
   if (hasEnd && endStartMs === null) {
-    return '结束日期格式无效，请重新选择';
+    return '结束日期格式无效，请使用 YYYY-MM-DD';
   }
   if (startMs !== null && endStartMs !== null && startMs > endStartMs) {
     return '开始日期不能晚于结束日期，请修正后重试';

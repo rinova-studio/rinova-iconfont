@@ -22,6 +22,7 @@ import { formatErrorMessage } from '../../utils/error-messages';
 import { formatDateTimeSeconds } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
+import RDateInput from '../base/RDateInput.vue';
 
 const auth = useAuthStore();
 
@@ -235,20 +236,20 @@ onMounted(() => {
       </div>
 
       <div class="logs-date-range">
-        <input
+        <RDateInput
           v-model="filters.startDate"
-          type="date"
-          class="input date-input mono"
           aria-label="开始日期"
+          placeholder="YYYY-MM-DD"
+          :invalid="Boolean(filterError)"
           data-testid="login-logs-start-date"
           @change="onDateChange"
         />
         <span class="date-sep">至</span>
-        <input
+        <RDateInput
           v-model="filters.endDate"
-          type="date"
-          class="input date-input mono"
           aria-label="结束日期"
+          placeholder="YYYY-MM-DD"
+          :invalid="Boolean(filterError)"
           data-testid="login-logs-end-date"
           @change="onDateChange"
         />
@@ -468,10 +469,6 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.date-input {
-  width: 148px;
-}
-
 .date-sep {
   font-size: 12px;
   color: var(--ink-3);
@@ -624,8 +621,9 @@ onMounted(() => {
     width: 100%;
   }
 
-  .date-input {
-    flex: 1 1 120px;
+  .logs-date-range :deep(.r-date-field) {
+    flex: 1 1 132px;
+    width: auto;
     min-width: 0;
   }
 

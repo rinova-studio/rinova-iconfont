@@ -60,3 +60,35 @@
 - 增量单元测试：`pnpm test packages/shared/src/login-logs.test.ts packages/shared/src/auth.test.ts apps/server/src/modules/login-logs/login-logs.test.ts apps/server/src/modules/auth/auth.test.ts apps/server/src/app.test.ts apps/server/src/modules/backups/site-backup.test.ts apps/web/src/api/login-logs.test.ts apps/web/src/utils/format.test.ts` → **8 个测试文件、54 项用例全部通过**。
 - 覆盖点：管理员/普通成员（含项目创建者）/未登录/只读 PAT 鉴权边界；仅账号密码登录记录（排除初始化、会话校验、退出、改密、MCP 令牌及格式无效请求）；未知账号、停用账号错密 vs 对密、显式限流（不推测）、快照不回填与隐私脱敏；`TRUST_PROXY` 开关与客户端缺失字段独立显示「未知」；账号精确匹配（去首尾空格转小写、不匹配昵称）、本地时区日界闭开区间、组合筛选、同毫秒稳定倒序与倒置时间拦截；90 天差 1 秒可查 / 满 90 天不可查且停机重启补清、不误删成员与有效会话；整站备份恢复迁移与调度器启停联动。
 - 未执行全量单测与 E2E（按开发角色分工及用户指示，正式测试留待后续统一安排）。开工前工作区已存在其他并行未暂存改动（第五期设计清理、文件夹上传、首页搜索聚焦等），均未纳入本次提交。
+
+## 2026-12-24 23:04 统一筛选栏日期格式为 YYYY-MM-DD
+
+- 分支：master
+- 状态：待验证｜筛选栏日期已替换为自研统一 `YYYY-MM-DD` 控件与纯中文月历弹窗，类型检查、构建与增量单测全部通过｜待正式测试验收｜测试（按改动清单复核日期输入与日历选择）
+
+### 过程
+
+原筛选栏使用浏览器原生 `<input type="date">`，在系统/浏览器语言环境下易呈现中英文混搭或非 `YYYY-MM-DD` 掩码。本次移除原生日期输入，基于项目统一的 `reka-ui` Popover 封装了 `RDateInput.vue` 与纯函数辅助模块 `date-input.ts`：
+
+- 输入框与占位符统一显示为 `YYYY-MM-DD`（等宽数字字体），支持直接输入并在失焦或回车时将 `YYYY/M/D`、`YYYY.M.D`、`YYYYMMDD` 规范化为 `YYYY-MM-DD`，非法格式明确提示「请使用 YYYY-MM-DD」且不发起查询；未改值失焦不触发多余请求。
+- 月历弹层使用 `YYYY-MM` 标题、纯中文星期（`一`–`日`）与纯中文「今天 / 清空」操作，消除中英文混搭，并纳入 `reka-ui` Portal 浮层与 Esc 关闭守卫体系。
+
+### 改动文件
+
+- `apps/web/src/components/base/AppIcon.vue`（补充 `calendar` 图标）
+- `apps/web/src/components/base/date-input.ts`（新增）
+- `apps/web/src/components/base/date-input.test.ts`（新增）
+- `apps/web/src/components/base/RDateInput.vue`（新增）
+- `apps/web/src/components/admin/AdminLoginLogsPanel.vue`
+- `apps/web/src/api/login-logs.ts`
+- `apps/web/src/api/login-logs.test.ts`
+- `docs/milestones/06-planning/logs/develop/2026-12-24-jiuzhang-song-rina-login-logs.md`（本日志）
+
+### 检查结果
+
+- `pnpm typecheck`：通过。
+- `pnpm build`：通过。
+
+### 自检结果
+
+- 增量单元测试：`pnpm test apps/web/src/components/base/date-input.test.ts apps/web/src/api/login-logs.test.ts apps/web/src/components/base/escape-guard.test.ts` → **3 个测试文件、17 项用例全部通过**。未执行全量测试与 E2E。

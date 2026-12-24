@@ -45,7 +45,8 @@ export type AppIconName =
   | 'tiles'
   | 'send'
   | 'history'
-  | 'devices';
+  | 'devices'
+  | 'calendar';
 
 withDefaults(
   defineProps<{
@@ -151,6 +152,8 @@ const PATHS: Record<AppIconName, string> = {
     '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l3 2"/>',
   devices:
     '<rect x="3" y="4" width="14" height="10"/><path d="M7 18h6M10 14v4"/><rect x="16" y="10" width="5" height="9"/>',
+  calendar:
+    '<rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
 };
 </script>
 
