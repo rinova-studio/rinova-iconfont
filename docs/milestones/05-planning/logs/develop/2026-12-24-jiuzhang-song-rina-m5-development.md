@@ -417,3 +417,38 @@
 
 - 受影响单元测试：执行 `./node_modules/.bin/vitest run apps/web/src/components/base apps/web/src/utils/clipboard.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/stores/basket.test.ts`，5 个测试文件共 21 项用例全部通过（耗时 114ms；其中 `escape-guard.test.ts` 10/10 通过）。
 - 范围与契约核对：仅修复第 3 轮重要缺陷 D-M5-12，未改动测试、产品、设计未提交文件，无对外接口契约变化，未引入第六期新功能；仅精确暂存并提交本步 5 个文件，未执行 `git push`。
+
+
+## 2026-12-24 20:46 统一全站浮动消息通知（Toast）从右下角弹出并动态避让底部工具栏
+
+- 分支：master
+- 状态：待验证｜已修复全站浮动消息通知在 AI 工作区与弹窗场景跳至顶部的问题，统一固定从右下角弹出，并在存在底部工具栏时按实际几何位置适当上移避让；完成受影响范围 5 文件 / 24 用例单测、类型检查与前端构建自检并本地提交｜待测试角色复验普通页面、多选底栏、图标篮、AI 工作区与弹窗下的 Toast 右下角位置与避让效果｜测试角色接手复验
+
+### 过程
+
+1. **移除顶部定位规则并修正选择器**：
+   - 在 `apps/web/src/assets/base.css` 移除 `body:has(.ai-studio-active)`（原 `top: 80px`）与 `body:has(.modal-mask)`（桌面 `top: 16px` / 移动端 `top: calc(12px + safe-area)`）的顶部定位覆写，全站 `.toast-stack` 始终保持 `top: auto`、`right: 20px`（窄屏左右 `12px`）、右下角弹出。
+   - 同步修正原 `body:has(.basket-drawer-open)` / `body:has(.ai-studio-active)` 误把 `body` 自身类当作后代匹配的问题，改为 `body.basket-drawer-open` / `body:has(.basket-drawer)` 与 `body.ai-studio-active` 作为 CSS 基线避让值，并补充平滑 `bottom` 过渡（减弱动效下关闭）。
+2. **动态几何避让底部工具栏**：
+   - 新增纯函数工具 `apps/web/src/components/base/toast-position.ts` 与单元测试 `apps/web/src/components/base/toast-position.test.ts`：
+     - 弹窗打开时仅检测最顶层 `.modal-mask` 内的 `.modal-foot`；无弹窗时检测 `.selection-dock.dock`、`.basket-drawer .basket-foot`、`.drawer .drawer-foot` 以及 AI 工作区底部工具栏（桌面端 `.studio .samples` / `.pick-tools` / `.bottom`，移动端 `≤760px` 固定底栏 `.studio .composer`）；
+     - 仅当底部工具栏与右下角通知区域在水平与垂直方向均存在交叠时，将 `bottom` 上移至工具栏顶边上方 `12px`（并设 `40%` 视口高度上限，保证通知始终留在右下区域而不跑向顶部）；若不交叠（如桌面居中矮弹窗或左侧输入栏），保持默认 `bottom: 20px`。
+   - 在 `apps/web/src/components/base/RToast.vue` 接入动态避让：仅在有可见通知时监听窗口尺寸、视口滚动、入场动画结束与 DOM 变更（过滤通知自身变更避免重复触发），通知清空或卸载时立即释放全部监听与定时器。
+
+### 改动文件
+
+- `apps/web/src/assets/base.css`
+- `apps/web/src/components/base/RToast.vue`
+- `apps/web/src/components/base/toast-position.ts`（新增）
+- `apps/web/src/components/base/toast-position.test.ts`（新增）
+- `docs/milestones/05-planning/logs/develop/2026-12-24-jiuzhang-song-rina-m5-development.md`
+
+### 检查结果
+
+- 类型检查与构建：执行 `./apps/web/node_modules/.bin/vue-tsc -p apps/web/tsconfig.json --noEmit && ./apps/web/node_modules/.bin/vite build apps/web`，全部通过（exit 0；前端产物 `index-C5wtiepB.js` 为 `1,143.84 kB`，gzip `409.49 kB`）。
+- E2E 测试：未执行（按协作规则由测试角色负责）。
+
+### 自检结果
+
+- 受影响单元测试：执行 `./node_modules/.bin/vitest run apps/web/src/components/base apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts`，5 个测试文件共 24 项用例全部通过（耗时 109ms；其中新增 `toast-position.test.ts` 8/8 通过）。
+- 范围与契约核对：仅处理 M5 浮动消息通知位置统一与底部工具栏避让，未触碰测试、产品、设计未提交文件，无对外接口契约变化，未引入第六期新功能；仅精确暂存并提交本步 5 个文件，未执行 `git push`。

@@ -1079,10 +1079,11 @@ ol {
   }
 }
 
-/* Toast Stack (Milestone 05 left-bar inverted feedback with action & layer avoidance) */
+/* Toast Stack (Milestone 05 left-bar inverted feedback, always bottom-right with bottom toolbar avoidance) */
 .toast-stack {
   position: fixed;
-  bottom: 20px;
+  top: auto;
+  bottom: var(--toast-bottom-override, var(--toast-bottom, 20px));
   right: 20px;
   z-index: 200;
   display: grid;
@@ -1091,24 +1092,26 @@ ol {
   max-height: 32dvh;
   overflow-y: auto;
   pointer-events: none;
+  transition: bottom 200ms var(--ease);
 }
 
 body:has(.dock) .toast-stack {
-  bottom: 90px;
+  --toast-bottom: 92px;
 }
 
-body:has(.basket-drawer-open) .toast-stack {
-  bottom: 135px;
+body.basket-drawer-open .toast-stack,
+body:has(.basket-drawer) .toast-stack {
+  --toast-bottom: 80px;
 }
 
-body:has(.ai-studio-active) .toast-stack {
-  top: 80px;
-  bottom: auto;
+body.ai-studio-active .toast-stack {
+  --toast-bottom: 84px;
 }
 
-body:has(.modal-mask) .toast-stack {
-  top: 16px;
-  bottom: auto;
+@media (prefers-reduced-motion: reduce) {
+  .toast-stack {
+    transition: none;
+  }
 }
 
 .toast {
@@ -1174,16 +1177,25 @@ body:has(.modal-mask) .toast-stack {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: calc(20px + env(safe-area-inset-bottom));
+    top: auto;
+    bottom: var(--toast-bottom-override, calc(var(--toast-bottom, 20px) + env(safe-area-inset-bottom, 0px)));
   }
 
   body:has(.dock) .toast-stack {
-    bottom: calc(116px + env(safe-area-inset-bottom));
+    --toast-bottom: 116px;
   }
 
-  body:has(.modal-mask) .toast-stack {
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    bottom: auto;
+  body.basket-drawer-open .toast-stack,
+  body:has(.basket-drawer) .toast-stack {
+    --toast-bottom: 108px;
+  }
+
+  body.ai-studio-active .toast-stack {
+    --toast-bottom: 128px;
+  }
+
+  body:has(.modal-mask .modal-foot) .toast-stack {
+    --toast-bottom: 84px;
   }
 }
 
