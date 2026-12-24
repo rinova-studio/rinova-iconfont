@@ -3,327 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>登录页对比评审 · 第六期设计稿 · Rinova Iconfont</title>
+<title>登录页定稿交付 · 第六期 · Rinova Iconfont</title>
 <style>
-:root {
-  --bg: #ffffff;
-  --bg-subtle: #f4f6fa;
-  --ink: #171c26;
-  --ink-2: #505c6f;
-  --ink-3: #6c788b;
-  --line: #dfe5ef;
-  --accent: #33599a;
-  --accent-hover: #24447b;
-  --accent-soft: #edf3fc;
-  --sans: "Helvetica Neue", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
-  --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html, body {
-  margin: 0;
-  height: 100%;
-  background: var(--bg-subtle);
-  color: var(--ink);
-  font: 14px/1.5 var(--sans);
-}
-
-.review-shell {
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-}
-
-.toolbar {
-  background: var(--bg);
-  border-top: 3px solid var(--accent);
-  border-bottom: 1px solid var(--line);
-  padding: 10px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.brand-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-}
-
-.tab-group {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--line);
-  background: var(--bg-subtle);
-}
-
-.tab-btn {
-  height: 34px;
-  padding: 0 13px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-2);
-  font: 500 13px/1 var(--sans);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.tab-btn:last-child {
-  border-right: 0;
-}
-
-.tab-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.tab-btn[aria-selected="true"] {
-  background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ctrl-btn, .ctrl-link {
-  height: 32px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink-2);
-  font: 500 12.5px/1 var(--sans);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
-}
-
-.ctrl-btn:hover, .ctrl-link:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.ctrl-btn[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.info-strip {
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  padding: 8px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.info-summary strong {
-  color: var(--ink);
-  margin-right: 8px;
-}
-
-.info-file {
-  font: 12px/1 var(--mono);
-  color: var(--ink-3);
-}
-
-.stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  overflow: auto;
-  background: var(--bg-subtle);
-}
-
-.stage.is-mobile {
-  padding: 20px 12px;
-}
-
-.preview-frame {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #ffffff;
-  display: block;
-  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1), height 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.stage.is-mobile .preview-frame {
-  width: 390px;
-  height: min(844px, calc(100% - 8px));
-  border: 1px solid #bfc9d9;
-  box-shadow: 0 20px 44px -22px rgba(23, 28, 38, 0.28);
-}
-
-@media (max-width: 720px) {
-  .toolbar {
-    padding: 10px 12px;
-  }
-  .tab-group {
-    width: 100%;
-    overflow-x: auto;
-  }
-  .info-strip {
-    padding: 8px 12px;
-  }
-  .stage.is-mobile .preview-frame {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    box-shadow: none;
-  }
-}
+:root{--bg:#fff;--well:#f5f8fb;--ink:#171c26;--ink-2:#576477;--line:#dce3ed;--accent:#33599a;--deep:#213e72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 'Helvetica Neue',Arial,'PingFang SC','Hiragino Sans GB',sans-serif}
+main{max-width:1040px;margin:0 auto;padding:40px 24px 72px}
+h1{margin:0 0 4px;font-size:28px;line-height:1.25}
+h2{margin:40px 0 12px;font-size:17px}
+p{margin:0;color:var(--ink-2)}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.demo{display:inline-block;margin-top:20px;padding:14px 28px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;text-decoration:none}
+.demo:hover{background:var(--deep)}
+ul{margin:0;padding:0;list-style:none}
+.docs{border-top:1px solid var(--line)}
+.docs li{display:flex;gap:16px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)}
+.docs a{min-width:112px;font-weight:600}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.shots a{display:block;text-decoration:none}
+.shots span{display:flex;align-items:center;justify-content:center;height:200px;padding:10px;background:var(--well);border:1px solid var(--line)}
+.shots a:hover span{border-color:var(--accent)}
+.shots img{max-width:100%;max-height:100%}
+.shots b{display:block;margin-top:6px;font-weight:600}
 </style>
 </head>
 <body>
-<div class="review-shell">
-  <header class="toolbar">
-    <div class="toolbar-left">
-      <div class="brand-title">
-        <svg width="20" height="20" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-          <path d="M1 1H7V25H1Z" fill="currentColor"/>
-          <path d="M9 1H18V7H9Z" fill="currentColor"/>
-          <path d="M20 1H25V18H20Z" fill="var(--accent)"/>
-          <path d="M9 12H18V18H9Z" fill="currentColor"/>
-          <path d="M9 20H18L25 25H15Z" fill="currentColor"/>
-        </svg>
-        <span>登录页对比评审</span>
-      </div>
+<main>
+  <h1>第六期登录页定稿</h1>
+  <p>状态：定稿待评审。演示使用模拟登录和示意首页，不连接任何服务。</p>
+  <a class="demo" href="login-final-opus-v2.html">打开交互演示</a>
 
-      <div class="tab-group" role="tablist" aria-label="登录页设计方案切换">
-        <button type="button" class="tab-btn" role="tab" data-variant="a" aria-selected="true">方案 A · 铸字工坊</button>
-        <button type="button" class="tab-btn" role="tab" data-variant="b" aria-selected="false">方案 B · 暗室聚焦</button>
-        <button type="button" class="tab-btn" role="tab" data-variant="c" aria-selected="false">方案 C · 活字矩阵</button>
-        <button type="button" class="tab-btn" role="tab" data-variant="base" aria-selected="false">现有稿件（保留对照）</button>
-      </div>
-    </div>
+  <h2>文档</h2>
+  <ul class="docs">
+    <li><a href="视觉规范.md">视觉规范</a><p>布局、尺寸、字体与资源、配色、组件、响应式</p></li>
+    <li><a href="交互说明.md">交互说明</a><p>操作顺序、时序与缓动、键盘与触屏、减少动态效果、演示专用项</p></li>
+    <li><a href="../设计规范.md">总览与待确认</a><p>已知实现问题、与现行产品的冲突、未定义状态</p></li>
+  </ul>
 
-    <div class="toolbar-right">
-      <button type="button" class="ctrl-btn" id="desktopBtn" aria-pressed="true">桌面视图</button>
-      <button type="button" class="ctrl-btn" id="mobileBtn" aria-pressed="false">手机 390px</button>
-      <button type="button" class="ctrl-btn" id="reloadBtn">刷新当前稿</button>
-      <a class="ctrl-link" id="openNewTab" href="login-foundry-atelier.html" target="_blank" rel="noopener">新标签全屏打开</a>
-    </div>
-  </header>
-
-  <div class="info-strip">
-    <div class="info-summary" id="infoSummary">
-      <strong>方案 A · 铸字工坊光学版台</strong>
-      非对称档案暖白制版台 + 活字 R 贝塞尔定标入场 + 压印成册双开帷幕退场（支持切换三套官方色系）。
-    </div>
-    <span class="info-file" id="infoFile">login-foundry-atelier.html</span>
-  </div>
-
-  <main class="stage" id="stage">
-    <iframe class="preview-frame" id="previewFrame" src="login-foundry-atelier.html" title="登录页设计稿实时预览"></iframe>
-  </main>
-</div>
-
-<script>
-const VARIANTS = {
-  a: {
-    file: 'login-foundry-atelier.html',
-    title: '方案 A · 铸字工坊光学版台',
-    desc: '非对称档案暖白制版台 + 活字 R 贝塞尔定标入场 + 压印成册双开帷幕退场（支持切换三套官方色系）。'
-  },
-  b: {
-    file: 'login-obsidian-studio.html',
-    title: '方案 B · 暗室矢量光刻聚焦',
-    desc: '暗室居中悬浮单轴卡片 + 光学光圈去模糊对焦入场 + 矢量空间推镜跃迁退场。'
-  },
-  c: {
-    file: 'login-kinetic-gallery.html',
-    title: '方案 C · 活字矩阵标本墙',
-    desc: '左表单右图库纯白极简布局 + 敏捷入席与标本波纹点亮 + 对角编译封包双幕退场。'
-  },
-  base: {
-    file: 'login.html',
-    title: '现有稿件（保留对照）',
-    desc: '原有左右 50/50 淡蓝点阵稿件，保持原样用于对照评审。'
-  }
-};
-
-const tabs = [...document.querySelectorAll('.tab-btn')];
-const frame = document.getElementById('previewFrame');
-const stage = document.getElementById('stage');
-const infoSummary = document.getElementById('infoSummary');
-const infoFile = document.getElementById('infoFile');
-const openNewTab = document.getElementById('openNewTab');
-const desktopBtn = document.getElementById('desktopBtn');
-const mobileBtn = document.getElementById('mobileBtn');
-const reloadBtn = document.getElementById('reloadBtn');
-
-let activeKey = 'a';
-
-function selectVariant(key) {
-  const item = VARIANTS[key] || VARIANTS.a;
-  activeKey = key;
-  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.variant === key)));
-  frame.src = item.file;
-  openNewTab.href = item.file;
-  infoSummary.innerHTML = `<strong>${item.title}</strong>${item.desc}`;
-  infoFile.textContent = item.file;
-  history.replaceState(null, '', `#${key}`);
-}
-
-tabs.forEach(btn => {
-  btn.addEventListener('click', () => selectVariant(btn.dataset.variant));
-});
-
-desktopBtn.addEventListener('click', () => {
-  stage.classList.remove('is-mobile');
-  desktopBtn.setAttribute('aria-pressed', 'true');
-  mobileBtn.setAttribute('aria-pressed', 'false');
-});
-
-mobileBtn.addEventListener('click', () => {
-  stage.classList.add('is-mobile');
-  desktopBtn.setAttribute('aria-pressed', 'false');
-  mobileBtn.setAttribute('aria-pressed', 'true');
-});
-
-reloadBtn.addEventListener('click', () => {
-  const item = VARIANTS[activeKey];
-  frame.src = item.file;
-});
-
-const initialHash = location.hash.replace('#', '');
-if (VARIANTS[initialHash]) {
-  selectVariant(initialHash);
-}
-</script>
+  <h2>可编辑 SVG</h2>
+  <ul class="shots">
+    <li><a href="svg/页面-桌面.svg"><span><img src="svg/页面-桌面.svg" alt="" loading="lazy"></span><b>桌面完整页面</b></a></li>
+    <li><a href="svg/页面-手机.svg"><span><img src="svg/页面-手机.svg" alt="" loading="lazy"></span><b>手机完整页面</b></a></li>
+    <li><a href="svg/状态-输入框.svg"><span><img src="svg/状态-输入框.svg" alt="" loading="lazy"></span><b>输入框状态</b></a></li>
+    <li><a href="svg/状态-密码遮罩.svg"><span><img src="svg/状态-密码遮罩.svg" alt="" loading="lazy"></span><b>密码遮罩与显隐</b></a></li>
+    <li><a href="svg/状态-校验与失败.svg"><span><img src="svg/状态-校验与失败.svg" alt="" loading="lazy"></span><b>校验与失败</b></a></li>
+    <li><a href="svg/状态-登录按钮.svg"><span><img src="svg/状态-登录按钮.svg" alt="" loading="lazy"></span><b>登录按钮状态</b></a></li>
+    <li><a href="svg/状态-手机.svg"><span><img src="svg/状态-手机.svg" alt="" loading="lazy"></span><b>手机关键状态</b></a></li>
+    <li><a href="svg/关键帧-页面入场.svg"><span><img src="svg/关键帧-页面入场.svg" alt="" loading="lazy"></span><b>页面入场关键帧</b></a></li>
+    <li><a href="svg/关键帧-图标翻牌.svg"><span><img src="svg/关键帧-图标翻牌.svg" alt="" loading="lazy"></span><b>图标翻牌关键帧</b></a></li>
+    <li><a href="svg/过渡-提交与成功退场.svg"><span><img src="svg/过渡-提交与成功退场.svg" alt="" loading="lazy"></span><b>提交与成功退场</b></a></li>
+  </ul>
+</main>
 </body>
 </html>
