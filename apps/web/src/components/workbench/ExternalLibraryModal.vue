@@ -1397,5 +1397,16 @@ async function commitSelected(): Promise<void> {
   .source-main {
     flex: 1;
   }
+
+  .ext-foot-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .ext-group-select,
+  .ext-group-input {
+    flex: 1;
+    min-width: 120px;
+  }
 }
 </style>

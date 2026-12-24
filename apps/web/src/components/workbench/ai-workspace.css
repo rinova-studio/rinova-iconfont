@@ -176,7 +176,8 @@ p {
   flex-shrink: 0;
 }
 .picker :deep(.r-select-trigger) {
-  min-height: 30px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
 }
 .picker :deep(.r-select-trigger),
 .effort :deep(.r-select-trigger) {

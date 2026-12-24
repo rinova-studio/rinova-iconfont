@@ -110,14 +110,14 @@ function onInput(event: Event): void {
 }
 
 .input-with-reveal {
-  padding-right: 44px;
+  padding-right: 40px;
 }
 
 .input-reveal-btn {
   position: absolute;
-  right: 6px;
-  width: 32px;
-  height: 32px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

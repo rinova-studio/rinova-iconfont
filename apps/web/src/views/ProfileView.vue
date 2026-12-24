@@ -213,7 +213,7 @@ async function uploadCroppedAvatar(croppedFile: File): Promise<void> {
       body: form,
     });
     auth.setUser(response.user, true);
-    toast.show(`头像已更新（${croppedFile.size.toLocaleString('zh-CN')} 字节）`, 'ok');
+    toast.show('头像已更新', 'ok');
   } catch (error) {
     avatarError.value = formatErrorMessage(error, '头像上传失败，原头像已保留');
     toast.show(avatarError.value, 'danger');
@@ -369,6 +369,7 @@ const tokenError = ref('');
 const createdTokenInfo = ref<{ name: string; plainToken: string; expiresLabel: string } | null>(
   null,
 );
+const tokenCopied = ref(false);
 const tokenModalNudge = ref('');
 const revokeTarget = ref<ApiTokenItem | null>(null);
 const revokingId = ref<string | null>(null);
@@ -411,11 +412,11 @@ async function createToken(): Promise<void> {
   tokenError.value = '';
   const trimmedName = tokenName.value.trim();
   if (!trimmedName) {
-    tokenError.value = '请填写令牌备注名，便于识别用途';
+    tokenError.value = '请填写令牌名称，便于识别用途';
     return;
   }
   if (tokens.value.some((t) => t.name === trimmedName)) {
-    tokenError.value = '已有同名令牌，请换一个备注名便于区分';
+    tokenError.value = '已有同名令牌，请换一个名称便于区分';
     return;
   }
   const expiresInDays =
@@ -438,6 +439,7 @@ async function createToken(): Promise<void> {
       plainToken: res.plainToken,
       expiresLabel: expLabel,
     };
+    tokenCopied.value = false;
     tokenModalNudge.value = '';
     tokenName.value = '';
     await loadTokens();
@@ -451,9 +453,26 @@ async function createToken(): Promise<void> {
 function confirmSavedToken(): void {
   const name = createdTokenInfo.value?.name;
   createdTokenInfo.value = null;
+  tokenCopied.value = false;
+  manualCopyText.value = '';
+  manualCopyTitle.value = '';
   tokenModalNudge.value = '';
   if (name) {
     toast.show(`令牌「${name}」已可使用`, 'ok');
+  }
+}
+
+async function copyCreatedToken(): Promise<void> {
+  if (!createdTokenInfo.value) {
+    return;
+  }
+  const ok = await writeClipboardText(createdTokenInfo.value.plainToken);
+  if (ok) {
+    tokenCopied.value = true;
+    toast.show('已复制访问令牌，请尽快保存至安全凭据管理器', 'ok');
+  } else {
+    manualCopyTitle.value = '访问令牌';
+    manualCopyText.value = createdTokenInfo.value.plainToken;
   }
 }
 
@@ -734,7 +753,7 @@ onMounted(() => {
             <div class="token-create-grid">
               <RInput
                 v-model="tokenName"
-                label="备注名"
+                label="名称"
                 placeholder="例如：Cursor 编程助手"
                 :error="tokenError"
                 required
@@ -906,10 +925,10 @@ onMounted(() => {
       <template #footer>
         <RButton
           v-if="createdTokenInfo"
-          @click="copyString('访问令牌', createdTokenInfo.plainToken)"
+          @click="copyCreatedToken"
         >
-          <AppIcon name="copy" :size="13" />
-          <span>复制令牌</span>
+          <AppIcon :name="tokenCopied ? 'check' : 'copy'" :size="13" />
+          <span>{{ tokenCopied ? '已复制令牌' : '复制令牌' }}</span>
         </RButton>
         <RButton variant="primary" data-testid="token-saved-confirm-btn" @click="confirmSavedToken">
           我已保存

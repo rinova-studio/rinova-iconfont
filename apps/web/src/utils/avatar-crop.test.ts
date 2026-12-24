@@ -6,6 +6,7 @@ import {
   generateInitialPassword,
   isAcceptedAvatarMime,
   nudgeCropByKey,
+  resolveAvatarUrl,
 } from './avatar-crop';
 
 describe('avatar-crop & account form helpers', () => {
@@ -15,6 +16,10 @@ describe('avatar-crop & account form helpers', () => {
     expect(isAcceptedAvatarMime('image/webp')).toBe(true);
     expect(isAcceptedAvatarMime('image/gif')).toBe(false);
     expect(isAcceptedAvatarMime('image/svg+xml')).toBe(false);
+    expect(resolveAvatarUrl(null)).toBeNull();
+    expect(resolveAvatarUrl('')).toBeNull();
+    expect(resolveAvatarUrl('avatars/u1-abc123.webp')).toBe('/api/avatars/u1-abc123.webp');
+    expect(resolveAvatarUrl('avatars/u1-abc123.webp', 3)).toBe('/api/avatars/u1-abc123.webp?v=3');
   });
 
   it('裁剪框缩放限制在 1–4 倍且平移与方向键微调不会越出原图边界', () => {

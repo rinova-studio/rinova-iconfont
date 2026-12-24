@@ -960,7 +960,7 @@ onBeforeUnmount(() => {
 }
 
 .tool-icon-btn {
-  width: 40px;
+  width: var(--ctrl-h);
   padding: 0;
   border: 1px solid var(--line);
 }
@@ -1062,9 +1062,9 @@ onBeforeUnmount(() => {
 @media (max-width: 760px) {
   .usage-back-btn,
   .tool-icon-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--ctrl-h);
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
   }
 
   .collection-tools {

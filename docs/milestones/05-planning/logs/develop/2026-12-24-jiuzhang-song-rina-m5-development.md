@@ -303,3 +303,83 @@
 
 - 受影响单元测试：执行 `./node_modules/.bin/vitest run packages/shared/src/auth.test.ts packages/shared/src/transform.test.ts apps/web/src/components/base apps/web/src/components/workbench/inspector-optical.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/project-source.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/components/admin/model-tests.test.ts apps/web/src/components/home/magnetic-mark.test.ts apps/web/src/stores/theme.test.ts apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts apps/web/src/utils/avatar-crop.test.ts apps/web/src/utils/site-backup.test.ts apps/web/src/utils/backup.test.ts`，18 个测试文件共 76 项用例全部通过（耗时 212ms）。
 - 范围与契约核对：仅修第五期第 1 轮测试报告中的缺陷（D-M5-01 至 D-M5-10），未引入任何第六期新功能；无对外接口契约变化（`docs/接口契约.md` 无需修改）；工作区中产品、设计与测试角色未提交文件保持原状未触碰；本次仅精确暂存并提交本步前端缺陷修复、新增/更新单测与开发日志，未执行 `git push`。
+
+
+## 2026-12-24 20:04 完成第五期剩余交付项（36px 控件统一、平台/个人中心/版本展示优化与 Google SVG 滤镜兼容）
+
+- 分支：master
+- 状态：待验证｜已完成第五期剩余 8 项交付（全站基础控件统一 36px 集中管理、平台管理去重标题、成员列表真实头像、头像成功提示精简、访问令牌字段更名「名称」与安全复制方案升级、版本管理数量展示优化、Google 图标 SVG 滤镜与 `xlink:href` 安全校验兼容、四项导入弹窗布局复核与收口），未引入第六期新功能；完成受影响范围 22 文件 / 171 用例单测、类型检查与生产构建自检并本地提交｜正式第 3 轮增量复验与 E2E 断言同步待测试角色执行｜测试角色接手执行第 3 轮复验
+
+### 过程
+
+1. **全站基础控件统一 `36px` 高并集中管理（M05-UI-01）**：
+   - 将 `apps/web/src/assets/tokens.css` 中的集中高度令牌 `--ctrl-h` 调整为 `36px`，移除移动端 `860px` 下的 `44px` 覆写，使桌面与移动端基础控件高度由单一令牌集中驱动。
+   - 统一 `apps/web/src/assets/base.css` 中的 `.btn`、`.btn-sm`、`.btn-block`、`.btn-icon`、`.btn-icon.btn-sm`、`.input`、`.select`、`.seg-filter`、`.search-box`，以及 `RSelect.vue`（含 `.is-sm`）、`RInput.vue`（`.input-reveal-btn` 适配 36px 内嵌 `28×28`）、`RModal.vue`（`.modal-close-btn`）、`Masthead.vue`（`.mast-icon-btn`、`.mast-basket-btn`、`.mast-account`）均消费 `var(--ctrl-h)`。
+   - 清理 `HomeGalleryView.vue`、`ProjectUsageView.vue`、`ProjectWorkbenchView.vue`、`IconInspectorPanel.vue`、`SelectionDock.vue`、`IconBasketDrawer.vue`、`InlineBatchCopyBar.vue`、`ai-workspace.css` 中的局部 `30px/32px/40px/44px` 高度覆写。
+   - **测试交接提示**：原 `tests/e2e/m5-planning.spec.ts` 第 569 行仍按旧规范断言 `.inspect-actions .btn` 高度为 `44px`，现依 `M05-UI-01` 已统一为 `36px`，请测试角色在第 3 轮复验中同步调整该断言。
+2. **去掉平台管理重复标题**：
+   - 移除 `AdminView.vue` `.pane-head` 与 `AdminAiConfigPanel.vue` 中与左侧导航栏重复的 `<h2>` 标题，保留简洁单行功能说明（`.pane-desc`）及右侧操作区，减少首屏冗余层级。
+3. **成员列表显示实际头像并保留昵称与登录账号**：
+   - 在 `apps/web/src/utils/avatar-crop.ts` 抽出公共 `resolveAvatarUrl(avatarPath, version)` 并由 `stores/auth.ts` 与 `AdminView.vue` 复用（补齐单测）。
+   - 在 `AdminView.vue` 桌面表格与移动端卡片的成员身份列统一展示真实头像（当前登录人即时联动 `auth.avatarUrl`，图片缺失或加载失败时通过 `failedAvatarIds` 自动降级首字头像，刷新列表时重置失败集合），同时完整保留显示昵称与 `@username` 登录账号。
+4. **头像成功提示精简**：
+   - 将 `ProfileView.vue` 头像上传成功提示精简为 `'头像已更新'`，移除多余字节数后缀。
+5. **访问令牌「备注名」改为「名称」并评估/落地安全复制方案**：
+   - 将 `ProfileView.vue` 创建访问令牌的字段标签与校验提示中的「备注名」统一更名为「名称」，并在一次性明文令牌弹窗中增加复制成功反馈态、确认「我已保存」后彻底清空 `createdTokenInfo` / `manualCopyText` / `manualCopyTitle` 内存引用。
+   - 升级 `apps/web/src/utils/clipboard.ts`（新增 `clipboard.test.ts`）与 `ManualCopyModal.vue`：
+     - **安全复制方案评估与落地**：在安全上下文（HTTPS / localhost）优先调用现代异步 `navigator.clipboard.writeText`（无需写入 DOM）；在私有化内网 HTTP 非安全上下文自动降级为瞬时离屏只读 `<textarea readonly autocomplete="off" spellcheck="false" aria-hidden="true">` 配合 `document.execCommand('copy')`，并在 `finally` 中立即清空 `value = ''`、移除 DOM 节点并还原原焦点与选区，避免凭证残留于 DOM 或输入法历史；若浏览器策略阻断写入，则返回 `false` 并打开 `ManualCopyModal`（已加固 `autocomplete="off"`、`autocapitalize="off"`、`autocorrect="off"`、`spellcheck="false"` 及 `Esc` 关闭）由用户手动复制。
+6. **优化版本管理数量展示**：
+   - `ProjectWorkbenchView.vue` 将子标签计数升级为等宽胶囊 `.subtab-count`，以 `Math.max(releases.length, project.releaseCount)` 避免未加载全量时显示不准，并向 `WorkbenchVersionsPanel.vue` 透传 `:total-count`。
+   - `WorkbenchVersionsPanel.vue` 新增左侧版本列表总数徽标 `.rail-count`、详情区 `共 X 枚图标（字体 Y · 纯 SVG Z）` 结构化拆分统计，以及分页加载态准确展示 `已加载 X / 共 Y 枚`（全量加载时展示 `共 Y 枚`）。
+7. **排查并修复 Google 图标同步时 SVG 滤镜安全校验兼容问题**：
+   - 根因定位：① `packages/svg-engine/src/sanitize.ts` 白名单未收录纯图形 SVG 滤镜元素（`<filter>` 及 `fe*`），且 `href`/`xlink:href` 仅放行 `<use>` 未覆盖 `<linearGradient>`/`<radialGradient>` 内部 `#id` 引用；② Iconify 图标 `body` 含 `xlink:href` 属性但 `sync-service.ts` 包装 `<svg>` 时未声明 `xmlns:xlink="http://www.w3.org/1999/xlink"`，导致 `@xmldom/xmldom` 解析报错。
+   - 修复措施：在 `sanitize.ts` 白名单加入 25 个纯图形滤镜元素（`filter`、`feBlend`、`feColorMatrix`、`feComponentTransfer`、`feFuncR/G/B/A`、`feComposite`、`feConvolveMatrix`、`feDiffuseLighting`、`feDisplacementMap`、`feDistantLight`、`feDropShadow`、`feFlood`、`feGaussianBlur`、`feMerge`、`feMergeNode`、`feMorphology`、`feOffset`、`fePointLight`、`feSpecularLighting`、`feSpotLight`、`feTile`、`feTurbulence`）并计入 `HIDDEN_CONTAINERS`，**明确继续拒绝 `<feImage>`** 以阻断外部资源加载与 SSRF/XSS 风险；放行渐变元素内部 `#id` 引用；在 `DOMParser` 前统一注入缺失的 `xmlns:xlink` 声明并在 `sync-service.ts` `buildRawSvg()` 中显式输出 `xmlns:xlink`；在 `packages/svg-engine/src/color.ts` 单色转换时过滤 `<filter>` 定义与 `filter` 属性。补齐 `sanitize.test.ts`、`color.test.ts` 与 `sync-service.test.ts` 单元测试。
+8. **复核并收口四项导入弹窗布局**：
+   - 逐一核对 `ImportSvgModal.vue`、`ExternalLibraryModal.vue`、`CrossProjectImportModal.vue`、`CustomLibraryModal.vue`：为 `CustomLibraryModal.vue` 文件选择框补齐拖拽上传与悬停/拖入反馈样式以对齐全站上传控件规范；为 `ExternalLibraryModal.vue` 与 `ImportSvgModal.vue` 窄屏操作条和目标分组栏补充弹性折行与 `36px` 控件对齐样式，避免窄屏挤压错位。
+
+### 改动文件
+
+- `packages/svg-engine/src/sanitize.ts`
+- `packages/svg-engine/src/sanitize.test.ts`
+- `packages/svg-engine/src/color.ts`
+- `packages/svg-engine/src/color.test.ts`
+- `apps/server/src/modules/sources/sync-service.ts`
+- `apps/server/src/modules/sources/sync-service.test.ts`
+- `apps/web/src/assets/tokens.css`
+- `apps/web/src/assets/base.css`
+- `apps/web/src/components/admin/AdminAiConfigPanel.vue`
+- `apps/web/src/components/base/ManualCopyModal.vue`
+- `apps/web/src/components/base/RInput.vue`
+- `apps/web/src/components/base/RModal.vue`
+- `apps/web/src/components/base/RSelect.vue`
+- `apps/web/src/components/layout/Masthead.vue`
+- `apps/web/src/components/workbench/CustomLibraryModal.vue`
+- `apps/web/src/components/workbench/ExternalLibraryModal.vue`
+- `apps/web/src/components/workbench/IconBasketDrawer.vue`
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/ImportSvgModal.vue`
+- `apps/web/src/components/workbench/InlineBatchCopyBar.vue`
+- `apps/web/src/components/workbench/SelectionDock.vue`
+- `apps/web/src/components/workbench/WorkbenchVersionsPanel.vue`
+- `apps/web/src/components/workbench/ai-workspace.css`
+- `apps/web/src/stores/auth.ts`
+- `apps/web/src/utils/avatar-crop.ts`
+- `apps/web/src/utils/avatar-crop.test.ts`
+- `apps/web/src/utils/clipboard.ts`
+- `apps/web/src/utils/clipboard.test.ts`（新增）
+- `apps/web/src/views/AdminView.vue`
+- `apps/web/src/views/HomeGalleryView.vue`
+- `apps/web/src/views/ProfileView.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `docs/milestones/05-planning/logs/develop/2026-12-24-jiuzhang-song-rina-m5-development.md`
+
+### 检查结果
+
+- 类型检查与构建：执行 `packages/{shared,svg-engine,font-compiler}`、`apps/server` 的 `tsc`，`apps/web` 的 `vue-tsc --noEmit` 与 `vite build apps/web`，全部通过（exit 0；前端产物 `index-BtcxrWz_.js` 为 `1,140.91 kB`，gzip `407.78 kB`）。
+- E2E 测试：未执行（按协作规则由测试角色负责）。
+
+### 自检结果
+
+- 受影响单元测试：执行 `./node_modules/.bin/vitest run packages/svg-engine/src apps/server/src/modules/sources/sync-service.test.ts apps/server/src/modules/sources/custom-source.test.ts apps/server/src/modules/users/users.test.ts apps/server/src/modules/tokens apps/web/src/utils/clipboard.test.ts apps/web/src/utils/avatar-crop.test.ts apps/web/src/stores/auth.test.ts apps/web/src/stores/theme.test.ts apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts apps/web/src/components/base apps/web/src/components/workbench/inspector-optical.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/components/workbench/project-source.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/components/admin/model-tests.test.ts`，22 个测试文件共 171 项用例全部通过（耗时 1.84s）。
+- 范围与契约核对：仅涵盖第五期剩余交付项，未纳入任何第六期新功能；无对外接口契约变更（`docs/接口契约.md` 无需修改）；工作区中产品与设计角色未提交文件保持原状未触碰；本次仅精确暂存并提交本步 34 个开发与测试文件及开发日志，未执行 `git push`。

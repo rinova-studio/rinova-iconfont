@@ -22,7 +22,12 @@ import ReleaseChangesPanel from './ReleaseChangesPanel.vue';
 const props = defineProps<{
   project: ProjectSummary;
   releases: ReleaseSummary[];
+  totalCount?: number;
 }>();
+
+const effectiveReleaseCount = computed(() =>
+  Math.max(props.releases.length, props.totalCount ?? 0, props.project.releaseCount ?? 0),
+);
 
 const emit = defineEmits<{
   publish: [];
@@ -199,7 +204,8 @@ onBeforeUnmount(() => {
       <!-- Continuous full-height left rail (22vw, 220–320px) -->
       <aside class="rail-nav" aria-label="历史版本列表">
         <div class="rail-head">
-          <span>历史版本 {{ releases.length }}</span>
+          <span>历史版本</span>
+          <span class="rail-count mono">{{ effectiveReleaseCount }}</span>
         </div>
         <div class="rail-list">
           <button
@@ -215,7 +221,7 @@ onBeforeUnmount(() => {
               <span v-if="idx === 0" class="tag tag-accent">最新</span>
             </div>
             <div class="rail-item-meta mono">
-              <span>{{ rel.iconCount }} 图标</span>
+              <span>{{ rel.iconCount }} 枚图标</span>
               <span>·</span>
               <span>{{ formatFileSize(rel.zipSize) }}</span>
             </div>
@@ -247,7 +253,10 @@ onBeforeUnmount(() => {
               <div class="ver-meta-strip mono">
                 <span>发布于 {{ formatDateTime(detail.publishedAt) }}</span>
                 <span>·</span>
-                <span>总计 {{ detail.iconCount }} 图标</span>
+                <span>
+                  共 {{ detail.iconCount }} 枚图标（字体 {{ detail.fontIconCount }} · 纯 SVG
+                  {{ detail.svgOnlyCount }}）
+                </span>
                 <span>·</span>
                 <span>ZIP {{ formatFileSize(detail.zipSize) }}</span>
               </div>
@@ -306,7 +315,16 @@ onBeforeUnmount(() => {
           <!-- Click-to-copy independent closed-border snapshot tiles -->
           <section class="ver-section">
             <div class="ver-section-head">
-              <h3>版本冻结图标快照 ({{ icons.length }})</h3>
+              <h3>
+                版本冻结图标快照
+                <span class="ver-snapshot-count mono">
+                  {{
+                    icons.length < detail.iconCount
+                      ? `已加载 ${icons.length} / 共 ${detail.iconCount} 枚`
+                      : `共 ${detail.iconCount} 枚`
+                  }}
+                </span>
+              </h3>
               <RouterLink
                 class="btn btn-sm"
                 :to="{ path: `/use/${project.id}`, query: { release: detail.id } }"
@@ -415,11 +433,28 @@ onBeforeUnmount(() => {
 }
 
 .rail-head {
-  padding: 13px 16px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
   font-weight: 700;
   color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rail-count {
+  min-width: 22px;
+  height: 18px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--accent);
 }
 
 .rail-list {
@@ -540,6 +575,16 @@ onBeforeUnmount(() => {
 .ver-section-head h3 {
   font-size: 14px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ver-snapshot-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 .ver-diff-pills {

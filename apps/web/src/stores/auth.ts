@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { apiPost, apiRequest, authLoss, failureKind, sessionChanged } from '../api/client';
 import { beginTrace, record, type Outcome, type Trace } from '../api/diagnostics';
+import { resolveAvatarUrl } from '../utils/avatar-crop';
 
 function checkedUser(user: AuthUser | undefined): AuthUser {
   if (!user || typeof user.id !== 'string' || !user.id || typeof user.username !== 'string' ||
@@ -21,18 +22,9 @@ export const useAuthStore = defineStore('auth', () => {
   const checking = ref(false);
   const avatarVersion = ref(0);
   const isAdmin = computed(() => user.value?.role === 'admin');
-  const avatarUrl = computed(() => {
-    const avatarPath = user.value?.avatarPath;
-    if (!avatarPath) {
-      return null;
-    }
-    const filename = avatarPath.split('/').pop();
-    if (!filename) {
-      return null;
-    }
-    const suffix = avatarVersion.value > 0 ? `?v=${avatarVersion.value}` : '';
-    return `/api/avatars/${encodeURIComponent(filename)}${suffix}`;
-  });
+  const avatarUrl = computed(() =>
+    resolveAvatarUrl(user.value?.avatarPath, avatarVersion.value),
+  );
   let pending: Promise<void> | undefined;
   let lastLoss: { reason: Outcome; trace: Trace } | undefined;
 

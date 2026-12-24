@@ -105,18 +105,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .modal-close-btn {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   padding: 0;
   flex-shrink: 0;
-}
-
-@media (max-width: 760px) {
-  .modal-close-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
 }
 </style>

@@ -195,12 +195,12 @@ onUnmounted(() => window.removeEventListener('keydown', escape));
 
   .dock-chosen,
   .dock-exit-btn {
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--ctrl-h);
+    height: var(--ctrl-h);
   }
 
   .dock-exit-btn {
-    width: 44px;
+    width: var(--ctrl-h);
   }
 
   .dock-chosen-ico {

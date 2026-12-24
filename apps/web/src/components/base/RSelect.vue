@@ -141,13 +141,14 @@ const selectedOption = computed(
 
 <style scoped>
 .r-select-trigger {
-  min-height: 36px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   padding: 0 10px 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: 0;
   background: var(--bg);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -159,9 +160,10 @@ const selectedOption = computed(
 }
 
 .r-select-trigger.is-sm {
-  min-height: 30px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   padding: 0 8px 0 10px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .r-select-trigger:hover:not([data-disabled]) {

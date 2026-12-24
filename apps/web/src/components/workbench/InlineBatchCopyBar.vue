@@ -716,8 +716,8 @@ onBeforeUnmount(() => {
 
 .conflict-input {
   width: 150px;
-  height: 30px;
-  min-height: 30px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
 }
 
 .batch-outcome {

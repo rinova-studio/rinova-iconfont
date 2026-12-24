@@ -554,6 +554,29 @@ describe('syncIconifySource', () => {
     expect(secondSearch.total).toBe(0);
   });
 
+  it('syncs Google-style icons containing safe SVG filters and internal gradient hrefs', async () => {
+    const source = seedIconifySource('src-google-filter', { prefix: 'material-symbols', enabled: true });
+    const filteredBody =
+      '<defs><filter id="f1"><feFlood flood-opacity="0" result="bg"/><feGaussianBlur stdDeviation="0.5"/><feBlend in="SourceGraphic" in2="bg"/></filter>' +
+      '<linearGradient id="g0"><stop offset="0" stop-color="#4285f4"/></linearGradient>' +
+      '<linearGradient id="g1" xlink:href="#g0"/></defs>' +
+      '<g filter="url(#f1)"><path d="M4 4h16v16H4z" fill="url(#g1)"/></g>';
+    const server = createIconifyServer({
+      prefix: 'material-symbols',
+      icons: {
+        'filtered-badge': { body: filteredBody },
+      },
+      uncategorized: ['filtered-badge'],
+    });
+    const service = makeService(server.fetchImpl, { now: () => 5500 });
+    const result = await service.syncIconifySource(source.id);
+
+    expect(result.success).toBe(true);
+    expect(result.source.iconCount).toBe(1);
+    expect(result.source.activeSnapshotVer).toBe(1);
+    expect(countIcons(source.id, 1)).toBe(1);
+  });
+
   it('fails the sync when an icon fails SVG sanitization and keeps the old snapshot', async () => {
     const source = seedIconifySource('src-sanitize', { prefix: 'lucide', enabled: true });
     const firstServer = createIconifyServer({

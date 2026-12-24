@@ -63,6 +63,13 @@ describe('analyzeSvgColors / detectMulticolor', () => {
     expect(analyzeSvgColors(svg)).toMatchObject({ isMulticolor: true, colors: ['#0000ff', '#ff0000'] });
   });
 
+  it('ignores hidden filter definitions when analyzing icon colors', () => {
+    const svg =
+      '<svg viewBox="0 0 24 24"><defs><filter id="f1"><feFlood flood-color="#ff0000"/><feGaussianBlur stdDeviation="1"/></filter></defs>' +
+      '<g filter="url(#f1)"><path d="M2 2h10v10H2z" fill="#4285f4"/></g></svg>';
+    expect(analyzeSvgColors(svg)).toMatchObject({ isMulticolor: false, colors: ['#4285f4'] });
+  });
+
   it('throws for invalid SVG', () => {
     expect(() => analyzeSvgColors('')).toThrow();
     expect(() => analyzeSvgColors('<g/>')).toThrow();
@@ -125,6 +132,18 @@ describe('convertToMonochrome', () => {
     expect(output).toContain('stroke="currentColor"');
     expect(output).not.toContain('#f00');
     expect(output).not.toContain('#00f');
+  });
+
+  it('strips filter definitions and filter attributes during monochrome conversion', () => {
+    const input =
+      '<svg viewBox="0 0 24 24"><defs><filter id="f1"><feGaussianBlur stdDeviation="1"/></filter></defs>' +
+      '<g filter="url(#f1)"><path d="M2 2h10v10H2z" fill="#4285f4" style="filter:url(#f1);opacity:0.9"/></g></svg>';
+    const output = convertToMonochrome(input);
+    expect(output).toContain('fill="currentColor"');
+    expect(output).not.toContain('<filter');
+    expect(output).not.toContain('filter=');
+    expect(output).not.toContain('url(#f1)');
+    expect(output).toContain('style="opacity:0.9"');
   });
 
   it('throws for invalid SVG', () => {

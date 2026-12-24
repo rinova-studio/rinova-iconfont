@@ -971,8 +971,8 @@ onBeforeUnmount(() => {
 
 .basket-rename-input {
   width: 148px;
-  height: 32px;
-  min-height: 32px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
 }
 
 .basket-foot {
@@ -998,9 +998,9 @@ onBeforeUnmount(() => {
 
 @media (max-width: 760px) {
   .basket-close-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--ctrl-h);
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
   }
 }
 

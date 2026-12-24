@@ -42,7 +42,7 @@ export const SHAPE_TAGS = new Set([
 ]);
 
 const GRADIENT_TAGS = new Set(['linearGradient', 'radialGradient', 'stop']);
-const HIDDEN_DEFINITION_TAGS = new Set(['clipPath', 'mask']);
+const HIDDEN_DEFINITION_TAGS = new Set(['clipPath', 'mask', 'filter']);
 
 const NAMED_COLORS: Record<string, string> = {
   black: '#000000',
@@ -344,7 +344,14 @@ export function detectMulticolor(svg: string): boolean {
   return analyzeSvgColors(svg).isMulticolor;
 }
 
-const COLOR_STYLE_PROPERTIES = ['fill', 'stroke', 'fill-rule', 'fill-opacity', 'stroke-opacity'];
+const COLOR_STYLE_PROPERTIES = [
+  'fill',
+  'stroke',
+  'fill-rule',
+  'fill-opacity',
+  'stroke-opacity',
+  'filter',
+];
 
 function stripStyleProperties(element: Element, properties: string[]): void {
   const style = element.getAttribute('style');
@@ -374,7 +381,7 @@ function removeGradientElements(element: Element): void {
     }
   }
   for (const child of children) {
-    if (GRADIENT_TAGS.has(child.tagName)) {
+    if (GRADIENT_TAGS.has(child.tagName) || child.tagName === 'filter') {
       element.removeChild(child);
     } else {
       removeGradientElements(child);
@@ -403,6 +410,7 @@ function materializeMonochromePaint(element: Element, state: PaintState): void {
   stripStyleProperties(element, COLOR_STYLE_PROPERTIES);
   element.removeAttribute('fill-rule');
   element.removeAttribute('color');
+  element.removeAttribute('filter');
 
   const fillVisible =
     isPaintedValue(fill) && (Number.isNaN(fillOpacity) || fillOpacity > 0);
@@ -436,6 +444,7 @@ function stripContainerPaint(element: Element): void {
   element.removeAttribute('fill-opacity');
   element.removeAttribute('stroke-opacity');
   element.removeAttribute('color');
+  element.removeAttribute('filter');
 }
 
 export function convertToMonochrome(svg: string): string {

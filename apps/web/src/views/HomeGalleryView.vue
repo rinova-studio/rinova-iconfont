@@ -524,7 +524,8 @@ onBeforeUnmount(() => {
 }
 
 .status-strip button {
-  min-height: 34px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   padding: 0 12px;
   font-size: 13px;
   color: var(--ink-2);
@@ -550,8 +551,8 @@ onBeforeUnmount(() => {
 }
 
 .layout-switch button {
-  width: 34px;
-  height: 34px;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -824,7 +825,8 @@ onBeforeUnmount(() => {
   }
 
   .status-strip button {
-    min-height: 44px;
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
     padding: 0 10px;
     font-size: 12px;
   }

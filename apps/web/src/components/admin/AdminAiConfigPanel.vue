@@ -296,11 +296,10 @@ function toggle(m: AiManagedModel) {
 </script>
 <template>
   <div class="ai-admin" data-testid="admin-ai-config">
-    <header>
-      <div>
-        <h2>AI 图标服务</h2>
-        <p>每家服务商共用一套连接配置。通过检测并启用后，模型可用于 AI 创作和 AI 调整。</p>
-      </div>
+    <header class="ai-admin-top">
+      <p class="field-hint">
+        每家服务商共用一套连接配置。通过检测并启用后，模型可用于 AI 创作和 AI 调整。
+      </p>
       <div class="line">
         <RouterLink v-if="returnTo" :to="returnTo"
           >返回{{ returnTo.includes('ai-adjust') ? 'AI 调整' : 'AI 创作' }}</RouterLink

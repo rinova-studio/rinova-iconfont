@@ -1032,6 +1032,18 @@ async function commit(): Promise<void> {
   width: 152px;
 }
 
+@media (max-width: 680px) {
+  .import-group-bar {
+    width: 100%;
+  }
+
+  .import-group-select,
+  .import-group-input {
+    flex: 1;
+    min-width: 120px;
+  }
+}
+
 .dropzone {
   border: 1px dashed var(--line-strong);
   background: var(--bg-subtle);

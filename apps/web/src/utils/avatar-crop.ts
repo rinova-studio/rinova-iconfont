@@ -26,6 +26,21 @@ export function isAcceptedAvatarMime(mime: string): boolean {
   return (AVATAR_ACCEPTED_MIMES as readonly string[]).includes(mime);
 }
 
+export function resolveAvatarUrl(
+  avatarPath: string | null | undefined,
+  version = 0,
+): string | null {
+  if (!avatarPath) {
+    return null;
+  }
+  const filename = avatarPath.split('/').pop()?.trim();
+  if (!filename) {
+    return null;
+  }
+  const suffix = version > 0 ? `?v=${version}` : '';
+  return `/api/avatars/${encodeURIComponent(filename)}${suffix}`;
+}
+
 export function clampCropViewport(
   imgWidth: number,
   imgHeight: number,

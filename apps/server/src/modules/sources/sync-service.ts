@@ -376,7 +376,8 @@ function buildRawSvg(body: string, width: number, height: number): string {
   if (/^<svg[\s>]/i.test(trimmed)) {
     return trimmed;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${body}</svg>`;
+  const xlinkAttr = /\bxlink:/i.test(body) ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg"${xlinkAttr} viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${body}</svg>`;
 }
 
 function parseIconBatch(

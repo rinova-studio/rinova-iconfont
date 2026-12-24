@@ -24,7 +24,7 @@ import { formatSourceReplicaStatus } from '../components/workbench/import-modals
 import { useAuthStore } from '../stores/auth';
 import { useRuntimeStore } from '../stores/runtime';
 import { useToastStore } from '../stores/toast';
-import { generateInitialPassword } from '../utils/avatar-crop';
+import { generateInitialPassword, resolveAvatarUrl } from '../utils/avatar-crop';
 import {
   autoBackupReasonLabel,
   collectAutoBackupProjects,
@@ -141,6 +141,26 @@ const loading = ref(false);
 const loadError = ref('');
 const memberQuery = ref('');
 const memberStatusFilter = ref<MemberStatusFilter>('all');
+const failedAvatarIds = ref<Set<string>>(new Set());
+
+function memberAvatarUrl(user: AdminUser): string | null {
+  if (failedAvatarIds.value.has(user.id)) {
+    return null;
+  }
+  if (user.id === auth.user?.id) {
+    return auth.avatarUrl;
+  }
+  return resolveAvatarUrl(user.avatarPath);
+}
+
+function markAvatarFailed(userId: string): void {
+  if (failedAvatarIds.value.has(userId)) {
+    return;
+  }
+  const next = new Set(failedAvatarIds.value);
+  next.add(userId);
+  failedAvatarIds.value = next;
+}
 
 const memberCounts = computed(() => ({
   all: users.value.length,
@@ -230,6 +250,7 @@ async function loadUsers(): Promise<void> {
   loadError.value = '';
   try {
     const response = await apiGet<{ users: AdminUser[] }>('/api/admin/users');
+    failedAvatarIds.value = new Set();
     users.value = response.users;
   } catch (error) {
     loadError.value = error instanceof ApiError ? error.message : '加载成员列表失败';
@@ -733,10 +754,9 @@ onMounted(() => {
 
       <!-- Right Content Pane with Continuous 1px Left Border -->
       <section class="admin-pane">
-        <div v-if="activeTab !== 'ai'" class="pane-head">
-          <h2>{{ currentSectionMeta.label }}</h2>
-          <p class="field-hint">{{ currentSectionMeta.subtitle }}</p>
-        </div>
+        <p v-if="activeTab !== 'ai'" class="pane-desc field-hint">
+          {{ currentSectionMeta.subtitle }}
+        </p>
 
         <!-- ==================== TAB 1: MEMBERS ==================== -->
         <div v-if="activeTab === 'members'" class="pane-stack">
@@ -847,8 +867,17 @@ onMounted(() => {
                   <tr v-for="user in filteredUsers" :key="user.id">
                     <td>
                       <div class="member-cell">
-                        <span class="avatar avatar-sm">
-                          {{ initial(user.displayName || user.username) }}
+                        <span
+                          class="avatar avatar-sm"
+                          :class="{ 'has-img': Boolean(memberAvatarUrl(user)) }"
+                        >
+                          <img
+                            v-if="memberAvatarUrl(user)"
+                            :src="memberAvatarUrl(user)!"
+                            :alt="user.displayName || user.username"
+                            @error="markAvatarFailed(user.id)"
+                          />
+                          <template v-else>{{ initial(user.displayName || user.username) }}</template>
                         </span>
                         <div class="member-info">
                           <div class="member-name-row">
@@ -904,8 +933,17 @@ onMounted(() => {
               >
                 <div class="adm-card-head">
                   <div class="member-cell">
-                    <span class="avatar avatar-sm">
-                      {{ initial(user.displayName || user.username) }}
+                    <span
+                      class="avatar avatar-sm"
+                      :class="{ 'has-img': Boolean(memberAvatarUrl(user)) }"
+                    >
+                      <img
+                        v-if="memberAvatarUrl(user)"
+                        :src="memberAvatarUrl(user)!"
+                        :alt="user.displayName || user.username"
+                        @error="markAvatarFailed(user.id)"
+                      />
+                      <template v-else>{{ initial(user.displayName || user.username) }}</template>
                     </span>
                     <div class="member-info">
                       <div class="member-name-row">
@@ -1538,18 +1576,10 @@ onMounted(() => {
   gap: 20px;
 }
 
-.pane-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.pane-head h2 {
+.pane-desc {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .pane-stack {
@@ -1612,6 +1642,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.member-cell .avatar.has-img {
+  border-color: transparent;
+  background: var(--soft);
 }
 
 .member-info {

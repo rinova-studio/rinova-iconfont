@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
 import AppIcon from './AppIcon.vue';
+import { consumeModalEscape } from './escape-guard';
 
 const props = defineProps<{
   open: boolean;
@@ -18,17 +19,37 @@ const toast = useToastStore();
 const textRef = ref<HTMLTextAreaElement | null>(null);
 const retryError = ref('');
 
+function onKeydown(event: KeyboardEvent): void {
+  if (props.open && consumeModalEscape(event)) {
+    emit('close');
+  }
+}
+
 watch(
   () => props.open,
   async (open) => {
     retryError.value = '';
+    if (typeof window !== 'undefined') {
+      if (open) {
+        window.addEventListener('keydown', onKeydown, true);
+      } else {
+        window.removeEventListener('keydown', onKeydown, true);
+      }
+    }
     if (open) {
       await nextTick();
       textRef.value?.focus();
       textRef.value?.select();
     }
   },
+  { immediate: true },
 );
+
+onBeforeUnmount(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onKeydown, true);
+  }
+});
 
 async function retryCopy(): Promise<void> {
   retryError.value = '';
@@ -50,8 +71,8 @@ async function retryCopy(): Promise<void> {
       <div class="modal modal-sm" role="dialog" :aria-label="title">
         <div class="modal-head">
           <h3>{{ title }}</h3>
-          <button type="button" class="btn btn-sm btn-icon" aria-label="关闭" @click="emit('close')">
-            <AppIcon name="close" :size="14" />
+          <button type="button" class="btn btn-flat btn-icon" aria-label="关闭" @click="emit('close')">
+            <AppIcon name="close" :size="16" />
           </button>
         </div>
         <div class="modal-body">
@@ -63,6 +84,10 @@ async function retryCopy(): Promise<void> {
             class="textarea mono"
             :value="content"
             readonly
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
             rows="4"
           />
           <p v-if="retryError" class="field-error" role="alert">{{ retryError }}</p>

@@ -856,9 +856,9 @@ defineExpose({
 
 .inspect-actions .btn {
   width: 100%;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 6px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
+  padding: 0 8px;
 }
 
 .inspect-actions .btn:nth-child(3):last-child {
@@ -1034,9 +1034,9 @@ defineExpose({
   }
 
   .inspect-step-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--ctrl-h);
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
   }
 }
 </style>

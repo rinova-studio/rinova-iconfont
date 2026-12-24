@@ -12,6 +12,34 @@ export interface SanitizeResult {
   height: number;
 }
 
+const FILTER_ELEMENTS = new Set([
+  'filter',
+  'feBlend',
+  'feColorMatrix',
+  'feComponentTransfer',
+  'feFuncR',
+  'feFuncG',
+  'feFuncB',
+  'feFuncA',
+  'feComposite',
+  'feConvolveMatrix',
+  'feDiffuseLighting',
+  'feDisplacementMap',
+  'feDistantLight',
+  'feDropShadow',
+  'feFlood',
+  'feGaussianBlur',
+  'feMerge',
+  'feMergeNode',
+  'feMorphology',
+  'feOffset',
+  'fePointLight',
+  'feSpecularLighting',
+  'feSpotLight',
+  'feTile',
+  'feTurbulence',
+]);
+
 const ALLOWED_ELEMENTS = new Set([
   'svg',
   'g',
@@ -29,13 +57,23 @@ const ALLOWED_ELEMENTS = new Set([
   'clipPath',
   'mask',
   'use',
+  ...FILTER_ELEMENTS,
 ]);
+
+const INTERNAL_HREF_ELEMENTS = new Set(['use', 'linearGradient', 'radialGradient']);
 
 const DROPPED_ELEMENTS = new Set(['title', 'desc', 'metadata']);
 
 const DRAWING_ELEMENTS = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'use']);
 
-const HIDDEN_CONTAINERS = new Set(['defs', 'clipPath', 'mask', 'linearGradient', 'radialGradient']);
+const HIDDEN_CONTAINERS = new Set([
+  'defs',
+  'clipPath',
+  'mask',
+  'linearGradient',
+  'radialGradient',
+  ...FILTER_ELEMENTS,
+]);
 
 const NUMBER_PATTERN = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
@@ -161,7 +199,10 @@ function validateElement(element: Element): void {
       }
 
       if (lowerName === 'href' || lowerName.endsWith(':href')) {
-        if (tag !== 'use' || !/^#[A-Za-z_][A-Za-z0-9_.:-]*$/.test(value.trim())) {
+        if (
+          !INTERNAL_HREF_ELEMENTS.has(tag) ||
+          !/^#[A-Za-z_][A-Za-z0-9_.:-]*$/.test(value.trim())
+        ) {
           throw new SvgEngineError('UNSAFE_SVG_CONTENT', 'SVG 包含不允许的外部资源引用');
         }
       }
@@ -206,11 +247,18 @@ function sanitizeChildren(
   }
 }
 
+function ensureXlinkNamespace(input: string): string {
+  if (!/\bxlink:/i.test(input) || /\bxmlns:xlink\s*=/i.test(input)) {
+    return input;
+  }
+  return input.replace(/<svg\b/i, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+}
+
 function parseDocument(input: string): Document {
   try {
     return new DOMParser({
       onError: () => undefined,
-    }).parseFromString(input, 'image/svg+xml');
+    }).parseFromString(ensureXlinkNamespace(input), 'image/svg+xml');
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if (/only one element/i.test(message)) {

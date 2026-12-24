@@ -22,6 +22,7 @@ const emit = defineEmits<{
 const mode = ref<CustomSourceMode>('url');
 const baseUrl = ref('');
 const selectedFile = ref<File | null>(null);
+const dragging = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const busy = ref(false);
 const errorMsg = ref('');
@@ -63,6 +64,18 @@ function handleFileChange(event: Event): void {
   const file = input.files?.[0] ?? null;
   selectedFile.value = file;
   errorMsg.value = '';
+}
+
+function handleFileDrop(event: DragEvent): void {
+  dragging.value = false;
+  if (busy.value) {
+    return;
+  }
+  const file = event.dataTransfer?.files?.[0] ?? null;
+  if (file) {
+    selectedFile.value = file;
+    errorMsg.value = '';
+  }
 }
 
 async function submitCustomSource(): Promise<void> {
@@ -197,7 +210,13 @@ async function submitCustomSource(): Promise<void> {
           @change="handleFileChange"
         />
 
-        <div class="file-picker-box">
+        <div
+          class="file-picker-box"
+          :class="{ dragging }"
+          @dragover.prevent="dragging = true"
+          @dragleave.prevent="dragging = false"
+          @drop.prevent="handleFileDrop"
+        >
           <button
             type="button"
             class="btn"
@@ -209,7 +228,13 @@ async function submitCustomSource(): Promise<void> {
           </button>
 
           <span class="file-name mono">
-            {{ selectedFile ? `${selectedFile.name} (${Math.ceil(selectedFile.size / 1024)} KB)` : '尚未选择文件' }}
+            {{
+              selectedFile
+                ? `${selectedFile.name} (${Math.ceil(selectedFile.size / 1024)} KB)`
+                : mode === 'json'
+                  ? '拖拽 .json 文件到此或点击左侧按钮选择'
+                  : '拖拽 .zip 压缩包到此或点击左侧按钮选择'
+            }}
           </span>
         </div>
 
@@ -292,6 +317,16 @@ async function submitCustomSource(): Promise<void> {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.file-picker-box.dragging,
+.file-picker-box:hover {
+  border-color: var(--accent);
+}
+
+.file-picker-box.dragging {
+  background: var(--soft);
 }
 
 .file-name {

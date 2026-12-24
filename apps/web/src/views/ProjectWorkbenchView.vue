@@ -142,10 +142,13 @@ const saveState = ref<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 const saveError = ref('');
 
 // Subtabs sliding indicator
+const totalReleaseCount = computed(() =>
+  Math.max(releases.value.length, project.value?.releaseCount ?? 0),
+);
 const wbTabsRef = ref<HTMLElement | null>(null);
 const activeTabKey = computed(
   () =>
-    `${activeTab.value}:${icons.value.length}:${releases.value.length}:${settingsDirty.value ? 1 : 0}:${aiStudioOpen.value ? 1 : 0}`,
+    `${activeTab.value}:${icons.value.length}:${totalReleaseCount.value}:${settingsDirty.value ? 1 : 0}:${aiStudioOpen.value ? 1 : 0}`,
 );
 const { indicatorStyle: wbTabsIndicatorStyle } = useSlidingTabBar(wbTabsRef, activeTabKey);
 
@@ -1339,7 +1342,8 @@ onBeforeUnmount(() => {
         :class="{ active: activeTab === 'draft' }"
         @click="navigateTab('draft')"
       >
-        图标草稿 ({{ icons.length }})
+        <span>图标草稿</span>
+        <span class="subtab-count mono">{{ icons.length }}</span>
       </button>
       <button
         type="button"
@@ -1347,7 +1351,8 @@ onBeforeUnmount(() => {
         :class="{ active: activeTab === 'versions' }"
         @click="navigateTab('versions')"
       >
-        版本管理 ({{ releases.length }})
+        <span>版本管理</span>
+        <span class="subtab-count mono">{{ totalReleaseCount }}</span>
       </button>
       <button
         type="button"
@@ -1731,6 +1736,7 @@ onBeforeUnmount(() => {
         v-else-if="activeTab === 'versions'"
         :project="project"
         :releases="releases"
+        :total-count="totalReleaseCount"
         @publish="openPublishModal"
       />
 
@@ -2158,9 +2164,27 @@ onBeforeUnmount(() => {
 }
 
 .tool-icon-btn {
-  width: 40px;
+  width: var(--ctrl-h);
   padding: 0;
   border: 1px solid var(--line);
+}
+
+.subtab-count {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-well);
+  color: var(--ink-2);
+}
+
+.subtab.active .subtab-count {
+  background: var(--soft);
+  color: var(--accent);
 }
 
 .tool-icon-btn.on,
@@ -2295,9 +2319,9 @@ onBeforeUnmount(() => {
   }
 
   .tool-icon-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--ctrl-h);
+    height: var(--ctrl-h);
+    min-height: var(--ctrl-h);
   }
 
   .collection-tools {

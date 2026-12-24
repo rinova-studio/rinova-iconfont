@@ -51,6 +51,29 @@ describe('sanitizeSvg', () => {
     expect(result.viewBox).toBe('0 0 32 32');
   });
 
+  it('accepts safe pure-graphics SVG filters and internal gradient href references', () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+      <defs>
+        <filter id="f1" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/>
+          <feOffset dy="1"/>
+          <feGaussianBlur stdDeviation="1"/>
+          <feComposite in2="hardAlpha" operator="out"/>
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow"/>
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow" result="shape"/>
+        </filter>
+        <linearGradient id="g0"><stop offset="0" stop-color="#4285f4"/></linearGradient>
+        <linearGradient id="g1" xlink:href="#g0" x1="0" y1="0" x2="24" y2="24"/>
+      </defs>
+      <g filter="url(#f1)"><path d="M2 2h20v20H2z" fill="url(#g1)"/></g>
+    </svg>`;
+    const result = sanitizeSvg(svg);
+    expect(result.sanitizedSvg).toContain('<filter');
+    expect(result.sanitizedSvg).toContain('<feGaussianBlur');
+    expect(result.sanitizedSvg).toContain('xlink:href="#g0"');
+  });
+
   it('accepts circle, ellipse, rect, line, polyline and polygon with geometry', () => {
     for (const shape of [
       '<circle cx="12" cy="12" r="5"/>',
@@ -96,6 +119,9 @@ describe('sanitizeSvg safety rejection', () => {
     expectSvgError('<svg viewBox="0 0 24 24"><style>.a{fill:red}</style><path d="M0 0h1"/></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<svg viewBox="0 0 24 24"><text>x</text></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<svg viewBox="0 0 24 24"><iframe/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><defs><filter id="f"><feImage href="https://example.com/a.png"/></filter></defs><path d="M0 0h1"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><defs><filter id="f"><feGaussianBlur onload="alert(1)"/></filter></defs><path d="M0 0h1"/></svg>', 'UNSAFE_SVG_CONTENT');
+    expectSvgError('<svg viewBox="0 0 24 24"><defs><linearGradient id="g" href="https://example.com/g.svg#a"/></defs><path d="M0 0h1"/></svg>', 'UNSAFE_SVG_CONTENT');
     expectSvgError('<!DOCTYPE svg [<!ENTITY x "y">]><svg viewBox="0 0 24 24"><path d="M0 0h1"/></svg>', 'UNSAFE_SVG_CONTENT');
   });
 
@@ -116,6 +142,7 @@ describe('sanitizeSvg safety rejection', () => {
     expectSvgError('<svg viewBox="0 0 24 24"><line x1="1" y1="1" x2="1" y2="1"/></svg>', 'EMPTY_SVG_CANVAS');
     expectSvgError('<svg viewBox="0 0 24 24"><polygon points="0,0 1,1"/></svg>', 'EMPTY_SVG_CANVAS');
     expectSvgError('<svg viewBox="0 0 24 24"><defs><path d="M0 0h10v10z"/></defs></svg>', 'EMPTY_SVG_CANVAS');
+    expectSvgError('<svg viewBox="0 0 24 24"><defs><filter id="f"><feGaussianBlur stdDeviation="2"/></filter></defs></svg>', 'EMPTY_SVG_CANVAS');
     expectSvgError('<svg><path d="M0 0h1"/></svg>', 'EMPTY_SVG_CANVAS');
     expectSvgError('<svg width="0" height="10"><path d="M0 0h1"/></svg>', 'EMPTY_SVG_CANVAS');
   });

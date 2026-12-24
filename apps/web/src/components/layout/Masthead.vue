@@ -367,9 +367,9 @@ onBeforeUnmount(() => {
 }
 
 .mast-icon-btn {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   padding: 0;
 }
 
@@ -482,8 +482,8 @@ onBeforeUnmount(() => {
 
 .mast-basket-btn {
   padding: 0 12px;
-  height: 36px;
-  min-height: 36px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
 }
 
 .mast-basket-btn.has-items {
@@ -509,8 +509,8 @@ onBeforeUnmount(() => {
   border-left: 1px solid var(--line);
   margin-left: 4px;
   padding: 0 13px;
-  height: 38px;
-  min-height: 38px;
+  height: var(--ctrl-h);
+  min-height: var(--ctrl-h);
   max-width: 176px;
   gap: 8px;
 }
@@ -581,12 +581,12 @@ onBeforeUnmount(() => {
   .mast-icon-btn,
   .mast-basket-btn,
   .mast-account {
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--ctrl-h);
+    height: var(--ctrl-h);
   }
 
   .mast-icon-btn {
-    width: 44px;
+    width: var(--ctrl-h);
   }
 
   .mast-basket-btn {

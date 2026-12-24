@@ -44,7 +44,7 @@ body.theme-slate {
   --violet-rgb: var(--accent-rgb);
 
   --mask: #0a18345c;
-  --ctrl-h: 40px;
+  --ctrl-h: 36px;
   --control: var(--ctrl-h);
   --form-gap: 16px;
   --mast-h: 66px;
@@ -234,12 +234,6 @@ body.theme-sage.invert {
   --paper-tint: #1b2320;
   --code-bg: #1b2320;
   --code-ink: #a8dccf;
-}
-
-@media (max-width: 860px) {
-  :root {
-    --ctrl-h: 44px;
-  }
 }
 
 @media (max-width: 760px) {
