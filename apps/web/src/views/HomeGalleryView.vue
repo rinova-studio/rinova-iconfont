@@ -106,6 +106,14 @@ function resetFilters(): void {
   search.value = '';
 }
 
+function onHeroSearchClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement | null;
+  if (!target || target === heroSearchInput.value || target.closest('.hero-search-clear')) {
+    return;
+  }
+  heroSearchInput.value?.focus();
+}
+
 function onHomeKeydown(event: KeyboardEvent): void {
   if (
     event.key !== '/' ||
@@ -152,7 +160,11 @@ onBeforeUnmount(() => {
           <div class="eyebrow">RINOVA &nbsp;/&nbsp; ICON LIBRARY</div>
           <h1 class="hero-h1">图标广场<span class="hero-dot">.</span></h1>
 
-          <div class="hero-search">
+          <div
+            class="hero-search"
+            data-testid="home-search-box"
+            @click="onHeroSearchClick"
+          >
             <AppIcon name="search" :size="20" class="hero-search-icon" />
             <input
               ref="heroSearchInput"
@@ -420,6 +432,7 @@ onBeforeUnmount(() => {
   background: var(--bg);
   border: 1px solid var(--accent);
   box-shadow: 4px 4px 0 var(--soft);
+  cursor: text;
 }
 
 .hero-search:focus-within {
@@ -436,10 +449,18 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   border: 0;
+  outline: none;
+  box-shadow: none;
   background: transparent;
   color: var(--ink);
   font-size: 15px;
   height: 100%;
+}
+
+.hero-search input:focus,
+.hero-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .hero-search-clear {
