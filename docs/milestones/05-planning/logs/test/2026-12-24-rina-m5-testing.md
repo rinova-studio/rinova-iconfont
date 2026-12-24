@@ -74,3 +74,71 @@
 - 角色边界：仅改动测试角色负责的 E2E 脚本、测试报告与测试日志，未触碰源码、单测、`接口契约.md` 或工作区既有产品/设计未提交文件。
 - 历史记录：第 1 轮报告与日志内容保持原样未回改，第 2 轮结论与证据采用追加方式记录。
 - 提交说明：仅精确暂存并提交本角色 4 份新建/更新文件（`测试用例.md`、`测试报告.md`、`logs/test/2026-12-24-rina-m5-testing.md`、`tests/e2e/m5-planning.spec.ts`），绝不触碰其他未提交文件，不执行 `git push`。
+
+## 2026-12-24 20:17 完成第五期第 3 轮复验与 M05-UI-01 全站 36px 实测
+
+- 分支：master
+- 状态：需修复｜已完成第五期本批 8 项交付与 `M05-UI-01` 全站 `36px` 控件实测、41 文件 300 项增量单测、类型检查/构建及核心截图核查，检出 1 项重要缺陷（D-M5-12：`ManualCopyModal` 叠放于 `closable: false` 的 `RModal` 上无法按 `Escape` 关闭）与 1 项待产品/设计确认的口径项（D-M5-13），结论不通过｜本轮不通过，按协作规则保留现场不提交、不 push｜开发角色修复 D-M5-12，产品/设计确认 D-M5-13 后交回测试执行第 4 轮快速复验
+
+### 过程
+
+1. 读取最新分支状态、产品人工验收缺陷 `M05-UI-01` 及开发本轮交付日志，确认本轮范围涵盖全站 `36px` 统一、平台管理去重标题、成员真实头像、头像精简提示、访问令牌「名称」更名与安全复制、版本管理结构化数量、Google SVG 滤镜兼容及四项导入弹窗收口。并发提交仅涉及第六期设计稿，未改动应用代码与测试。
+2. 同步 `tests/e2e/m5-planning.spec.ts` 中检视器操作按钮高度断言（`44px → 36px`），新建 `tests/e2e/m5-round3-audit.spec.ts`（`R3-01`–`R3-04`）专门执行 `M05-UI-01` 全站 `36px` 实测、同排对齐与交互态校验以及本批全部 8 项功能核查。
+3. 直接调用本地工作区二进制执行类型检查与生产构建，运行 41 个增量单元测试文件（含 `svg-engine` 滤镜与单色、`sync-service`、`clipboard`、`avatar-crop` 等）。
+4. 启动独立服务进程与 `/tmp/rinova-e2e-m5` 数据目录，先后执行 `m5-planning.spec.ts`（9/9 通过）与 `m5-round3-audit.spec.ts`（`R3-01`/`R3-02`/`R3-04` 通过；`R3-03` 在 `ManualCopyModal` 按 `Escape` 关闭断言处失败）。定位 `RModal.vue` L25–L29 在捕获阶段无条件吞掉 `Escape`，登记为 **D-M5-12**。
+5. 人工审查本轮核心截图（含 `r3-home-1440`、`r3-usage-390`、`r3-ai-studio-1440/390`、`r3-admin-members-avatar-1440/390`、`r3-admin-backup-1440`、`r3-admin-ai-1440`、`r3-versions-1440/390`、`r3-profile-tokens-1440`、`r3-manual-copy-1440`、`r3-import-svg-filter-1440`、`r3-custom-lib-zip-1440`、`r3-external-lib-390`），并整理记录 Hero 搜索框（`54px/50px`）与 `AiStudio` 紧凑微按钮（`26.6–34.0px`）供产品/设计确认（**D-M5-13**）；已清理临时服务后台进程。
+6. 追加第 3 轮测试报告，不回改第 1、2 轮历史记录。
+
+### 改动文件
+
+- `tests/e2e/m5-planning.spec.ts`（检视器按钮高度断言由 `44` 同步为 `36`）
+- `tests/e2e/m5-round3-audit.spec.ts`（新建）
+- `docs/milestones/05-planning/测试报告.md`（追加第 3 轮复验结果与结论）
+- `docs/milestones/05-planning/logs/test/2026-12-24-rina-m5-testing.md`（追加本节）
+
+### 检查结果
+
+- 类型检查与构建：全部通过（exit 0；`apps/web/dist/assets/index-BtcxrWz_.js` 为 `1,140.91 kB`，gzip `407.78 kB`）。
+- 单元测试（增量）：`41 passed (41)`、`300 passed (300)`、耗时 `2.53s`。
+- `m5-planning.spec.ts`：`9 passed`（检视器按钮 `36px`，第 1/2 轮缺陷无复发）。
+- `m5-round3-audit.spec.ts`：`R3-01`、`R3-02`、`R3-04` 通过；`R3-03` 失败（**D-M5-12**：`ManualCopyModal` 在 `:closable="false"` `RModal` 上无法按 `Escape` 关闭）。
+- 未验证范围：`R3-03` 末段点击「我已保存」清空明文断言（被 D-M5-12 中断）、真实公网 Google/Iconify 在线同步、存量 11 份旧 E2E 适配（D-M5-11）、真实公网 AI、整站备份上传还原闭环、Docker 部署与 `.run` 包、真机软键盘。
+
+### 自检结果
+
+- 角色边界：仅修改/新增测试脚本、测试报告与测试日志，未改动应用源码、单元测试、`接口契约.md` 或产品/设计文档。
+- 历史记录：第 1、2 轮报告与日志原样保留，第 3 轮采用追加方式记录。
+- 未提交说明：第 3 轮结论为「不通过」，按协作规则保留现场不执行 `git commit` 和 `git push`，交回开发修复 **D-M5-12** 并请产品/设计确认 **D-M5-13**。
+
+## 2026-12-24 20:25 完成第五期第 4 轮快速复验（D-M5-12 闭环）
+
+- 分支：master
+- 状态：有条件通过｜已复验开发修复的 D-M5-12（LIFO 弹窗层级栈），5 文件 21 项增量单测、前端类型检查/构建及 `m5-planning.spec.ts` + `m5-round3-audit.spec.ts` 全套 13 条 E2E 全部通过（含 `R3-03` 双次 `Escape`、`body.no-scroll` 生命周期与精确明文清除）｜剩 D-M5-13 待产品/设计确认、D-M5-11 存量旧 E2E 待适配及外部环境依赖项待补测｜交回产品/用户决定第五期签收与收尾
+
+### 过程
+
+1. 核对分支、时间与最新修复改动，审阅 `escape-guard.ts`、`escape-guard.test.ts`、`RModal.vue`、`ManualCopyModal.vue` 差异，确认 LIFO 弹窗层级栈与 `body.no-scroll` 联动方案清晰。并发设计提交仅涉及第六期登录页设计稿，未影响代码与测试。
+2. 执行前端 `vue-tsc`、生产构建、E2E `tsc` 及 5 个受影响单元测试文件（全部通过）。
+3. 补强 `tests/e2e/m5-round3-audit.spec.ts` 中 `R3-03` 断言（首按 `Escape` 仅关 `ManualCopyModal` 并保持 `body.no-scroll`、次按 `Escape` 被 `:closable="false"` 底层弹窗阻断、点「我已保存」清除本次创建的精确明文令牌并释放 `body.no-scroll`）。
+4. 重置 `/tmp/rinova-e2e-m5` 数据目录并启动独立服务进程，依次实跑 `m5-planning.spec.ts` 与 `m5-round3-audit.spec.ts`（13/13 全绿）；人工核对稳态 `r3-token-created-1440.png` 截图；清理临时服务后台进程。
+5. 追加第 4 轮测试报告与本日志，不回改第 1–3 轮历史记录；仅精确暂存并提交本角色 4 份测试文件，不触碰产品/设计未提交文件，不执行 `git push`。
+
+### 改动文件
+
+- `tests/e2e/m5-planning.spec.ts`（第 3 轮同步检视器按钮高度 `36px`，随本轮提交）
+- `tests/e2e/m5-round3-audit.spec.ts`（新建并补强 `R3-03` 叠层 `Escape` 与明文清除断言，随本轮提交）
+- `docs/milestones/05-planning/测试报告.md`（追加第 4 轮复验结果与有条件通过结论）
+- `docs/milestones/05-planning/logs/test/2026-12-24-rina-m5-testing.md`（追加本节）
+
+### 检查结果
+
+- 类型检查与构建：通过（exit 0；`apps/web/dist/assets/index-DigU4yy0.js` 为 `1,141.11 kB`，gzip `407.96 kB`）。
+- 单元测试（增量）：`5 passed (5)`、`21 passed (21)`、耗时 `105ms`（其中 `escape-guard.test.ts` `10/10` 通过）。
+- E2E 全套：`m5-planning.spec.ts`（9/9）+ `m5-round3-audit.spec.ts`（4/4）= `13 passed (42.4s)`。
+- 未验证范围：存量 11 份旧 E2E 适配（D-M5-11）、真实公网 Google/Iconify 同步与公网 AI、整站备份上传还原闭环、Docker 部署与 `.run` 包、真机软键盘。
+
+### 自检结果
+
+- 角色边界：仅改动测试脚本、测试报告与测试日志，未触碰应用源码、单测、`接口契约.md` 或工作区既有产品/设计未提交文件。
+- 历史记录：第 1–3 轮报告与日志保持原样未回改，第 4 轮以追加方式记录，日志不含 commit 哈希。
+- 提交说明：仅精确提交以上 4 份测试文件，不执行 `git push`。

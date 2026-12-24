@@ -563,10 +563,10 @@ test('M5-03 消费库 Subgrid 对齐、主动多选底栏、图标篮与缩放�
   expect(longDelta!).toBeLessThanOrEqual(1);
   await page.screenshot({ path: shot('09-usage-long-1440.png') });
 
-  // Check font icon has 4 buttons (2 cols, 44px height)
+  // Check font icon has 4 buttons (2 cols, unified 36px height per M05-UI-01)
   expect(await page.locator('.inspect-actions .btn').count()).toBe(4);
   const firstBtnH = await page.locator('.inspect-actions .btn').first().evaluate((el) => el.getBoundingClientRect().height);
-  expect(Math.round(firstBtnH)).toBe(44);
+  expect(Math.round(firstBtnH)).toBe(36);
 
   // Switch to multicolor svg-only icon -> HTML hidden (3 buttons), 3rd spans full width
   await page.locator('[data-icon-slug="multi-badge"] .specimen-tile').click();
