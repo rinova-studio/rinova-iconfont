@@ -17,6 +17,15 @@ import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { formatUnicode } from '../../utils/format';
 import { parseKeywordsInput } from '../../utils/svg';
+import {
+  collectFolderSvgFiles,
+  extractDroppedEntries,
+  formatFolderSelectionSummary,
+  isSvgFileName,
+  MAX_IMPORT_BATCH_ITEMS,
+  type FolderFileInput,
+  type FolderSelectionNotice,
+} from '../../utils/svg-import-files';
 import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
 import RCheckbox from '../base/RCheckbox.vue';
@@ -53,6 +62,7 @@ interface ImportItemDraft {
   key: string;
   source: 'file' | 'paste';
   fileName: string | null;
+  relativePath: string | null;
   rawSvg: string;
   slug: string;
   displayName: string;
@@ -83,6 +93,8 @@ let reanalyzeTimer: ReturnType<typeof setTimeout> | undefined;
 
 const activeTab = ref<'file' | 'paste'>('file');
 const fileInput = ref<HTMLInputElement | null>(null);
+const folderInput = ref<HTMLInputElement | null>(null);
+const folderNotice = ref<FolderSelectionNotice | null>(null);
 const pasteRaw = ref('');
 const pasteError = ref('');
 const analyzeError = ref('');
@@ -118,12 +130,14 @@ function nextKey(): string {
 function createItem(input: {
   source: 'file' | 'paste';
   fileName: string | null;
+  relativePath?: string | null;
   rawSvg: string;
 }): ImportItemDraft {
   return {
     key: nextKey(),
     source: input.source,
     fileName: input.fileName,
+    relativePath: input.relativePath ?? null,
     rawSvg: input.rawSvg,
     slug: '',
     displayName: '',
@@ -184,6 +198,7 @@ function resetAll(): void {
     reanalyzeTimer = undefined;
   }
   activeTab.value = 'file';
+  folderNotice.value = null;
   pasteRaw.value = '';
   pasteError.value = '';
   analyzeError.value = '';
@@ -212,6 +227,17 @@ watch(
   },
 );
 
+watch(
+  folderInput,
+  (el) => {
+    if (el) {
+      el.setAttribute('webkitdirectory', '');
+      el.setAttribute('directory', '');
+    }
+  },
+  { immediate: true },
+);
+
 onBeforeUnmount(() => {
   if (reanalyzeTimer) {
     clearTimeout(reanalyzeTimer);
@@ -220,6 +246,7 @@ onBeforeUnmount(() => {
 
 function switchTab(tab: 'file' | 'paste'): void {
   activeTab.value = tab;
+  folderNotice.value = null;
   pasteError.value = '';
   analyzeError.value = '';
   submitError.value = '';
@@ -227,6 +254,18 @@ function switchTab(tab: 'file' | 'paste'): void {
 
 function pickFile(): void {
   fileInput.value?.click();
+}
+
+function pickFolder(): void {
+  folderInput.value?.click();
+}
+
+function activeValidItemCount(): number {
+  return items.value.filter((item) => item.rawSvg.trim().length > 0).length;
+}
+
+function itemLabel(item: ImportItemDraft): string {
+  return item.relativePath ?? item.fileName ?? '粘贴源码';
 }
 
 function parseSlugInput(value: string): string | null {
@@ -252,7 +291,7 @@ async function analyzeActiveItems(): Promise<void> {
   analyzeError.value = '';
   const payload = targets.map((item) => ({
     svg: item.rawSvg,
-    fileName: item.fileName ?? undefined,
+    fileName: item.fileName ? item.fileName.slice(0, 255) : undefined,
     slug: parseSlugInput(item.slug) ?? undefined,
   }));
   try {
@@ -310,43 +349,116 @@ function scheduleReanalyze(): void {
   }, 280);
 }
 
-async function addFiles(files: File[]): Promise<void> {
+async function buildDraftFromFile(
+  file: File,
+  relativePath: string | null = null,
+): Promise<ImportItemDraft> {
+  const item = createItem({
+    source: 'file',
+    fileName: file.name,
+    relativePath,
+    rawSvg: '',
+  });
+  if (!isSvgFileName(file.name)) {
+    item.itemError = { code: 'INVALID_SVG_FILE', message: '仅支持 .svg 文件' };
+    item.analyzing = false;
+    item.selected = false;
+    return item;
+  }
+  if (file.size > 2_000_000) {
+    item.itemError = { code: 'SVG_TOO_LARGE', message: 'SVG 文件过大，请精简后重试（上限 2 MB）' };
+    item.analyzing = false;
+    item.selected = false;
+    return item;
+  }
+  try {
+    const content = await file.text();
+    if (!content.trim()) {
+      item.itemError = { code: 'EMPTY_SVG', message: 'SVG 文件内容为空' };
+      item.analyzing = false;
+      item.selected = false;
+      return item;
+    }
+    item.rawSvg = content;
+    item.analyzing = true;
+  } catch {
+    item.itemError = { code: 'READ_FAILED', message: '读取文件失败，请重试' };
+    item.analyzing = false;
+    item.selected = false;
+  }
+  return item;
+}
+
+async function addFiles(
+  files: File[],
+  options: { preserveNotice?: boolean; skipAnalyze?: boolean } = {},
+): Promise<void> {
   if (files.length === 0) {
     return;
   }
   analyzeError.value = '';
   submitError.value = '';
+  if (!options.preserveNotice) {
+    folderNotice.value = null;
+  }
   const added: ImportItemDraft[] = [];
-  const sourceFiles = isReplaceMode.value ? files.slice(0, 1) : files;
+  let sourceFiles = isReplaceMode.value ? files.slice(0, 1) : files;
+  if (!isReplaceMode.value) {
+    const remaining = Math.max(0, MAX_IMPORT_BATCH_ITEMS - activeValidItemCount());
+    if (remaining === 0) {
+      folderNotice.value = {
+        tone: 'warn',
+        message: `已达到单次导入上限（${MAX_IMPORT_BATCH_ITEMS} 项），请先导入或移除部分待导入项`,
+      };
+      return;
+    }
+    if (sourceFiles.length > remaining) {
+      const overflow = sourceFiles.length - remaining;
+      sourceFiles = sourceFiles.slice(0, remaining);
+      folderNotice.value = {
+        tone: 'warn',
+        message: `超出单次 ${MAX_IMPORT_BATCH_ITEMS} 项上限，已载入前 ${sourceFiles.length} 个文件，未载入其余 ${overflow} 个`,
+      };
+    }
+  }
   for (const file of sourceFiles) {
-    const item = createItem({ source: 'file', fileName: file.name, rawSvg: '' });
-    if (!file.name.toLowerCase().endsWith('.svg')) {
-      item.itemError = { code: 'INVALID_SVG_FILE', message: '仅支持 .svg 文件' };
-      item.analyzing = false;
-      item.selected = false;
-      added.push(item);
-      continue;
-    }
-    if (file.size > 2_000_000) {
-      item.itemError = { code: 'SVG_TOO_LARGE', message: 'SVG 文件过大，请精简后重试（上限 2 MB）' };
-      item.analyzing = false;
-      item.selected = false;
-      added.push(item);
-      continue;
-    }
-    try {
-      item.rawSvg = await file.text();
-    } catch {
-      item.itemError = { code: 'READ_FAILED', message: '读取文件失败，请重试' };
-      item.analyzing = false;
-      item.selected = false;
-      added.push(item);
-      continue;
-    }
-    added.push(item);
+    added.push(await buildDraftFromFile(file));
   }
   items.value = isReplaceMode.value ? added : [...items.value, ...added];
-  await analyzeActiveItems();
+  if (!options.skipAnalyze && added.some((item) => item.rawSvg.trim().length > 0)) {
+    await analyzeActiveItems();
+  }
+}
+
+async function addFolderFiles(
+  files: readonly (File | FolderFileInput)[],
+  options: { skipAnalyze?: boolean } = {},
+): Promise<void> {
+  if (isReplaceMode.value) {
+    folderNotice.value = {
+      tone: 'warn',
+      message: '替换单枚图标仅支持单个 .svg 文件，不支持选择文件夹',
+    };
+    return;
+  }
+  analyzeError.value = '';
+  submitError.value = '';
+  const collected = collectFolderSvgFiles(files, {
+    existingCount: activeValidItemCount(),
+    maxBatch: MAX_IMPORT_BATCH_ITEMS,
+  });
+  folderNotice.value = formatFolderSelectionSummary(collected, MAX_IMPORT_BATCH_ITEMS);
+  if (collected.entries.length === 0) {
+    return;
+  }
+  const added: ImportItemDraft[] = [];
+  for (const entry of collected.entries) {
+    added.push(await buildDraftFromFile(entry.file, entry.relativePath));
+  }
+  items.value = [...items.value, ...added];
+  if (!options.skipAnalyze && added.some((item) => item.rawSvg.trim().length > 0)) {
+    await analyzeActiveItems();
+  }
 }
 
 async function onFileChange(event: Event): Promise<void> {
@@ -356,12 +468,45 @@ async function onFileChange(event: Event): Promise<void> {
   await addFiles(files);
 }
 
+async function onFolderChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  input.value = '';
+  if (files.length === 0) {
+    return;
+  }
+  await addFolderFiles(files);
+}
+
 async function onDrop(event: DragEvent): Promise<void> {
   dragging.value = false;
-  const files = Array.from(event.dataTransfer?.files ?? []);
-  if (activeTab.value === 'file') {
-    await addFiles(files);
+  if (activeTab.value !== 'file') {
+    return;
   }
+  const dropped = await extractDroppedEntries(event.dataTransfer);
+  if (isReplaceMode.value) {
+    if (dropped.directFiles.length > 0) {
+      await addFiles(dropped.directFiles);
+    } else if (dropped.hasDirectories) {
+      folderNotice.value = {
+        tone: 'warn',
+        message: '替换单枚图标仅支持单个 .svg 文件，不支持拖入文件夹',
+      };
+    }
+    return;
+  }
+  if (dropped.hasDirectories) {
+    const beforeValid = activeValidItemCount();
+    await addFolderFiles(dropped.folderFiles, { skipAnalyze: true });
+    if (dropped.directFiles.length > 0) {
+      await addFiles(dropped.directFiles, { preserveNotice: true, skipAnalyze: true });
+    }
+    if (activeValidItemCount() > beforeValid) {
+      await analyzeActiveItems();
+    }
+    return;
+  }
+  await addFiles(dropped.directFiles);
 }
 
 async function checkPaste(): Promise<void> {
@@ -379,10 +524,18 @@ async function checkPaste(): Promise<void> {
 }
 
 function removeItem(key: string): void {
+  const hadBatchLink = items.value.some(
+    (item) =>
+      Boolean(item.analysis?.batchSlugConflict) ||
+      Boolean(item.analysis?.duplicateGraphic?.batchIndices.length),
+  );
   items.value = items.value.filter((item) => item.key !== key);
   submitError.value = '';
   if (items.value.length === 0) {
     analyzeError.value = '';
+    folderNotice.value = null;
+  } else if (hadBatchLink && activeValidItemCount() > 0) {
+    scheduleReanalyze();
   }
 }
 
@@ -539,7 +692,7 @@ async function commit(): Promise<void> {
       displayName: item.displayName.trim() || undefined,
       keywords: keywords.length > 0 ? keywords : undefined,
       groupId: item.groupId || undefined,
-      fileName: item.fileName ?? undefined,
+      fileName: item.fileName ? item.fileName.slice(0, 255) : undefined,
       replaceExisting: item.replaceExisting || undefined,
       confirmHistoryReuse: item.confirmHistoryReuse || undefined,
       allowDuplicateGraphic: item.allowDuplicateGraphic || undefined,
@@ -674,7 +827,7 @@ async function commit(): Promise<void> {
           :aria-selected="activeTab === 'file'"
           @click="switchTab('file')"
         >
-          {{ isReplaceMode ? '选择 SVG 文件' : '上传单个/多个 SVG' }}
+          {{ isReplaceMode ? '选择 SVG 文件' : '上传文件 / 文件夹' }}
         </button>
         <button
           type="button"
@@ -735,8 +888,19 @@ async function commit(): Promise<void> {
         class="visually-hidden"
         type="file"
         accept=".svg,image/svg+xml"
-        multiple
+        :multiple="!isReplaceMode"
+        data-testid="import-svg-file-input"
         @change="onFileChange"
+      />
+      <input
+        v-if="!isReplaceMode"
+        ref="folderInput"
+        class="visually-hidden"
+        type="file"
+        webkitdirectory
+        multiple
+        data-testid="import-svg-folder-input"
+        @change="onFolderChange"
       />
       <div
         class="dropzone"
@@ -745,13 +909,45 @@ async function commit(): Promise<void> {
         @dragleave.prevent="dragging = false"
         @drop.prevent="onDrop"
       >
-        <div class="mono dropzone-kicker">DROP SVG FILES HERE</div>
+        <div class="mono dropzone-kicker">
+          {{ isReplaceMode ? 'DROP SVG FILE HERE' : 'DROP SVG FILES OR FOLDER HERE' }}
+        </div>
         <p class="field-hint">
-          拖拽一个或多个 .svg 文件到此处，或在断网环境下使用本地词典与拼音生成英文标识。
+          {{
+            isReplaceMode
+              ? '拖拽单个 .svg 文件到此处替换当前图形。'
+              : '拖拽 .svg 文件或整个文件夹到此处，或直接选择文件夹批量筛选 .svg；断网环境下仍可离线生成英文标识。'
+          }}
         </p>
-        <RButton size="sm" :disabled="anyAnalyzing" @click="pickFile">
-          {{ anyAnalyzing ? '校验中…' : '选择 SVG 文件' }}
-        </RButton>
+        <div class="dropzone-actions">
+          <RButton
+            size="sm"
+            :disabled="anyAnalyzing"
+            data-testid="import-svg-file-btn"
+            @click="pickFile"
+          >
+            {{ anyAnalyzing ? '校验中…' : '选择 SVG 文件' }}
+          </RButton>
+          <RButton
+            v-if="!isReplaceMode"
+            size="sm"
+            :disabled="anyAnalyzing"
+            data-testid="import-svg-folder-btn"
+            @click="pickFolder"
+          >
+            <AppIcon name="folder" :size="14" />
+            <span>上传文件夹</span>
+          </RButton>
+        </div>
+      </div>
+      <div
+        v-if="folderNotice"
+        class="import-folder-notice"
+        :class="{ 'is-warn': folderNotice.tone === 'warn' }"
+        :role="folderNotice.tone === 'warn' ? 'alert' : 'status'"
+        data-testid="import-folder-notice"
+      >
+        {{ folderNotice.message }}
       </div>
     </template>
 
@@ -790,9 +986,9 @@ async function commit(): Promise<void> {
             <RCheckbox
               v-model="item.selected"
               :disabled="!item.analysis || item.analyzing"
-              :aria-label="`选择导入 ${item.fileName ?? '粘贴源码'}`"
+              :aria-label="`选择导入 ${itemLabel(item)}`"
             >
-              <span class="mono item-file">{{ item.fileName ?? '粘贴源码' }}</span>
+              <span class="mono item-file" :title="itemLabel(item)">{{ itemLabel(item) }}</span>
             </RCheckbox>
           </div>
           <div class="item-tags">
@@ -1067,6 +1263,30 @@ async function commit(): Promise<void> {
   letter-spacing: 0.06em;
 }
 
+.dropzone-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.import-folder-notice {
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 9px 12px;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.import-folder-notice.is-warn {
+  border-color: rgba(183, 118, 29, 0.32);
+  border-left-color: var(--warn);
+  background: var(--warn-soft);
+}
+
 .paste-actions {
   display: flex;
   align-items: center;
@@ -1109,6 +1329,8 @@ async function commit(): Promise<void> {
   align-items: center;
   gap: 8px;
   cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .import-select input,
@@ -1120,6 +1342,7 @@ async function commit(): Promise<void> {
   font-size: 11.5px;
   color: var(--ink);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .item-tags {
