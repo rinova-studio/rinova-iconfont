@@ -853,6 +853,7 @@ onBeforeUnmount(() => {
 
 .release-select {
   width: 200px;
+  flex-shrink: 0;
 }
 
 .usage-head-right {
@@ -955,6 +956,7 @@ onBeforeUnmount(() => {
 
 .size-select {
   width: 96px;
+  flex-shrink: 0;
 }
 
 .tool-icon-btn {

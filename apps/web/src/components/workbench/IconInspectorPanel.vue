@@ -8,6 +8,16 @@ import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard'
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+import {
+  INSPECTOR_SCALE_MAX,
+  INSPECTOR_SCALE_MIN,
+  normalizeInspectorRotate,
+  normalizeInspectorScale,
+  pctToPx,
+  pxToPct,
+  resolveInspectorOffsetBound,
+  type InspectorRotate,
+} from './inspector-optical';
 
 export interface InspectorIconData {
   id: string;
@@ -86,21 +96,7 @@ const draftKeywords = ref('');
 const draftScale = ref(100);
 const draftOffsetXPx = ref(0);
 const draftOffsetYPx = ref(0);
-const draftRotate = ref<0 | 90 | 180 | 270>(0);
-
-function pctToPx(pct: number): number {
-  return Math.round((pct / 100) * 24 * 2) / 2;
-}
-
-function pxToPct(px: number): number {
-  return Number(((px / 24) * 100).toFixed(2));
-}
-
-function normalizeRotate(deg: number | undefined): 0 | 90 | 180 | 270 {
-  const mod = (((deg ?? 0) % 360) + 360) % 360;
-  if (mod === 90 || mod === 180 || mod === 270) return mod;
-  return 0;
-}
+const draftRotate = ref<InspectorRotate>(0);
 
 function syncFromIcon(icon: InspectorIconData | null): void {
   if (!icon) {
@@ -108,11 +104,19 @@ function syncFromIcon(icon: InspectorIconData | null): void {
   }
   draftName.value = icon.displayName;
   draftKeywords.value = icon.keywords.join(', ');
-  draftScale.value = Math.min(130, Math.max(60, Math.round(icon.scale || 100)));
-  draftOffsetXPx.value = Math.min(4, Math.max(-4, pctToPx(icon.offsetX || 0)));
-  draftOffsetYPx.value = Math.min(4, Math.max(-4, pctToPx(icon.offsetY || 0)));
-  draftRotate.value = normalizeRotate(icon.rotate);
+  draftScale.value = normalizeInspectorScale(icon.scale);
+  draftOffsetXPx.value = pctToPx(icon.offsetX || 0);
+  draftOffsetYPx.value = pctToPx(icon.offsetY || 0);
+  draftRotate.value = normalizeInspectorRotate(icon.rotate);
 }
+
+const offsetXBound = computed(() =>
+  resolveInspectorOffsetBound(props.icon?.offsetX, draftOffsetXPx.value),
+);
+
+const offsetYBound = computed(() =>
+  resolveInspectorOffsetBound(props.icon?.offsetY, draftOffsetYPx.value),
+);
 
 watch(
   () => props.icon?.id,
@@ -149,10 +153,10 @@ const isDirty = computed(() => {
   if (!props.editable || !props.icon) {
     return false;
   }
-  const origScale = Math.min(130, Math.max(60, Math.round(props.icon.scale || 100)));
-  const origXPx = Math.min(4, Math.max(-4, pctToPx(props.icon.offsetX || 0)));
-  const origYPx = Math.min(4, Math.max(-4, pctToPx(props.icon.offsetY || 0)));
-  const origRot = normalizeRotate(props.icon.rotate);
+  const origScale = normalizeInspectorScale(props.icon.scale);
+  const origXPx = pctToPx(props.icon.offsetX || 0);
+  const origYPx = pctToPx(props.icon.offsetY || 0);
+  const origRot = normalizeInspectorRotate(props.icon.rotate);
   const nextName = draftName.value.trim() || props.icon.slug;
   return (
     nextName !== props.icon.displayName ||
@@ -240,12 +244,20 @@ function buildPatch(): InspectorDraftPatch | null {
   if (!props.icon) {
     return null;
   }
+  const origXPx = pctToPx(props.icon.offsetX || 0);
+  const origYPx = pctToPx(props.icon.offsetY || 0);
   return {
     displayName: draftName.value.trim() || props.icon.slug,
     keywords: parsedKeywords.value,
     scale: Math.round(draftScale.value),
-    offsetX: pxToPct(draftOffsetXPx.value),
-    offsetY: pxToPct(draftOffsetYPx.value),
+    offsetX:
+      Math.abs(draftOffsetXPx.value - origXPx) <= 0.01
+        ? props.icon.offsetX || 0
+        : pxToPct(draftOffsetXPx.value),
+    offsetY:
+      Math.abs(draftOffsetYPx.value - origYPx) <= 0.01
+        ? props.icon.offsetY || 0
+        : pxToPct(draftOffsetYPx.value),
     rotate: draftRotate.value,
   };
 }
@@ -500,8 +512,8 @@ defineExpose({
               </div>
               <RSlider
                 v-model="draftScale"
-                :min="60"
-                :max="130"
+                :min="INSPECTOR_SCALE_MIN"
+                :max="INSPECTOR_SCALE_MAX"
                 :step="1"
                 width="100%"
                 aria-label="光学缩放"
@@ -515,8 +527,8 @@ defineExpose({
               </div>
               <RSlider
                 v-model="draftOffsetXPx"
-                :min="-4"
-                :max="4"
+                :min="-offsetXBound"
+                :max="offsetXBound"
                 :step="0.5"
                 width="100%"
                 aria-label="水平位移"
@@ -530,8 +542,8 @@ defineExpose({
               </div>
               <RSlider
                 v-model="draftOffsetYPx"
-                :min="-4"
-                :max="4"
+                :min="-offsetYBound"
+                :max="offsetYBound"
                 :step="0.5"
                 width="100%"
                 aria-label="垂直位移"
@@ -550,7 +562,7 @@ defineExpose({
                 :step="90"
                 width="100%"
                 aria-label="旋转角度"
-                @update:model-value="(val) => (draftRotate = normalizeRotate(val))"
+                @update:model-value="(val) => (draftRotate = normalizeInspectorRotate(val))"
               />
             </div>
           </div>

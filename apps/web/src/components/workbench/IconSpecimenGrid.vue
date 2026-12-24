@@ -434,7 +434,7 @@ onBeforeUnmount(() => {
   color: var(--button);
 }
 
-/* Compact quick buttons on desktop hover */
+/* Compact quick buttons on desktop hover / keyboard focus */
 .specimen-quick {
   position: absolute;
   bottom: 0;
@@ -449,12 +449,6 @@ onBeforeUnmount(() => {
   transition:
     opacity 120ms var(--ease),
     transform 120ms var(--ease);
-}
-
-.specimen-cell:is(:hover, :focus-within) .specimen-quick {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
 }
 
 .quick-btn {
@@ -491,8 +485,16 @@ onBeforeUnmount(() => {
 }
 
 @media (hover: hover) and (min-width: 761px) {
-  .specimen-cell:not(.is-selecting):is(:hover, :focus-within) .specimen-name {
+  .specimen-cell:not(.is-selecting):is(:hover, :has(:focus-visible)) .specimen-quick,
+  .specimen-cell:not(.is-selecting) .specimen-quick:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .specimen-cell:not(.is-selecting):is(:hover, :has(:focus-visible), :has(.specimen-quick:focus-within)) .specimen-name {
     opacity: 0;
+    transition: none;
   }
 }
 

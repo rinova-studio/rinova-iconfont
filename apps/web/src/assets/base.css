@@ -1100,6 +1100,11 @@ body:has(.ai-studio-active) .toast-stack {
   bottom: auto;
 }
 
+body:has(.modal-mask) .toast-stack {
+  top: 16px;
+  bottom: auto;
+}
+
 .toast {
   display: flex;
   align-items: center;
@@ -1168,6 +1173,11 @@ body:has(.ai-studio-active) .toast-stack {
 
   body:has(.dock) .toast-stack {
     bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.modal-mask) .toast-stack {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
   }
 }
 

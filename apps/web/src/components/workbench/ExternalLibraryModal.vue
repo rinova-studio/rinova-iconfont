@@ -1357,6 +1357,7 @@ async function commitSelected(): Promise<void> {
 
 .ext-group-select {
   width: 156px;
+  flex-shrink: 0;
 }
 
 .ext-group-input {

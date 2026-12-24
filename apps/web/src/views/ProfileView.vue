@@ -669,6 +669,7 @@ onMounted(() => {
             type="password"
             label="当前密码"
             autocomplete="current-password"
+            password-toggle
             :error="currentPasswordError"
             required
             @update:model-value="currentPasswordError = ''"
@@ -680,6 +681,7 @@ onMounted(() => {
               type="password"
               label="新密码"
               autocomplete="new-password"
+              password-toggle
               :error="newPasswordError"
               required
               @update:model-value="newPasswordError = ''"
@@ -699,6 +701,7 @@ onMounted(() => {
             type="password"
             label="确认新密码"
             autocomplete="new-password"
+            password-toggle
             :error="confirmPasswordError"
             required
             @update:model-value="confirmPasswordError = ''"

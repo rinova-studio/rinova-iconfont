@@ -67,8 +67,10 @@ function onInput(event: Event): void {
         type="button"
         class="input-reveal-btn"
         :disabled="disabled"
-        :aria-label="revealed ? '隐藏密码' : '显示密码'"
+        :aria-label="revealed ? '隐藏明文' : '显示明文'"
+        :title="revealed ? '隐藏明文' : '显示明文'"
         :aria-pressed="revealed"
+        data-testid="password-reveal-toggle"
         @click="revealed = !revealed"
       >
         <AppIcon :name="revealed ? 'eye-off' : 'eye'" :size="16" />

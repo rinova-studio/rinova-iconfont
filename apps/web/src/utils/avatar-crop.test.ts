@@ -53,12 +53,19 @@ describe('avatar-crop & account form helpers', () => {
     ).rejects.toThrow('1 MB');
   });
 
-  it('密码强度分段与初始密码生成器产出合规口令', () => {
-    expect(evaluatePasswordStrength('').score).toBe(0);
-    expect(evaluatePasswordStrength('short').score).toBe(1);
-    expect(evaluatePasswordStrength('abcdefgh').score).toBe(2);
-    expect(evaluatePasswordStrength('abc12345').score).toBe(3);
-    expect(evaluatePasswordStrength('Abc12345!@#').score).toBe(4);
+  it('密码强度分段与初始密码生成器产出合规口令（下限对齐 6 位）', () => {
+    expect(evaluatePasswordStrength('')).toEqual({
+      score: 0,
+      label: '至少 6 位，建议混合字母、数字与符号',
+    });
+    expect(evaluatePasswordStrength('short')).toEqual({
+      score: 1,
+      label: '长度不足：还差 1 位',
+    });
+    expect(evaluatePasswordStrength('abcdef').score).toBe(2);
+    expect(evaluatePasswordStrength('abc123').score).toBe(3);
+    expect(evaluatePasswordStrength('Abc123!@').score).toBe(4);
+    expect(evaluatePasswordStrength('abc1234567').score).toBe(4);
 
     const generated = generateInitialPassword();
     expect(generated).toMatch(/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);

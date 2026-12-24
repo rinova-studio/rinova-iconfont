@@ -75,9 +75,7 @@ const isProfileActive = computed(() => route.name === 'profile');
 function openBasket(): void {
   appearanceOpen.value = false;
   mobileNavOpen.value = false;
-  runWithGlobalUnsavedGuard(() => {
-    basket.openDrawer();
-  });
+  basket.openDrawer();
 }
 
 function closeMenusOnOutside(event: PointerEvent): void {
@@ -106,55 +104,28 @@ function closeMenusOnFocusOut(event: FocusEvent): void {
   }
 }
 
-function isTypingElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
 function onGlobalKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    if (
-      event.defaultPrevented ||
-      hasActivePopperLayer(document) ||
-      hasActiveModalLayer(document) ||
-      Boolean(document.querySelector('.drawer-mask'))
-    ) {
-      return;
-    }
-    if (appearanceOpen.value) {
-      event.preventDefault();
-      appearanceOpen.value = false;
-      appearanceBtn.value?.focus();
-      return;
-    }
-    if (mobileNavOpen.value) {
-      event.preventDefault();
-      mobileNavOpen.value = false;
-      mobileNavBtn.value?.focus();
-      return;
-    }
+  if (event.key !== 'Escape') {
     return;
   }
-  if (event.metaKey || event.ctrlKey || event.altKey || isTypingElement(event.target)) {
+  if (
+    event.defaultPrevented ||
+    hasActivePopperLayer(document) ||
+    hasActiveModalLayer(document) ||
+    Boolean(document.querySelector('.drawer-mask'))
+  ) {
     return;
   }
-  if (event.shiftKey && (event.key === 'D' || event.key === 'd')) {
+  if (appearanceOpen.value) {
     event.preventDefault();
-    theme.toggle();
+    appearanceOpen.value = false;
+    appearanceBtn.value?.focus();
     return;
   }
-  if (event.shiftKey) {
-    return;
-  }
-  if (event.key === '1') {
-    theme.setPalette('slate');
-  } else if (event.key === '2') {
-    theme.setPalette('terracotta');
-  } else if (event.key === '3') {
-    theme.setPalette('sage');
+  if (mobileNavOpen.value) {
+    event.preventDefault();
+    mobileNavOpen.value = false;
+    mobileNavBtn.value?.focus();
   }
 }
 

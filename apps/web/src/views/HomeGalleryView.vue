@@ -830,6 +830,7 @@ onBeforeUnmount(() => {
   }
 
   .library-wall,
+  .library-wall:not(.is-listed),
   .library-wall.is-listed {
     grid-template-columns: 1fr;
   }

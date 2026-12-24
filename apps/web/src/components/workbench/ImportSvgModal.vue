@@ -665,21 +665,27 @@ async function commit(): Promise<void> {
     @close="emit('close')"
   >
     <div class="import-top-bar">
-      <div class="import-tabs">
-        <RButton
-          size="sm"
-          :variant="activeTab === 'file' ? 'primary' : 'default'"
+      <div class="import-tabs" role="tablist" aria-label="SVG 导入方式">
+        <button
+          type="button"
+          role="tab"
+          class="btn btn-sm"
+          :class="{ 'btn-blue': activeTab === 'file' }"
+          :aria-selected="activeTab === 'file'"
           @click="switchTab('file')"
         >
           {{ isReplaceMode ? '选择 SVG 文件' : '上传单个/多个 SVG' }}
-        </RButton>
-        <RButton
-          size="sm"
-          :variant="activeTab === 'paste' ? 'primary' : 'default'"
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="btn btn-sm"
+          :class="{ 'btn-blue': activeTab === 'paste' }"
+          :aria-selected="activeTab === 'paste'"
           @click="switchTab('paste')"
         >
           粘贴 SVG 源码
-        </RButton>
+        </button>
       </div>
 
       <div v-if="!isReplaceMode" class="import-group-bar">
@@ -1019,6 +1025,7 @@ async function commit(): Promise<void> {
 
 .import-group-select {
   width: 152px;
+  flex-shrink: 0;
 }
 
 .import-group-input {

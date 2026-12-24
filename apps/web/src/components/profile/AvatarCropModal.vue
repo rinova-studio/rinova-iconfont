@@ -383,7 +383,7 @@ function requestClose(): void {
 
 .crop-mask-ring {
   position: absolute;
-  inset: 8%;
+  inset: 0;
   border-radius: 50%;
   border: 1.5px dashed rgba(255, 255, 255, 0.86);
   box-shadow: 0 0 0 999px rgba(17, 25, 35, 0.34);

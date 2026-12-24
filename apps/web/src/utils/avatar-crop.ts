@@ -107,16 +107,16 @@ export function evaluatePasswordStrength(password: string): {
   label: string;
 } {
   if (!password) {
-    return { score: 0, label: '至少 8 位，建议混合字母、数字与符号' };
+    return { score: 0, label: '至少 6 位，建议混合字母、数字与符号' };
   }
-  if (password.length < 8) {
-    return { score: 1, label: `长度不足：还差 ${8 - password.length} 位` };
+  if (password.length < 6) {
+    return { score: 1, label: `长度不足：还差 ${6 - password.length} 位` };
   }
   let score = 2;
   if (/[a-z]/i.test(password) && /\d/.test(password)) {
     score += 1;
   }
-  if (password.length >= 12 || /[^a-z0-9]/i.test(password)) {
+  if (password.length >= 10 || /[^a-z0-9]/i.test(password)) {
     score += 1;
   }
   const clamped = Math.min(4, score) as 2 | 3 | 4;

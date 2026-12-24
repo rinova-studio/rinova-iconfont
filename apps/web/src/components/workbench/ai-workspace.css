@@ -170,8 +170,10 @@ p {
   font-size: 12px;
   color: var(--ink-2);
 }
+.effort :deep(.r-select-root),
 .effort :deep(.r-select-trigger) {
   width: 75px;
+  flex-shrink: 0;
 }
 .picker :deep(.r-select-trigger) {
   min-height: 30px;
@@ -662,6 +664,9 @@ button:disabled {
     flex: 1;
     min-height: 0;
     padding-bottom: var(--inset);
+  }
+  .studio :deep(.talk .topic .minor) {
+    display: none;
   }
   .studio.mobile-canvas main {
     flex: 1;

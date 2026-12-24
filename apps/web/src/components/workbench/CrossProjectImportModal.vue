@@ -882,6 +882,7 @@ async function openNewGroupInput(): Promise<void> {
 
 .cross-group-filter {
   width: 148px;
+  flex-shrink: 0;
 }
 
 .cross-search {

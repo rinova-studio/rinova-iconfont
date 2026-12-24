@@ -963,6 +963,7 @@ onMounted(() => {
                 <RSelect
                   v-model="autoBackupProjectFilter"
                   :options="autoBackupProjectFilterOptions"
+                  class="backup-filter-select"
                   aria-label="按项目筛选自动备份"
                   @update:model-value="loadAutoBackups"
                 />
@@ -1691,6 +1692,11 @@ onMounted(() => {
   gap: 8px;
 }
 
+.backup-filter-select {
+  width: 184px;
+  flex-shrink: 0;
+}
+
 .offline-card {
   display: flex;
   flex-direction: column;
@@ -1875,6 +1881,7 @@ onMounted(() => {
   .adm-card-meta {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     font-size: 12px;
     color: var(--ink-2);

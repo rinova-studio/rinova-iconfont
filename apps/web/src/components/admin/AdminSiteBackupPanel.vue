@@ -23,6 +23,7 @@ import {
   siteBackupReasonLabel,
   writeSiteRestoreNotice,
 } from '../../utils/site-backup';
+import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
 import RCheckbox from '../base/RCheckbox.vue';
 import RModal from '../base/RModal.vue';
@@ -37,6 +38,7 @@ const toast = useToastStore();
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
+const draggingFile = ref(false);
 const analyzing = ref(false);
 const analyzeError = ref('');
 const analysis = ref<SiteBackupAnalysisResponse | null>(null);
@@ -90,15 +92,36 @@ function resetSelection(): void {
   }
 }
 
-function onPickFile(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0] ?? null;
+function triggerFilePicker(): void {
+  if (analyzing.value || restoring.value) {
+    return;
+  }
+  fileInput.value?.click();
+}
+
+function applyPickedFile(file: File | null): void {
   selectedFile.value = file;
   analysis.value = null;
   analyzeError.value = '';
   restoreError.value = '';
   confirmRestoreChecked.value = false;
   restoreResult.value = null;
+}
+
+function onPickFile(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  applyPickedFile(input.files?.[0] ?? null);
+}
+
+function onDropFile(event: DragEvent): void {
+  draggingFile.value = false;
+  if (analyzing.value || restoring.value) {
+    return;
+  }
+  const file = event.dataTransfer?.files?.[0] ?? null;
+  if (file) {
+    applyPickedFile(file);
+  }
 }
 
 async function exportSiteBackup(): Promise<void> {
@@ -309,16 +332,47 @@ onMounted(() => {
         <input
           id="site-backup-file"
           ref="fileInput"
-          class="file-input site-backup-file-input"
+          class="visually-hidden site-backup-file-input"
           type="file"
           accept=".tar.gz,.tgz,application/gzip"
           :disabled="analyzing || restoring"
           @change="onPickFile"
         />
-        <span v-if="selectedFile" class="file-name mono">
-          已选择：{{ selectedFile.name }}（{{ formatFileSize(selectedFile.size) }}）
-        </span>
-        <span v-else class="field-hint">
+        <div
+          class="site-file-dropzone"
+          :class="{ dragging: draggingFile, 'has-file': Boolean(selectedFile) }"
+          @dragover.prevent="draggingFile = true"
+          @dragleave.prevent="draggingFile = false"
+          @drop.prevent="onDropFile"
+        >
+          <div class="site-file-dropzone-copy">
+            <AppIcon name="upload" :size="16" />
+            <span v-if="selectedFile" class="file-name mono">
+              {{ selectedFile.name }}（{{ formatFileSize(selectedFile.size) }}）
+            </span>
+            <span v-else class="site-file-placeholder">
+              拖拽整站备份包到此，或点击右侧按钮选择 .tar.gz / .tgz 文件
+            </span>
+          </div>
+          <div class="site-file-dropzone-actions">
+            <RButton
+              size="sm"
+              :disabled="analyzing || restoring"
+              @click="triggerFilePicker"
+            >
+              {{ selectedFile ? '更换文件' : '选择备份文件' }}
+            </RButton>
+            <RButton
+              v-if="selectedFile"
+              size="sm"
+              :disabled="analyzing || restoring"
+              @click="resetSelection"
+            >
+              清除
+            </RButton>
+          </div>
+        </div>
+        <span class="field-hint">
           支持平台导出的 rinova-site-backup-*.tar.gz 整站备份包；上传分析不会修改当前站点。
         </span>
       </div>
@@ -659,17 +713,51 @@ onMounted(() => {
   margin-top: 4px;
 }
 
-.file-input {
-  border: 1px dashed var(--line);
-  background: var(--bg-2);
-  padding: 10px;
-  width: 100%;
-  font-size: 12px;
+.site-file-dropzone {
+  border: 1px dashed var(--line-strong);
+  background: var(--bg-subtle);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.site-file-dropzone.dragging,
+.site-file-dropzone:hover {
+  border-color: var(--accent);
+}
+
+.site-file-dropzone.dragging {
+  background: var(--soft);
+}
+
+.site-file-dropzone-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  color: var(--ink-2);
+}
+
+.site-file-placeholder {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.site-file-dropzone-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .file-name {
-  font-size: 11px;
-  color: var(--ink-2);
+  font-size: 12px;
+  color: var(--ink);
   word-break: break-all;
 }
 

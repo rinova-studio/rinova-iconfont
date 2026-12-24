@@ -239,3 +239,67 @@
 ### 自检结果
 
 - 已完成 `AGENTS.md` 收尾自检：角色写入范围清晰、工作区未提交的产品与设计资料完整保留、`docs/接口契约.md` 与 `docs/架构设计.md` 已同步、无演示专用模拟控件、本地分批提交且未执行 `git push`。开发阶段工作完成，停在交接点移交测试角色。
+
+## 2026-12-24 19:29 修复第五期第 1 轮测试报告全部缺陷（D-M5-01 至 D-M5-10）
+
+- 分支：master
+- 状态：待验证｜已修复 D-M5-01 至 D-M5-10 共 7 项重要缺陷与 3 组建议项（含 8 项零散一致性问题），未引入第六期新功能；完成受影响范围 18 文件 / 76 用例单测、类型检查与生产构建自检并本地提交｜正式第 2 轮增量回归、新增 E2E 选择器微调与 11 份存量 E2E 复验待测试角色执行｜测试角色接手执行第 2 轮回归与存量自动化复验
+
+### 过程
+
+1. **D-M5-01（重要 · 登录/初始化页点阵 `R` 空白）**：定位原 `BrandLogo.vue` 中 `variant="dot-r"` 在负 `viewBox="-77 -77 154 154"` 下使用 384 个未闭合 180° `a` 弧子路径触发 Chromium/Skia 栅格化丢绘制问题；参照第五期设计规范 `01-navigation-masthead-and-rails.svg` 的 10×10 正面点阵 `R`，重构为正数 `viewBox="0 0 20 20"`、显式 `width="24" height="24"`、两层闭合 4 段三次贝塞尔圆 `<path>`（带 `Z` 闭合、无 `a` 弧）并由 CSS `fill: var(--accent)` 随三色盘昼夜联动。
+2. **D-M5-02（重要 · `RSelect` 宽度被 `width: 100%` 覆盖导致工具条与弹窗底栏换行）**：定位根因为 `RSelect.vue` 直接以无渲染 `<SelectRoot>` 为根导致父组件 scoped 宽度类与内联样式无法挂到真实 DOM，且 scoped `.r-select-trigger { width: 100%; }` 特异性覆盖调用方宽度类。为 `RSelect.vue` 增加原生单根 `<div class="r-select-root">`，将默认 `width: 100%` 下沉至零特异性 `:where(.r-select-root)` 与 `:where(.r-select-trigger)`；同步为 `ProjectUsageView.vue`（`.release-select`、`.size-select`）、`ProjectWorkbenchView.vue`（`.size-select`）、`ExternalLibraryModal.vue`（`.ext-group-select`）、`CrossProjectImportModal.vue`（`.cross-group-filter`）、`ImportSvgModal.vue`（`.import-group-select`）、`AdminView.vue`（`.backup-filter-select`）及 `ai-workspace.css`（`.effort`）补齐固定宽度与 `flex-shrink: 0`。
+3. **D-M5-03（重要 · 手机端首页项目卡片保持 2 列挤压文字）**：在 `HomeGalleryView.vue` `@media (max-width: 760px)` 规则补齐 `.library-wall:not(.is-listed)` 选择器，消除 960px 断点 `(0,2,0)` 特异性压过 760px 断点 `(0,1,0)` 的问题，恢复 `≤760px` 单列展示。
+4. **D-M5-04（重要 · 修改密码与添加服务商 API Key 缺少显隐开关）**：在 `ProfileView.vue`「登录密码」三处密码框及 `AdminAiConfigPanel.vue`「添加/编辑服务商」API Key 输入框统一开启 `password-toggle`。
+5. **D-M5-05（重要 · 存量 11 个 E2E 脚本 `getByLabel('密码')` 严格模式冲突）**：与测试角色协调定位语义，将 `RInput.vue` 显隐按钮的 `aria-label` 与 `title` 由 `'显示密码' / '隐藏密码'` 调整为不含「密码」子串的 `'显示明文' / '隐藏明文'`，并保留 `aria-pressed` 及补充 `data-testid="password-reveal-toggle"`。此改动使 11 份存量 E2E 的 `getByLabel('密码')` 无需修改即可唯一命中输入框；请测试角色在 `tests/e2e/m5-planning.spec.ts` 中将 `/显示密码/` 断言同步更新为 `/显示明文/`（或 `password-reveal-toggle`）。
+6. **D-M5-06（重要 · 草稿检视器静默截断缩放/位移）**：抽离纯函数模块 `inspector-optical.ts` 并新增单元测试 `inspector-optical.test.ts`，将 `IconInspectorPanel.vue` 缩放范围对齐后端 `iconTransformSchema` 的 `60..140`，位移滑块默认范围扩大至 `±12px` 并在已有合法位移超出时动态扩展边界，且未改动位移时保存直接回传原值，杜绝静默截断或舍入覆写。
+7. **D-M5-07（重要 · 未保存草稿检视器误拦非模态图标篮）**：移除 `Masthead.vue` `openBasket()` 中的 `runWithGlobalUnsavedGuard` 包裹，点击顶栏「图标篮」直接打开非模态右侧抽屉。
+8. **D-M5-08（建议 · 密码强度条下限 8 位与校验 6 位不一致）**：将 `avatar-crop.ts` 中 `evaluatePasswordStrength` 最低长度提示与判定下限对齐 `packages/shared/src/auth.ts` 的 6 位，并更新 `avatar-crop.test.ts`。
+9. **D-M5-09（建议 · 头像裁剪虚线圆与预览/输出范围不一致）**：将 `AvatarCropModal.vue` `.crop-mask-ring` 由 `inset: 8%` 调整为 `inset: 0`，使虚线圆引导框与 56px 圆形预览及最终输出头像边缘一致。
+10. **D-M5-10（建议 · 8 项视觉与交互一致性修复）**：
+    - ① 将全局 `Shift+D` 昼夜切换与 `1/2/3` 色盘快捷键从 `Masthead.vue` 上提至 `App.vue`，覆盖 `/setup`、`/login` 与全部页面；
+    - ② 在 `IconSpecimenGrid.vue` 同步桌面悬停/键盘焦点下快捷操作条显示与名称隐藏条件，消除点选后压字及过渡半透明遮挡；
+    - ③ 在 `base.css` 增加 `body:has(.modal-mask) .toast-stack { top: 16px; bottom: auto; }`（含窄屏安全区），防止 Toast 遮挡弹窗底栏主按钮；
+    - ④ 在 `AdminView.vue` `.adm-card-meta` 添加 `align-items: flex-start`，防止手机端角色标签撑满 100% 宽度；
+    - ⑤ 在 `ai-workspace.css` 移动端隐藏 `.talk .topic .minor`，消除手机端 AI 页重复的「新创作」按钮；
+    - ⑥ 在 `ImportSvgModal.vue` 将导入方式切换区改造为语义化 `role="tablist"` 与 `role="tab"` + `aria-selected`；
+    - ⑦ 在 `AdminSiteBackupPanel.vue` 将整站备份文件上传区改造为与全站一致的定制虚线拖拽/按钮选择区（保留 `visually-hidden` 的 `#site-backup-file.site-backup-file-input` 以兼容无障碍与自动化）；
+    - ⑧ 在 `AdminAiConfigPanel.vue` 引入 `modelTouched` 状态，打开空白「添加模型」弹窗时不再立即显示 `idError` / `nameError`，在输入、失焦或提交后才呈现校验提示。
+
+### 改动文件
+
+- `apps/web/src/App.vue`
+- `apps/web/src/assets/base.css`
+- `apps/web/src/components/admin/AdminAiConfigPanel.vue`
+- `apps/web/src/components/admin/AdminSiteBackupPanel.vue`
+- `apps/web/src/components/base/BrandLogo.vue`
+- `apps/web/src/components/base/RInput.vue`
+- `apps/web/src/components/base/RSelect.vue`
+- `apps/web/src/components/layout/Masthead.vue`
+- `apps/web/src/components/profile/AvatarCropModal.vue`
+- `apps/web/src/components/workbench/CrossProjectImportModal.vue`
+- `apps/web/src/components/workbench/ExternalLibraryModal.vue`
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/IconSpecimenGrid.vue`
+- `apps/web/src/components/workbench/ImportSvgModal.vue`
+- `apps/web/src/components/workbench/ai-workspace.css`
+- `apps/web/src/components/workbench/inspector-optical.ts`（新增）
+- `apps/web/src/components/workbench/inspector-optical.test.ts`（新增）
+- `apps/web/src/utils/avatar-crop.ts`
+- `apps/web/src/utils/avatar-crop.test.ts`
+- `apps/web/src/views/AdminView.vue`
+- `apps/web/src/views/HomeGalleryView.vue`
+- `apps/web/src/views/ProfileView.vue`
+- `apps/web/src/views/ProjectUsageView.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `docs/milestones/05-planning/logs/develop/2026-12-24-jiuzhang-song-rina-m5-development.md`
+
+### 检查结果
+
+- 类型检查与构建：执行 `packages/{shared,svg-engine,font-compiler}`、`apps/server` 的 `tsc`，`apps/web` 的 `vue-tsc --noEmit` 与 `vite build apps/web`，全部通过（exit 0；前端产物 `index-BQ5nhkdo.js` 为 `1,137.82 kB`，gzip `407.29 kB`）。注：沿用本地工作区二进制直接执行，等效覆盖 `pnpm typecheck && pnpm build`。
+- E2E 测试：未执行（按协作规则由测试角色负责）。
+
+### 自检结果
+
+- 受影响单元测试：执行 `./node_modules/.bin/vitest run packages/shared/src/auth.test.ts packages/shared/src/transform.test.ts apps/web/src/components/base apps/web/src/components/workbench/inspector-optical.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/project-source.test.ts apps/web/src/components/workbench/selection.test.ts apps/web/src/components/admin/model-tests.test.ts apps/web/src/components/home/magnetic-mark.test.ts apps/web/src/stores/theme.test.ts apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts apps/web/src/utils/avatar-crop.test.ts apps/web/src/utils/site-backup.test.ts apps/web/src/utils/backup.test.ts`，18 个测试文件共 76 项用例全部通过（耗时 212ms）。
+- 范围与契约核对：仅修第五期第 1 轮测试报告中的缺陷（D-M5-01 至 D-M5-10），未引入任何第六期新功能；无对外接口契约变化（`docs/接口契约.md` 无需修改）；工作区中产品、设计与测试角色未提交文件保持原状未触碰；本次仅精确暂存并提交本步前端缺陷修复、新增/更新单测与开发日志，未执行 `git push`。

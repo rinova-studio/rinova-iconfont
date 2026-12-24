@@ -2154,6 +2154,7 @@ onBeforeUnmount(() => {
 
 .size-select {
   width: 96px;
+  flex-shrink: 0;
 }
 
 .tool-icon-btn {

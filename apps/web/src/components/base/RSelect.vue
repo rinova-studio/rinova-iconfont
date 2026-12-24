@@ -68,78 +68,79 @@ const selectedOption = computed(
 </script>
 
 <template>
-  <SelectRoot v-model="internalValue" :disabled="disabled">
-    <SelectTrigger
-      :id="id"
-      class="r-select-trigger"
-      :class="[size === 'sm' ? 'is-sm' : '', mono ? 'mono' : '', invalid ? 'has-error' : '']"
-      :aria-label="ariaLabel"
-      :aria-invalid="invalid || undefined"
-    >
-      <span class="r-select-value-wrap">
-        <SelectValue :placeholder="placeholder">
-          {{ selectedOption ? selectedOption.label : placeholder }}
-        </SelectValue>
-      </span>
-      <svg
-        class="r-select-chevron"
-        width="14"
-        height="14"
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
+  <div class="r-select-root">
+    <SelectRoot v-model="internalValue" :disabled="disabled">
+      <SelectTrigger
+        :id="id"
+        class="r-select-trigger"
+        :class="[size === 'sm' ? 'is-sm' : '', mono ? 'mono' : '', invalid ? 'has-error' : '']"
+        :aria-label="ariaLabel"
+        :aria-invalid="invalid || undefined"
       >
-        <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-      </svg>
-    </SelectTrigger>
+        <span class="r-select-value-wrap">
+          <SelectValue :placeholder="placeholder">
+            {{ selectedOption ? selectedOption.label : placeholder }}
+          </SelectValue>
+        </span>
+        <svg
+          class="r-select-chevron"
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+        </svg>
+      </SelectTrigger>
 
-    <SelectPortal>
-      <SelectContent
-        class="r-select-content"
-        position="popper"
-        :side-offset="4"
-        :collision-padding="8"
-      >
-        <SelectViewport class="r-select-viewport">
-          <div v-if="options.length === 0" class="r-select-empty">
-            {{ emptyText }}
-          </div>
-          <template v-for="(opt, index) in options" :key="opt.value || '__empty__'">
-            <div v-if="opt.group && opt.group !== options[index - 1]?.group" class="r-select-empty">
-              {{ opt.group }}
+      <SelectPortal>
+        <SelectContent
+          class="r-select-content"
+          position="popper"
+          :side-offset="4"
+          :collision-padding="8"
+        >
+          <SelectViewport class="r-select-viewport">
+            <div v-if="options.length === 0" class="r-select-empty">
+              {{ emptyText }}
             </div>
-            <SelectItem
-              :title="opt.label"
-              :value="toInternalSelectValue(opt.value)"
-              :disabled="opt.disabled"
-              class="r-select-item"
-              :class="{ mono: opt.mono || mono }"
-            >
-              <SelectItemText class="r-select-item-text">
-                {{ opt.label }}
-              </SelectItemText>
-              <small v-if="opt.hint">{{ opt.hint }}</small>
-              <SelectItemIndicator class="r-select-check" aria-hidden="true">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M3 8.5l3.2 3.2L13 4.8"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="square"
-                  />
-                </svg>
-              </SelectItemIndicator>
-            </SelectItem>
-          </template>
-        </SelectViewport>
-      </SelectContent>
-    </SelectPortal>
-  </SelectRoot>
+            <template v-for="(opt, index) in options" :key="opt.value || '__empty__'">
+              <div v-if="opt.group && opt.group !== options[index - 1]?.group" class="r-select-empty">
+                {{ opt.group }}
+              </div>
+              <SelectItem
+                :title="opt.label"
+                :value="toInternalSelectValue(opt.value)"
+                :disabled="opt.disabled"
+                class="r-select-item"
+                :class="{ mono: opt.mono || mono }"
+              >
+                <SelectItemText class="r-select-item-text">
+                  {{ opt.label }}
+                </SelectItemText>
+                <small v-if="opt.hint">{{ opt.hint }}</small>
+                <SelectItemIndicator class="r-select-check" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M3 8.5l3.2 3.2L13 4.8"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="square"
+                    />
+                  </svg>
+                </SelectItemIndicator>
+              </SelectItem>
+            </template>
+          </SelectViewport>
+        </SelectContent>
+      </SelectPortal>
+    </SelectRoot>
+  </div>
 </template>
 
 <style scoped>
 .r-select-trigger {
-  width: 100%;
   min-height: 36px;
   padding: 0 10px 0 12px;
   border: 1px solid var(--line-strong);
@@ -209,6 +210,16 @@ const selectedOption = computed(
 </style>
 
 <style>
+:where(.r-select-root) {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+}
+
+:where(.r-select-trigger) {
+  width: 100%;
+}
+
 .r-select-content {
   z-index: 120;
   min-width: var(--reka-select-trigger-width);

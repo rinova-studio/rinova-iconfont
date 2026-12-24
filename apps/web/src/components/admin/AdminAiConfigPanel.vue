@@ -73,6 +73,11 @@ const error = ref(''),
   dialog = ref<'connection' | 'model' | ''>(''),
   editing = ref(''),
   deleteConfirm = ref<{ kind: 'connection' | 'model'; id: string; name: string } | null>(null);
+const modelTouched = reactive({
+  model: false,
+  displayName: false,
+  submitted: false,
+});
 const form = reactive({
   name: '',
   mode: 'cloud' as AiServiceMode,
@@ -135,6 +140,9 @@ function open(kind: 'connection' | 'model', id = '') {
   trigger = document.activeElement as HTMLElement;
   editing.value = id;
   error.value = '';
+  modelTouched.model = false;
+  modelTouched.displayName = false;
+  modelTouched.submitted = false;
   fetched.value = [];
   search.value = '';
   const c = current.value,
@@ -230,6 +238,12 @@ const idError = computed(() =>
       ? '同服务商下模型 ID 重复'
       : '',
 );
+const showIdError = computed(() =>
+  (modelTouched.model || modelTouched.submitted) ? idError.value : '',
+);
+const showNameError = computed(() =>
+  (modelTouched.displayName || modelTouched.submitted) ? nameError.value : '',
+);
 function save() {
   if (busy.value) return;
   if (dialog.value === 'connection') {
@@ -249,6 +263,7 @@ function save() {
       clearApiKey,
     });
   } else {
+    modelTouched.submitted = true;
     if (idError.value || nameError.value || !current.value) return;
     const values = {
       displayName: form.displayName,
@@ -541,6 +556,7 @@ function toggle(m: AiManagedModel) {
               label="API Key"
               type="password"
               autocomplete="new-password"
+              password-toggle
               mono
               :disabled="form.clearApiKey"
               :placeholder="
@@ -598,7 +614,9 @@ function toggle(m: AiManagedModel) {
               :readonly="!!editing"
               class="input mono"
               maxlength="120"
-            /><small class="failed">{{ idError }}</small></label
+              @input="modelTouched.model = true"
+              @blur="modelTouched.model = true"
+            /><small v-if="showIdError" class="failed">{{ showIdError }}</small></label
           >
           <label class="full-row-field"
             >显示名称<input
@@ -606,7 +624,9 @@ function toggle(m: AiManagedModel) {
               v-model="form.displayName"
               maxlength="120"
               class="input"
-            /><small class="failed">{{ nameError }}</small></label
+              @input="modelTouched.displayName = true"
+              @blur="modelTouched.displayName = true"
+            /><small v-if="showNameError" class="failed">{{ showNameError }}</small></label
           >
           <label class="full-row-field"
             >默认推理强度<RSelect
