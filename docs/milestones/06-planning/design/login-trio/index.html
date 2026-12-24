@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; form-action 'none'">
+<title>钢笔蓝图 · 模拟登录 · Rinova Iconfont</title>
+<link rel="stylesheet" href="demo.css">
+<style>
+
+.blue {
+  --paper:#fcfdff; --ink:#141f36; --dim:#58647b; --input:white; --line:#8794aa;
+  --accent:#204ddd; --on:white; --hover:#1339b2; --radius:3px
+}
+main { grid-template-columns:53% 47% }
+.sheet {
+  position:relative; overflow:hidden; background:#204ddd; color:white;
+  display:grid; place-items:center; grid-template-rows:1fr
+}
+.sheet:before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg,#b0d8ff21 1px,transparent 1px) center / 38px 38px,
+             linear-gradient(#b0d8ff21 1px,transparent 1px) center / 38px 38px;
+  mask-image:radial-gradient(ellipse at center,black 40%,transparent 78%)
+}
+.brand,.caption { position:absolute; left:7%; right:7% }
+.brand { top:6% }
+.caption { bottom:6%; display:flex; justify-content:space-between; font:14px/1.4 ui-monospace,monospace }
+.draw { position:absolute; width:min(100%,83vh); overflow:visible }
+#login { justify-content:space-between; padding:0 20px }
+.policy { text-align:left }
+@media(max-width:800px) {
+  main { grid-template-columns:1fr; grid-template-rows:clamp(144px,30svh,270px) 1fr }
+  .draw { width:auto; height:104%; left:57%; translate:-30% 0 }
+  .caption { display:none }
+  .brand { top:24px; left:24px }
+}
+@media(max-width:520px) {
+  .draw { left:55%; height:min(104%,63vw); translate:-24% 4% }
+  .brand { top:18px; font-size:14px; left:18px }
+}
+</style>
+</head>
+<body class="blue">
+<main data-heading="欢迎回来" data-copy="登录后，继续整理团队图标。">
+  <div class="sheet">
+    <div class="brand"></div>
+    <svg viewBox="0 0 640 600" class="draw" aria-hidden="true">
+      <defs>
+        <path id="cross" d="M-8 0h16M0-8V8" stroke="white" stroke-width="1.6"/>
+        <rect id="node" width="15" height="15" x="-7.5" y="-7.5" stroke-width="3" stroke="#204ddd" fill="white"/>
+        <pattern id="hatch" width="5.5" height="6" patternUnits="userSpaceOnUse">
+          <path d="M0 0V6" stroke="#c2dcff" stroke-width="1.8"/>
+        </pattern>
+      </defs>
+      <g id="guides">
+        <g fill="none" stroke="#aacfff" stroke-opacity=".53">
+          <path d="M90 70H550V530H90Z M90 70L550 530 M90 530L550 70"/>
+          <circle cx="320" cy="300" r="230"/>
+          <circle cx="320" cy="300" r="148" stroke-dasharray="4 5"/>
+          <path d="M20 300H620 M320 24V576" stroke-dasharray="4 6"/>
+        </g>
+        <use href="#cross" x="90" y="70"/><use href="#cross" x="550" y="70"/>
+        <use href="#cross" x="90" y="530"/><use href="#cross" x="550" y="530"/>
+      </g>
+      <g stroke="#edff75" fill="none" stroke-width="5" stroke-linecap="round">
+        <path id="ink" d="M-500 350C-28 350 -2 171 131 171C264 171 76 528 219 401"/>
+        <path id="swash" d="M219 401C326 220 489 519 640 368S920 190 1000 276"/>
+      </g>
+      <g id="handles">
+        <path d="M-2 171H264M76 528L219 401" stroke="#d9e7ff" stroke-width="1.8"/>
+        <g fill="#edff75"><circle cx="264" cy="171" r="6"/><circle cx="76" cy="528" r="6"/></g>
+        <use href="#node" x="131" y="171"/><use href="#node" x="219" y="401"/>
+      </g>
+      <g id="pen">
+        <g transform="rotate(45)">
+          <path fill="white" fill-rule="evenodd" d="M0 0 -128-177Q-85-225 -80-281H80Q85-225 128-177Z
+            M0-111a32 32 0 1 1 0-64 32 32 0 1 1 0 64"/>
+          <path fill="#c0dcff" d="M0-175V-281H80Q85-225 128-177L0 0V-111a32 32 0 0 0 0-64"/>
+          <path d="M0 0V-115" stroke="#204ddd" stroke-width="11"/>
+          <rect x="-99" y="-357" width="198" height="59" rx="10" fill="white"/>
+          <rect x="0" y="-357" width="88" height="59" fill="url(#hatch)"/>
+          <path d="M-59-375V-405Q-59-416-48-416H48Q59-416 59-405V-375" fill="#edff75"/>
+        </g>
+      </g>
+    </svg>
+    <div class="caption"><span>pen-tool.svg</span><span>24 × 24</span></div>
+  </div>
+</main>
+<script src="demo.js"></script>
+<script>
+const ink = $('#ink'), swash = $('#swash'), pen = $('#pen')
+const nib = (path, p, tilt) => {
+  const length = path.getTotalLength()
+  const point = path.getPointAtLength(length * p)
+  pen.setAttribute('transform', 'translate(' + point.x + ' ' + point.y + ') rotate(' + tilt + ')')
+  path.setAttribute('stroke-dasharray', length)
+  path.setAttribute('stroke-dashoffset', length * (1 - p))
+}
+const parts = [...form.querySelectorAll('.intro,.field,#login,.policy')]
+start({
+  duration:1350, outDuration:1120,
+  enter(t) {
+    show($('#guides'),ease(range(t,0,.55)))
+    show($('#handles'),ease(range(t,.63,.28)))
+    swash.style.opacity = 0
+    ink.style.opacity = 1
+    const p = 1-(1-t)**2
+    nib(ink,p,-16*Math.sin(p*Math.PI*2))
+    parts.forEach((part,i) => {
+      const v = ease(range(t,.025+i*.045,.42))
+      show(part,v,'translateX(' + 32*(1-v) + 'px)')
+    })
+  },
+  exit(t) {
+    $('#handles').style.opacity = 1-range(t,0,.22)
+    const p = smooth(range(t,.08,.67))
+    swash.style.opacity = 1
+    nib(swash,p,12*Math.sin(p*6))
+    ink.style.opacity = swash.style.opacity = 1 - .55*range(t,.58,.2)
+    parts.forEach((part,i) => {
+      const v = smooth(range(t,.12+i*.05,.29))
+      show(part,1-v,'translateX(' + v*70 + 'px)')
+    })
+  }
+})
+</script>
+</body>
+</html>

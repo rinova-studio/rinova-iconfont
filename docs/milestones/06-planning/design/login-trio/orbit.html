@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; form-action 'none'">
+<title>图标星轨 · 模拟登录 · Rinova Iconfont</title>
+<link rel="stylesheet" href="demo.css">
+<style>
+
+.orbit {
+  color-scheme:dark; --paper:#080e19; --ink:#f1f6ff; --dim:#a7b6ce; --input:#111c30;
+  --line:#60718b; --accent:#a0efde; --hover:#c5fff5; --on:#092b31; --danger:#ffab9a; --radius:12px
+}
+main {
+  background:radial-gradient(ellipse at 5% 70%,#12304377,transparent 36%),
+             radial-gradient(ellipse at 100% 22%,#25295391,transparent 38%);
+  min-height:650px; place-items:center
+}
+.sky { position:absolute; width:100%; height:100%; pointer-events:none }
+.panel { width:min(100%,412px); padding:0 24px }
+.intro { text-align:center }
+.brand { flex-direction:column; font-size:28px; font-weight:540; gap:18px; letter-spacing:-.035em }
+.brand svg { margin:0; width:58px; color:var(--accent) }
+.fields { margin-top:32px; gap:22px }
+#login { border-radius:40px }
+#login svg { display:none }
+#again { border-radius:30px }
+@media(max-width:760px) {
+  main { min-height:650px; padding:96px 0 80px }
+  .sky { mask-image:linear-gradient(black 16%,#0001 35% 82%,black 91%) }
+  .brand { font-size:24px }
+  .brand svg { width:46px }
+}
+</style>
+</head>
+<body class="orbit">
+<main data-heading="Rinova Iconfont" data-copy="登录团队图标库">
+  <svg class="sky" aria-hidden="true">
+    <defs>
+      <linearGradient id="ice" x1="0" y1="0" x2=".72" y2="1">
+        <stop stop-color="#ffffff"/><stop offset=".26" stop-color="#c7fff5"/>
+        <stop offset=".55" stop-color="#64dcca"/><stop offset=".86" stop-color="#62aebc"/>
+        <stop offset="1" stop-color="#ddfcff"/>
+      </linearGradient>
+      <linearGradient id="iris" x1=".2" y1="0" x2=".74" y2="1">
+        <stop stop-color="#fafaff"/><stop offset=".32" stop-color="#c0cdff"/>
+        <stop offset=".69" stop-color="#8282e1"/><stop offset="1" stop-color="#d8cbff"/>
+      </linearGradient>
+      <linearGradient id="track" x2="1" y2=".3">
+        <stop stop-color="#a6e6ff" stop-opacity=".48"/>
+        <stop offset=".45" stop-color="#7091ff" stop-opacity=".06"/>
+        <stop offset="1" stop-color="#aba9ff" stop-opacity=".46"/>
+      </linearGradient>
+      <radialGradient id="pearl" fx=".28" fy=".2">
+        <stop stop-color="#fff"/><stop offset=".46" stop-color="#8ca9d3"/>
+        <stop offset=".85" stop-color="#304365"/><stop offset="1" stop-color="#677aa4"/>
+      </radialGradient>
+      <path id="glint" d="M0-10Q.5-.5 8 0Q.5.5 0 10Q-.5.5-8 0Q-.5-.5 0-10" fill="#dcf9ff"/>
+      <path id="heart" d="M0 36C-70-8-28-54 0-25C28-54 70-8 0 36Z"/>
+      <path id="layers" d="M0-39 42-18 0 3-42-18ZM-42-1-31-6 0 10 31-6 42-1 0 21ZM-42 16-31 11 0 28 31 11 42 16 0 38Z"/>
+      <path id="moon" d="M18-36A39 39 0 1 0 36 16A36 36 0 0 1 18-36Z"/>
+      <path id="spark" d="M0-43Q7-6 43 0Q7 6 0 43Q-7 6-43 0Q-7-6 0-43Z"/>
+      <path id="bolt" d="M12-42 -32 6H-4L-11 43 33-9H5Z"/>
+      <path id="cloud" d="M-26 25A19 19 0 0 1-28-13A26 26 0 0 1 22-15A20 20 0 0 1 26 25Z"/>
+      <path id="star" d="M0-40 13-13 42-11 20 10 26 39 0 24-26 39-20 10-42-11-13-13Z"/>
+      <path id="ring" fill-rule="evenodd" d="M0-40A40 40 0 1 0 .1-40ZM0-20A20 20 0 1 0 .1-20Z"/>
+    </defs>
+    <g id="dust"></g>
+    <g id="system">
+      <g id="tracks" fill="none" stroke="url(#track)"></g>
+      <g id="objects"></g>
+    </g>
+  </svg>
+  <div class="brand"></div>
+</main>
+<script src="demo.js"></script>
+<script>
+const brand = $('.brand')
+const name = document.createElement('span')
+name.append(brand.querySelector('strong'),brand.lastChild)
+brand.append(name)
+$('h1').replaceChildren(brand)
+const sky = $('.sky')
+let seed = 25
+function random() {
+  seed = seed*16807 % 2147483647
+  return seed/2147483647
+}
+$('#dust').innerHTML = Array.from({length:460}, (_,i) => {
+  const x = random()*100, y = random()*100
+  if (x>25 && x<75 && y>10 && y<90) return ''
+  return i%41 ? `<circle cx="${x}%" cy="${y}%" r="${random()*1.2}" opacity="${random()*.65}" fill="#ceeafa"/>`
+    : `<use href="#glint" x="${x}%" y="${y}%" opacity=".65"/>`
+}).join('')
+
+// 每个图标固定在椭圆轨道上。深色侧面随正面一起转动。
+const satellites = [
+  ['layers',0,165,1.05,-14], ['spark',1,212,.76,13], ['ring',2,134,.57,24],
+  ['heart',1,328,1.1,16], ['moon',0,25,.76,-18], ['bolt',2,53,.8,16],
+  ['star',2,192,.55,17], ['cloud',2,355,.65,-16],
+]
+$('#objects').innerHTML = satellites.map(([id],i) => {
+  const odd = i%2
+  return '<g class="satellite"><g stroke-linejoin="round" stroke-width="4">' +
+    Array.from({length:8},(_,j) => {
+      const depth = 7-j
+      const fill = depth ? (odd?'#504f93':'#277183') : (odd?'url(#iris)':'url(#ice)')
+      return `<use href="#${id}" x="${depth*.52}" y="${depth}" fill="${fill}" stroke="${fill}"/>`
+    }).join('') + '</g></g>'
+}).join('') + Array.from({length:19},(_,i) => `<circle r="${2+i%6}" fill="url(#pearl)"/>`).join('')
+const objects = [...$('#objects').children]
+let tracks, unit, lastScale=1, lastSpin=0
+function arrange(scale,spin) {
+  lastScale=scale
+  lastSpin=spin
+  $('#tracks').setAttribute('transform','scale('+scale+')')
+  objects.forEach((el,i)=>{
+    const [,lane,deg,size,tilt] = satellites[i] || ['',i%4,i*137,1,0]
+    const [rx,ry,a] = tracks[lane]
+    const angle = (deg + spin * (1-lane*.12)) * Math.PI/180
+    const u = rx*Math.cos(angle), v = ry*Math.sin(angle)
+    const x = scale*(u*Math.cos(a)-v*Math.sin(a))
+    const y = scale*(v*Math.cos(a)+u*Math.sin(a))
+    const k = size*unit*Math.min(scale,1.75)
+    el.setAttribute('transform',`translate(${x} ${y}) rotate(${tilt+spin}) scale(${k})`)
+  })
+}
+function layout() {
+  const w=sky.clientWidth,h=sky.clientHeight
+  const compact=w<=760
+  const center = `translate(${w/2} ${h/2})`
+  unit=compact ? .53:Math.min(1.38,w/1200,h/685)
+  tracks = Array.from({length:5},(_,i)=>compact ?
+    [w*(.38+.07*i),h*(.427+.018*i),0] :
+    [Math.max(300,w*.268)+i*w*.076,h*(.43+i*.04),-.27+i*.052])
+  $('#system').setAttribute('transform',center)
+  $('#tracks').innerHTML=tracks.map(([rx,ry,a],i)=>
+    `<ellipse rx="${rx}" ry="${ry}" transform="rotate(${a*180/Math.PI})" stroke-dasharray="${i===3?'2 6':'none'}"/>`).join('')
+  const angles = compact ? [242,293,222,76,106,319,119,60] : desktopAngles
+  satellites.forEach((s,i)=>s[2]=angles[i])
+  arrange(lastScale,lastSpin)
+}
+const desktopAngles=satellites.map(s=>s[2])
+layout()
+new ResizeObserver(layout).observe(sky)
+start({
+  duration:1460, outDuration:1250,
+  enter(t) {
+    const p=ease(t), f=ease(range(t,.05,.46))
+    show(form,f,'scale(' + (.9+.1*f) + ')')
+    show(sky,ease(range(t,0,.33)))
+    arrange(.17+.83*p, (p-1)*100)
+  },
+  exit(t) {
+    const p=smooth(range(t,0,.74))
+    const f=smooth(range(t,.06,.4))
+    show(form,1-f,'scale('+(1-.24*f)+')')
+    arrange(1-.25*Math.sin(p*Math.PI*1.65)+1.75*p**4, p*93)
+    show(sky,1-range(t,.43,.3))
+  }
+})
+</script>
+</body>
+</html>
