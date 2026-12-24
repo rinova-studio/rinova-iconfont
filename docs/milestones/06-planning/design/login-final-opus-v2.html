@@ -33,7 +33,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .tile.lit svg{width:44%}
 
 #stage{overflow:clip;position:relative;z-index:2;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;pointer-events:none}
-#card{position:relative;pointer-events:auto;width:400px;max-width:100%;display:flex;flex-direction:column;justify-content:center;background:var(--bg);padding:32px 40px;box-shadow:0 32px 80px -20px #030814b3}
+#card{position:relative;pointer-events:auto;width:400px;max-width:100%;display:flex;flex-direction:column;justify-content:center;background:var(--bg);padding:26px 40px 18px;box-shadow:0 32px 80px -20px #030814b3}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.03em;margin:0 0 22px}
 .plate-b {
   display: block;
@@ -61,8 +61,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 /* Bricolage Grotesque Bold © The Bricolage Grotesque Project Authors，SIL Open Font License 1.1。
    仅内嵌 “Welcome back” 用到的字形。 */
 @font-face{font-family:'Greeting';src:url(data:font/woff2;base64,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) format('woff2');font-weight:700}
-.welcome{container-type:inline-size;margin:0 0 26px}
-.welcome .brand{margin:0 0 26px}
+.welcome{container-type:inline-size;margin:0 0 20px}
+.welcome .brand{margin:0 0 16px}
 .welcome .plate-b{height:36px}
 h1{display:flex;justify-content:space-between;margin:0 0 0 -.04em;font:700 15.9cqw/1.08 'Greeting','Helvetica Neue',Arial,sans-serif;letter-spacing:-.025em;white-space:nowrap}
 h1 span{display:block;overflow:hidden;padding:.02em .02em .06em}
@@ -88,7 +88,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 .msg{color:var(--danger);font-size:12px;min-height:22px;padding-top:2px}
 #formError:not(:empty){border:1px solid var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--bg));color:var(--danger);padding:8px 11px;margin:0 0 12px;font-size:13px}
 /* 登录带：通栏实色，是卡片里唯一顶到两边的元素 */
-#submit{--x:50%;--y:50%;--fill:var(--accent);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;flex:none;width:calc(100% + 80px);height:66px;margin:6px -40px 0;padding:0 40px;background:var(--fill);color:var(--on);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
+#submit{--x:50%;--y:50%;--fill:var(--accent);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;flex:none;width:calc(100% + 80px);height:66px;margin:0 -40px;padding:0 40px;background:var(--fill);color:var(--on);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
 /* 深色从指针进入处铺开，沿用全站的入点扩散 */
 #submit::before{content:"";position:absolute;z-index:-1;left:var(--x);top:var(--y);width:900px;height:900px;margin:-450px;border-radius:50%;background:var(--deep);scale:0;transition:scale .5s cubic-bezier(.2,.7,.2,1)}
 #submit .label{font-size:20px;font-weight:700;letter-spacing:.32em;white-space:nowrap}
@@ -111,7 +111,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 #submit.busy .arrow{animation:shoot .9s cubic-bezier(.5,0,.2,1) infinite}
 @keyframes shoot{0%{translate:-18px 0;opacity:0}30%,70%{opacity:1}100%{translate:8px 0;opacity:0}}
 #submit.failed{--fill:var(--danger)}
-#submit.failed::before{scale:0!important}
+#submit.failed::before{scale:0!important;transition:none}
 #submit.failed .arrow i{width:26px}
 @media(prefers-reduced-motion:reduce){#submit,#submit::before,.arrow,.arrow i,.field,.field::before,.field::after{transition:none}#submit.busy .arrow{animation:none}}
 #flood{position:fixed;z-index:8;pointer-events:none}
@@ -125,7 +125,7 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
   .tile:hover svg{scale:1.18;transition-duration:.25s}
 }
 @media(prefers-reduced-motion:reduce){.tile,.tile svg{transition:none}.tile:hover svg{scale:1}}
-.note{margin:0;padding-top:16px;font-size:12.5px;color:var(--ink-2)}
+.note{margin:0;padding-top:14px;font-size:12.5px;color:var(--ink-2)}
 
 /* 模拟首页：结构与尺寸参照 HomeGalleryView.vue */
 #home{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);color:var(--ink)}
@@ -166,8 +166,8 @@ label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 
 @media(max-width:900px){#wallcards{grid-template-columns:1fr}}
 @media(max-width:760px){:root{--mast:56px;--edge:12px}.mast{gap:10px}.mast nav{display:none}.mast .avatar{margin-left:auto}.mast nav span{padding:0 10px}.hero{min-height:220px}}
-@media(max-width:560px){#card{padding:26px 24px 22px}#submit{width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;padding:0 24px}.welcome{margin-bottom:22px}.welcome .brand{margin-bottom:22px}.welcome .plate-b{height:32px}}
-@media(max-height:640px){#card{padding-top:18px;padding-bottom:16px}.welcome,.welcome .brand{margin-bottom:14px}.welcome .plate-b{height:28px}#submit{height:58px;margin-top:0}.note{margin-top:0;padding-top:10px}}
+@media(max-width:560px){#card{padding:22px 24px 16px}#submit{width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;padding:0 24px}.welcome{margin-bottom:18px}.welcome .brand{margin-bottom:14px}.welcome .plate-b{height:32px}}
+@media(max-height:640px){#card{padding-top:16px;padding-bottom:12px}.welcome,.welcome .brand{margin-bottom:14px}.welcome .plate-b{height:28px}#submit{height:58px;margin-top:0}.note{margin-top:0;padding-top:10px}}
 </style>
 </head>
 <body>
@@ -284,7 +284,7 @@ function build(){
     wall.append(el);tiles.push({el,x,y,dx,dy,d})
   }
   tiles.sort((a,b)=>a.d-b.d).forEach((t,i)=>{t.icon=i%ICONS.length;t.el.innerHTML=svg(t.icon)})
-  snap(cols,rows)
+  snap(cols)
 }
 // 每一枚彩色图标都由独立色块组成，仅用于翻开的背面。
 const artwork=[
@@ -295,15 +295,11 @@ const artwork=[
   '<rect x="3" y="9" width="26" height="20" rx="4" fill="#f05460"/><path fill="#ffbd35" d="M1 8h30v7H1Z"/><path fill="#6441c5" d="M14 8h4v21h-4Z"/><path stroke="#6441c5" stroke-width="3" fill="none" d="M16 9Q4 8 8 3Q12 0 16 9Q20 0 24 3Q28 8 16 9Z"/>',
   '<circle cx="16" cy="16" r="14" fill="#3862cd"/><path fill="#ff7955" d="M8 24l4-12 12-4-8 8Z"/><path fill="#ffe995" d="M8 24l8-8 8-8-4 12Z"/>'
 ]
-// 卡片按整数格取宽高；格数奇偶与砖墙不一致时偏移半格，四边仍落在砖缝上
-function snap(cols,rows){
-  const span=need=>Math.ceil((need-2)/size)
-  const shift=(total,n)=>n<total&&(total-n)%2?-size/2+'px':'0px'
-  const w=Math.min(span(Math.min(400,innerWidth)),cols)
-  card.style.width=w*size-2+'px';card.style.minHeight=''
-  const h=span(card.offsetHeight)
-  card.style.minHeight=h*size-2+'px'
-  card.style.left=shift(cols,w);card.style.top=shift(rows,h)
+// 卡片宽度按整数格取，左右落在砖缝上；高度随内容，不为对齐留空
+function snap(cols){
+  const w=Math.min(Math.ceil((Math.min(400,innerWidth)-2)/size),cols)
+  card.style.width=w*size-2+'px'
+  card.style.left=w<cols&&(cols-w)%2?-size/2+'px':'0px'
 }
 function covers(t,margin){
   const b=card.getBoundingClientRect()
@@ -453,13 +449,15 @@ function ripple(){
 async function flood(){
   const me=run,b=submit.getBoundingClientRect(),c=card.getBoundingClientRect()
   const el=document.createElement('div');el.id='flood'
-  el.style.cssText=`left:${c.left}px;top:${c.top}px;width:${c.width}px;height:${c.height}px`
+  const hit=tiles.filter(t=>covers(t,-2))
+  const top=Math.min(c.top,...hit.map(t=>t.y-1)),bottom=Math.max(c.bottom,...hit.map(t=>t.y+size-1))
+  el.style.cssText=`left:${c.left}px;top:${top}px;width:${c.width}px;height:${bottom-top}px`
   document.body.append(el)
   const under=tiles.find(t=>covers(t,-size/2))
   const to=under?getComputedStyle(under.el).backgroundColor:getComputedStyle(submit).backgroundColor
   try{
     await go(el,[
-      {clipPath:`inset(${b.top-c.top}px 0px ${c.bottom-b.bottom}px 0px)`,backgroundColor:getComputedStyle(submit,'::before').backgroundColor},
+      {clipPath:`inset(${b.top-top}px 0px ${bottom-b.bottom}px 0px)`,backgroundColor:getComputedStyle(submit,'::before').backgroundColor},
       {clipPath:'inset(0px 0px 0px 0px)',backgroundColor:to}
     ],380,0,'cubic-bezier(.7,0,.2,1)').finished
   }catch{return el.remove()}
