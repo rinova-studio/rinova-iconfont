@@ -452,3 +452,20 @@
 
 - 受影响单元测试：执行 `./node_modules/.bin/vitest run apps/web/src/components/base apps/web/src/stores/toast.test.ts apps/web/src/stores/basket.test.ts`，5 个测试文件共 24 项用例全部通过（耗时 109ms；其中新增 `toast-position.test.ts` 8/8 通过）。
 - 范围与契约核对：仅处理 M5 浮动消息通知位置统一与底部工具栏避让，未触碰测试、产品、设计未提交文件，无对外接口契约变化，未引入第六期新功能；仅精确暂存并提交本步 5 个文件，未执行 `git push`。
+
+## 2026-12-24 22:03 同步开发基线并归档第五期
+
+- 分支：master
+- 状态：Jove 有条件签收，按第五轮测试报告归档。第六期未启动开发。
+
+### 改动文件
+
+更新 docs/README.md、docs/架构设计.md、docs/接口契约.md、docs/develop/数据模型与存储.md、本期 README.md、docs/milestones/README.md 和本日志。
+
+### 检查结果
+
+核对第五轮右下角通知与底栏避让复验结果，保留旧脚本维护、特殊尺寸确认、外部环境补测和 AI 实时截图。无决策记录文件待清理。主索引保留原有设计入口改动，由归档提交单独隔离。
+
+### 自检结果
+
+对照会话表与服务、头像大小常量、控件令牌、通知定位实现检查开发基线，核对状态与日期，检查文档差异。纯文档收尾，未执行测试，未发布。
