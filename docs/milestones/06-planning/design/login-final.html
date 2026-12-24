@@ -27,7 +27,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #wall{position:fixed;inset:0;overflow:hidden;perspective:900px;z-index:1}
 #wall.flying{z-index:6;pointer-events:none}
 .tile{position:absolute;left:0;top:0;display:grid;place-items:center;background:color-mix(in srgb,var(--tile),var(--ground) var(--k,0%));color:color-mix(in srgb,var(--tile-ink),var(--ground) var(--k,0%));backface-visibility:hidden}
-.tile.lit{background:#fff}
+.tile.lit{background:#fff;color:var(--accent)}
+.invert .tile.lit{color:var(--tile)}
 .tile svg{width:36%}
 .tile.lit svg{width:44%}
 
@@ -279,7 +280,7 @@ async function turn(t,open,index){
   try{
     await t.el.animate([{transform:'none'},{transform:'rotateX(90deg)'}],{duration:half,easing:'ease-in'}).finished
     t.el.classList.toggle('lit',open)
-    t.el.innerHTML=open? `<svg viewBox="0 0 32 32">${artwork[index]}</svg>`:svg(t.icon)
+    t.el.innerHTML=open&&index!==null? `<svg viewBox="0 0 32 32">${artwork[index]}</svg>`:svg(t.icon)
     await t.el.animate([{transform:'rotateX(-90deg)'},{transform:'none'}],{duration:half,easing:'ease-out'}).finished
     if(open){
       const id=setTimeout(()=>{flips.delete(id);if(phase==='idle')turn(t,false,index)},2100*slowly())
@@ -295,7 +296,8 @@ function stopIdle(){
 function idle(){
   stopIdle()
   if(reduced.matches)return
-  let next=0
+  // 随机选砖，交替分配单色原图和彩色插图，小屏单张也能轮到两种。
+  let next=0,colorful=Math.random()<.5
   ambient=setInterval(()=>{
     if(phase!=='idle'||submit.disabled||document.hidden)return
     const available=tiles.filter(t=>!t.turning&&!covers(t,-2))
@@ -305,7 +307,8 @@ function idle(){
     for(let i=0;i<count;i++){
       const [t]=free.splice(Math.floor(Math.random()*free.length),1)
       t.turning=true
-      turn(t,true,next++%artwork.length)
+      turn(t,true,colorful?next++%artwork.length:null)
+      colorful=!colorful
     }
   },1500*slowly())
 }
