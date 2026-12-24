@@ -2,6 +2,8 @@ import { nextTick, onMounted, onBeforeUnmount, shallowRef, reactive, watch, type
 import { layout } from './layout';
 import { artwork } from './icons';
 
+const limit = 3;
+
 export function useWall(
   wall: Ref<HTMLElement | null>,
   card: Ref<HTMLElement | null>,
@@ -17,7 +19,10 @@ export function useWall(
   let interval: number, resizeTimer: number;
   const timers = new Set<number>();
   const pulses = new Set<Animation>();
+  // 从错峰排队到翻回落定都属于同一轮，包含中间静止的时间。
   const reserved = new Set<number>();
+  const pending = new Set<number>();
+  let generation = 0;
   function later(fn: () => void, ms: number) {
     const id = window.setTimeout(() => {
       timers.delete(id);
@@ -26,11 +31,13 @@ export function useWall(
     timers.add(id);
   }
   function reset() {
+    generation++;
     timers.forEach(clearTimeout);
     timers.clear();
     pulses.forEach((a) => a.cancel());
     pulses.clear();
     reserved.clear();
+    pending.clear();
     faces.clear();
     wall.value?.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   }
@@ -40,9 +47,50 @@ export function useWall(
     const r = size / 2 + margin;
     return x + r > b.left && x - r < b.right && y + r > b.top && y - r < b.bottom;
   }
+  function showFace(i: number) {
+    faces.set(i, color ? art++ % artwork.length : -1);
+    color = !color;
+  }
+
+  function release(i: number) {
+    reserved.delete(i);
+    if (document.hidden || busy.value) {
+      pending.clear();
+      return;
+    }
+    const next = pending.values().next();
+    if (!next.done) {
+      pending.delete(next.value);
+      requestFlip(next.value);
+    }
+  }
+
+  // 点击和自动翻牌共享名额。Set 保留点击顺序，同一张不重复排队。
+  function requestFlip(i: number) {
+    if (busy.value || document.hidden || reserved.has(i) || !wall.value?.children[i]) return;
+    if (reserved.size >= limit) {
+      pending.add(i);
+      return;
+    }
+    reserved.add(i);
+    if (!reduced.matches) {
+      turn(i, true);
+      return;
+    }
+    showFace(i);
+    later(() => {
+      faces.delete(i);
+      release(i);
+    }, 2100);
+  }
+
   function turn(i: number, open: boolean) {
     const el = wall.value?.children[i];
-    if (!el) return;
+    if (!el) {
+      release(i);
+      return;
+    }
+    const current = generation;
     el.animate(
       [
         { transform: 'none', filter: 'brightness(1)' },
@@ -51,17 +99,16 @@ export function useWall(
       { duration: 220, easing: 'cubic-bezier(.55,0,1,.6)' },
     );
     later(() => {
-      if (open) {
-        faces.set(i, color ? art++ % artwork.length : -1);
-        color = !color;
-      } else faces.delete(i);
-      void nextTick(() =>
-        el.firstElementChild?.animate([{ scale: '.55' }, { scale: '1' }], {
+      if (open) showFace(i);
+      else faces.delete(i);
+      const icon = nextTick(() => {
+        if (current !== generation) return;
+        return el.firstElementChild?.animate([{ scale: '.55' }, { scale: '1' }], {
           duration: 520,
           easing: 'cubic-bezier(.2,1.9,.4,1)',
-        }),
-      );
-      el.animate(
+        }).finished;
+      });
+      const landing = el.animate(
         [
           { transform: 'rotateX(-90deg) scale(1.1)', filter: 'brightness(.55)' },
           { transform: 'rotateX(14deg) scale(1.02)', filter: 'brightness(1.08)', offset: 0.68 },
@@ -70,11 +117,15 @@ export function useWall(
         ],
         { duration: 400, easing: 'ease-out' },
       );
+      // 后台节流时定时器与动画时间轴可能不同步。等实际动画结束再释放名额。
+      if (!open) {
+        void Promise.allSettled([landing.finished, icon]).then(() => {
+          if (current === generation) release(i);
+        });
+        return;
+      }
+      void icon.catch(() => {}); // 重置时取消动画
       later(() => {
-        if (!open) {
-          reserved.delete(i);
-          return;
-        }
         const t = grid.value.tiles[i]!;
         grid.value.tiles.forEach(({ dx, dy }, j) => {
           if (Math.abs(dx - t.dx) + Math.abs(dy - t.dy) === 1)
@@ -85,18 +136,19 @@ export function useWall(
     }, 220);
   }
   function flip() {
-    if (!card.value || busy.value || document.hidden || reduced.matches) return;
+    if (reserved.size || !card.value || busy.value || document.hidden || reduced.matches) return;
     const b = card.value.getBoundingClientRect();
-    const { tiles, width } = grid.value;
-    const available = tiles.map((_, i) => i).filter((i) => !reserved.has(i) && !covered(i, b));
+    const { tiles } = grid.value;
+    const count = 1 + Math.floor(Math.random() * limit);
+    const available = tiles.map((_, i) => i).filter((i) => !covered(i, b));
     const chosen: number[] = [];
-    while (available.length && chosen.length < (width < 600 ? 1 : 3)) {
+    while (available.length && chosen.length < count) {
       const i = available.splice(Math.floor(Math.random() * available.length), 1)[0]!;
       const t = tiles[i]!;
       if (chosen.some((j) => Math.hypot(tiles[j]!.dx - t.dx, tiles[j]!.dy - t.dy) <= 2.2)) continue;
       reserved.add(i);
       later(() => {
-        if (document.hidden) reserved.delete(i);
+        if (document.hidden) release(i);
         else turn(i, true);
       }, chosen.length * 240);
       chosen.push(i);
@@ -192,5 +244,5 @@ export function useWall(
     window.removeEventListener('resize', resize);
     reduced.removeEventListener('change', motion);
   });
-  return { grid, faces, reduced, reset, pulse };
+  return { grid, faces, reduced, reset, pulse, requestFlip };
 }

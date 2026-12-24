@@ -43,7 +43,7 @@ const visible = ref(false);
 const failed = ref(false);
 const pressed = ref(false);
 const success = ref(false);
-const { grid, faces, reduced, reset, pulse } = useWall(wall, card, button, busy);
+const { grid, faces, reduced, reset, pulse, requestFlip } = useWall(wall, card, button, busy);
 const glyphs = computed(() => mask(password.value));
 const spacing = ref('');
 let failureTimer: number, pressTimer: number;
@@ -207,6 +207,8 @@ async function submit() {
         class="tile"
         :class="{ lit: faces.has(i) }"
         :style="tile.style"
+        @mousedown.prevent
+        @click="requestFlip(i)"
       >
         <svg v-if="(faces.get(i) ?? -1) >= 0" viewBox="0 0 32 32" v-html="artwork[faces.get(i)!]" />
         <svg v-else class="i" viewBox="0 0 24 24"><path :d="ICONS[i % ICONS.length]" /></svg>

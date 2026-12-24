@@ -69,6 +69,8 @@ svg.i {
   z-index: 1;
 }
 .tile {
+  cursor: pointer;
+  touch-action: manipulation;
   position: absolute;
   left: 0;
   top: 0;
