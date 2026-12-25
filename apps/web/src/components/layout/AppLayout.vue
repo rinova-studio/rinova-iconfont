@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue';
+import { useAboutStore } from '../../stores/about';
 import { useAuthStore } from '../../stores/auth';
 import { useBasketStore } from '../../stores/basket';
 import { useRuntimeStore } from '../../stores/runtime';
@@ -7,6 +8,7 @@ import RButton from '../base/RButton.vue';
 import IconBasketDrawer from '../workbench/IconBasketDrawer.vue';
 import Masthead from './Masthead.vue';
 
+const about = useAboutStore();
 const auth = useAuthStore();
 const basket = useBasketStore();
 const runtime = useRuntimeStore();
@@ -20,12 +22,14 @@ function reloadPage(): void {
 onMounted(() => {
   void runtime.refreshOfflineStatus();
   basket.bindUser(auth.user?.id ?? null);
+  about.bindUser(auth.user?.id ?? null);
 });
 
 watch(
   () => auth.user?.id,
   (id, previous) => {
     basket.bindUser(id ?? null);
+    about.bindUser(id ?? null);
     if (id && id !== previous) {
       void runtime.refreshOfflineStatus();
     } else if (!id) {

@@ -19,7 +19,9 @@ import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
 import AvatarPresetModal from '../components/profile/AvatarPresetModal.vue';
 import { presetFile, type AvatarPreset } from '../utils/avatar-presets';
 import AvatarCropModal from '../components/profile/AvatarCropModal.vue';
+import ProfileAboutPanel from '../components/profile/ProfileAboutPanel.vue';
 import ProfileDevicesPanel from '../components/profile/ProfileDevicesPanel.vue';
+import { useAboutStore } from '../stores/about';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import {
@@ -30,7 +32,7 @@ import { writeClipboardText } from '../utils/clipboard';
 import { formatErrorMessage } from '../utils/error-messages';
 import { formatDate, formatDateTime } from '../utils/format';
 
-type ProfileSection = 'profile' | 'devices' | 'password' | 'tokens';
+type ProfileSection = 'profile' | 'devices' | 'password' | 'tokens' | 'about';
 
 const SECTIONS: ReadonlyArray<{
   id: ProfileSection;
@@ -57,6 +59,11 @@ const SECTIONS: ReadonlyArray<{
     label: '访问令牌',
     subtitle: '供编程助手等 MCP 客户端以只读方式检索已发布图标并下载冻结版本 ZIP。',
   },
+  {
+    id: 'about',
+    label: '关于 Rinova Iconfont',
+    subtitle: '查看当前平台版本号、发布日期与各版本更新日志。',
+  },
 ];
 
 const EXPIRY_OPTIONS: SelectOption[] = [
@@ -78,6 +85,7 @@ const MCP_TOOLS: ReadonlyArray<[string, string]> = [
 
 const route = useRoute();
 const router = useRouter();
+const about = useAboutStore();
 const auth = useAuthStore();
 const toast = useToastStore();
 
@@ -85,14 +93,26 @@ function resolveInitialSection(): ProfileSection {
   if (route.hash === '#devices') {
     return 'devices';
   }
+  if (route.hash === '#about') {
+    return 'about';
+  }
   const q = typeof route.query.tab === 'string' ? route.query.tab : '';
-  if (q === 'profile' || q === 'devices' || q === 'password' || q === 'tokens') {
+  if (
+    q === 'profile' ||
+    q === 'devices' ||
+    q === 'password' ||
+    q === 'tokens' ||
+    q === 'about'
+  ) {
     return q;
   }
   return 'profile';
 }
 
 const activeSection = ref<ProfileSection>(resolveInitialSection());
+const requestedAboutVersion = computed(() =>
+  typeof route.query.version === 'string' ? route.query.version : '',
+);
 const currentSectionMeta = computed(
   () => SECTIONS.find((s) => s.id === activeSection.value) ?? SECTIONS[0]!,
 );
@@ -104,7 +124,17 @@ watch(
       activeSection.value = 'devices';
       return;
     }
-    if (tab === 'profile' || tab === 'devices' || tab === 'password' || tab === 'tokens') {
+    if (hash === '#about') {
+      activeSection.value = 'about';
+      return;
+    }
+    if (
+      tab === 'profile' ||
+      tab === 'devices' ||
+      tab === 'password' ||
+      tab === 'tokens' ||
+      tab === 'about'
+    ) {
       activeSection.value = tab;
     }
   },
@@ -115,10 +145,26 @@ function selectSection(section: ProfileSection): void {
   if (section === 'tokens' && tokens.value.length === 0 && !tokensLoading.value) {
     void loadTokens();
   }
+  const { version: _ignoredVersion, ...restQuery } = route.query;
+  const nextQuery =
+    section === 'about'
+      ? { ...route.query, tab: section }
+      : { ...restQuery, tab: section };
   void router.replace({
     path: '/profile',
-    query: { ...route.query, tab: section },
+    query: nextQuery,
     hash: section === 'devices' && route.hash === '#devices' ? '#devices' : '',
+  });
+}
+
+function updateAboutVersionQuery(version: string): void {
+  if (activeSection.value !== 'about') {
+    return;
+  }
+  void router.replace({
+    path: '/profile',
+    query: { ...route.query, tab: 'about', version },
+    hash: '',
   });
 }
 
@@ -570,7 +616,13 @@ onMounted(() => {
           :data-testid="`profile-tab-${item.id}`"
           @click="selectSection(item.id)"
         >
-          {{ item.label }}
+          <span>{{ item.label }}</span>
+          <span
+            v-if="item.id === 'about' && about.hasUnreadUpdate"
+            class="side-btn-dot"
+            aria-hidden="true"
+            data-testid="profile-about-dot"
+          />
         </button>
       </aside>
 
@@ -755,7 +807,7 @@ onMounted(() => {
 
         <!-- ==================== 4. 访问令牌 ==================== -->
         <div
-          v-else
+          v-else-if="activeSection === 'tokens'"
           class="pane-stack"
           data-testid="profile-mcp-tokens"
         >
@@ -904,6 +956,13 @@ onMounted(() => {
             </ul>
           </section>
         </div>
+
+        <!-- ==================== 5. 关于 Rinova Iconfont ==================== -->
+        <ProfileAboutPanel
+          v-else
+          :requested-version="requestedAboutVersion"
+          @update:requested-version="updateAboutVersionQuery"
+        />
       </section>
     </div>
 
@@ -1042,9 +1101,19 @@ onMounted(() => {
   padding: 0 14px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   text-align: left;
   font-size: 13.5px;
   color: var(--ink-2);
+}
+
+.side-btn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex-shrink: 0;
 }
 
 .side-btn:hover {

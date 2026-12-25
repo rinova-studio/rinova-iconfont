@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useAboutStore } from '../../stores/about';
 import { useAuthStore } from '../../stores/auth';
 import { useBasketStore } from '../../stores/basket';
 import { THEME_OPTIONS, useThemeStore } from '../../stores/theme';
@@ -9,6 +10,7 @@ import AppIcon, { type AppIconName } from '../base/AppIcon.vue';
 import BrandLogo from '../base/BrandLogo.vue';
 import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 
+const about = useAboutStore();
 const auth = useAuthStore();
 const basket = useBasketStore();
 const theme = useThemeStore();
@@ -288,13 +290,21 @@ onBeforeUnmount(() => {
         type="button"
         class="btn btn-flat mast-account"
         :class="{ active: isProfileActive }"
-        aria-label="个人中心"
+        :aria-label="about.hasUnreadUpdate ? '个人中心（有新版本更新）' : '个人中心'"
         data-testid="account-trigger"
         @click="goProfile"
       >
-        <span class="avatar avatar-sm" :class="{ 'has-img': Boolean(avatarUrl) }">
-          <img v-if="avatarUrl" :src="avatarUrl" alt="" />
-          <template v-else>{{ avatarInitial }}</template>
+        <span class="mast-avatar-wrap">
+          <span class="avatar avatar-sm" :class="{ 'has-img': Boolean(avatarUrl) }">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="" />
+            <template v-else>{{ avatarInitial }}</template>
+          </span>
+          <span
+            v-if="about.hasUnreadUpdate"
+            class="mast-avatar-dot"
+            aria-hidden="true"
+            data-testid="avatar-update-dot"
+          />
         </span>
         <span class="mast-user-name">{{ auth.user?.displayName ?? '成员' }}</span>
       </button>
@@ -353,6 +363,12 @@ onBeforeUnmount(() => {
             <span class="pop-option-label">
               <AppIcon name="user" :size="16" />
               <span>个人中心</span>
+              <span
+                v-if="about.hasUnreadUpdate"
+                class="mobile-nav-update-dot"
+                aria-hidden="true"
+                data-testid="mobile-nav-update-dot"
+              />
             </span>
           </button>
         </div>
@@ -529,6 +545,35 @@ onBeforeUnmount(() => {
 .mast-account .avatar.has-img {
   border-color: transparent;
   background: var(--soft);
+}
+
+.mast-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mast-avatar-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--bg);
+  pointer-events: none;
+}
+
+.mobile-nav-update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 .mast-user-name {

@@ -4,7 +4,7 @@ import path from 'node:path';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
-import { ERROR_CODES } from '@rinova/shared';
+import { ERROR_CODES, type PlatformReleaseNote } from '@rinova/shared';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -16,6 +16,8 @@ import type { SqliteDatabase } from './db/client.js';
 import { createDatabaseConnectionHolder } from './db/connection-holder.js';
 import { registerDiagnostics } from './diagnostics.js';
 import { AppError, errorBody } from './errors.js';
+import { aboutRoutes } from './modules/about/routes.js';
+import { createAboutService } from './modules/about/service.js';
 import { aiRoutes } from './modules/ai/routes.js';
 import { createAiService } from './modules/ai/service.js';
 import type { AiFetchFn } from './modules/ai/provider.js';
@@ -67,6 +69,8 @@ export interface BuildAppOptions {
   beforeLogin?: LoginBeforeCheck;
   loginLogsNow?: () => number;
   loginLogsCleanupIntervalMs?: number;
+  aboutCurrentVersion?: string;
+  aboutReleases?: readonly PlatformReleaseNote[];
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
@@ -106,6 +110,11 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   });
   const tokensService = createTokensService({ sqlite, orm });
   const usersService = createUsersService({ sqlite, orm, config });
+  const aboutService = createAboutService({
+    orm,
+    currentVersion: options.aboutCurrentVersion,
+    releases: options.aboutReleases,
+  });
   const dataPaths = getDataPaths(config.dataDir);
   const appSecret = resolveSessionSecret(config.dataDir, config.sessionSecret);
   const projectsService = createProjectsService({
@@ -222,6 +231,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   registerAuthGuard(app, { authService, tokensService });
 
   app.register(healthRoutes, { sqlite });
+  app.register(aboutRoutes, { aboutService });
   app.register(authRoutes, { config, authService });
   app.register(loginLogsRoutes, { loginLogsService });
   app.register(tokensRoutes, { tokensService });

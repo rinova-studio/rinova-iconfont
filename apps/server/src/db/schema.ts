@@ -353,3 +353,18 @@ export const loginLogs = sqliteTable(
     index('idx_login_logs_status_created_at').on(table.status, table.createdAt),
   ],
 );
+
+export const userReleaseReads = sqliteTable(
+  'user_release_reads',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    version: text('version').notNull(),
+    readAt: integer('read_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.version] }),
+    index('idx_user_release_reads_user_read_at').on(table.userId, table.readAt),
+  ],
+);
