@@ -87,6 +87,7 @@ p {
 .intro b {
   font-size: 16px;
 }
+.ai-rename-control,
 .rename,
 .scope-note {
   margin-top: 12px;

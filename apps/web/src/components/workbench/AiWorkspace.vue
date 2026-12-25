@@ -23,6 +23,13 @@ import RSlider from '../base/RSlider.vue';
 import AiModelPicker from '../AiModelPicker.vue';
 import AiConversation from './AiConversation.vue';
 import AiGlyph from './AiGlyph.vue';
+import IconRenameControl from './IconRenameControl.vue';
+import {
+  isDisplayNameChanged,
+  normalizeIconDisplayName,
+  resolveCommitDisplayName,
+  resolveIconDisplayName,
+} from './icon-rename';
 import { effortOptions } from './reasoning-effort';
 import {
   revise,
@@ -52,6 +59,7 @@ const router = useRouter(),
   auth = useAuthStore(),
   toast = useToastStore();
 const name = ref(props.icon?.displayName ?? '');
+const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
 const replacing = ref(false),
   retainedConcept = ref('');
 const description = ref(''),
@@ -188,7 +196,7 @@ const changed = computed(
   () =>
     !!proposal.value ||
     items.value.some((w) => !same(w.initial, w.current)) ||
-    name.value.trim() !== (props.icon?.displayName ?? ''),
+    isDisplayNameChanged(name.value, props.icon?.displayName),
 );
 const pending = computed(
   () =>
@@ -225,6 +233,38 @@ const candidates = computed(() =>
   items.value.map(w => render(w.current)),
 );
 const subject = computed(() => (previous.value ? undefined : active.value));
+const currentNameFallback = computed(() =>
+  editing.value
+    ? props.icon?.slug ?? ''
+    : active.value?.initialName || active.value?.candidate.suggestedSlug || '',
+);
+const currentNameInput = computed({
+  get: () => (editing.value ? name.value : active.value?.candidate.name ?? ''),
+  set(value: string) {
+    if (editing.value) {
+      name.value = value;
+    } else if (active.value) {
+      active.value.candidate.name = value;
+    }
+  },
+});
+const currentDisplayName = computed(() =>
+  resolveIconDisplayName(currentNameInput.value, currentNameFallback.value),
+);
+const isCurrentCandidateAdded = computed(() => {
+  if (editing.value) return false;
+  const currentSvg = candidates.value[index.value];
+  return Boolean(currentSvg && added.value.has(currentSvg));
+});
+const renameDisabled = computed(() => frozen.value || isCurrentCandidateAdded.value);
+function candidateLabel(i: number): string {
+  const w = items.value[i];
+  if (!w) return '方案 0' + (i + 1);
+  return resolveIconDisplayName(w.candidate.name, w.initialName || '方案 0' + (i + 1));
+}
+watch(index, () => {
+  renameControlRef.value?.close(false);
+});
 const draft = computed({
   get: () => subject.value?.draft ?? description.value,
   set(value: string) {
@@ -399,11 +439,14 @@ async function addChosen() {
     const taken = new Set(props.icons.map(i => i.slug));
     const ids = [...chosen.value];
     const batch = ids.map(i => {
-      const candidate = items.value[i]!.candidate;
+      const w = items.value[i]!;
+      const candidate = w.candidate;
       const slug = availableSlug(candidate.suggestedSlug, taken);
       return {
-        svg: candidates.value[i]!, displayName: candidate.name.slice(0, 40),
-        slug, groupId: props.groupId,
+        svg: candidates.value[i]!,
+        displayName: resolveCommitDisplayName(candidate.name, w.initialName, slug),
+        slug,
+        groupId: props.groupId,
         confirmHistoryReuse: historyWarnings.value.get(candidates.value[i]!) === slug,
         sourceMeta: { kind: 'ai' as const, sourceName: 'AI 创作', license: 'Team-Owned (AI Generated)' },
       };
@@ -603,15 +646,20 @@ async function save(action: 'save' | 'copy') {
         throw new Error('图形超出画板，请调整位置或缩放。');
     }
     if (!i) return;
-    const displayName = name.value.trim();
+    const displayName = normalizeIconDisplayName(name.value);
+    const graphicChanged = !same(w.current, w.initial);
     if (action === 'save') {
       await projectsApi.updateIcon(props.projectId, i.id, {
         displayName,
         expectedVersion: i.version,
-        adjustment: {
-          transform: w.current.transform,
-          svg: w.current.svg === w.initial.svg ? undefined : w.current.svg,
-        },
+        ...(graphicChanged
+          ? {
+              adjustment: {
+                transform: w.current.transform,
+                svg: w.current.svg === w.initial.svg ? undefined : w.current.svg,
+              },
+            }
+          : {}),
       });
     } else {
       let n = 2;
@@ -751,6 +799,7 @@ async function save(action: 'save' | 'copy') {
       v-model="draft"
       v-model:inset="inset"
       :subject="subject"
+      :subject-name="currentDisplayName"
       :version="version"
       :comparing="compareId"
       :editing="editing"
@@ -800,17 +849,19 @@ async function save(action: 'save' | 'copy') {
           </div>
           <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入的草稿会保留。</p>
         </div>
-        <details v-if="editing" class="rename">
-          <summary>显示名称 · {{ name || icon?.slug }}</summary>
-          <input
-            aria-label="显示名称"
-            v-model="name"
-            class="input"
-            maxlength="40"
-            :disabled="frozen"
-            :placeholder="icon?.slug"
-          />
-        </details>
+        <IconRenameControl
+          v-if="subject"
+          ref="renameControlRef"
+          v-model="currentNameInput"
+          class="ai-rename-control"
+          :fallback-name="currentNameFallback"
+          :placeholder="currentNameFallback"
+          :disabled="renameDisabled"
+          details-test-id="ai-rename"
+          summary-test-id="ai-rename-summary"
+          input-test-id="ai-display-name"
+          @enter="editing && changed && !locked && save('save')"
+        />
         <p v-if="subject" class="scope-note">
           只发送本轮说明、当前图形及选区。未框选时，请对照确认其他细节。
         </p>
@@ -902,7 +953,7 @@ async function save(action: 'save' | 'copy') {
                   ? '版本对比'
                   : proposal
                     ? '前后对比'
-                    : active?.candidate.name || '图标画布'
+                    : currentDisplayName || '图标画布'
             }}</b>
             <span>{{ region ? '拖动框选完整图形' : active?.candidate.feature }}</span>
           </div>
@@ -1080,7 +1131,7 @@ async function save(action: 'save' | 'copy') {
           <small>{{ index === i ? '当前画布' : '0' + (i + 1) }}</small
           ><AiGlyph v-if="image" :svg="image" :size="58" />
           <span
-            ><b>{{ items[i]?.candidate.name || '方案 0' + (i + 1) }}</b>
+            ><b>{{ candidateLabel(i) }}</b>
             <span>{{
               items[i]?.candidate.feature ||
               (image ? '单色图标' : running ? '等待生成' : '暂无方案')
@@ -1099,7 +1150,7 @@ async function save(action: 'save' | 'copy') {
         <button v-for="i in chosen" :key="i" :disabled="frozen"
           @click="chosen = chosen.filter(id => id !== i)">
           <AiGlyph :svg="candidates[i]!" :size="18" />
-          {{ items[i]!.candidate.name }} {{ versionLabel(i) }} ×
+          {{ candidateLabel(i) }} {{ versionLabel(i) }} ×
         </button>
         <span v-if="historySlugs.length" role="alert">曾使用的标识 {{ historySlugs.join('、') }}</span>
         <button class="btn btn-blue" :disabled="cannotAdd" @click="addChosen">

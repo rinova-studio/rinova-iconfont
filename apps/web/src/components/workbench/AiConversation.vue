@@ -6,6 +6,7 @@ import { atLatest, render, sendsMessage, type Workspace } from './ai-canvas';
 
 const props = defineProps<{
   subject?: Workspace;
+  subjectName?: string;
   editing: boolean;
   version: number;
   comparing?: number;
@@ -25,9 +26,12 @@ const emit = defineEmits<{
   compare: [id: number];
   restore: [id: number];
 }>();
+const resolvedSubjectName = computed(
+  () => props.subjectName?.trim() || props.subject?.candidate.name.trim() || props.subject?.initialName || props.subject?.candidate.suggestedSlug || '',
+);
 const topic = computed(() =>
   props.subject
-    ? (props.editing ? '编辑 · ' : '创作 · ') + props.subject.candidate.name
+    ? (props.editing ? '编辑 · ' : '创作 · ') + resolvedSubjectName.value
     : '图标创作',
 );
 const placeholder = computed(() =>
@@ -151,7 +155,7 @@ onBeforeUnmount(() => {
                     v.id === 1
                       ? editing
                         ? '草稿副本'
-                        : subject?.candidate.name + ' · 初稿'
+                        : resolvedSubjectName + ' · 初稿'
                       : v.prompt
                   }}</b
                 >

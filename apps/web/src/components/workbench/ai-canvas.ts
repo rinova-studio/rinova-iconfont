@@ -35,7 +35,8 @@ export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM,
     },
   ];
   return {
-    candidate,
+    candidate: { ...candidate },
+    initialName: candidate.name,
     initial,
     current: initial as Snapshot,
     versions,

@@ -8,6 +8,12 @@ import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard'
 import ManualCopyModal from '../base/ManualCopyModal.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
+import IconRenameControl from './IconRenameControl.vue';
+import {
+  isDisplayNameChanged,
+  normalizeIconDisplayName,
+  resolveIconDisplayName,
+} from './icon-rename';
 import {
   INSPECTOR_SCALE_MAX,
   INSPECTOR_SCALE_MIN,
@@ -97,6 +103,30 @@ const draftScale = ref(100);
 const draftOffsetXPx = ref(0);
 const draftOffsetYPx = ref(0);
 const draftRotate = ref<InspectorRotate>(0);
+const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
+const renameOpen = ref(false);
+
+const liveDisplayName = computed(() => {
+  if (!props.icon) {
+    return '';
+  }
+  return props.editable
+    ? resolveIconDisplayName(draftName.value, props.icon.slug)
+    : resolveIconDisplayName(props.icon.displayName, props.icon.slug);
+});
+
+function toggleHeaderRename(): void {
+  if (!props.editable || props.saveState === 'saving') {
+    return;
+  }
+  renameControlRef.value?.toggleAndFocus();
+}
+
+function onRenameEnter(): void {
+  if (props.editable && isDirty.value && props.saveState !== 'saving') {
+    submitSave();
+  }
+}
 
 function syncFromIcon(icon: InspectorIconData | null): void {
   if (!icon) {
@@ -121,9 +151,21 @@ const offsetYBound = computed(() =>
 watch(
   () => props.icon?.id,
   () => {
+    renameControlRef.value?.close(false);
+    renameOpen.value = false;
     syncFromIcon(props.icon);
   },
   { immediate: true },
+);
+
+watch(
+  () => props.saveState,
+  (next, prev) => {
+    if (prev === 'saving' && next === 'saved') {
+      renameControlRef.value?.close(false);
+      renameOpen.value = false;
+    }
+  },
 );
 
 watch(
@@ -157,9 +199,8 @@ const isDirty = computed(() => {
   const origXPx = pctToPx(props.icon.offsetX || 0);
   const origYPx = pctToPx(props.icon.offsetY || 0);
   const origRot = normalizeInspectorRotate(props.icon.rotate);
-  const nextName = draftName.value.trim() || props.icon.slug;
   return (
-    nextName !== props.icon.displayName ||
+    isDisplayNameChanged(draftName.value, props.icon.displayName) ||
     parsedKeywords.value.join(',') !== props.icon.keywords.join(',') ||
     Math.abs(draftScale.value - origScale) > 0.01 ||
     Math.abs(draftOffsetXPx.value - origXPx) > 0.01 ||
@@ -247,7 +288,7 @@ function buildPatch(): InspectorDraftPatch | null {
   const origXPx = pctToPx(props.icon.offsetX || 0);
   const origYPx = pctToPx(props.icon.offsetY || 0);
   return {
-    displayName: draftName.value.trim() || props.icon.slug,
+    displayName: normalizeIconDisplayName(draftName.value),
     keywords: parsedKeywords.value,
     scale: Math.round(draftScale.value),
     offsetX:
@@ -275,6 +316,8 @@ function getCurrentPatch(): InspectorDraftPatch | null {
 }
 
 function discardDraft(): void {
+  renameControlRef.value?.close(false);
+  renameOpen.value = false;
   syncFromIcon(props.icon);
   emit('dirtyChange', false);
 }
@@ -333,7 +376,18 @@ defineExpose({
     <!-- Header track participates in desktop CSS Subgrid so long names wrap cleanly -->
     <header class="inspector-head">
       <div id="inspectorName" class="inspector-title-group">
-        <strong class="inspector-display-name">{{ icon.displayName || icon.slug }}</strong>
+        <button
+          v-if="editable"
+          type="button"
+          class="inspector-display-name-btn"
+          :aria-expanded="renameOpen"
+          title="点击编辑显示名称"
+          data-testid="inspector-header-rename-btn"
+          @click="toggleHeaderRename"
+        >
+          <strong class="inspector-display-name">{{ liveDisplayName }}</strong>
+        </button>
+        <strong v-else class="inspector-display-name">{{ liveDisplayName }}</strong>
         <span
           v-if="editable"
           class="tag"
@@ -475,16 +529,19 @@ defineExpose({
             </button>
           </div>
 
-          <div class="field">
-            <label class="field-label">显示名称</label>
-            <input
-              v-model="draftName"
-              type="text"
-              class="input"
-              :placeholder="icon.slug"
-              data-testid="inspector-display-name"
-            />
-          </div>
+          <IconRenameControl
+            ref="renameControlRef"
+            v-model="draftName"
+            class="inspector-rename"
+            :fallback-name="icon.slug"
+            :placeholder="icon.slug"
+            :disabled="saveState === 'saving'"
+            details-test-id="inspector-rename"
+            summary-test-id="inspector-rename-summary"
+            input-test-id="inspector-display-name"
+            @enter="onRenameEnter"
+            @open-change="(val) => (renameOpen = val)"
+          />
 
           <div class="field">
             <label class="field-label">搜索关键词（逗号分隔）</label>
@@ -780,6 +837,27 @@ defineExpose({
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.35;
+}
+
+.inspector-display-name-btn {
+  text-align: left;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  min-width: 0;
+  transition: color 120ms var(--ease), background-color 120ms var(--ease);
+}
+
+.inspector-display-name-btn:hover .inspector-display-name {
+  color: var(--accent);
+}
+
+.inspector-display-name-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.inspector-rename {
+  margin-top: 2px;
 }
 
 .inspector-head-btns {
