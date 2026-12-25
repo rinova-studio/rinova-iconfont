@@ -9,7 +9,7 @@
 
 **复验中** · [06-planning 第六期](06-planning/README.md) · [需求清单](06-planning/需求文档.md)
 
-**待规划** · [第七期 · 接入 Vercel AI SDK Core](07-ai-sdk-core/README.md) · [产品需求](07-ai-sdk-core/需求文档.md)
+**待规划** · [第七期 · 全量接入 Vercel AI SDK](07-ai-sdk-core/README.md) · [产品需求](07-ai-sdk-core/需求文档.md)
 
 | 序号 | 里程碑 | 主题 | 状态 | 完成日期 | 说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -19,4 +19,4 @@
 | 04 | [04-optimization](04-optimization/README.md) | 优化 | 已完成 | 2026-12-23 | 有条件通过。首页入口、图库选图、跨项目复用、批量操作及 AI 创作和模型测试。遗留项见签收记录。 |
 | 05 | [05-planning](05-planning/README.md) | 全站视觉交互定稿与登录设备管理 | 已完成 | 2026-12-24 | 有条件签收。通知位置与避让复验通过，保留 D-M5-11、D-M5-13、外部环境补测和 AI 实时通知截图。[遗留跟踪](06-planning/product/第五期遗留跟踪.md) |
 | 06 | [06-planning](06-planning/README.md) | 平台体验与 AI 创作 | 复验中 | — | 独立测试复验中，未归档。 |
-| 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 接入 Vercel AI SDK Core | 待规划 | — | 仅记录产品需求，未启动开发。 |
+| 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 全量接入 Vercel AI SDK | 待规划 | — | AI SDK Core、AI SDK UI Vue 与流式协议同一期统一切换和验收，未启动开发。 |
