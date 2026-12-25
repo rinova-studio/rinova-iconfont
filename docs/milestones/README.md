@@ -1,13 +1,13 @@
 # 里程碑索引
 
-- 当前里程碑：06-planning（独立测试复验中）
+- 当前里程碑：无
 - 更新时间：2026-12-25
 
 [第五期归档与保留事项](05-planning/README.md) · [第五轮测试报告](05-planning/测试报告.md) · [独立候选需求 · Docker 按最新正式标签一键在线升级](05-planning/需求文档.md)
 
 [第四期产品签收与待跟踪项](04-optimization/需求文档.md#产品签收) · [独立测试报告](04-optimization/测试报告.md)
 
-**复验中** · [06-planning 第六期](06-planning/README.md) · [需求清单](06-planning/需求文档.md)
+**已归档** · [第六期产品签收](06-planning/README.md) · [三轮测试报告](06-planning/测试报告.md)
 
 **待规划** · [第七期 · 全量接入 Vercel AI SDK](07-ai-sdk-core/README.md) · [产品需求](07-ai-sdk-core/需求文档.md)
 
@@ -18,5 +18,5 @@
 | 03 | [03-workspace-usability](03-workspace-usability/README.md) | 工作区一致性与操作易用性 | 已完成 | 2026-12-22 | 2026-12-20 原范围四轮签收。验收后增补开发收尾，正式版 1.0.0 包含对话式创作与调整、多模型、图库预览、重连、诊断及 Docker 交付。增补验证范围见本期说明 |
 | 04 | [04-optimization](04-optimization/README.md) | 优化 | 已完成 | 2026-12-23 | 有条件通过。首页入口、图库选图、跨项目复用、批量操作及 AI 创作和模型测试。遗留项见签收记录。 |
 | 05 | [05-planning](05-planning/README.md) | 全站视觉交互定稿与登录设备管理 | 已完成 | 2026-12-24 | 有条件签收。通知位置与避让复验通过，保留 D-M5-11、D-M5-13、外部环境补测和 AI 实时通知截图。[遗留跟踪](06-planning/product/第五期遗留跟踪.md) |
-| 06 | [06-planning](06-planning/README.md) | 平台体验与 AI 创作 | 复验中 | — | 独立测试复验中，未归档。 |
+| 06 | [06-planning](06-planning/README.md) | 平台体验与 AI 创作 | 已完成 | 2026-12-25 | Jove 人工签收。80 个浏览器场景中 79 通过、1 放行、0 失败。 |
 | 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 全量接入 Vercel AI SDK | 待规划 | — | AI SDK Core、AI SDK UI Vue 与流式协议同一期统一切换和验收，未启动开发。 |
