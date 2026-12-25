@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SlugHistoryInfo } from '@rinova/shared';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useToastStore } from '../../stores/toast';
 import { writeClipboardText } from '../../utils/clipboard';
@@ -6,13 +7,18 @@ import { saveBlob } from '../../utils/download';
 import AppIcon from '../base/AppIcon.vue';
 import { hasActiveModalLayer, hasActivePopperLayer } from '../base/escape-guard';
 import ManualCopyModal from '../base/ManualCopyModal.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 import IconRenameControl from './IconRenameControl.vue';
 import {
+  ICON_SLUG_MAX_LENGTH,
+  buildIndependentRenamePayload,
   isDisplayNameChanged,
-  normalizeIconDisplayName,
+  isIconSlugChanged,
+  normalizeIconSlug,
   resolveIconDisplayName,
+  validateIconSlugEdit,
 } from './icon-rename';
 import {
   INSPECTOR_SCALE_MAX,
@@ -48,7 +54,9 @@ export interface InspectorIconData {
 }
 
 export interface InspectorDraftPatch {
-  displayName: string;
+  slug?: string;
+  displayName?: string;
+  confirmHistoryReuse?: boolean;
   keywords: string[];
   scale: number;
   offsetX: number;
@@ -60,9 +68,12 @@ const props = withDefaults(
   defineProps<{
     icon: InspectorIconData | null;
     editable?: boolean;
+    existingSlugs?: string[];
     specimenBg?: 'light' | 'dark';
     saveState?: 'saved' | 'dirty' | 'saving' | 'error';
     saveError?: string;
+    slugSaveError?: string;
+    slugHistoryReuse?: SlugHistoryInfo | null;
     inBasket?: boolean;
     aiEnabled?: boolean;
     canPrev?: boolean;
@@ -70,9 +81,12 @@ const props = withDefaults(
   }>(),
   {
     editable: false,
+    existingSlugs: () => [],
     specimenBg: 'light',
     saveState: 'saved',
     saveError: '',
+    slugSaveError: '',
+    slugHistoryReuse: null,
     inBasket: false,
     aiEnabled: false,
     canPrev: false,
@@ -87,6 +101,7 @@ const emit = defineEmits<{
   'update:specimenBg': [val: 'light' | 'dark'];
   save: [patch: InspectorDraftPatch];
   dirtyChange: [dirty: boolean];
+  clearSlugFeedback: [];
   toggleBasket: [];
   openAiAdjust: [];
   openManualAdjust: [];
@@ -98,13 +113,17 @@ const manualCopyText = ref('');
 
 // Draft edit local fields
 const draftName = ref('');
+const draftSlug = ref('');
+const confirmHistoryReuse = ref(false);
 const draftKeywords = ref('');
 const draftScale = ref(100);
 const draftOffsetXPx = ref(0);
 const draftOffsetYPx = ref(0);
 const draftRotate = ref<InspectorRotate>(0);
 const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
+const slugRenameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
 const renameOpen = ref(false);
+const slugRenameOpen = ref(false);
 
 const liveDisplayName = computed(() => {
   if (!props.icon) {
@@ -115,11 +134,46 @@ const liveDisplayName = computed(() => {
     : resolveIconDisplayName(props.icon.displayName, props.icon.slug);
 });
 
+const slugChanged = computed(() =>
+  Boolean(props.editable && props.icon && isIconSlugChanged(draftSlug.value, props.icon.slug)),
+);
+
+const slugValidation = computed(() => {
+  if (!props.editable || !props.icon || !slugChanged.value) {
+    return { ok: true as const, slug: props.icon?.slug ?? '' };
+  }
+  return validateIconSlugEdit(draftSlug.value, {
+    currentSlug: props.icon.slug,
+    existingSlugs: props.existingSlugs,
+  });
+});
+
+const slugClientError = computed(() =>
+  slugValidation.value.ok ? '' : slugValidation.value.error,
+);
+
+const effectiveSlugError = computed(
+  () => slugClientError.value || props.slugSaveError || '',
+);
+
 function toggleHeaderRename(): void {
   if (!props.editable || props.saveState === 'saving') {
     return;
   }
   renameControlRef.value?.toggleAndFocus();
+}
+
+function openSlugRename(): void {
+  if (!props.editable || props.saveState === 'saving') {
+    return;
+  }
+  slugRenameControlRef.value?.openAndFocus(true);
+}
+
+function onSlugModelUpdate(value: string): void {
+  draftSlug.value = value;
+  confirmHistoryReuse.value = false;
+  emit('clearSlugFeedback');
 }
 
 function onRenameEnter(): void {
@@ -133,6 +187,8 @@ function syncFromIcon(icon: InspectorIconData | null): void {
     return;
   }
   draftName.value = icon.displayName;
+  draftSlug.value = icon.slug;
+  confirmHistoryReuse.value = false;
   draftKeywords.value = icon.keywords.join(', ');
   draftScale.value = normalizeInspectorScale(icon.scale);
   draftOffsetXPx.value = pctToPx(icon.offsetX || 0);
@@ -152,7 +208,9 @@ watch(
   () => props.icon?.id,
   () => {
     renameControlRef.value?.close(false);
+    slugRenameControlRef.value?.close(false);
     renameOpen.value = false;
+    slugRenameOpen.value = false;
     syncFromIcon(props.icon);
   },
   { immediate: true },
@@ -163,13 +221,25 @@ watch(
   (next, prev) => {
     if (prev === 'saving' && next === 'saved') {
       renameControlRef.value?.close(false);
+      slugRenameControlRef.value?.close(false);
       renameOpen.value = false;
+      slugRenameOpen.value = false;
+    }
+  },
+);
+
+watch(
+  () => [props.slugSaveError, props.slugHistoryReuse] as const,
+  ([err, history]) => {
+    if (err || history) {
+      slugRenameControlRef.value?.openAndFocus(false);
     }
   },
 );
 
 watch(
   () => [
+    props.icon?.slug,
     props.icon?.displayName,
     props.icon?.keywords.join(','),
     props.icon?.scale,
@@ -201,6 +271,7 @@ const isDirty = computed(() => {
   const origRot = normalizeInspectorRotate(props.icon.rotate);
   return (
     isDisplayNameChanged(draftName.value, props.icon.displayName) ||
+    slugChanged.value ||
     parsedKeywords.value.join(',') !== props.icon.keywords.join(',') ||
     Math.abs(draftScale.value - origScale) > 0.01 ||
     Math.abs(draftOffsetXPx.value - origXPx) > 0.01 ||
@@ -287,8 +358,15 @@ function buildPatch(): InspectorDraftPatch | null {
   }
   const origXPx = pctToPx(props.icon.offsetX || 0);
   const origYPx = pctToPx(props.icon.offsetY || 0);
+  const renamePayload = buildIndependentRenamePayload({
+    draftName: draftName.value,
+    savedDisplayName: props.icon.displayName,
+    draftSlug: draftSlug.value,
+    savedSlug: props.icon.slug,
+    confirmHistoryReuse: confirmHistoryReuse.value,
+  });
   return {
-    displayName: normalizeIconDisplayName(draftName.value),
+    ...renamePayload,
     keywords: parsedKeywords.value,
     scale: Math.round(draftScale.value),
     offsetX:
@@ -303,7 +381,26 @@ function buildPatch(): InspectorDraftPatch | null {
   };
 }
 
+function validateBeforeSave(): string | null {
+  if (!props.editable || !props.icon) {
+    return null;
+  }
+  if (!slugValidation.value.ok) {
+    slugRenameControlRef.value?.openAndFocus(false);
+    return slugValidation.value.error;
+  }
+  if (props.slugHistoryReuse && slugChanged.value && !confirmHistoryReuse.value) {
+    slugRenameControlRef.value?.openAndFocus(false);
+    return '该英文标识曾被使用，请勾选确认复用后再保存';
+  }
+  return null;
+}
+
 function submitSave(): void {
+  const validationError = validateBeforeSave();
+  if (validationError) {
+    return;
+  }
   const patch = buildPatch();
   if (!patch || !props.editable) {
     return;
@@ -317,7 +414,10 @@ function getCurrentPatch(): InspectorDraftPatch | null {
 
 function discardDraft(): void {
   renameControlRef.value?.close(false);
+  slugRenameControlRef.value?.close(false);
   renameOpen.value = false;
+  slugRenameOpen.value = false;
+  emit('clearSlugFeedback');
   syncFromIcon(props.icon);
   emit('dirtyChange', false);
 }
@@ -361,6 +461,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
   isDirty,
+  validateBeforeSave,
   getCurrentPatch,
   discardDraft,
 });
@@ -533,6 +634,7 @@ defineExpose({
             ref="renameControlRef"
             v-model="draftName"
             class="inspector-rename"
+            label="显示名称"
             :fallback-name="icon.slug"
             :placeholder="icon.slug"
             :disabled="saveState === 'saving'"
@@ -542,6 +644,35 @@ defineExpose({
             @enter="onRenameEnter"
             @open-change="(val) => (renameOpen = val)"
           />
+
+          <IconRenameControl
+            ref="slugRenameControlRef"
+            :model-value="draftSlug"
+            class="inspector-rename"
+            label="英文标识"
+            :fallback-name="icon.slug"
+            :placeholder="icon.slug"
+            :maxlength="ICON_SLUG_MAX_LENGTH"
+            mono
+            autocomplete="off"
+            :spellcheck="false"
+            :error="effectiveSlugError"
+            :disabled="saveState === 'saving'"
+            details-test-id="inspector-slug-rename"
+            summary-test-id="inspector-slug-summary"
+            input-test-id="inspector-slug-input"
+            @update:model-value="onSlugModelUpdate"
+            @enter="onRenameEnter"
+            @open-change="(val) => (slugRenameOpen = val)"
+          >
+            <template v-if="slugHistoryReuse && slugChanged" #extra>
+              <div class="inspector-slug-history" data-testid="inspector-slug-history-confirm">
+                <RCheckbox v-model="confirmHistoryReuse">
+                  确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
+                </RCheckbox>
+              </div>
+            </template>
+          </IconRenameControl>
 
           <div class="field">
             <label class="field-label">搜索关键词（逗号分隔）</label>
@@ -745,7 +876,18 @@ defineExpose({
         <section class="inspector-section inspector-meta">
           <div class="meta-row">
             <span>英文标识</span>
-            <span class="mono">{{ icon.slug }}</span>
+            <button
+              v-if="editable"
+              type="button"
+              class="meta-slug-btn mono"
+              :aria-expanded="slugRenameOpen"
+              title="点击编辑英文标识"
+              data-testid="inspector-meta-slug-btn"
+              @click="openSlugRename"
+            >
+              {{ normalizeIconSlug(draftSlug) || icon.slug }}
+            </button>
+            <span v-else class="mono">{{ icon.slug }}</span>
           </div>
           <div class="meta-row">
             <span>输出模式</span>
@@ -779,7 +921,7 @@ defineExpose({
         <button
           type="button"
           class="btn btn-blue"
-          :disabled="!isDirty || saveState === 'saving'"
+          :disabled="!isDirty || Boolean(slugClientError) || saveState === 'saving'"
           data-testid="inspector-save-btn"
           @click="submitSave"
         >
@@ -858,6 +1000,32 @@ defineExpose({
 
 .inspector-rename {
   margin-top: 2px;
+}
+
+.inspector-slug-history {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  background: var(--bg-subtle);
+}
+
+.meta-slug-btn {
+  color: var(--ink);
+  text-align: right;
+  word-break: break-all;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  transition: color 120ms var(--ease);
+}
+
+.meta-slug-btn:hover {
+  color: var(--accent);
+}
+
+.meta-slug-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .inspector-head-btns {

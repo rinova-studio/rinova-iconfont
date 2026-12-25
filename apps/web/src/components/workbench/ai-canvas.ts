@@ -37,6 +37,8 @@ export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM,
   return {
     candidate: { ...candidate },
     initialName: candidate.name,
+    initialSlug: candidate.suggestedSlug,
+    slugTouched: false,
     initial,
     current: initial as Snapshot,
     versions,

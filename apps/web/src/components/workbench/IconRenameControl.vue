@@ -8,16 +8,30 @@ import {
 const props = withDefaults(
   defineProps<{
     modelValue: string;
+    label?: string;
     fallbackName?: string;
     placeholder?: string;
+    maxlength?: number;
+    mono?: boolean;
+    autocomplete?: string;
+    spellcheck?: boolean;
+    error?: string;
+    hint?: string;
     disabled?: boolean;
     detailsTestId?: string;
     summaryTestId?: string;
     inputTestId?: string;
   }>(),
   {
+    label: '显示名称',
     fallbackName: '',
     placeholder: '',
+    maxlength: ICON_DISPLAY_NAME_MAX_LENGTH,
+    mono: false,
+    autocomplete: undefined,
+    spellcheck: undefined,
+    error: '',
+    hint: '',
     disabled: false,
     detailsTestId: undefined,
     summaryTestId: undefined,
@@ -107,15 +121,20 @@ defineExpose({
     @toggle="onToggle"
   >
     <summary ref="summaryRef" :data-testid="summaryTestId">
-      显示名称 · {{ displayLabel }}
+      <span>{{ label }} · </span>
+      <span :class="{ mono }">{{ displayLabel }}</span>
     </summary>
     <input
       ref="inputRef"
       :value="modelValue"
       type="text"
       class="input"
-      aria-label="显示名称"
-      :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
+      :class="{ mono, 'has-error': Boolean(error) }"
+      :aria-label="label"
+      :aria-invalid="Boolean(error)"
+      :maxlength="maxlength"
+      :autocomplete="autocomplete"
+      :spellcheck="spellcheck"
       :disabled="disabled"
       :placeholder="placeholder || fallbackName"
       :data-testid="inputTestId"
@@ -123,6 +142,9 @@ defineExpose({
       @keydown.enter.prevent="emit('enter')"
       @keydown.escape.stop.prevent="close(true)"
     />
+    <span v-if="error" class="field-error rename-error" role="alert">{{ error }}</span>
+    <span v-else-if="hint" class="field-hint rename-hint">{{ hint }}</span>
+    <slot name="extra" />
   </details>
 </template>
 
@@ -151,5 +173,11 @@ defineExpose({
 
 .rename input {
   margin-top: 6px;
+}
+
+.rename-error,
+.rename-hint {
+  display: block;
+  margin-top: 5px;
 }
 </style>

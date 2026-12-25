@@ -92,6 +92,16 @@ p {
 .scope-note {
   margin-top: 12px;
 }
+.ai-slug-control {
+  margin-top: 8px;
+}
+.ai-slug-history {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  background: var(--bg-subtle);
+}
 .rename summary {
   cursor: pointer;
 }

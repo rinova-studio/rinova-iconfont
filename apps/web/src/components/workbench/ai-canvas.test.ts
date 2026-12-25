@@ -105,12 +105,19 @@ it('最新消息使用两像素容差，组字或换行时不发出请求', () =
   expect(sendsMessage({ ...e, isComposing: true })).toBe(false);
 });
 
-it('各候选单独维护显示名称且保留初始名称作为回退', () => {
+it('各候选单独维护显示名称与英文标识且保留初始值作为回退', () => {
   const first = workspace(item);
   const second = workspace({ ...item, id: '2', name: '方形', suggestedSlug: 'square' });
   first.candidate.name = '徽章圆';
+  first.candidate.suggestedSlug = 'badge-circle';
+  first.slugTouched = true;
   expect(first.initialName).toBe('圆形');
+  expect(first.initialSlug).toBe('circle');
   expect(first.candidate.name).toBe('徽章圆');
+  expect(first.candidate.suggestedSlug).toBe('badge-circle');
   expect(second.candidate.name).toBe('方形');
+  expect(second.candidate.suggestedSlug).toBe('square');
+  expect(second.slugTouched).toBe(false);
   expect(item.name).toBe('圆形');
+  expect(item.suggestedSlug).toBe('circle');
 });

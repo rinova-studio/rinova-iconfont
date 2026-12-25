@@ -4,6 +4,7 @@ import {
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
+  type SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -17,6 +18,7 @@ import { formatErrorMessage } from '../../utils/error-messages';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
 import BrandPlateIllustration from '../base/BrandPlateIllustration.vue';
+import RCheckbox from '../base/RCheckbox.vue';
 import RModal from '../base/RModal.vue';
 import RSelect from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
@@ -25,10 +27,15 @@ import AiConversation from './AiConversation.vue';
 import AiGlyph from './AiGlyph.vue';
 import IconRenameControl from './IconRenameControl.vue';
 import {
+  ICON_SLUG_MAX_LENGTH,
+  buildIndependentRenamePayload,
   isDisplayNameChanged,
+  isIconSlugChanged,
   normalizeIconDisplayName,
+  normalizeIconSlug,
   resolveCommitDisplayName,
   resolveIconDisplayName,
+  validateIconSlugEdit,
 } from './icon-rename';
 import { effortOptions } from './reasoning-effort';
 import {
@@ -59,7 +66,12 @@ const router = useRouter(),
   auth = useAuthStore(),
   toast = useToastStore();
 const name = ref(props.icon?.displayName ?? '');
+const slug = ref(props.icon?.slug ?? '');
 const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
+const slugRenameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
+const slugServerError = ref('');
+const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
+const confirmHistoryReuse = ref(false);
 const replacing = ref(false),
   retainedConcept = ref('');
 const description = ref(''),
@@ -168,6 +180,10 @@ function initialize() {
   resetSelection();
   const i = props.icon;
   name.value = i?.displayName ?? '';
+  slug.value = i?.slug ?? '';
+  slugServerError.value = '';
+  slugHistoryReuse.value = null;
+  confirmHistoryReuse.value = false;
   items.value = i
     ? [
         workspace(
@@ -196,7 +212,8 @@ const changed = computed(
   () =>
     !!proposal.value ||
     items.value.some((w) => !same(w.initial, w.current)) ||
-    isDisplayNameChanged(name.value, props.icon?.displayName),
+    isDisplayNameChanged(name.value, props.icon?.displayName) ||
+    isIconSlugChanged(slug.value, props.icon?.slug),
 );
 const pending = computed(
   () =>
@@ -236,7 +253,7 @@ const subject = computed(() => (previous.value ? undefined : active.value));
 const currentNameFallback = computed(() =>
   editing.value
     ? props.icon?.slug ?? ''
-    : active.value?.initialName || active.value?.candidate.suggestedSlug || '',
+    : active.value?.initialName || active.value?.initialSlug || '',
 );
 const currentNameInput = computed({
   get: () => (editing.value ? name.value : active.value?.candidate.name ?? ''),
@@ -251,6 +268,67 @@ const currentNameInput = computed({
 const currentDisplayName = computed(() =>
   resolveIconDisplayName(currentNameInput.value, currentNameFallback.value),
 );
+const currentSlugFallback = computed(() =>
+  editing.value ? props.icon?.slug ?? '' : active.value?.initialSlug ?? '',
+);
+const currentSlugInput = computed({
+  get: () => (editing.value ? slug.value : active.value?.candidate.suggestedSlug ?? ''),
+  set(value: string) {
+    slugServerError.value = '';
+    if (editing.value) {
+      slug.value = value;
+      slugHistoryReuse.value = null;
+      confirmHistoryReuse.value = false;
+    } else if (active.value) {
+      active.value.candidate.suggestedSlug = value;
+      active.value.slugTouched = true;
+      const currentSvg = candidates.value[index.value];
+      if (currentSvg) {
+        historyWarnings.value.delete(currentSvg);
+      }
+    }
+  },
+});
+const existingSlugsForActive = computed(() => {
+  if (editing.value) {
+    return props.icons.filter((item) => item.id !== props.icon?.id).map((item) => item.slug);
+  }
+  const siblingSlugs = items.value
+    .filter((_, idx) => idx !== index.value)
+    .map((w) => normalizeIconSlug(w.candidate.suggestedSlug))
+    .filter(Boolean);
+  return [...props.icons.map((item) => item.slug), ...siblingSlugs];
+});
+const editSlugChanged = computed(
+  () => editing.value && isIconSlugChanged(slug.value, props.icon?.slug),
+);
+const currentSlugValidation = computed(() => {
+  if (!subject.value) {
+    return { ok: true as const, slug: '' };
+  }
+  if (editing.value) {
+    if (!editSlugChanged.value) {
+      return { ok: true as const, slug: props.icon?.slug ?? '' };
+    }
+    return validateIconSlugEdit(slug.value, {
+      currentSlug: props.icon?.slug,
+      existingSlugs: existingSlugsForActive.value,
+    });
+  }
+  if (!active.value?.slugTouched) {
+    return { ok: true as const, slug: active.value?.candidate.suggestedSlug ?? '' };
+  }
+  return validateIconSlugEdit(active.value.candidate.suggestedSlug, {
+    currentSlug: null,
+    existingSlugs: existingSlugsForActive.value,
+  });
+});
+const currentSlugClientError = computed(() =>
+  currentSlugValidation.value.ok ? '' : currentSlugValidation.value.error,
+);
+const effectiveSlugError = computed(
+  () => currentSlugClientError.value || slugServerError.value,
+);
 const isCurrentCandidateAdded = computed(() => {
   if (editing.value) return false;
   const currentSvg = candidates.value[index.value];
@@ -264,6 +342,8 @@ function candidateLabel(i: number): string {
 }
 watch(index, () => {
   renameControlRef.value?.close(false);
+  slugRenameControlRef.value?.close(false);
+  slugServerError.value = '';
 });
 const draft = computed({
   get: () => subject.value?.draft ?? description.value,
@@ -434,14 +514,34 @@ async function addChosen() {
   if (cannotAdd.value) return;
   saving.value = true;
   saveError.value = '';
+  slugServerError.value = '';
   let writing = false;
   try {
     const taken = new Set(props.icons.map(i => i.slug));
     const ids = [...chosen.value];
+    const resolvedSlugs = new Map<number, string>();
+    for (const i of ids) {
+      const w = items.value[i]!;
+      if (w.slugTouched) {
+        const validation = validateIconSlugEdit(w.candidate.suggestedSlug, {
+          currentSlug: null,
+          existingSlugs: taken,
+        });
+        if (!validation.ok) {
+          index.value = i;
+          slugServerError.value = validation.error;
+          saveError.value = validation.error;
+          void nextTick(() => slugRenameControlRef.value?.openAndFocus(false));
+          return;
+        }
+        taken.add(validation.slug);
+        resolvedSlugs.set(i, validation.slug);
+      }
+    }
     const batch = ids.map(i => {
       const w = items.value[i]!;
       const candidate = w.candidate;
-      const slug = availableSlug(candidate.suggestedSlug, taken);
+      const slug = resolvedSlugs.get(i) ?? availableSlug(candidate.suggestedSlug, taken);
       return {
         svg: candidates.value[i]!,
         displayName: resolveCommitDisplayName(candidate.name, w.initialName, slug),
@@ -615,7 +715,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', escape));
 function download() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([svg.value], { type: 'image/svg+xml' }));
-  a.download = active.value!.candidate.suggestedSlug + '.svg';
+  const downloadSlug = editing.value
+    ? normalizeIconSlug(slug.value) || props.icon?.slug || 'icon'
+    : normalizeIconSlug(active.value?.candidate.suggestedSlug ?? '') || active.value?.initialSlug || 'icon';
+  a.download = downloadSlug + '.svg';
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -623,8 +726,20 @@ async function save(action: 'save' | 'copy') {
   const w = active.value,
     i = props.icon;
   if (!w || locked.value || drag.value) return;
+  if (action === 'save') {
+    if (!currentSlugValidation.value.ok) {
+      slugRenameControlRef.value?.openAndFocus(false);
+      return;
+    }
+    if (slugHistoryReuse.value && editSlugChanged.value && !confirmHistoryReuse.value) {
+      slugServerError.value = '该英文标识曾被使用，请勾选确认复用后再保存';
+      slugRenameControlRef.value?.openAndFocus(false);
+      return;
+    }
+  }
   saving.value = true;
   saveError.value = '';
+  slugServerError.value = '';
   const final = svg.value;
   try {
     if (
@@ -649,8 +764,15 @@ async function save(action: 'save' | 'copy') {
     const displayName = normalizeIconDisplayName(name.value);
     const graphicChanged = !same(w.current, w.initial);
     if (action === 'save') {
+      const renamePayload = buildIndependentRenamePayload({
+        draftName: name.value,
+        savedDisplayName: i.displayName,
+        draftSlug: slug.value,
+        savedSlug: i.slug,
+        confirmHistoryReuse: confirmHistoryReuse.value,
+      });
       await projectsApi.updateIcon(props.projectId, i.id, {
-        displayName,
+        ...renamePayload,
         expectedVersion: i.version,
         ...(graphicChanged
           ? {
@@ -664,7 +786,10 @@ async function save(action: 'save' | 'copy') {
     } else {
       let n = 2;
       const used = new Set(props.icons.map((x) => x.slug));
-      const base = i.slug.slice(0, 54).replace(/-+$/, '');
+      const baseSlug = currentSlugValidation.value.ok && currentSlugValidation.value.slug
+        ? currentSlugValidation.value.slug
+        : i.slug;
+      const base = baseSlug.slice(0, 54).replace(/-+$/, '');
       while (used.has(base + '-v' + n)) n++;
       const result = await projectsApi.commitImportBatch(props.projectId, [
         {
@@ -686,6 +811,20 @@ async function save(action: 'save' | 'copy') {
     toast.show(action === 'save' ? '已保存到草稿' : '已另存为新图标');
     emit('saved');
   } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.code === 'ICON_SLUG_CONFLICT') {
+        slugServerError.value = '英文标识已存在，请更换';
+        slugRenameControlRef.value?.openAndFocus(false);
+        return;
+      }
+      if (e.code === 'SLUG_HISTORY_CONFIRMATION_REQUIRED') {
+        const details = e.details as { history?: SlugHistoryInfo } | undefined;
+        slugHistoryReuse.value = details?.history ?? null;
+        slugServerError.value = '该英文标识曾被使用，请勾选确认复用后再保存';
+        slugRenameControlRef.value?.openAndFocus(false);
+        return;
+      }
+    }
     saveError.value = formatErrorMessage(e, '草稿未保存，请核对项目状态后重试。');
   } finally {
     saving.value = false;
@@ -854,14 +993,42 @@ async function save(action: 'save' | 'copy') {
           ref="renameControlRef"
           v-model="currentNameInput"
           class="ai-rename-control"
+          label="显示名称"
           :fallback-name="currentNameFallback"
           :placeholder="currentNameFallback"
           :disabled="renameDisabled"
           details-test-id="ai-rename"
           summary-test-id="ai-rename-summary"
           input-test-id="ai-display-name"
-          @enter="editing && changed && !locked && save('save')"
+          @enter="editing && changed && !currentSlugClientError && !locked && save('save')"
         />
+        <IconRenameControl
+          v-if="subject"
+          ref="slugRenameControlRef"
+          v-model="currentSlugInput"
+          class="ai-rename-control ai-slug-control"
+          label="英文标识"
+          :fallback-name="currentSlugFallback"
+          :placeholder="currentSlugFallback"
+          :maxlength="ICON_SLUG_MAX_LENGTH"
+          mono
+          autocomplete="off"
+          :spellcheck="false"
+          :error="effectiveSlugError"
+          :disabled="renameDisabled"
+          details-test-id="ai-slug-rename"
+          summary-test-id="ai-slug-summary"
+          input-test-id="ai-slug-input"
+          @enter="editing && changed && !currentSlugClientError && !locked && save('save')"
+        >
+          <template v-if="editing && slugHistoryReuse && editSlugChanged" #extra>
+            <div class="ai-slug-history" data-testid="ai-slug-history-confirm">
+              <RCheckbox v-model="confirmHistoryReuse">
+                确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
+              </RCheckbox>
+            </div>
+          </template>
+        </IconRenameControl>
         <p v-if="subject" class="scope-note">
           只发送本轮说明、当前图形及选区。未框选时，请对照确认其他细节。
         </p>
@@ -972,7 +1139,7 @@ async function save(action: 'save' | 'copy') {
               <button
                 v-if="editing"
                 class="btn btn-blue"
-                :disabled="!changed || locked"
+                :disabled="!changed || Boolean(currentSlugClientError) || locked"
                 @click="save('save')"
               >
                 {{ saving ? '正在保存' : '保存到草稿' }}

@@ -4,19 +4,25 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   ICON_DISPLAY_NAME_MAX_LENGTH,
+  ICON_SLUG_MAX_LENGTH,
+  buildIndependentRenamePayload,
   isDisplayNameChanged,
+  isIconSlugChanged,
   normalizeIconDisplayName,
+  normalizeIconSlug,
   resolveCommitDisplayName,
   resolveIconDisplayName,
+  validateIconSlugEdit,
 } from './icon-rename';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const renameControlSource = readFileSync(resolve(currentDir, 'IconRenameControl.vue'), 'utf8');
 const inspectorSource = readFileSync(resolve(currentDir, 'IconInspectorPanel.vue'), 'utf8');
 const aiWorkspaceSource = readFileSync(resolve(currentDir, 'AiWorkspace.vue'), 'utf8');
+const workbenchViewSource = readFileSync(resolve(currentDir, '../../views/ProjectWorkbenchView.vue'), 'utf8');
 
 describe('icon-rename helpers', () => {
-  it('trims whitespace and enforces the 40-character limit', () => {
+  it('trims whitespace and enforces the 40-character limit for displayName', () => {
     expect(normalizeIconDisplayName('  首页图标  ')).toBe('首页图标');
     expect(normalizeIconDisplayName('   ')).toBe('');
     const over = 'a'.repeat(55);
@@ -46,25 +52,138 @@ describe('icon-rename helpers', () => {
     expect(resolveCommitDisplayName('   ', '星标', 'star')).toBe('星标');
     expect(resolveCommitDisplayName('', '', 'star')).toBe('star');
   });
+
+  it('validates icon slug format using shared iconSlugSchema and checks project duplicates', () => {
+    expect(ICON_SLUG_MAX_LENGTH).toBe(64);
+    expect(normalizeIconSlug('  home-fill  ')).toBe('home-fill');
+    expect(isIconSlugChanged(' home ', 'home')).toBe(false);
+    expect(isIconSlugChanged('home-v2', 'home')).toBe(true);
+
+    // Valid new slug
+    expect(
+      validateIconSlugEdit('  home-outline  ', {
+        currentSlug: 'home',
+        existingSlugs: ['search', 'user'],
+      }),
+    ).toEqual({ ok: true, slug: 'home-outline' });
+
+    // Keeping current slug does not false-trigger duplicate even if present in list
+    expect(
+      validateIconSlugEdit('home', {
+        currentSlug: 'home',
+        existingSlugs: ['home', 'search'],
+      }),
+    ).toEqual({ ok: true, slug: 'home' });
+
+    // Format violations
+    expect(validateIconSlugEdit('', { currentSlug: 'home', existingSlugs: [] })).toEqual({
+      ok: false,
+      error: '请填写英文标识',
+    });
+    expect(validateIconSlugEdit('Home_Icon', { currentSlug: 'home', existingSlugs: [] })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('小写字母'),
+    });
+    expect(validateIconSlugEdit('home--icon', { currentSlug: 'home', existingSlugs: [] })).toMatchObject({
+      ok: false,
+    });
+    expect(validateIconSlugEdit('home-', { currentSlug: 'home', existingSlugs: [] })).toMatchObject({
+      ok: false,
+    });
+    expect(
+      validateIconSlugEdit('a'.repeat(65), { currentSlug: 'home', existingSlugs: [] }),
+    ).toEqual({
+      ok: false,
+      error: '英文标识不能超过 64 个字符',
+    });
+
+    // Project duplicate check
+    expect(
+      validateIconSlugEdit('search', {
+        currentSlug: 'home',
+        existingSlugs: ['search', 'user'],
+      }),
+    ).toEqual({
+      ok: false,
+      error: '英文标识已存在，请更换',
+    });
+  });
+
+  it('builds independent rename payloads so editing one field never mutates the other', () => {
+    // Only displayName edited -> slug omitted
+    expect(
+      buildIndependentRenamePayload({
+        draftName: '新首页',
+        savedDisplayName: '首页',
+        draftSlug: 'home',
+        savedSlug: 'home',
+      }),
+    ).toEqual({ displayName: '新首页' });
+
+    // Only slug edited -> displayName omitted (even when savedDisplayName is empty or custom)
+    expect(
+      buildIndependentRenamePayload({
+        draftName: '首页',
+        savedDisplayName: '首页',
+        draftSlug: '  home-main  ',
+        savedSlug: 'home',
+        confirmHistoryReuse: true,
+      }),
+    ).toEqual({ slug: 'home-main', confirmHistoryReuse: true });
+
+    // Both edited -> both included
+    expect(
+      buildIndependentRenamePayload({
+        draftName: '主页',
+        savedDisplayName: '首页',
+        draftSlug: 'home-new',
+        savedSlug: 'home',
+      }),
+    ).toEqual({ displayName: '主页', slug: 'home-new' });
+
+    // Neither changed -> empty payload
+    expect(
+      buildIndependentRenamePayload({
+        draftName: ' 首页 ',
+        savedDisplayName: '首页',
+        draftSlug: ' home ',
+        savedSlug: 'home',
+        confirmHistoryReuse: true,
+      }),
+    ).toEqual({});
+  });
 });
 
-describe('unified inline icon rename interaction parity', () => {
-  it('uses native click-to-expand details/summary with maxlength=40 and Escape isolation', () => {
+describe('unified inline icon rename interaction parity (displayName + slug)', () => {
+  it('uses native click-to-expand details/summary with configurable label, error, and Escape isolation', () => {
     expect(renameControlSource).toContain('<details');
-    expect(renameControlSource).toContain('显示名称 · {{ displayLabel }}');
-    expect(renameControlSource).toContain('aria-label="显示名称"');
+    expect(renameControlSource).toContain('{{ label }} · ');
+    expect(renameControlSource).toContain(':aria-label="label"');
+    expect(renameControlSource).toContain('role="alert"');
     expect(renameControlSource).toContain('@keydown.escape.stop.prevent="close(true)"');
   });
 
-  it('wires IconRenameControl into both draft inspector and AI studio (create + edit)', () => {
-    expect(inspectorSource).toContain('<IconRenameControl');
+  it('wires independent displayName and slug click-to-edit controls into draft inspector and workbench save flow', () => {
     expect(inspectorSource).toContain('summary-test-id="inspector-rename-summary"');
     expect(inspectorSource).toContain('input-test-id="inspector-display-name"');
     expect(inspectorSource).toContain('data-testid="inspector-header-rename-btn"');
 
-    expect(aiWorkspaceSource).toContain('<IconRenameControl');
-    expect(aiWorkspaceSource).toContain('v-if="subject"');
+    expect(inspectorSource).toContain('summary-test-id="inspector-slug-summary"');
+    expect(inspectorSource).toContain('input-test-id="inspector-slug-input"');
+    expect(inspectorSource).toContain('data-testid="inspector-meta-slug-btn"');
+    expect(inspectorSource).toContain('props.icon?.slug');
+
+    expect(workbenchViewSource).toContain(':existing-slugs="otherIconSlugs"');
+    expect(workbenchViewSource).toContain('ICON_SLUG_CONFLICT');
+    expect(workbenchViewSource).toContain('SLUG_HISTORY_CONFIRMATION_REQUIRED');
+  });
+
+  it('wires independent displayName and slug click-to-edit controls into AI studio (create + edit)', () => {
     expect(aiWorkspaceSource).toContain('summary-test-id="ai-rename-summary"');
     expect(aiWorkspaceSource).toContain('input-test-id="ai-display-name"');
+    expect(aiWorkspaceSource).toContain('summary-test-id="ai-slug-summary"');
+    expect(aiWorkspaceSource).toContain('input-test-id="ai-slug-input"');
+    expect(aiWorkspaceSource).toContain('ICON_SLUG_CONFLICT');
+    expect(aiWorkspaceSource).toContain('SLUG_HISTORY_CONFIRMATION_REQUIRED');
   });
 });

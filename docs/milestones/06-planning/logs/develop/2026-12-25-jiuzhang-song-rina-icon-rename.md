@@ -46,3 +46,45 @@
 - 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts apps/server/src/modules/icons/icons.test.ts` → **5 个测试文件、34 项用例全部通过**。
 - 覆盖点：名称去首尾空白与 40 字上限、空显示名回退不误判脏态、新建候选回退、多候选独立改名与原对象隔离、`IconRenameControl` 在草稿检查器与 AI 创作/编辑双端交互与测试钩子一致性、服务端图标更新接口回归。
 - 未执行全量单测与 E2E（按开发分工及用户指示，正式测试后续统一安排）。开工前工作区已存在无关未暂存文件（第五期设计归档清理），未纳入本次提交。
+
+## 2026-12-25 19:53 补齐英文标识点击编辑入口并与显示名称独立保存
+
+- 分支：master
+- 状态：待验证｜已保留显示名称编辑并补齐英文标识点击展开编辑入口（工作台草稿检查器与 AI 创作/编辑双端一致），改一个字段时另一个保持不变，英文标识沿用既有格式校验、重名检查与历史标识复用确认，保存后即时更新界面；类型检查、构建及增量单测自检全部通过｜尚未在真实浏览器执行端到端验证，正式测试后续统一安排｜测试（核验仅改显示名称不改英文标识、仅改英文标识不改显示名称、非法格式与项目重名实时拦阻、历史标识复用确认、保存后草稿网格/类名/HTML/SVG 路径/元信息同步刷新，以及 AI 创作与 AI 编辑区的英文标识独立编辑）
+
+### 过程
+
+1. 扩展共享控件与校验工具：
+   - 在 `apps/web/src/components/workbench/icon-rename.ts` 中新增 `ICON_SLUG_MAX_LENGTH`、`normalizeIconSlug`、`isIconSlugChanged`、`validateIconSlugEdit`（直接复用 `@rinova/shared` 的 `iconSlugSchema` 校验格式并执行项目内重名检查）与 `buildIndependentRenamePayload`（仅输出发生改动的字段，确保改一个字段时另一个不变）。
+   - 在 `apps/web/src/components/workbench/IconRenameControl.vue` 中增加 `label`、`maxlength`、`mono`、`autocomplete`、`spellcheck`、`error`、`hint` 与 `#extra` 插槽，保持「显示名称」原有交互不变，并支持「英文标识」共用同一套点击摘要展开编辑的交互。
+2. 更新工作台草稿检查器与视图：
+   - 在 `IconInspectorPanel.vue` 中保留「显示名称」点击编辑（含顶栏图标名联动），新增独立的「英文标识 · 当前标识」点击编辑入口（含底部元信息区点击联动）；编辑英文标识时实时做格式校验与同项目重名检测，遇到服务端 `409 ICON_SLUG_CONFLICT` 或 `409 SLUG_HISTORY_CONFIRMATION_REQUIRED` 时自动展开标识编辑区展示提示与历史复用确认框；监听 `props.icon?.slug` 变更并在保存成功后自动收起编辑区，同步刷新类名、HTML 引用、SVG 路径与元信息。
+   - 在 `ProjectWorkbenchView.vue` 中向检查器传入同项目其他图标的 `existingSlugs`，在 `saveInspectorPatch` 中按字段差异独立提交 `slug` / `displayName` / `keywords`，保存后刷新草稿列表（同步更新网格、tooltip、`data-icon-slug`、类名与路由 `icon` 参数）。
+3. 更新 AI 工作区（创作与编辑两态）：
+   - 在 `ai-canvas.ts` 为每枚候选保留 `initialSlug` 与 `slugTouched`；在 `AiWorkspace.vue` 中紧邻「显示名称」增加独立的「英文标识」点击编辑入口，编辑已有图标与新建候选均可独立改名/改标识并执行格式与重名校验（含同批次候选重名与服务端冲突/历史标识复用确认），保存后触发项目重载刷新界面。
+4. 同步更新 `docs/milestones/06-planning/开发任务.md`。
+
+### 改动文件
+
+- `apps/web/src/components/workbench/icon-rename.ts`
+- `apps/web/src/components/workbench/icon-rename.test.ts`
+- `apps/web/src/components/workbench/IconRenameControl.vue`
+- `apps/web/src/components/workbench/ai-canvas.ts`
+- `apps/web/src/components/workbench/ai-canvas.test.ts`
+- `apps/web/src/components/workbench/AiWorkspace.vue`
+- `apps/web/src/components/workbench/ai-workspace.css`
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/views/ProjectWorkbenchView.vue`
+- `docs/milestones/06-planning/开发任务.md`
+- `docs/milestones/06-planning/logs/develop/2026-12-25-jiuzhang-song-rina-icon-rename.md`（本日志）
+
+### 检查结果
+
+- `pnpm typecheck`（沙箱离线环境下设置 `pnpm_config_manage_package_manager_versions=false`）：全部工作区包（`shared` / `svg-engine` / `font-compiler` / `server` / `web` / `tests/e2e`）通过。
+- `pnpm build`：全部工作区构建通过（Vite 常规提示前端主包大于 500 kB）。
+
+### 自检结果
+
+- 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts apps/server/src/modules/icons/icons.test.ts apps/server/src/modules/icons/maintenance.test.ts` → **7 个测试文件、54 项用例全部通过**。
+- 覆盖点：英文标识格式校验（空值、大写/下划线、连续连字符、末尾连字符、超 64 字符）、项目内重名拦截与当前标识自身免误报、仅改显示名称/仅改英文标识/双字段同时修改的独立载荷构造、候选独立维护显示名称与英文标识、服务端改名与历史标识/冲突接口回归。
+- 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中并行存在的外部图库改版与第五期设计清理文件未纳入本次提交。

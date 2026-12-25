@@ -5,10 +5,12 @@ import type {
   IconSourceItem,
   ProjectSummary,
   ReleaseSummary,
+  SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { aiApi } from '../api/ai';
+import { ApiError } from '../api/client';
 import { projectsApi } from '../api/projects';
 import AppIcon from '../components/base/AppIcon.vue';
 import {
@@ -140,6 +142,17 @@ const inspectorDirty = ref(false);
 const settingsDirty = ref(false);
 const saveState = ref<'saved' | 'dirty' | 'saving' | 'error'>('saved');
 const saveError = ref('');
+const slugSaveError = ref('');
+const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
+
+const otherIconSlugs = computed(() =>
+  icons.value.filter((item) => item.id !== activeIconId.value).map((item) => item.slug),
+);
+
+function clearInspectorSlugFeedback(): void {
+  slugSaveError.value = '';
+  slugHistoryReuse.value = null;
+}
 
 // Subtabs sliding indicator
 const totalReleaseCount = computed(() =>
@@ -400,11 +413,17 @@ async function guardSaveAndProceed(): Promise<void> {
   guardError.value = '';
   let ok = true;
   if (activeTab.value === 'draft' && inspectorDirty.value) {
-    const patch = inspectorRef.value?.getCurrentPatch();
-    if (patch) {
-      ok = await saveInspectorPatch(patch);
-      if (!ok) {
-        guardError.value = saveError.value || '保存图标修改失败，请重试';
+    const validationError = inspectorRef.value?.validateBeforeSave();
+    if (validationError) {
+      ok = false;
+      guardError.value = validationError;
+    } else {
+      const patch = inspectorRef.value?.getCurrentPatch();
+      if (patch) {
+        ok = await saveInspectorPatch(patch);
+        if (!ok) {
+          guardError.value = slugSaveError.value || saveError.value || '保存图标修改失败，请重试';
+        }
       }
     }
   } else if (activeTab.value === 'settings' && settingsDirty.value) {
@@ -431,6 +450,7 @@ function guardDiscardAndProceed(): void {
     inspectorDirty.value = false;
     saveState.value = 'saved';
     saveError.value = '';
+    clearInspectorSlugFeedback();
   } else if (activeTab.value === 'settings') {
     settingsRef.value?.discardAllPending();
     settingsDirty.value = false;
@@ -694,15 +714,6 @@ function navigateTab(tab: WorkbenchTab): void {
   });
 }
 
-function goProjectsList(): void {
-  runWithUnsavedGuard(() => {
-    bypassRouteGuard.value = true;
-    void router.push('/projects').finally(() => {
-      bypassRouteGuard.value = false;
-    });
-  });
-}
-
 function switchProject(pid: string): void {
   switcherOpen.value = false;
   if (pid === projectId.value) {
@@ -749,6 +760,7 @@ function handleSelectIcon(icon: SpecimenIconView): void {
     activeIconId.value = icon.id;
     saveState.value = 'saved';
     saveError.value = '';
+    clearInspectorSlugFeedback();
     if (wasClosed) {
       void nextTick(() => {
         const cell = draftGridScrollRef.value?.querySelector<HTMLElement>(
@@ -774,6 +786,7 @@ function stepInspector(delta: -1 | 1): void {
     activeIconId.value = target.id;
     saveState.value = 'saved';
     saveError.value = '';
+    clearInspectorSlugFeedback();
   });
 }
 
@@ -784,6 +797,7 @@ function handleCloseInspector(restoreFocus = false): void {
     activeIconId.value = null;
     saveState.value = 'saved';
     saveError.value = '';
+    clearInspectorSlugFeedback();
     void nextTick(() => {
       if (draftGridScrollRef.value) {
         draftGridScrollRef.value.scrollTop = prevScroll;
@@ -805,15 +819,24 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
   }
   saveState.value = 'saving';
   saveError.value = '';
+  clearInspectorSlugFeedback();
   try {
     let latest = icon;
-    const metaChanged =
-      patch.displayName !== icon.displayName ||
-      patch.keywords.join(',') !== icon.keywords.join(',');
+    const slugChanged = patch.slug !== undefined && patch.slug !== icon.slug;
+    const displayNameChanged =
+      patch.displayName !== undefined && patch.displayName !== icon.displayName;
+    const keywordsChanged = patch.keywords.join(',') !== icon.keywords.join(',');
+    const metaChanged = slugChanged || displayNameChanged || keywordsChanged;
     if (metaChanged) {
       const updated = await projectsApi.updateIcon(projectId.value, icon.id, {
-        displayName: patch.displayName,
-        keywords: patch.keywords,
+        ...(slugChanged
+          ? {
+              slug: patch.slug,
+              confirmHistoryReuse: patch.confirmHistoryReuse || undefined,
+            }
+          : {}),
+        ...(displayNameChanged ? { displayName: patch.displayName } : {}),
+        ...(keywordsChanged ? { keywords: patch.keywords } : {}),
         expectedVersion: latest.version,
       });
       latest = updated.icon;
@@ -837,6 +860,9 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
       latest = updated.icon;
     }
     icons.value = icons.value.map((item) => (item.id === latest.id ? latest : item));
+    if (route.query.icon === icon.slug && latest.slug !== icon.slug) {
+      void router.replace({ query: { ...route.query, icon: latest.slug } });
+    }
     if (project.value && (metaChanged || transformChanged)) {
       project.value = {
         ...project.value,
@@ -850,6 +876,18 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
     return true;
   } catch (error) {
     saveState.value = 'error';
+    if (error instanceof ApiError) {
+      if (error.code === 'ICON_SLUG_CONFLICT') {
+        slugSaveError.value = '英文标识已存在，请更换';
+        return false;
+      }
+      if (error.code === 'SLUG_HISTORY_CONFIRMATION_REQUIRED') {
+        const details = error.details as { history?: SlugHistoryInfo } | undefined;
+        slugHistoryReuse.value = details?.history ?? null;
+        slugSaveError.value = '该英文标识曾被使用，请勾选确认复用后再保存';
+        return false;
+      }
+    }
     saveError.value = formatErrorMessage(error, '保存修改失败，请重试');
     return false;
   }
@@ -1234,21 +1272,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="wb-shell">
-    <!-- Row 1: Breadcrumb + Project Switcher + Status | Contextual Actions -->
+    <!-- Row 1: Project Title (+ AI Back Icon) & Status | Contextual Actions -->
     <header class="wb-bar">
       <div class="wb-bar-left">
         <button
-          v-if="!aiStudioOpen"
+          v-if="aiStudioOpen"
           type="button"
-          class="btn btn-flat wb-crumb"
-          aria-label="返回项目管理"
-          title="返回项目管理"
-          @click="goProjectsList"
+          class="btn btn-flat btn-icon wb-ai-back-btn"
+          aria-label="返回草稿"
+          title="返回草稿"
+          data-testid="wb-creator-back-btn"
+          @click="requestCloseAiStudio"
         >
           <AppIcon name="back" :size="16" />
-          <span class="wb-crumb-text">项目管理</span>
         </button>
-        <span v-if="!aiStudioOpen" class="wb-sep" aria-hidden="true">/</span>
         <button
           ref="switcherAnchor"
           type="button"
@@ -1264,75 +1301,54 @@ onBeforeUnmount(() => {
         <span v-if="project" class="tag" :class="statusTag.cls">{{ statusTag.label }}</span>
       </div>
 
-      <div class="wb-bar-right">
-        <template v-if="aiStudioOpen">
-          <strong class="wb-ai-context">
-            {{
-              aiStudioTargetIcon
-                ? `AI 调整 · ${aiStudioTargetIcon.displayName || aiStudioTargetIcon.slug}`
-                : 'AI 创作'
-            }}
-          </strong>
-          <button
-            type="button"
-            class="btn"
-            data-testid="wb-creator-back-btn"
-            @click="requestCloseAiStudio"
-          >
-            <AppIcon name="back" :size="14" />
-            <span>返回草稿</span>
-          </button>
-        </template>
+      <div v-if="!aiStudioOpen" class="wb-bar-right">
+        <button
+          v-if="editable && activeTab === 'draft' && aiEnabled"
+          ref="aiCreateBtnRef"
+          type="button"
+          class="btn btn-ai-ghost"
+          data-testid="wb-ai-create-btn"
+          @click="openAiStudio(null)"
+        >
+          <AppIcon name="sparkle" :size="15" />
+          <span>AI 创作</span>
+        </button>
 
-        <template v-else>
-          <button
-            v-if="editable && activeTab === 'draft' && aiEnabled"
-            ref="aiCreateBtnRef"
-            type="button"
-            class="btn btn-ai-ghost"
-            data-testid="wb-ai-create-btn"
-            @click="openAiStudio(null)"
-          >
-            <AppIcon name="sparkle" :size="15" />
-            <span>AI 创作</span>
-          </button>
+        <button
+          v-if="editable && activeTab === 'draft'"
+          ref="addMenuAnchor"
+          type="button"
+          class="btn"
+          aria-haspopup="menu"
+          :aria-expanded="addMenuOpen"
+          data-testid="wb-add-icon-btn"
+          @click="addMenuOpen = !addMenuOpen"
+        >
+          <AppIcon name="plus" :size="14" />
+          <span>添加图标</span>
+        </button>
 
-          <button
-            v-if="editable && activeTab === 'draft'"
-            ref="addMenuAnchor"
-            type="button"
-            class="btn"
-            aria-haspopup="menu"
-            :aria-expanded="addMenuOpen"
-            data-testid="wb-add-icon-btn"
-            @click="addMenuOpen = !addMenuOpen"
-          >
-            <AppIcon name="plus" :size="14" />
-            <span>添加图标</span>
-          </button>
+        <button
+          v-if="editable"
+          type="button"
+          class="btn btn-blue"
+          :disabled="icons.length === 0"
+          data-testid="wb-publish-btn"
+          @click="openPublishModal"
+        >
+          <AppIcon name="upload" :size="14" />
+          <span>发布版本</span>
+        </button>
 
-          <button
-            v-if="editable"
-            type="button"
-            class="btn btn-blue"
-            :disabled="icons.length === 0"
-            data-testid="wb-publish-btn"
-            @click="openPublishModal"
-          >
-            <AppIcon name="upload" :size="14" />
-            <span>发布版本</span>
-          </button>
-
-          <button
-            v-else-if="project?.status === 'archived' && canArchive"
-            type="button"
-            class="btn"
-            :disabled="unarchiving"
-            @click="handleUnarchive"
-          >
-            {{ unarchiving ? '处理中...' : '解除归档' }}
-          </button>
-        </template>
+        <button
+          v-else-if="project?.status === 'archived' && canArchive"
+          type="button"
+          class="btn"
+          :disabled="unarchiving"
+          @click="handleUnarchive"
+        >
+          {{ unarchiving ? '处理中...' : '解除归档' }}
+        </button>
       </div>
     </header>
 
@@ -1695,9 +1711,12 @@ onBeforeUnmount(() => {
             ref="inspectorRef"
             :icon="inspectorData"
             :editable="editable"
+            :existing-slugs="otherIconSlugs"
             :specimen-bg="specimenBg"
             :save-state="saveState"
             :save-error="saveError"
+            :slug-save-error="slugSaveError"
+            :slug-history-reuse="slugHistoryReuse"
             :in-basket="activeInBasket"
             :ai-enabled="aiEnabled"
             :can-prev="canStepPrev"
@@ -1707,6 +1726,7 @@ onBeforeUnmount(() => {
             @next="stepInspector(1)"
             @close="handleCloseInspector(true)"
             @dirty-change="(d) => (inspectorDirty = d)"
+            @clear-slug-feedback="clearInspectorSlugFeedback"
             @save="saveInspectorPatch"
             @toggle-basket="toggleActiveBasket"
             @open-ai-adjust="openAiStudio(activeIcon)"
@@ -1952,14 +1972,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.wb-crumb {
+.wb-ai-back-btn {
   color: var(--ink-2);
-  padding-inline: 8px;
-}
-
-.wb-sep {
-  color: var(--ink-3);
-  font-size: 13px;
 }
 
 .wb-switcher-btn {
@@ -1973,13 +1987,6 @@ onBeforeUnmount(() => {
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.02em;
-}
-
-.wb-ai-context {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  margin-right: 4px;
 }
 
 .wb-tabs {
@@ -2320,10 +2327,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
-  .wb-crumb-text {
-    display: none;
-  }
-
   .tool-icon-btn {
     width: var(--ctrl-h);
     height: var(--ctrl-h);
