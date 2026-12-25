@@ -15,6 +15,7 @@ import { aiApi } from '../../api/ai';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
+import { isMulticolorAiSvg } from '../../utils/svg';
 import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
 import BrandPlateIllustration from '../base/BrandPlateIllustration.vue';
@@ -39,6 +40,8 @@ import {
 } from './icon-rename';
 import { effortOptions } from './reasoning-effort';
 import {
+  appendChatTurn,
+  buildConversationMessages,
   revise,
   restoreVersion,
   commit,
@@ -46,6 +49,7 @@ import {
   same,
   travel,
   workspace,
+  type ChatTurn,
   type Snapshot,
   type Workspace,
 } from './ai-canvas';
@@ -72,7 +76,17 @@ const slugServerError = ref('');
 const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
 const confirmHistoryReuse = ref(false);
 const replacing = ref(false),
-  retainedConcept = ref('');
+  retainedConcept = ref(''),
+  batchConfirmed = ref(false);
+const sessionTurns = ref<ChatTurn[]>([]),
+  pendingBatchTurns = ref<ChatTurn[]>([]);
+const activePrompt = ref(''),
+  liveReasoning = ref(''),
+  liveReply = ref(''),
+  createdInTurn = ref(false);
+const visiblePreTurns = computed(() =>
+  previous.value ? pendingBatchTurns.value : sessionTurns.value,
+);
 const description = ref(''),
   style = ref(''),
   reference = ref('');
@@ -148,8 +162,41 @@ const {
 } = useAiRequest(
   (event) => {
     if (event.type === 'concept') concept.value = event.text;
+    if (event.type === 'reasoning') {
+      liveReasoning.value = event.text;
+      if (createdInTurn.value) {
+        for (const w of items.value) {
+          if (w.versions[0]) w.versions[0].reasoning = event.text;
+        }
+      }
+      return;
+    }
+    if (event.type === 'reply') {
+      liveReply.value = event.text;
+      if (createdInTurn.value) {
+        for (const w of items.value) {
+          if (w.versions[0]) w.versions[0].reply = event.text;
+        }
+      }
+      return;
+    }
+    if (event.type === 'done') {
+      if (createdInTurn.value) {
+        description.value = '';
+        activePrompt.value = '';
+        liveReasoning.value = '';
+        liveReply.value = '';
+      }
+      return;
+    }
     if (event.type !== 'candidate') return;
-    if (previous.value || !items.value.length) {
+    if (!createdInTurn.value || previous.value || !items.value.length) {
+      createdInTurn.value = true;
+      if (previous.value) {
+        sessionTurns.value = [...pendingBatchTurns.value];
+        pendingBatchTurns.value = [];
+        batchConfirmed.value = false;
+      }
       resetSelection();
       items.value = [];
       index.value = 0;
@@ -157,7 +204,17 @@ const {
       original.value = false;
       selection.value = undefined;
     }
-    items.value.push(workspace(event.candidate, DEFAULT_TRANSFORM, description.value.trim()));
+    items.value.push(
+      workspace(
+        event.candidate,
+        DEFAULT_TRANSFORM,
+        activePrompt.value || description.value.trim(),
+        {
+          reasoning: liveReasoning.value || undefined,
+          reply: liveReply.value || undefined,
+        },
+      ),
+    );
     if (items.value.length === 1) {
       chosen.value = [0];
       mobileTab.value = 'canvas';
@@ -170,7 +227,41 @@ const {
     showCanvas();
     original.value = false;
   },
+  (replyText, reasoningText) => {
+    const promptText = activePrompt.value || draft.value.trim();
+    const finalReasoning = reasoningText || liveReasoning.value || undefined;
+    if (subject.value) {
+      appendChatTurn(subject.value, {
+        prompt: promptText,
+        reasoning: finalReasoning,
+        reply: replyText,
+      });
+      subject.value.draft = '';
+    } else {
+      const list = previous.value ? pendingBatchTurns.value : sessionTurns.value;
+      list.push({
+        id: `turn-${list.length + 1}-${Date.now()}`,
+        kind: 'chat',
+        prompt: promptText,
+        ...(finalReasoning ? { reasoning: finalReasoning } : {}),
+        reply: replyText,
+      });
+      description.value = '';
+    }
+    activePrompt.value = '';
+    liveReasoning.value = '';
+    liveReply.value = '';
+    createdInTurn.value = false;
+  },
 );
+watch(running, (isRunning) => {
+  if (!isRunning && !proposal.value) {
+    createdInTurn.value = false;
+    activePrompt.value = '';
+    liveReasoning.value = '';
+    liveReply.value = '';
+  }
+});
 const referenceOptions = computed(() => [
   { value: '', label: '无参考' },
   ...props.icons.map((i) => ({ value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug })),
@@ -201,6 +292,13 @@ function initialize() {
   proposal.value = '';
   compareId.value = undefined;
   previous.value = false;
+  batchConfirmed.value = false;
+  sessionTurns.value = [];
+  pendingBatchTurns.value = [];
+  activePrompt.value = '';
+  liveReasoning.value = '';
+  liveReply.value = '';
+  createdInTurn.value = false;
   description.value = concept.value = '';
   selection.value = undefined;
   index.value = 0;
@@ -375,7 +473,7 @@ const canSend = computed(
     !frozen.value &&
     !original.value &&
     (!region.value || !!selection.value) &&
-    draft.value.trim().length >= 2,
+    draft.value.trim().length >= 1,
 );
 const sendLabel = computed(() =>
   !subject.value ? '生成图标' : region.value ? '重绘选区' : '发送修改',
@@ -404,11 +502,17 @@ function newBatch() {
     quantity.value = 1;
     retainedConcept.value = concept.value;
     concept.value = '';
+    pendingBatchTurns.value = [];
+    batchConfirmed.value = false;
   } else concept.value = retainedConcept.value;
   previous.value = !previous.value;
   if (previous.value) {
     mobileTab.value = 'talk';
   }
+  activePrompt.value = '';
+  liveReasoning.value = '';
+  liveReply.value = '';
+  createdInTurn.value = false;
   selection.value = undefined;
   original.value = region.value = false;
   message.value = error.value = '';
@@ -447,17 +551,27 @@ watch(
 function send(confirmed = false) {
   replacing.value = false;
   if (!canSend.value || drag.value || !props.visible || props.manual) return;
-  if (previous.value && !confirmed) {
+  if (previous.value && !confirmed && !batchConfirmed.value) {
     replacing.value = true;
     return;
   }
+  if (confirmed) {
+    batchConfirmed.value = true;
+  }
   saveError.value = '';
+  const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
+  const promptText = draft.value.trim();
+  activePrompt.value = promptText;
+  liveReasoning.value = '';
+  liveReply.value = '';
+  createdInTurn.value = false;
   if (subject.value) {
     void submit({
       kind: 'patch',
       svg: svg.value,
       selection: selection.value ? { ...selection.value } : undefined,
-      prompt: draft.value.trim(),
+      prompt: promptText,
+      ...(contextMessages.length ? { messages: contextMessages } : {}),
     });
   } else {
     concept.value = '';
@@ -465,9 +579,10 @@ function send(confirmed = false) {
       kind: 'create',
       count: quantity.value,
       projectId: props.projectId,
-      prompt: description.value.trim(),
+      prompt: promptText,
       style: style.value.trim() || undefined,
       referenceIconId: reference.value || undefined,
+      ...(contextMessages.length ? { messages: contextMessages } : {}),
     });
   }
 }
@@ -475,12 +590,24 @@ function decide(accept: boolean) {
   const w = active.value;
   if (!proposal.value || !w) return;
   if (accept) {
-    revise(w, w.draft.trim(), summary.value, proposal.value);
+    revise(
+      w,
+      w.draft.trim() || activePrompt.value,
+      summary.value,
+      proposal.value,
+      {
+        reasoning: liveReasoning.value || undefined,
+        reply: liveReply.value || undefined,
+      },
+    );
     w.draft = '';
     selection.value = undefined;
     region.value = false;
   }
   proposal.value = '';
+  activePrompt.value = '';
+  liveReasoning.value = '';
+  liveReply.value = '';
   message.value = accept ? '' : '已放弃本次修改。';
 }
 function select(i: number) {
@@ -980,6 +1107,13 @@ async function save(action: 'save' | 'copy') {
       v-model:inset="inset"
       :subject="subject"
       :subject-name="currentDisplayName"
+      :pre-turns="visiblePreTurns"
+      :active-prompt="activePrompt"
+      :live-reasoning="liveReasoning"
+      :live-reply="liveReply"
+      :live-in-subject="createdInTurn"
+      :has-proposal="!!proposal"
+      :proposal-summary="summary"
       :version="version"
       :comparing="compareId"
       :editing="editing"
@@ -1009,7 +1143,7 @@ async function save(action: 'save' | 'copy') {
       <template #intro>
         <div v-if="!subject" class="intro">
           <b>想画一枚什么样的图标？</b>
-          <p>描述用途和造型，最多生成四个方向。只发送本轮描述、风格和你选中的单枚参考。</p>
+          <p>支持不限话题自由聊天与配色探讨，意图明确后生成 1–4 枚单色或彩色图标。</p>
           <div class="two">
             <label
               >风格偏好<input
@@ -1077,7 +1211,7 @@ async function save(action: 'save' | 'copy') {
           </div>
         </div>
         <p v-if="subject" class="scope-note">
-          只发送本轮说明、当前图形及选区。未框选时，请对照确认其他细节。
+          可自由聊天或探讨配色，明确要求修改或上色后才改动当前图形并保留透明背景。
         </p>
         <div v-if="!model && !loading" class="notice" data-testid="ai-disabled-notice">
           AI 服务暂不可用，请联系管理员启用模型。
@@ -1087,13 +1221,7 @@ async function save(action: 'save' | 'copy') {
       </template>
       <template #feedback>
         <div class="feedback">
-          <p v-if="(running === 'patch' || proposal) && subject" class="mine">
-            {{ subject.draft }}
-          </p>
-          <p v-if="running === 'create' && !subject" class="mine">{{ description }}</p>
-          <p v-if="!subject && concept">{{ concept }}</p>
-          <p v-if="proposal">{{ summary }}，请在画布对比后确认。</p>
-          <p v-if="message || loading" role="status">{{ loading ? '正在读取模型' : message }}</p>
+          <p v-if="message" role="status">{{ message }}</p>
           <div v-if="error" class="error-line" role="alert">
             <span>{{ error }}</span>
             <button
@@ -1348,7 +1476,13 @@ async function save(action: 'save' | 'copy') {
             ><b>{{ candidateLabel(i) }}</b>
             <span>{{
               items[i]?.candidate.feature ||
-              (image ? '单色图标' : running ? '等待生成' : '暂无方案')
+              (image
+                ? isMulticolorAiSvg(image)
+                  ? '彩色图标'
+                  : '单色图标'
+                : running
+                  ? '等待生成'
+                  : '暂无方案')
             }}</span></span
           >
           <i v-if="added.has(image)">已加入</i>

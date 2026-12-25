@@ -1409,9 +1409,15 @@ export function createIconsService(deps: IconsServiceDeps): IconsService {
           graphic.transformJson = JSON.stringify(adjustment.transform);
           if (adjustment.svg) {
             const svg = sanitizeOrThrow(adjustment.svg).sanitizedSvg;
-            if (analyzeSvgColors(svg).isMulticolor)
-              throw new AppError(400, ERROR_CODES.AI_SVG_INVALID, '调整结果必须为单色');
-            if (row.mode === 'font' && row.monochromeSvg) {
+            const isMulticolor = analyzeSvgColors(svg).isMulticolor;
+            if (isMulticolor) {
+              graphic.originalSvg = svg;
+              graphic.isMulticolor = true;
+              graphic.mode = 'svg-only';
+              graphic.monochromeSvg = row.monochromeSvg;
+              graphic.monochromeStale = row.monochromeSvg !== null;
+              graphic.graphicHash = computeGraphicHash(svg);
+            } else if (row.mode === 'font' && row.monochromeSvg) {
               graphic.monochromeSvg = svg;
               graphic.monochromeStale = false;
             } else {

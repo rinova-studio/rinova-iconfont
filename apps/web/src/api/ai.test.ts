@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { readGeneration } from './ai';
+import { readEditStream, readGeneration } from './ai';
 
 function sse(data: string) {
   const body = new ReadableStream<Uint8Array>({
@@ -16,6 +16,46 @@ it('跨字节和 CRLF 分片读取完整状态，收到 done 后结束', async (
   await readGeneration(sse('data: {"type":"concept","text":"用留白勾出虎纹。"}\r\n\r\ndata: {"type":"done","rejectedCount":0}\n\n'), receive);
   expect(receive).toHaveBeenCalledWith({ type: 'concept', text: '用留白勾出虎纹。' });
   expect(receive).toHaveBeenCalledTimes(2);
+});
+
+it('流式读取编辑接口的推理摘要、纯文字回复与多色修改提案，识别选区越界错误', async () => {
+  const chatEvents: unknown[] = [];
+  const chatRes = await readEditStream(
+    sse(
+      'data: {"type":"reasoning","text":"用户正在询问配色方案，先不改动图标。"}\n\n' +
+        'data: {"type":"reply","text":"建议外圈用深蓝，内部用亮黄，需要现在修改吗？"}\n\n' +
+        'data: {"type":"done","rejectedCount":0,"mode":"reply"}\n\n',
+    ),
+    (e) => chatEvents.push(e),
+  );
+  expect(chatRes).toEqual({
+    mode: 'reply',
+    reply: '建议外圈用深蓝，内部用亮黄，需要现在修改吗？',
+    reasoning: '用户正在询问配色方案，先不改动图标。',
+    svg: '',
+    summary: '建议外圈用深蓝，内部用亮黄，需要现在修改吗？',
+    repaired: false,
+  });
+  expect(chatEvents).toContainEqual({
+    type: 'reasoning',
+    text: '用户正在询问配色方案，先不改动图标。',
+  });
+
+  const editRes = await readEditStream(
+    sse(
+      'data: {"type":"reply","text":"已将外圈改为蓝色、中心改为橙色"}\n\n' +
+        'data: {"type":"proposal","svg":"<svg viewBox=\\"0 0 24 24\\" fill=\\"none\\"><circle cx=\\"12\\" cy=\\"12\\" r=\\"8\\" stroke=\\"#2563EB\\"/><circle cx=\\"12\\" cy=\\"12\\" r=\\"3\\" fill=\\"#F97316\\"/></svg>","summary":"已改为蓝橙双色","repaired":false}\n\n' +
+        'data: {"type":"done","rejectedCount":0,"mode":"edit"}\n\n',
+    ),
+    vi.fn(),
+  );
+  expect(editRes.mode).toBe('edit');
+  expect(editRes.svg).toContain('#2563EB');
+  expect(editRes.svg).toContain('#F97316');
+
+  await expect(
+    readEditStream(sse('data: {"type":"error","code":"region_violation"}\n\n'), vi.fn()),
+  ).rejects.toThrow('超出了选区');
 });
 
 it('区分流中错误和异常断连，不展示上游错误原文', async () => {

@@ -8,6 +8,7 @@ import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase } from '../../db/client.js';
 import { runMigrations } from '../../db/migrate.js';
+import { AppError, errorBody } from '../../errors.js';
 import { AiStreamInterrupted, callAiProvider, streamAiProvider, type AiFetchFn } from './provider.js';
 import { candidateStream } from './candidate-stream.js';
 import { aiRoutes } from './routes.js';
@@ -26,7 +27,7 @@ function delta(content: string) {
   return 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
 }
 
-it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG', async () => {
+it('在下一枚到达前发布已净化候选，流式输出公开推理摘要并过滤隐藏推理、密钥与危险 SVG', async () => {
   const sqlite = openSqliteDatabase(':memory:');
   try {
     runMigrations(sqlite);
@@ -48,7 +49,9 @@ it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG
     const pending = service.generateCandidates({ prompt: '虎头', count: 2 }, request.signal,
       event => events.push(event));
     const send = (s: string) => writer.enqueue(new TextEncoder().encode(s));
-    send('data: {"choices":[{"delta":{"reasoning_content":"private"}}]}\n\n');
+    send('data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.encrypted","data":"hidden-secret-blob"}]}}]}\n\n');
+    send('data: {"choices":[{"delta":{"reasoning_content":"先理解需求，比较正面轮廓与留白方向"}}]}\n\n');
+    send('data: {"choices":[{"delta":{"reasoning_content":" sk-private-secret"}}]}\n\n');
     send(delta('{"concept":"我会用留白勾出虎纹。","candidates":['));
     for (const c of JSON.stringify(icon)) send(delta(c));
     await vi.waitFor(() => expect(events.some(e => e.type === 'candidate')).toBe(true));
@@ -58,9 +61,13 @@ it('在下一枚到达前发布已净化候选，过滤思考内容与危险 SVG
     const result = await pending;
     expect(result.candidates).toHaveLength(1);
     expect(events.filter(e => e.type === 'candidate')).toHaveLength(1);
+    expect(events).toContainEqual({
+      type: 'reasoning',
+      text: '先理解需求，比较正面轮廓与留白方向',
+    });
     expect(events).toContainEqual({ type: 'concept', text: '我会用留白勾出虎纹。' });
     expect(events).toContainEqual({ type: 'rejected' });
-    expect(JSON.stringify(events)).not.toMatch(/private|script/);
+    expect(JSON.stringify(events)).not.toMatch(/hidden-secret-blob|sk-private-secret|script/);
   } finally {
     sqlite.close();
   }
@@ -253,6 +260,11 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
+    app.setErrorHandler((err, _req, reply) =>
+      err instanceof AppError
+        ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
+        : reply.send(err),
+    );
     app.register(aiRoutes, { aiService: service });
     const response = await app.inject({
       method: 'POST', url: '/api/ai/generate?name=private',
@@ -335,4 +347,240 @@ it('省略数量时只生成一枚，显式数量限制为 1 到 4 的整数', (
   expect(aiGenerateSchema.parse({ prompt }).count).toBe(1);
   for (const count of [1, 2, 3, 4]) expect(aiGenerateSchema.parse({ prompt, count }).count).toBe(count);
   for (const count of [0, 1.5, 5]) expect(aiGenerateSchema.safeParse({ prompt, count }).success).toBe(false);
+});
+
+it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返回推理摘要时不伪造 reasoning 事件', async () => {
+  const sqlite = openSqliteDatabase(':memory:');
+  const app = Fastify();
+  try {
+    runMigrations(sqlite);
+    const seenMessages: unknown[] = [];
+    const multicolorSun =
+      '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#F97316"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#FACC15" stroke-width="2" stroke-linecap="round"/></svg>';
+    const fetchFn: AiFetchFn = async (_, init) => {
+      const body = JSON.parse(String(init.body));
+      seenMessages.push(body.messages);
+      const lastContent = String(body.messages.at(-1)?.content ?? '');
+      if (!body.stream) {
+        return Response.json({ choices: [{ message: { content: JSON.stringify(icon) } }] });
+      }
+      if (lastContent.includes('今天吃什么')) {
+        return new Response(
+          delta('{"action":"reply","reply":"中午可以试试清淡的汤面或轻食沙拉！"}') +
+            'data: [DONE]\n\n',
+        );
+      }
+      if (lastContent.includes('写一篇季度工作周报')) {
+        // 即使上游模型违规返回了候选或代码块，服务端也必须拦截并仅输出纯文字边界说明
+        return new Response(
+          delta(JSON.stringify({ action: 'generate', candidates: [icon] })) + 'data: [DONE]\n\n',
+        );
+      }
+      return new Response(
+        'data: {"choices":[{"delta":{"reasoning_summary":"用户已确认生成暖橙圆心加明黄光芒的太阳图标。"}}]}\n\n' +
+          delta(
+            JSON.stringify({
+              action: 'generate',
+              reply: '已按确认的暖橙与明黄配色生成彩色太阳图标。',
+              candidates: [{ name: '暖阳', feature: '暖橙圆心与明黄光芒', svg: multicolorSun }],
+            }),
+          ) +
+          'data: [DONE]\n\n',
+      );
+    };
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    service.updateAdminConfig({
+      provider: 'openai',
+      mode: 'cloud',
+      model: 'model',
+      apiKey: 'sk-chat-test',
+      baseUrl: request.baseUrl,
+    });
+    await service.testAdminConfig();
+    service.toggleAdminConfig({ enabled: true });
+    app.setErrorHandler((err, _req, reply) =>
+      err instanceof AppError
+        ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
+        : reply.send(err),
+    );
+    app.register(aiRoutes, { aiService: service });
+
+    // 1. 不限话题自由聊天：无推理返回时不发 reasoning，仅返回纯文字，不生成图标
+    const chatRes = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate',
+      headers: { accept: 'text/event-stream' },
+      payload: { prompt: '今天吃什么好呢？' },
+    });
+    expect(chatRes.statusCode).toBe(200);
+    expect(chatRes.body).toContain('"type":"reply"');
+    expect(chatRes.body).toContain('中午可以试试清淡的汤面或轻食沙拉');
+    expect(chatRes.body).toContain('"mode":"reply"');
+    expect(chatRes.body).not.toContain('"type":"reasoning"');
+    expect(chatRes.body).not.toContain('"type":"candidate"');
+
+    // 2. 非图标任务：禁止生成图标或执行任务，仅以纯文字婉拒
+    const taskRes = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate',
+      headers: { accept: 'text/event-stream' },
+      payload: { prompt: '帮我写一篇季度工作周报' },
+    });
+    expect(taskRes.statusCode).toBe(200);
+    expect(taskRes.body).toContain('"mode":"reply"');
+    expect(taskRes.body).toContain('仅支持生成或修改 SVG 图标');
+    expect(taskRes.body).not.toContain('"type":"candidate"');
+
+    // 3. 携带多轮上下文确认生成彩色图标：保留多色与透明背景，流式输出公开推理摘要
+    const genRes = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate',
+      headers: { accept: 'text/event-stream' },
+      payload: {
+        prompt: '好',
+        messages: [
+          { role: 'user', content: '太阳图标用什么颜色好？' },
+          { role: 'assistant', content: '可以用暖橙圆心搭配明黄光芒，需要现在生成吗？' },
+        ],
+      },
+    });
+    expect(genRes.statusCode).toBe(200);
+    expect(genRes.body).toContain('"type":"reasoning"');
+    expect(genRes.body).toContain('用户已确认生成暖橙圆心加明黄光芒的太阳图标');
+    expect(genRes.body).toContain('"type":"candidate"');
+    expect(genRes.body).toContain('#F97316');
+    expect(genRes.body).toContain('#FACC15');
+    expect(genRes.body).toContain('fill=\\"none\\"');
+    expect(JSON.stringify(seenMessages.at(-1))).toContain('太阳图标用什么颜色好');
+  } finally {
+    await app.close();
+    sqlite.close();
+  }
+});
+
+it('支持已有单色图标直接改为多色、流式编辑对话与画布多色检查，保护框外颜色一致性', async () => {
+  const sqlite = openSqliteDatabase(':memory:');
+  const app = Fastify();
+  try {
+    runMigrations(sqlite);
+    const monoBase =
+      '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="8" height="16" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="12" r="4" fill="currentColor"/></svg>';
+    const multiEdited =
+      '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="8" height="16" stroke="#2563EB" stroke-width="2"/><circle cx="17" cy="12" r="4" fill="#10B981"/></svg>';
+    const regionOnlyRightColored =
+      '<svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="8" height="16" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="12" r="4" fill="#F97316"/></svg>';
+
+    const fetchFn: AiFetchFn = async (_, init) => {
+      const body = JSON.parse(String(init.body));
+      const userText = String(body.messages.at(-1)?.content ?? '');
+      if (userText.includes('加号')) {
+        return Response.json({ content: [{ type: 'text', text: JSON.stringify(icon) }] });
+      }
+      if (userText.includes('配什么颜色')) {
+        const replyPayload = JSON.stringify({
+          action: 'reply',
+          reply: '左侧矩形可用蓝色、右侧圆点用绿色，需要现在上色吗？',
+        });
+        if (!body.stream) {
+          return Response.json({ content: [{ type: 'text', text: replyPayload }] });
+        }
+        return new Response(
+          frame({ type: 'content_block_start', content_block: { type: 'redacted_thinking', data: 'encrypted-hidden' } }) +
+            frame({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '先给出双色搭配建议并询问是否执行。' } }) +
+            frame({ type: 'content_block_delta', delta: { type: 'signature_delta', signature: 'sig-secret' } }) +
+            frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: replyPayload } }) +
+            frame({ type: 'message_stop' }),
+        );
+      }
+      const targetSvg = userText.includes('越界改色') ? multiEdited : userText.includes('用户框选') ? regionOnlyRightColored : multiEdited;
+      const editPayload = JSON.stringify({
+        action: 'edit',
+        reply: '已按要求完成多色上色并保留原造型与透明背景',
+        summary: '已改为多色配色',
+        svg: targetSvg,
+      });
+      if (!body.stream) {
+        return Response.json({ content: [{ type: 'text', text: editPayload }] });
+      }
+      return new Response(
+        frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: editPayload } }) +
+          frame({ type: 'message_stop' }),
+      );
+    };
+
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    service.updateAdminConfig({
+      provider: 'anthropic',
+      mode: 'cloud',
+      model: 'claude-sonnet-4-6',
+      apiKey: 'sk-ant-edit',
+      baseUrl: 'https://api.anthropic.com',
+    });
+    await service.testAdminConfig();
+    service.toggleAdminConfig({ enabled: true });
+    app.setErrorHandler((err, _req, reply) =>
+      err instanceof AppError
+        ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
+        : reply.send(err),
+    );
+    app.register(aiRoutes, { aiService: service });
+
+    // 1. 编辑态下先自由讨论配色：仅输出公开 thinking_delta，过滤 redacted_thinking 与 signature_delta，不改图
+    const discussRes = await app.inject({
+      method: 'POST',
+      url: '/api/ai/edit-icon',
+      headers: { accept: 'text/event-stream' },
+      payload: { svg: monoBase, prompt: '这枚图标配什么颜色好？' },
+    });
+    expect(discussRes.statusCode).toBe(200);
+    expect(discussRes.body).toContain('先给出双色搭配建议并询问是否执行');
+    expect(discussRes.body).not.toMatch(/encrypted-hidden|sig-secret/);
+    expect(discussRes.body).toContain('"mode":"reply"');
+    expect(discussRes.body).not.toContain('"type":"proposal"');
+
+    // 2. 直接将单色图标改为多色（造型坐标完全不变）：保留多色与 fill="none" 透明背景
+    const colorizeJson = await app.inject({
+      method: 'POST',
+      url: '/api/ai/edit-icon',
+      payload: { svg: monoBase, prompt: '左边矩形改为蓝色 #2563EB，右边圆改为绿色 #10B981' },
+    });
+    expect(colorizeJson.statusCode).toBe(200);
+    expect(colorizeJson.json()).toMatchObject({
+      mode: 'edit',
+      summary: '已改为多色配色',
+    });
+    expect(colorizeJson.json().svg).toContain('#2563EB');
+    expect(colorizeJson.json().svg).toContain('#10B981');
+    expect(colorizeJson.json().svg).toContain('fill="none"');
+
+    // 3. check-canvas 放行 24×24 多色图标
+    const canvasCheck = await app.inject({
+      method: 'POST',
+      url: '/api/ai/check-canvas',
+      payload: { svg: colorizeJson.json().svg },
+    });
+    expect(canvasCheck.statusCode).toBe(200);
+    expect(canvasCheck.json()).toEqual({ ok: true });
+
+    // 4. 局部框选仅允许修改框内图形颜色，改动框外颜色必须拦截
+    const rightSelection = { x: 12, y: 6, width: 11, height: 12 };
+    const regionOk = await app.inject({
+      method: 'POST',
+      url: '/api/ai/edit-region',
+      payload: { svg: monoBase, selection: rightSelection, prompt: '把选区内圆点改成橙色' },
+    });
+    expect(regionOk.statusCode).toBe(200);
+    expect(regionOk.json().svg).toContain('#F97316');
+
+    const regionViolation = await app.inject({
+      method: 'POST',
+      url: '/api/ai/edit-region',
+      payload: { svg: monoBase, selection: rightSelection, prompt: '越界改色' },
+    });
+    expect(regionViolation.statusCode).toBe(422);
+    expect(regionViolation.json().error.code).toBe('AI_REGION_VIOLATION');
+  } finally {
+    await app.close();
+    sqlite.close();
+  }
 });

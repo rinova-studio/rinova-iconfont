@@ -4,6 +4,7 @@ import {
   trimTrailingSlash,
   OPENAI_VERSIONED_PREFIX_RE,
   readAiFrames,
+  type AiChatMessage,
   type AiModelOption,
   type AiProvider,
   type ReasoningEffort,
@@ -19,6 +20,7 @@ export interface AiCompletionRequest {
   apiKey?: string | null;
   systemPrompt: string;
   userPrompt: string;
+  messages?: AiChatMessage[];
   generationCount?: number;
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
@@ -28,6 +30,7 @@ export interface AiCompletionRequest {
 
 export interface AiCompletionResult {
   text: string;
+  reasoning?: string;
 }
 
 export interface AiListModelsRequest {
@@ -102,6 +105,199 @@ function checkEffortError(req: AiCompletionRequest, payload: unknown) {
   }
 }
 
+function buildAnthropicMessages(
+  history: AiChatMessage[] | undefined,
+  userPrompt: string,
+): Array<{ role: 'user' | 'assistant'; content: string }> {
+  if (!history?.length) {
+    return [{ role: 'user', content: userPrompt }];
+  }
+  const normalized: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (const item of history) {
+    const content = item.content.trim();
+    if (!content) continue;
+    if (normalized.length === 0 && item.role !== 'user') continue;
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.content += `\n\n${content}`;
+    } else {
+      normalized.push({ role: item.role, content });
+    }
+  }
+  const last = normalized[normalized.length - 1];
+  if (last && last.role === 'user') {
+    last.content += `\n\n${userPrompt}`;
+  } else {
+    normalized.push({ role: 'user', content: userPrompt });
+  }
+  return normalized;
+}
+
+function buildStandardMessages(
+  systemPrompt: string,
+  history: AiChatMessage[] | undefined,
+  userPrompt: string,
+): Array<{ role: 'system' | 'user' | 'assistant'; content: string }> {
+  const turns = (history ?? [])
+    .filter((item) => item.content.trim().length > 0)
+    .map((item) => ({ role: item.role, content: item.content }));
+  return [
+    { role: 'system', content: systemPrompt },
+    ...turns,
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+function extractSummaryItems(raw: unknown): string {
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) {
+    const parts: string[] = [];
+    for (const item of raw) {
+      if (typeof item === 'string') {
+        parts.push(item);
+        continue;
+      }
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      if (
+        obj.type === 'reasoning.encrypted' ||
+        obj.type === 'redacted_thinking' ||
+        'encrypted_content' in obj
+      ) {
+        continue;
+      }
+      if (typeof obj.summary === 'string') parts.push(obj.summary);
+      else if (typeof obj.text === 'string') parts.push(obj.text);
+    }
+    return parts.join('');
+  }
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (
+      obj.type === 'reasoning.encrypted' ||
+      obj.type === 'redacted_thinking' ||
+      'encrypted_content' in obj
+    ) {
+      return '';
+    }
+    if (typeof obj.summary === 'string') return obj.summary;
+    if (Array.isArray(obj.summary)) return extractSummaryItems(obj.summary);
+    if (typeof obj.text === 'string') return obj.text;
+    if (typeof obj.content === 'string') return obj.content;
+  }
+  return '';
+}
+
+function extractOpenAiReasoningNode(node: Record<string, unknown> | undefined): string {
+  if (!node) return '';
+  if (node.reasoning_summary !== undefined) {
+    const summary = extractSummaryItems(node.reasoning_summary);
+    if (summary) return summary;
+  }
+  if (node.summary !== undefined) {
+    const summary = extractSummaryItems(node.summary);
+    if (summary) return summary;
+  }
+  if (Array.isArray(node.reasoning_details)) {
+    const parts: string[] = [];
+    for (const entry of node.reasoning_details) {
+      if (!entry || typeof entry !== 'object') continue;
+      const detail = entry as Record<string, unknown>;
+      if (detail.type === 'reasoning.summary' && typeof detail.summary === 'string') {
+        parts.push(detail.summary);
+      } else if (detail.type === 'reasoning.text' && typeof detail.text === 'string') {
+        parts.push(detail.text);
+      }
+    }
+    if (parts.length > 0) return parts.join('');
+    // 若仅包含 encrypted 等不可公开条目，则不回退暴露任何隐藏数据
+    if (
+      node.reasoning_details.some(
+        (entry) =>
+          entry &&
+          typeof entry === 'object' &&
+          (entry as Record<string, unknown>).type === 'reasoning.encrypted',
+      ) &&
+      typeof node.reasoning_content !== 'string' &&
+      typeof node.reasoning !== 'string'
+    ) {
+      return '';
+    }
+  }
+  if (typeof node.reasoning_content === 'string') return node.reasoning_content;
+  if (typeof node.reasoning === 'string') return node.reasoning;
+  if (node.reasoning && typeof node.reasoning === 'object') {
+    return extractSummaryItems(node.reasoning);
+  }
+  return '';
+}
+
+export function extractPublicReasoningDelta(
+  provider: AiProvider,
+  part: Record<string, unknown>,
+): string {
+  if (provider === 'ollama') {
+    const message = part.message as Record<string, unknown> | undefined;
+    return typeof message?.thinking === 'string' ? message.thinking : '';
+  }
+  if (provider === 'anthropic') {
+    if (part.type === 'content_block_start' && part.content_block && typeof part.content_block === 'object') {
+      const block = part.content_block as Record<string, unknown>;
+      if (block.type === 'redacted_thinking') return '';
+      if (block.type === 'summary_text' && typeof block.text === 'string') return block.text;
+      if (block.type === 'thinking') {
+        if (typeof block.summary === 'string') return block.summary;
+        if (typeof block.thinking === 'string') return block.thinking;
+      }
+      return '';
+    }
+    if (part.type === 'content_block_delta' && part.delta && typeof part.delta === 'object') {
+      const delta = part.delta as Record<string, unknown>;
+      if (delta.type === 'signature_delta' || delta.type === 'redacted_thinking_delta') return '';
+      if (delta.type === 'summary_text_delta' && typeof delta.text === 'string') return delta.text;
+      if (delta.type === 'thinking_delta' && typeof delta.thinking === 'string') {
+        return delta.thinking;
+      }
+    }
+    return '';
+  }
+  if (part.type === 'response.reasoning_summary_text.delta' && typeof part.delta === 'string') {
+    return part.delta;
+  }
+  const choices = Array.isArray(part.choices) ? part.choices : [];
+  const first = choices[0] as { delta?: Record<string, unknown> } | undefined;
+  return extractOpenAiReasoningNode(first?.delta);
+}
+
+function extractPublicReasoningFromParsed(
+  provider: AiProvider,
+  parsed: Record<string, unknown>,
+): string {
+  if (provider === 'ollama') {
+    const message = parsed.message as Record<string, unknown> | undefined;
+    return typeof message?.thinking === 'string' ? message.thinking.trim() : '';
+  }
+  if (provider === 'anthropic') {
+    const content = Array.isArray(parsed.content) ? parsed.content : [];
+    const parts: string[] = [];
+    for (const item of content) {
+      if (!item || typeof item !== 'object') continue;
+      const block = item as Record<string, unknown>;
+      if (block.type === 'redacted_thinking') continue;
+      if (block.type === 'thinking') {
+        if (typeof block.summary === 'string' && block.summary) parts.push(block.summary);
+        else if (typeof block.thinking === 'string' && block.thinking) parts.push(block.thinking);
+      } else if (block.type === 'summary_text' && typeof block.text === 'string' && block.text) {
+        parts.push(block.text);
+      }
+    }
+    return parts.join('\n').trim();
+  }
+  const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
+  const first = choices[0] as { message?: Record<string, unknown> } | undefined;
+  return extractOpenAiReasoningNode(first?.message).trim();
+}
+
 function chatRequest(req: AiCompletionRequest, stream: boolean) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
@@ -119,7 +315,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
       // M4 思考与正文共享额度。仅四案创作增加预算，连接检查和局部调整保持原值。
       max_tokens: req.generationCount === 4 && /^MiniMax-M4$/i.test(req.model) ? 16384 : 4096,
       system: req.systemPrompt,
-      messages: [{ role: 'user', content: req.userPrompt }],
+      messages: buildAnthropicMessages(req.messages, req.userPrompt),
     };
   } else if (req.provider === 'ollama') {
     if (req.apiKey) {
@@ -129,10 +325,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
       model: req.model,
       stream,
       format: 'json',
-      messages: [
-        { role: 'system', content: req.systemPrompt },
-        { role: 'user', content: req.userPrompt },
-      ],
+      messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   } else {
     if (req.apiKey) {
@@ -140,10 +333,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     }
     body = {
       model: req.model,
-      messages: [
-        { role: 'system', content: req.systemPrompt },
-        { role: 'user', content: req.userPrompt },
-      ],
+      messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   }
 
@@ -205,6 +395,8 @@ export async function callAiProvider(
         usage?.output_tokens ?? usage?.completion_tokens ?? parsed.eval_count);
     }
 
+    const reasoning = extractPublicReasoningFromParsed(req.provider, parsed) || undefined;
+
     if (req.provider === 'anthropic') {
       const content = Array.isArray(parsed.content) ? parsed.content : [];
       const textParts = content
@@ -214,18 +406,19 @@ export async function callAiProvider(
         .map((item) => item.text ?? '')
         .join('')
         .trim();
-      return { text: textParts };
+      return { text: textParts, ...(reasoning ? { reasoning } : {}) };
     }
 
     if (req.provider === 'ollama') {
       const message = parsed.message as { content?: unknown } | undefined;
-      return { text: typeof message?.content === 'string' ? message.content : '' };
+      const text = typeof message?.content === 'string' ? message.content : '';
+      return { text, ...(reasoning ? { reasoning } : {}) };
     }
 
     const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
     const first = choices[0] as { message?: { content?: unknown } } | undefined;
     const text = typeof first?.message?.content === 'string' ? first.message.content : '';
-    return { text };
+    return { text, ...(reasoning ? { reasoning } : {}) };
   } catch (err) {
     if (err instanceof AiStreamInterrupted) throw err;
     if (req.generationCount && err instanceof TypeError) throw new AiStreamInterrupted();
@@ -370,6 +563,7 @@ export async function streamAiProvider(
   onConnected: () => void,
   onDelta: (text: string) => void,
   fetchFn: AiFetchFn = fetch,
+  onReasoning?: (delta: string) => void,
 ): Promise<void> {
   const { url, headers, body } = chatRequest(req, true);
   const response = await fetchFn(url, {
@@ -395,6 +589,8 @@ export async function streamAiProvider(
   onConnected();
   const ollama = req.provider === 'ollama';
   const anthropic = req.provider === 'anthropic';
+  let sawIntermediateOllama = false;
+  let sawSingleJsonOllama = false;
   for await (const frame of readAiFrames(response.body, ollama, data => checkEffortError(req, data))) {
     req.signal.throwIfAborted();
     if (req.metrics) req.metrics.frames++;
@@ -410,9 +606,20 @@ export async function streamAiProvider(
       checkEffortError(req, part);
       throw new AiStreamInterrupted('provider');
     }
+    if (onReasoning) {
+      const reasoningDelta = extractPublicReasoningDelta(
+        req.provider,
+        part as Record<string, unknown>,
+      );
+      if (reasoningDelta) onReasoning(reasoningDelta);
+    }
     const choice = part.choices?.[0];
-    // 最后一帧可能同时含正文和终止原因。先交付完整候选，只读取公开文本。
+    // 最后一帧可能同时含正文和终止原因。先交付完整候选，正文通道只读取答复文本。
     if (ollama) {
+      if (part.done === false) sawIntermediateOllama = true;
+      else if (part.done === undefined && part.message && typeof part.message === 'object') {
+        sawSingleJsonOllama = true;
+      }
       onDelta(typeof part.message?.content === 'string' ? part.message.content : '');
     } else if (anthropic) {
       if (part.type === 'content_block_start' && part.content_block?.type === 'text' &&
@@ -430,5 +637,6 @@ export async function streamAiProvider(
       : choice?.finish_reason, part.usage?.output_tokens ?? part.usage?.completion_tokens ?? part.eval_count);
     if ((ollama && part.done === true) || (anthropic && part.type === 'message_stop')) return;
   }
+  if (ollama && sawSingleJsonOllama && !sawIntermediateOllama) return;
   throw new AiStreamInterrupted();
 }

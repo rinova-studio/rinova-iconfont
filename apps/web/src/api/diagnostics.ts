@@ -2,7 +2,7 @@ import type { AiGenerationError } from '@rinova/shared';
 
 const storageKey = 'rinova.diagnostics.v1';
 type Stage = 'auth.status' | 'auth.me' | 'auth.redirect' | 'auth.logout' | 'auth.runtime' |
-  'auth.download' | 'ai.generate' | 'ai.status';
+  'auth.download' | 'ai.generate' | 'ai.edit' | 'ai.status';
 export type Outcome = AiGenerationError | 'success' | 'network' | 'timeout' | 'service_error' |
   'invalid_response' | 'unauthenticated' | 'disabled_account' | 'request_failed' |
   'account_changed' | 'cancelled' | 'logout' | 'site_restore' | 'initialized' | 'started' | 'signed_out';

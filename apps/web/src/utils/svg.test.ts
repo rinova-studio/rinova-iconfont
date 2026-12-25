@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateTime, formatUnicode } from './format';
 import {
+  isMulticolorAiSvg,
   isTransparentPaint,
   parseKeywordsInput,
   prepareOriginalSvgForPreview,
   prepareSvgForPreview,
+  shouldPreserveAiSvgColor,
 } from './svg';
 
 describe('prepareSvgForPreview', () => {
@@ -120,5 +122,34 @@ describe('prepareOriginalSvgForPreview', () => {
     expect(html).toContain('fill="#669DF6"');
     expect(html).toContain('fill="#AECBFA"');
     expect(html).not.toContain('fill="currentColor"');
+  });
+});
+
+describe('shouldPreserveAiSvgColor / isMulticolorAiSvg', () => {
+  it('preserves multicolor, gradient, and explicit chromatic icons while letting neutral monochrome follow currentColor', () => {
+    const monoCurrent =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>';
+    expect(shouldPreserveAiSvgColor(monoCurrent)).toBe(false);
+    expect(isMulticolorAiSvg(monoCurrent)).toBe(false);
+
+    const monoBlackWithTransparent =
+      '<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="transparent"/><path d="M4 4h16v16H4z" fill="#000000"/></svg>';
+    expect(shouldPreserveAiSvgColor(monoBlackWithTransparent)).toBe(false);
+    expect(isMulticolorAiSvg(monoBlackWithTransparent)).toBe(false);
+
+    const singleChromatic =
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M12 20l-7-7a4 4 0 0 1 6-5l1 1 1-1a4 4 0 0 1 6 5z" fill="#EF4444"/></svg>';
+    expect(shouldPreserveAiSvgColor(singleChromatic)).toBe(true);
+    expect(isMulticolorAiSvg(singleChromatic)).toBe(false);
+
+    const multicolor =
+      '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#F97316"/><path d="M12 2v3M12 19v3" stroke="#FACC15" stroke-width="2"/></svg>';
+    expect(shouldPreserveAiSvgColor(multicolor)).toBe(true);
+    expect(isMulticolorAiSvg(multicolor)).toBe(true);
+
+    const gradient =
+      '<svg viewBox="0 0 24 24"><defs><linearGradient id="g"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#10B981"/></linearGradient></defs><circle cx="12" cy="12" r="8" fill="url(#g)"/></svg>';
+    expect(shouldPreserveAiSvgColor(gradient)).toBe(true);
+    expect(isMulticolorAiSvg(gradient)).toBe(true);
   });
 });

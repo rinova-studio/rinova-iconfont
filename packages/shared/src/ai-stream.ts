@@ -1,16 +1,26 @@
 import type { AiCandidate } from './ai.js';
 
-export type AiGenerationError = 'effort_incompatible' | 'provider' | 'interrupted' | 'invalid' | 'output_limit' | 'format';
+export type AiGenerationError =
+  | 'effort_incompatible'
+  | 'provider'
+  | 'interrupted'
+  | 'invalid'
+  | 'output_limit'
+  | 'format'
+  | 'region_violation';
 
 export type AiGenerationEvent =
   | { type: 'started' }
   | { type: 'connected' }
   | { type: 'activity' }
+  | { type: 'reasoning'; text: string }
+  | { type: 'reply'; text: string }
   | { type: 'concept'; text: string }
   | { type: 'candidates' }
   | { type: 'candidate'; candidate: AiCandidate }
+  | { type: 'proposal'; svg: string; summary: string; repaired: boolean }
   | { type: 'rejected' }
-  | { type: 'done'; rejectedCount: number }
+  | { type: 'done'; rejectedCount: number; mode?: 'generate' | 'edit' | 'reply' }
   | { type: 'error'; code: AiGenerationError };
 
 export class AiFrameError extends Error {

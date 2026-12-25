@@ -250,18 +250,29 @@ export interface AiStatusResponse {
   model: string;
 }
 
+export const aiChatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z
+    .string()
+    .trim()
+    .min(1, '对话内容不能为空')
+    .max(2000, '单条对话内容不能超过 2000 个字符'),
+});
+export type AiChatMessage = z.infer<typeof aiChatMessageSchema>;
+
 export const aiGenerateSchema = z.object({
   modelKey: z.string().min(1).optional(),
   reasoningEffort: reasoningEffortSchema.optional(),
   prompt: z
     .string()
     .trim()
-    .min(2, '请描述要生成的图标用途和风格')
+    .min(1, '请输入对话内容或图标描述')
     .max(400, '图标描述不能超过 400 个字符'),
   style: z.string().trim().max(120, '风格说明不能超过 120 个字符').optional(),
   count: z.coerce.number().int().min(1).max(4).default(1),
   projectId: z.string().trim().min(1).optional(),
   referenceIconId: z.string().trim().min(1).optional(),
+  messages: z.array(aiChatMessageSchema).max(16, '上下文对话轮次过多').optional(),
 });
 
 export type AiGenerateInput = z.infer<typeof aiGenerateSchema>;
@@ -277,6 +288,9 @@ export interface AiCandidate {
 }
 
 export interface AiGenerateResponse {
+  mode?: 'generate' | 'reply';
+  reply?: string;
+  reasoning?: string;
   candidates: AiCandidate[];
   requestedCount: number;
   rejectedCount: number;
@@ -303,8 +317,9 @@ export const aiEditRegionSchema = z.object({
   prompt: z
     .string()
     .trim()
-    .min(2, '请描述图标的修改要求')
+    .min(1, '请输入对话内容或图标修改要求')
     .max(400, '修改描述不能超过 400 个字符'),
+  messages: z.array(aiChatMessageSchema).max(16, '上下文对话轮次过多').optional(),
 });
 
 export const aiEditIconSchema = aiEditRegionSchema.omit({ selection: true }).strict();
@@ -312,6 +327,9 @@ export type AiEditIconInput = z.infer<typeof aiEditIconSchema>;
 export type AiEditRegionInput = z.infer<typeof aiEditRegionSchema>;
 
 export interface AiEditRegionResponse {
+  mode?: 'edit' | 'reply';
+  reply?: string;
+  reasoning?: string;
   svg: string;
   repaired: boolean;
   summary: string;

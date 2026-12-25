@@ -356,3 +356,99 @@ export function prepareOriginalSvgForPreview(svg: string, color?: string | null)
     return `<svg${attrs} style="${styleParts.join(';')}">`;
   });
 }
+
+function normalizePreviewColorToken(raw: string): string | null {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed || trimmed === 'currentcolor' || isTransparentPaint(trimmed)) {
+    return null;
+  }
+  if (trimmed === 'black') {
+    return '#000000';
+  }
+  if (trimmed === 'white') {
+    return '#ffffff';
+  }
+  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
+    return `#${trimmed
+      .slice(1)
+      .split('')
+      .map((c) => `${c}${c}`)
+      .join('')}`;
+  }
+  if (/^#[0-9a-f]{4}$/.test(trimmed)) {
+    return `#${trimmed
+      .slice(1)
+      .split('')
+      .map((c) => `${c}${c}`)
+      .join('')}`;
+  }
+  const rgbMatch = /^rgba?\(\s*([^)]+)\)$/.exec(trimmed);
+  if (rgbMatch) {
+    const nums = rgbMatch[1]!
+      .trim()
+      .split(/[\s,/]+/)
+      .filter(Boolean);
+    if (nums.length >= 3) {
+      const toHex = (part: string): string | null => {
+        const val = part.endsWith('%')
+          ? (Number.parseFloat(part.slice(0, -1)) / 100) * 255
+          : Number.parseFloat(part);
+        if (!Number.isFinite(val)) return null;
+        return Math.max(0, Math.min(255, Math.round(val)))
+          .toString(16)
+          .padStart(2, '0');
+      };
+      const r = toHex(nums[0]!);
+      const g = toHex(nums[1]!);
+      const b = toHex(nums[2]!);
+      if (r && g && b) {
+        return `#${r}${g}${b}`;
+      }
+    }
+  }
+  return trimmed.replace(/\s+/g, ' ');
+}
+
+function collectAiPreviewColors(svg: string): { hasGradient: boolean; colors: Set<string> } {
+  const hasGradient =
+    /<(?:lineargradient|radialgradient)\b/i.test(svg) ||
+    /\b(?:fill|stroke)\s*[:=]\s*["']?\s*url\(\s*['"]?#/i.test(svg);
+  const colors = new Set<string>();
+  const attrPattern = /\b(fill|stroke|stop-color)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  for (const match of svg.matchAll(attrPattern)) {
+    const rawVal = match[2] ?? match[3] ?? '';
+    if (/^url\(/i.test(rawVal.trim())) continue;
+    const token = normalizePreviewColorToken(rawVal);
+    if (token) colors.add(token);
+  }
+  const stylePattern = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  for (const match of svg.matchAll(stylePattern)) {
+    const styleText = match[1] ?? match[2] ?? '';
+    for (const entry of parseStyleEntries(styleText)) {
+      const prop = entry.name.toLowerCase();
+      if (prop !== 'fill' && prop !== 'stroke' && prop !== 'stop-color') continue;
+      if (/^url\(/i.test(entry.value.trim())) continue;
+      const token = normalizePreviewColorToken(entry.value);
+      if (token) colors.add(token);
+    }
+  }
+  return { hasGradient, colors };
+}
+
+export function isMulticolorAiSvg(svg: string): boolean {
+  const { hasGradient, colors } = collectAiPreviewColors(svg);
+  return hasGradient || colors.size > 1;
+}
+
+export function shouldPreserveAiSvgColor(svg: string): boolean {
+  const { hasGradient, colors } = collectAiPreviewColors(svg);
+  if (hasGradient || colors.size > 1) {
+    return true;
+  }
+  for (const color of colors) {
+    if (color !== '#000000' && color !== '#000000ff') {
+      return true;
+    }
+  }
+  return false;
+}

@@ -11,6 +11,7 @@ import {
   DEFAULT_PAINT_STATE,
   isPaintedValue,
   normalizeColorToken,
+  parseStyleDeclarations,
   readPaintState,
   SHAPE_TAGS,
   type PaintState,
@@ -191,11 +192,67 @@ function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
-function resolvePaintColor(token: string): string {
-  if (token === 'currentcolor' || token.startsWith('url(')) {
+function resolvePaintColor(token: string, preserveGradientRef = false): string {
+  if (token === 'currentcolor') {
     return 'currentColor';
   }
+  if (token.startsWith('url(')) {
+    return preserveGradientRef ? token : 'currentColor';
+  }
   return token;
+}
+
+const INTERNAL_URL_REF_RE = /^url\(\s*['"]?#[A-Za-z_][A-Za-z0-9_.:-]*['"]?\s*\)$/i;
+const STRICT_DEF_TAGS = new Set(['defs', 'linearGradient', 'radialGradient', 'stop']);
+const STRICT_GRADIENT_TAGS = new Set(['linearGradient', 'radialGradient']);
+const STRICT_ALLOWED_STYLE_PROPS = new Set([
+  'fill',
+  'stroke',
+  'fill-rule',
+  'fill-opacity',
+  'stroke-opacity',
+  'opacity',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stop-color',
+  'stop-opacity',
+  'color',
+]);
+
+function isValidStrictStyle(styleValue: string): boolean {
+  if (/\\|@import/i.test(styleValue)) {
+    return false;
+  }
+  const declarations = parseStyleDeclarations(styleValue);
+  for (const [prop, val] of Object.entries(declarations)) {
+    if (!STRICT_ALLOWED_STYLE_PROPS.has(prop)) {
+      return false;
+    }
+    if (/url\s*\(/i.test(val)) {
+      if ((prop !== 'fill' && prop !== 'stroke') || !INTERNAL_URL_REF_RE.test(val.trim())) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function readElementOpacity(element: Element, inheritedOpacity: number): number {
+  const style = parseStyleDeclarations(element.getAttribute('style'));
+  const raw = style.opacity ?? element.getAttribute('opacity');
+  if (raw === null || raw === undefined || raw.trim() === '') {
+    return inheritedOpacity;
+  }
+  const trimmed = raw.trim();
+  const parsed = trimmed.endsWith('%')
+    ? Number.parseFloat(trimmed.slice(0, -1)) / 100
+    : Number.parseFloat(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return inheritedOpacity;
+  }
+  return inheritedOpacity * Math.max(0, Math.min(1, parsed));
 }
 
 function translateMatrix(tx: number, ty: number): Matrix2D {
@@ -245,22 +302,61 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
     'fill',
     'stroke',
     'fill-rule',
+    'fill-opacity',
+    'stroke-opacity',
+    'opacity',
+    'color',
+    'style',
     'stroke-width',
     'stroke-linecap',
     'stroke-linejoin',
     'stroke-miterlimit',
     'transform',
     'id',
+    'href',
+    'xlink:href',
+    'offset',
+    'stop-color',
+    'stop-opacity',
+    'gradientUnits',
+    'gradientTransform',
+    'spreadMethod',
+    'fx',
+    'fy',
+    'fr',
   ]);
 
   const collectIds = (element: Element): void => {
     if (strict) {
-      if (element !== root && element.tagName !== 'g' && !SHAPE_TAGS.has(element.tagName))
-        throw new Error('仅支持简单单色图形');
+      const tag = element.tagName;
+      if (
+        element !== root &&
+        tag !== 'g' &&
+        tag !== 'use' &&
+        !SHAPE_TAGS.has(tag) &&
+        !STRICT_DEF_TAGS.has(tag)
+      )
+        throw new Error('仅支持安全矢量图元与渐变定义');
       for (let i = 0; i < element.attributes.length; i++) {
         const attr = element.attributes.item(i)!;
-        if (!allowed.has(attr.name) || /url\s*\(|\\/i.test(attr.value))
+        if (!allowed.has(attr.name) || /\\/i.test(attr.value))
           throw new Error('图形含不支持的属性');
+        if (attr.name === 'style') {
+          if (!isValidStrictStyle(attr.value)) throw new Error('图形含不支持的样式属性');
+        } else if (/url\s*\(/i.test(attr.value)) {
+          if (
+            (attr.name !== 'fill' && attr.name !== 'stroke') ||
+            !INTERNAL_URL_REF_RE.test(attr.value.trim())
+          ) {
+            throw new Error('图形含不支持的引用属性');
+          }
+        }
+        if (
+          (attr.name === 'href' || attr.name === 'xlink:href') &&
+          !/^#[A-Za-z_][A-Za-z0-9_.:-]*$/.test(attr.value.trim())
+        ) {
+          throw new Error('图形含不支持的引用属性');
+        }
         if (
           [
             'width',
@@ -277,17 +373,25 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
             'y1',
             'y2',
             'stroke-width',
-          ].includes(attr.name) &&
-          !Number.isFinite(Number(attr.value))
-        )
-          throw new Error('尺寸无效');
+          ].includes(attr.name)
+        ) {
+          const isGradientCoord =
+            STRICT_GRADIENT_TAGS.has(tag) &&
+            ['x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'fx', 'fy', 'fr'].includes(attr.name) &&
+            /^-?(?:\d+\.?\d*|\.\d+)%$/.test(attr.value.trim());
+          if (!isGradientCoord && !Number.isFinite(Number(attr.value))) {
+            throw new Error('尺寸无效');
+          }
+        }
       }
-      const t = parseSvgTransform(element.getAttribute('transform'));
-      if (
-        Math.abs(t.a * t.c + t.b * t.d) > 1e-6 ||
-        Math.abs(Math.hypot(t.a, t.b) - Math.hypot(t.c, t.d)) > 1e-6
-      )
-        throw new Error('请先展开非等比变换');
+      if (!STRICT_DEF_TAGS.has(tag)) {
+        const t = parseSvgTransform(element.getAttribute('transform'));
+        if (
+          Math.abs(t.a * t.c + t.b * t.d) > 1e-6 ||
+          Math.abs(Math.hypot(t.a, t.b) - Math.hypot(t.c, t.d)) > 1e-6
+        )
+          throw new Error('请先展开非等比变换');
+      }
     }
     const id = element.getAttribute('id');
     if (id) {
@@ -302,9 +406,22 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
   };
   collectIds(root);
 
-  const outputPaths: Array<{ d: string; fill: string; fillRule?: 'evenodd' }> = [];
+  const outputPaths: Array<{
+    d: string;
+    fill: string;
+    fillRule?: 'evenodd';
+    opacity?: string;
+  }> = [];
 
-  const emitShape = (element: Element, state: PaintState, matrix: Matrix2D): void => {
+  const emitShape = (
+    element: Element,
+    state: PaintState,
+    matrix: Matrix2D,
+    elementOpacity: number,
+  ): void => {
+    if (elementOpacity <= 0) {
+      return;
+    }
     const d = shapeToPathData(element);
     if (!d) {
       return;
@@ -312,25 +429,34 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
     const parsed = parsePath(so, d);
     const transformed = transformStrokePath(so, parsed, matrix);
     const fill = normalizeColorToken(state.fill);
-    const fillOpacity = Number.parseFloat(state.fillOpacity);
-    if (isPaintedValue(fill) && (Number.isNaN(fillOpacity) || fillOpacity > 0)) {
+    const rawFillOpacity = Number.parseFloat(state.fillOpacity);
+    const effectiveFillOpacity =
+      (Number.isNaN(rawFillOpacity) ? 1 : Math.max(0, Math.min(1, rawFillOpacity))) *
+      elementOpacity;
+    if (isPaintedValue(fill) && effectiveFillOpacity > 0) {
       outputPaths.push({
         d: transformed.toSVG(PRECISION),
-        fill: resolvePaintColor(fill),
+        fill: resolvePaintColor(fill, strict),
         ...(state.fillRule.trim().toLowerCase() === 'evenodd'
           ? { fillRule: 'evenodd' as const }
+          : {}),
+        ...(strict && effectiveFillOpacity < 1
+          ? { opacity: Number(effectiveFillOpacity.toFixed(3)).toString() }
           : {}),
       });
     }
 
     const stroke = normalizeColorToken(state.stroke);
     const strokeWidth = Number.parseFloat(state.strokeWidth);
-    const strokeOpacity = Number.parseFloat(state.strokeOpacity);
+    const rawStrokeOpacity = Number.parseFloat(state.strokeOpacity);
+    const effectiveStrokeOpacity =
+      (Number.isNaN(rawStrokeOpacity) ? 1 : Math.max(0, Math.min(1, rawStrokeOpacity))) *
+      elementOpacity;
     const scale = matrixScaleFactor(matrix);
     if (
       isPaintedValue(stroke) &&
       (Number.isNaN(strokeWidth) || strokeWidth > 0) &&
-      (Number.isNaN(strokeOpacity) || strokeOpacity > 0) &&
+      effectiveStrokeOpacity > 0 &&
       scale > 0
     ) {
       const width = (Number.isNaN(strokeWidth) ? 1 : strokeWidth) * scale;
@@ -348,7 +474,13 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
       }
       const outlineD = outline.toSVG(PRECISION);
       if (outlineD.trim()) {
-        outputPaths.push({ d: outlineD, fill: resolvePaintColor(stroke) });
+        outputPaths.push({
+          d: outlineD,
+          fill: resolvePaintColor(stroke, strict),
+          ...(strict && effectiveStrokeOpacity < 1
+            ? { opacity: Number(effectiveStrokeOpacity.toFixed(3)).toString() }
+            : {}),
+        });
       }
     }
   };
@@ -357,6 +489,7 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
     element: Element,
     inherited: PaintState,
     parentMatrix: Matrix2D,
+    inheritedOpacity: number,
     depth: number,
   ): void => {
     const tag = element.tagName;
@@ -374,11 +507,12 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
       return;
     }
     const state = readPaintState(element, inherited);
+    const elementOpacity = readElementOpacity(element, inheritedOpacity);
     const localMatrix = parseSvgTransform(element.getAttribute('transform'));
     const matrix = multiplyMatrices(parentMatrix, localMatrix);
 
     if (SHAPE_TAGS.has(tag)) {
-      emitShape(element, state, matrix);
+      emitShape(element, state, matrix, elementOpacity);
       return;
     }
     if (tag === 'use') {
@@ -396,23 +530,24 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
       const x = numberAttr(element, 'x');
       const y = numberAttr(element, 'y');
       const usedMatrix = multiplyMatrices(matrix, translateMatrix(x, y));
-      walk(target, state, usedMatrix, depth + 1);
+      walk(target, state, usedMatrix, elementOpacity, depth + 1);
       return;
     }
     for (let i = 0; i < element.childNodes.length; i += 1) {
       const child = element.childNodes.item(i);
       if (child && child.nodeType === 1) {
-        walk(child as Element, state, matrix, depth);
+        walk(child as Element, state, matrix, elementOpacity, depth);
       }
     }
   };
 
   const rootState = readPaintState(root, DEFAULT_PAINT_STATE);
+  const rootOpacity = readElementOpacity(root, 1);
   const rootMatrix = parseSvgTransform(root.getAttribute('transform'));
   for (let i = 0; i < root.childNodes.length; i += 1) {
     const child = root.childNodes.item(i);
     if (child && child.nodeType === 1) {
-      walk(child as Element, rootState, rootMatrix, 0);
+      walk(child as Element, rootState, rootMatrix, rootOpacity, 0);
     }
   }
 
@@ -425,7 +560,7 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
       (path) =>
         `<path d="${escapeAttribute(path.d)}" fill="${escapeAttribute(path.fill)}"${
           path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : ''
-        }/>`,
+        }${path.opacity ? ` fill-opacity="${escapeAttribute(path.opacity)}"` : ''}/>`,
     )
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${escapeAttribute(viewBox)}">${body}</svg>`;

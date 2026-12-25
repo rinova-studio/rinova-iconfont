@@ -1,16 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import SvgGlyph from '../SvgGlyph.vue';
+import { shouldPreserveAiSvgColor } from '../../utils/svg';
+
 const props = defineProps<{ svg: string; size?: number }>();
-// 保留组和根节点继承的 fill="none"，避免把线稿预览成实心。
-const mono = computed(() =>
-  props.svg
-    .replace(/\b(fill|stroke)="([^"]+)"/g, (attr, key, v) =>
-      v === 'none' ? attr : key + '="currentColor"',
-    )
-    .replace(/<svg\b([^>]*)>/, (tag, attrs) =>
-      /\sfill=/.test(attrs) ? tag : '<svg fill="currentColor"' + attrs + '>',
-    ),
-);
+// 多色、渐变及显式彩色图形直接保留原色与透明背景；单色图形走继承感知的 currentColor 预览。
+const preserveColor = computed(() => shouldPreserveAiSvgColor(props.svg));
 </script>
-<template><SvgGlyph :svg="mono" :size="size" preserve-color /></template>
+<template><SvgGlyph :svg="svg" :size="size" :preserve-color="preserveColor" /></template>

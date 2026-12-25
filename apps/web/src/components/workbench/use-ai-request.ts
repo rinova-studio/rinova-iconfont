@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type {
+  AiChatMessage,
   AiChoice,
   AiGenerationEvent,
   AiRegionSelection,
@@ -12,11 +13,26 @@ import { formatErrorMessage } from '../../utils/error-messages';
 import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 
 type Request =
-  | { kind: 'create'; count: number; prompt: string; style?: string; projectId: string; referenceIconId?: string }
-  | { kind: 'patch'; prompt: string; selection?: AiRegionSelection; svg: string };
+  | {
+      kind: 'create';
+      count: number;
+      prompt: string;
+      style?: string;
+      projectId: string;
+      referenceIconId?: string;
+      messages?: AiChatMessage[];
+    }
+  | {
+      kind: 'patch';
+      prompt: string;
+      selection?: AiRegionSelection;
+      svg: string;
+      messages?: AiChatMessage[];
+    };
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
   propose: (svg: string, summary: string) => void,
+  onReply?: (reply: string, reasoning?: string) => void,
 ) {
   const auth = useAuthStore();
   const status = ref<AiStatusResponse>();
@@ -91,7 +107,7 @@ export function useAiRequest(
         ? '已停止重绘，原图已保留。'
         : count
           ? '已停止生成，保留了 ' + count + ' 枚可用方案。'
-          : '已停止生成。';
+          : '已停止请求。';
     finish();
   }
   async function submit(input: Request) {
@@ -107,41 +123,50 @@ export function useAiRequest(
     running.value = input.kind;
     count = rejected = 0;
     error.value = '';
-    message.value = '正在确认模型';
+    message.value = '';
     const reasoningEffort = validEffort(effort.value);
     try {
       const next = await aiApi.getStatus(signal);
       if (active !== token) return;
       update(next, previous);
-      const params = { modelKey: previous.key, ...(reasoningEffort ? { reasoningEffort } : {}) };
+      const params = {
+        modelKey: previous.key,
+        ...(reasoningEffort ? { reasoningEffort } : {}),
+        ...(input.messages && input.messages.length > 0 ? { messages: input.messages } : {}),
+      };
       if (input.kind === 'patch') {
-        message.value = input.selection ? '正在重绘选区' : '正在调整当前图标';
         const edit = { svg: input.svg, prompt: input.prompt, ...params };
+        let streamedReasoning = '';
+        const handleEvent = (event: AiGenerationEvent) => {
+          if (active !== token) return;
+          if (event.type === 'reasoning') streamedReasoning = event.text;
+          receive(event);
+        };
         const result = input.selection
-          ? await aiApi.editRegion({ ...edit, selection: input.selection }, signal)
-          : await aiApi.editIcon(edit, signal);
+          ? await aiApi.editRegion({ ...edit, selection: input.selection }, signal, handleEvent)
+          : await aiApi.editIcon(edit, signal, handleEvent);
         if (active !== token) return;
+        if (result?.mode === 'reply' || (!result?.svg && result?.reply)) {
+          onReply?.(result.reply ?? result.summary, result.reasoning ?? (streamedReasoning || undefined));
+          message.value = '';
+          return;
+        }
         if (!result?.svg || typeof result.svg !== 'string') throw new Error('未收到可用的图形');
         propose(result.svg, result.summary);
         message.value = '';
         return;
       }
-      message.value = '正在提交描述';
-      const { kind, ...body } = input;
+      const { kind, messages: _messages, ...body } = input;
+      let streamedReply = '';
+      let streamedReasoning = '';
       await aiApi.streamGeneration({ ...body, ...params }, signal, (event) => {
         if (active !== token) return;
         switch (event.type) {
-          case 'started':
-            message.value = '正在连接模型';
+          case 'reasoning':
+            streamedReasoning = event.text;
             break;
-          case 'connected':
-            message.value = '已连接，等待回复';
-            break;
-          case 'activity':
-            message.value = '模型正在回复';
-            break;
-          case 'candidates':
-            message.value = '正在接收方案';
+          case 'reply':
+            streamedReply = event.text;
             break;
           case 'candidate':
             count++;
@@ -150,14 +175,22 @@ export function useAiRequest(
             rejected++;
             break;
           case 'done': {
+            if (event.mode === 'reply' || (!count && !rejected && streamedReply)) {
+              message.value = '';
+              onReply?.(streamedReply, streamedReasoning || undefined);
+              break;
+            }
             const missing = Math.max(0, event.rejectedCount - rejected);
-            message.value = [
-              '已生成 ' + count + ' 枚',
-              rejected ? rejected + ' 枚未通过校验' : '',
-              missing ? missing + ' 枚未返回' : '',
-            ]
-              .filter(Boolean)
-              .join('，');
+            message.value =
+              rejected || missing
+                ? [
+                    '已生成 ' + count + ' 枚',
+                    rejected ? rejected + ' 枚未通过校验' : '',
+                    missing ? missing + ' 枚未返回' : '',
+                  ]
+                    .filter(Boolean)
+                    .join('，')
+                : '';
             break;
           }
         }

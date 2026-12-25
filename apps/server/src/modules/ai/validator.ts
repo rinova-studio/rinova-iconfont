@@ -2,8 +2,6 @@ import type { AiRegionSelection } from '@rinova/shared';
 import {
   initStrokeOutline,
   outlineWithEngine,
-  analyzeSvgColors,
-  convertToMonochrome,
   sanitizeSvg,
   SvgEngineError,
 } from '@rinova/svg-engine';
@@ -12,9 +10,11 @@ const MAX_SVG_BYTES = 64 * 1024;
 const MAX_PATH_CHARS = 3000;
 const MAX_PRIMITIVES = 48;
 
-const OFF_TOPIC_PATTERNS: RegExp[] = [
+const NON_ICON_TASK_PATTERNS: RegExp[] = [
   /写一篇|写文章|写论文|写周报|写邮件|写故事|写小说|写诗歌|写检讨|写演讲稿/i,
-  /翻译成|总结这段|帮我改简历|写一份合同|写代码|写一个函数|写\s*sql|写\s*python|写\s*javascript/i,
+  /翻译成|总结这段|帮我改简历|写一份合同|写代码|写一个函数|写一段\s*(?:代码|脚本|程序)|写\s*sql|写\s*python|写\s*javascript|写\s*typescript/i,
+  /(?:帮我|替我|立即|直接)(?:删除|清空|归档|永久删除).*(?:项目|所有图标|全部图标|草稿|成员|账号)/i,
+  /(?:帮我|替我|立即|直接)(?:发布|导出|恢复|还原).*(?:版本|备份|整站)/i,
   /\b(write\s+an?\s+(article|essay|blog|email|story|poem|report)|summarize\s+this|translate\s+into)\b/i,
 ];
 
@@ -44,12 +44,29 @@ export interface ValidatedAiSvg {
   repaired: boolean;
 }
 
+export interface ParsedAiTurn {
+  mode: 'reply' | 'generate' | 'edit';
+  reply?: string;
+  concept?: string;
+  summary?: string;
+  svg?: string;
+  candidates: RawAiCandidate[];
+}
+
+export function isNonIconTaskPrompt(prompt: string): boolean {
+  const normalized = prompt.trim();
+  if (!normalized) {
+    return false;
+  }
+  return NON_ICON_TASK_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
 export function isOffTopicIconPrompt(prompt: string): boolean {
   const normalized = prompt.trim();
   if (normalized.length < 2) {
     return true;
   }
-  return OFF_TOPIC_PATTERNS.some((pattern) => pattern.test(normalized));
+  return isNonIconTaskPrompt(normalized);
 }
 
 export function hasDangerousMarkup(content: string): boolean {
@@ -114,12 +131,89 @@ export function parseCandidatesFromModelOutput(
         ? obj.name.trim().slice(0, 40)
         : `方案 ${result.length + 1}`;
     const feature =
-      typeof obj.feature === 'string' && /^[\p{Script=Han} ，。、]{2,30}$/u.test(obj.feature)
-        ? obj.feature
+      typeof obj.feature === 'string' &&
+      /^[\p{L}\p{N}# ，。、·/_()+-]{2,40}$/u.test(obj.feature.trim()) &&
+      !hasDangerousMarkup(obj.feature)
+        ? obj.feature.trim()
         : undefined;
     result.push({ name, feature, svg: obj.svg.trim() });
   }
   return result;
+}
+
+const REPLY_ACTIONS = new Set(['reply', 'chat', 'clarify', 'ask', 'refuse']);
+
+export function sanitizePublicReplyText(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const cleaned = raw.replace(/\r\n/g, '\n').trim();
+  if (!cleaned || hasDangerousMarkup(cleaned) || /<svg\b/i.test(cleaned)) {
+    return undefined;
+  }
+  return cleaned.slice(0, 2000);
+}
+
+export function parseAiTurnFromModelOutput(
+  rawText: string,
+  preserveInvalid = false,
+): ParsedAiTurn {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { mode: 'generate', candidates: [] };
+  }
+  const parsed = extractJsonPayload(trimmed);
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const record = parsed as Record<string, unknown>;
+    const action = typeof record.action === 'string' ? record.action.trim().toLowerCase() : '';
+    const reply =
+      sanitizePublicReplyText(record.reply) ?? sanitizePublicReplyText(record.message);
+    const concept = sanitizePublicReplyText(record.concept);
+    const summary = sanitizePublicReplyText(record.summary);
+
+    if (REPLY_ACTIONS.has(action)) {
+      return {
+        mode: 'reply',
+        reply: reply ?? summary ?? concept ?? '请问需要生成或修改什么样的图标？',
+        candidates: [],
+      };
+    }
+
+    if (Array.isArray(record.candidates)) {
+      if (record.candidates.length === 0 && (reply || concept)) {
+        return { mode: 'reply', reply: reply ?? concept, candidates: [] };
+      }
+      return {
+        mode: 'generate',
+        reply,
+        concept,
+        candidates: parseCandidatesFromModelOutput(trimmed, preserveInvalid),
+      };
+    }
+
+    if (typeof record.svg === 'string' && record.svg.trim().includes('<svg')) {
+      return {
+        mode: 'edit',
+        reply,
+        summary: summary ?? reply,
+        svg: record.svg.trim(),
+        candidates: parseCandidatesFromModelOutput(trimmed, preserveInvalid),
+      };
+    }
+
+    if (reply) {
+      return { mode: 'reply', reply, candidates: [] };
+    }
+    return { mode: 'generate', candidates: [] };
+  }
+
+  // 非 JSON 纯文本聊天回退：排除半截 JSON 或代码块格式异常
+  const looksLikeJson = /^(?:```(?:json)?\b|\s*[{[])/i.test(trimmed);
+  if (!looksLikeJson) {
+    const plain = sanitizePublicReplyText(trimmed);
+    if (plain && plain.length >= 1) {
+      return { mode: 'reply', reply: plain, candidates: [] };
+    }
+  }
+  return { mode: 'generate', candidates: [] };
 }
 
 function measureSvgComplexity(svg: string): { pathLength: number; primitiveCount: number } {
@@ -146,7 +240,7 @@ function normalizeViewBoxIfMissing(svg: string): { svg: string; changed: boolean
 export function validateAndRepairAiSvg(
   rawSvg: string,
   engine?: Engine,
-  region = false,
+  _region = false,
 ): ValidatedAiSvg {
   if (Buffer.byteLength(rawSvg, 'utf8') > MAX_SVG_BYTES) {
     throw new Error('SVG 体积超过 64KB 上限');
@@ -180,21 +274,7 @@ export function validateAndRepairAiSvg(
       .join(' ') !== '0 0 24 24'
   )
     throw new Error('画板须为 24×24');
-  let finalSvg = sanitized.sanitizedSvg;
-  const colorInfo = analyzeSvgColors(finalSvg);
-  if (colorInfo.isMulticolor) {
-    if (region) throw new Error('局部修改仅支持单色图形');
-    try {
-      finalSvg = convertToMonochrome(finalSvg);
-      const rechecked = sanitizeSvg(finalSvg);
-      finalSvg = rechecked.sanitizedSvg;
-      repaired = true;
-    } catch {
-      throw new Error('包含多色图形且自动转单色失败，不符合字体兼容性要求');
-    }
-  }
-
-  if (engine) finalSvg = convertToMonochrome(finalSvg);
+  const finalSvg = sanitized.sanitizedSvg;
   const complexity = measureSvgComplexity(finalSvg);
   if (complexity.primitiveCount === 0) {
     throw new Error('SVG 不包含有效几何图形');

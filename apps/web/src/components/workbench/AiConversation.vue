@@ -2,23 +2,49 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
-import { atLatest, render, sendsMessage, type Workspace } from './ai-canvas';
+import {
+  atLatest,
+  render,
+  sendsMessage,
+  type ChatTurn,
+  type Revision,
+  type TimelineEntry,
+  type Workspace,
+} from './ai-canvas';
 
-const props = defineProps<{
-  subject?: Workspace;
-  subjectName?: string;
-  editing: boolean;
-  version: number;
-  comparing?: number;
-  busy: boolean;
-  blocked: boolean;
-  canSend: boolean;
-  region: boolean;
-  elapsed: number;
-  sendLabel: string;
-  stopLabel: string;
-  concept: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    subject?: Workspace;
+    subjectName?: string;
+    preTurns?: ChatTurn[];
+    activePrompt?: string;
+    liveReasoning?: string;
+    liveReply?: string;
+    liveInSubject?: boolean;
+    hasProposal?: boolean;
+    proposalSummary?: string;
+    editing: boolean;
+    version: number;
+    comparing?: number;
+    busy: boolean;
+    blocked: boolean;
+    canSend: boolean;
+    region: boolean;
+    elapsed: number;
+    sendLabel: string;
+    stopLabel: string;
+    concept: string;
+  }>(),
+  {
+    preTurns: () => [],
+    activePrompt: '',
+    liveReasoning: '',
+    liveReply: '',
+    liveInSubject: false,
+    hasProposal: false,
+    proposalSummary: '',
+  },
+);
 const draft = defineModel<string>({ required: true });
 const emit = defineEmits<{
   send: [];
@@ -27,7 +53,12 @@ const emit = defineEmits<{
   restore: [id: number];
 }>();
 const resolvedSubjectName = computed(
-  () => props.subjectName?.trim() || props.subject?.candidate.name.trim() || props.subject?.initialName || props.subject?.candidate.suggestedSlug || '',
+  () =>
+    props.subjectName?.trim() ||
+    props.subject?.candidate.name.trim() ||
+    props.subject?.initialName ||
+    props.subject?.candidate.suggestedSlug ||
+    '',
 );
 const topic = computed(() =>
   props.subject
@@ -36,18 +67,81 @@ const topic = computed(() =>
 );
 const placeholder = computed(() =>
   !props.subject
-    ? '描述用途、轮廓和希望保留的细节'
+    ? '自由聊天交流，或描述要生成的单色/彩色图标…'
     : props.region
       ? '描述选区内要修改的内容'
-      : '基于 V' + props.version + ' 继续修改…',
+      : '自由聊天交流，或基于 V' + props.version + ' 继续修改、上色…',
 );
 const suggestions = computed(() =>
   props.region
-    ? ['圆润选中轮廓', '简化选区细节']
+    ? ['圆润选中轮廓', '调整选区配色']
     : props.subject
-      ? ['简化轮廓', '加粗线条']
-      : ['线性图标', '实心剪影'],
+      ? ['简化轮廓', '加粗线条', '改为彩色配色']
+      : ['线性图标', '彩色图标', '聊聊配色建议'],
 );
+type ResolvedTimelineEntry =
+  | ChatTurn
+  | {
+      id: string;
+      kind: 'revision';
+      rev: Revision;
+    };
+
+const subjectEntries = computed<ResolvedTimelineEntry[]>(() => {
+  if (!props.subject) return [];
+  const raw: TimelineEntry[] = props.subject.entries?.length
+    ? props.subject.entries
+    : props.subject.versions.map((v) => ({
+        id: `rev-${v.id}`,
+        kind: 'revision' as const,
+        versionId: v.id,
+      }));
+  const resolved: ResolvedTimelineEntry[] = [];
+  for (const entry of raw) {
+    if (entry.kind === 'chat') {
+      resolved.push(entry);
+    } else {
+      const rev = props.subject.versions[entry.versionId - 1];
+      if (rev) {
+        resolved.push({ id: entry.id, kind: 'revision', rev });
+      }
+    }
+  }
+  return resolved;
+});
+function revisionBodyText(v: Revision): string {
+  if (v.id === 1 && !props.editing) {
+    if (v.reply) return v.reply;
+    if (props.concept) return props.concept;
+    return '可以切换方案，或接着修改当前图标。';
+  }
+  return v.reply || v.summary;
+}
+const showLiveTurn = computed(
+  () =>
+    !props.liveInSubject &&
+    Boolean(
+      props.activePrompt &&
+        (props.busy || props.hasProposal || props.liveReasoning || props.liveReply),
+    ),
+);
+const liveAnswerText = computed(() => {
+  if (props.hasProposal) {
+    const lead = props.liveReply || props.proposalSummary;
+    return lead ? `${lead}，请在画布对比后确认。` : '请在画布对比后确认。';
+  }
+  return props.liveReply || (!props.subject ? props.concept : '');
+});
+const collapsedReasoning = ref(new Set<string>());
+function isCollapsed(key: string): boolean {
+  return collapsedReasoning.value.has(key);
+}
+function toggleReasoning(key: string) {
+  const next = new Set(collapsedReasoning.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  collapsedReasoning.value = next;
+}
 const flow = ref<HTMLElement>(),
   content = ref<HTMLElement>(),
   composer = ref<HTMLElement>();
@@ -74,6 +168,18 @@ watch(
   () => props.subject?.candidate.id,
   (id, last) => {
     if (last || !id) void nextTick(toEnd);
+  },
+);
+watch(
+  [
+    () => props.liveReasoning,
+    () => props.liveReply,
+    () => props.activePrompt,
+    () => props.preTurns.length,
+    () => props.subject?.entries.length,
+  ],
+  () => {
+    void nextTick(layout);
   },
 );
 function suggest(s: string) {
@@ -132,50 +238,190 @@ onBeforeUnmount(() => {
     <div ref="flow" class="flow" tabindex="0" aria-label="对话历史" @scroll.passive="onScroll">
       <div ref="content" class="messages">
         <slot name="intro" />
-        <article v-for="v in subject?.versions" :key="v.id">
-          <p v-if="v.prompt" class="mine">{{ v.prompt }}</p>
+        <article v-for="turn in preTurns" :key="turn.id" data-testid="ai-chat-turn">
+          <p class="mine">{{ turn.prompt }}</p>
+          <div
+            v-if="turn.reasoning"
+            class="reasoning-box"
+            data-testid="ai-reasoning-summary"
+          >
+            <button
+              type="button"
+              class="reasoning-head"
+              :aria-expanded="!isCollapsed(turn.id)"
+              @click="toggleReasoning(turn.id)"
+            >
+              <span
+                class="reasoning-chevron"
+                :class="{ folded: isCollapsed(turn.id) }"
+                aria-hidden="true"
+                >▾</span
+              >
+              <span>推理摘要</span>
+            </button>
+            <div v-show="!isCollapsed(turn.id)" class="reasoning-content">{{ turn.reasoning }}</div>
+          </div>
           <div class="answer">
             <AppIcon name="sparkle" :size="16" />
-            <div>
-              <p v-if="v.id === 1 && concept">{{ concept }}</p>
-              {{ v.id === 1 && !editing ? '可以切换方案，或接着修改当前图标。' : v.summary }}
+            <div class="answer-text">{{ turn.reply }}</div>
+          </div>
+        </article>
+        <template v-for="entry in subjectEntries" :key="entry.id">
+          <article v-if="entry.kind === 'chat'" data-testid="ai-chat-turn">
+            <p class="mine">{{ entry.prompt }}</p>
+            <div
+              v-if="entry.reasoning"
+              class="reasoning-box"
+              data-testid="ai-reasoning-summary"
+            >
+              <button
+                type="button"
+                class="reasoning-head"
+                :aria-expanded="!isCollapsed(entry.id)"
+                @click="toggleReasoning(entry.id)"
+              >
+                <span
+                  class="reasoning-chevron"
+                  :class="{ folded: isCollapsed(entry.id) }"
+                  aria-hidden="true"
+                  >▾</span
+                >
+                <span>推理摘要</span>
+              </button>
+              <div v-show="!isCollapsed(entry.id)" class="reasoning-content">
+                {{ entry.reasoning }}
+              </div>
+            </div>
+            <div class="answer">
+              <AppIcon name="sparkle" :size="16" />
+              <div class="answer-text">{{ entry.reply }}</div>
+            </div>
+          </article>
+          <article v-else>
+            <p v-if="entry.rev.prompt" class="mine">{{ entry.rev.prompt }}</p>
+            <div
+              v-if="entry.rev.reasoning"
+              class="reasoning-box"
+              data-testid="ai-reasoning-summary"
+            >
+              <button
+                type="button"
+                class="reasoning-head"
+                :aria-expanded="!isCollapsed(entry.id)"
+                @click="toggleReasoning(entry.id)"
+              >
+                <span
+                  class="reasoning-chevron"
+                  :class="{ folded: isCollapsed(entry.id) }"
+                  aria-hidden="true"
+                  >▾</span
+                >
+                <span>推理摘要</span>
+              </button>
+              <div v-show="!isCollapsed(entry.id)" class="reasoning-content">
+                {{ entry.rev.reasoning }}
+              </div>
+            </div>
+            <div class="answer">
+              <AppIcon name="sparkle" :size="16" />
+              <div class="answer-text">
+                <p
+                  v-if="
+                    entry.rev.id === 1 &&
+                    !editing &&
+                    entry.rev.reply &&
+                    concept &&
+                    concept !== entry.rev.reply
+                  "
+                >
+                  {{ concept }}
+                </p>
+                {{ revisionBodyText(entry.rev) }}
+              </div>
+            </div>
+            <div
+              class="ver"
+              :class="{ marked: entry.rev.id === version || entry.rev.id === comparing }"
+            >
+              <button
+                class="snapshot"
+                :disabled="entry.rev.id === version || busy || blocked"
+                :aria-label="
+                  'V' + entry.rev.id + ' ' + (entry.rev.id === version ? '当前版本' : '与当前对比')
+                "
+                @click="emit('compare', entry.rev.id)"
+              >
+                <AiGlyph :svg="render(entry.rev.working)" :size="36" />
+                <span
+                  ><b
+                    >V{{ entry.rev.id }}　{{
+                      entry.rev.id === 1
+                        ? editing
+                          ? '草稿副本'
+                          : resolvedSubjectName + ' · 初稿'
+                        : entry.rev.prompt
+                    }}</b
+                  >
+                  <small
+                    >{{ entry.rev.parent ? '基于 V' + entry.rev.parent : '起始版本'
+                    }}{{
+                      entry.rev.id === version
+                        ? ' · 当前版本'
+                        : entry.rev.id === comparing
+                          ? ' · 对照中'
+                          : ''
+                    }}</small
+                  >
+                </span>
+              </button>
+              <AppIcon v-if="entry.rev.id === version" name="check" />
+              <template v-else>
+                <button
+                  class="link"
+                  :disabled="busy || blocked"
+                  @click="emit('compare', entry.rev.id)"
+                >
+                  {{ entry.rev.id === comparing ? '收起' : '对比' }}
+                </button>
+                <button
+                  class="link"
+                  :disabled="busy || blocked"
+                  @click="emit('restore', entry.rev.id)"
+                >
+                  回退
+                </button>
+              </template>
+            </div>
+          </article>
+        </template>
+        <article v-if="showLiveTurn" data-testid="ai-live-turn">
+          <p class="mine">{{ activePrompt }}</p>
+          <div
+            v-if="liveReasoning"
+            class="reasoning-box streaming"
+            data-testid="ai-reasoning-summary"
+          >
+            <button
+              type="button"
+              class="reasoning-head"
+              :aria-expanded="!isCollapsed('__live__')"
+              @click="toggleReasoning('__live__')"
+            >
+              <span
+                class="reasoning-chevron"
+                :class="{ folded: isCollapsed('__live__') }"
+                aria-hidden="true"
+                >▾</span
+              >
+              <span>推理摘要</span>
+            </button>
+            <div v-show="!isCollapsed('__live__')" class="reasoning-content">
+              {{ liveReasoning }}
             </div>
           </div>
-          <div class="ver" :class="{ marked: v.id === version || v.id === comparing }">
-            <button
-              class="snapshot"
-              :disabled="v.id === version || busy || blocked"
-              :aria-label="'V' + v.id + ' ' + (v.id === version ? '当前版本' : '与当前对比')"
-              @click="emit('compare', v.id)"
-            >
-              <AiGlyph :svg="render(v.working)" :size="36" />
-              <span
-                ><b
-                  >V{{ v.id }}　{{
-                    v.id === 1
-                      ? editing
-                        ? '草稿副本'
-                        : resolvedSubjectName + ' · 初稿'
-                      : v.prompt
-                  }}</b
-                >
-                <small
-                  >{{ v.parent ? '基于 V' + v.parent : '起始版本'
-                  }}{{
-                    v.id === version ? ' · 当前版本' : v.id === comparing ? ' · 对照中' : ''
-                  }}</small
-                >
-              </span>
-            </button>
-            <AppIcon v-if="v.id === version" name="check" />
-            <template v-else>
-              <button class="link" :disabled="busy || blocked" @click="emit('compare', v.id)">
-                {{ v.id === comparing ? '收起' : '对比' }}
-              </button>
-              <button class="link" :disabled="busy || blocked" @click="emit('restore', v.id)">
-                回退
-              </button>
-            </template>
+          <div v-if="liveAnswerText" class="answer">
+            <AppIcon name="sparkle" :size="16" />
+            <div class="answer-text">{{ liveAnswerText }}</div>
           </div>
         </article>
         <slot name="feedback" />
@@ -323,6 +569,41 @@ article {
 .answer svg {
   margin-top: 3px;
 }
+.answer-text {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+.reasoning-box {
+  margin: 0 0 10px 22px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+  background: var(--bg-subtle);
+  padding: 6px 10px 7px;
+}
+.reasoning-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.reasoning-chevron {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 0.14s ease;
+}
+.reasoning-chevron.folded {
+  transform: rotate(-90deg);
+}
+.reasoning-content {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
 .ver {
   border: 1px solid var(--line);
   border-radius: 0;
@@ -448,7 +729,8 @@ textarea:focus-visible,
   }
 }
 @media (max-width: 1150px) {
-  .ver {
+  .ver,
+  .reasoning-box {
     margin-left: 0;
   }
   .topic {

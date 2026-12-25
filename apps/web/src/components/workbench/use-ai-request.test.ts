@@ -94,3 +94,49 @@ it.each([1, 2, 3, 4])('生成按本轮数量 %i 请求，不覆盖成固定值',
   expect(send).toHaveBeenCalledTimes(1);
   expect(send.mock.calls[0]![0]).toMatchObject({ count, projectId: 'p', prompt: '山峰' });
 });
+
+it('自由聊天纯文字回复触发 onReply 且不伪造“正在思考”状态、不生成空提案', async () => {
+  const events: unknown[] = [];
+  const propose = vi.fn();
+  const onReply = vi.fn();
+  const request = scope.run(() => useAiRequest((e) => events.push(e), propose, onReply))!;
+  await request.load();
+
+  vi.spyOn(aiApi, 'streamGeneration').mockImplementationOnce(async (_input, _signal, receive) => {
+    expect(request.message.value).toBe('');
+    receive({ type: 'started' });
+    receive({ type: 'connected' });
+    receive({ type: 'activity' });
+    expect(request.message.value).toBe('');
+    receive({ type: 'reply', text: '今天天气不错！想聊点什么或者设计图标都可以。' });
+    receive({ type: 'done', rejectedCount: 0, mode: 'reply' });
+  });
+  await request.submit({ kind: 'create', projectId: 'p', prompt: '今天天气怎么样', count: 1 });
+  expect(onReply).toHaveBeenCalledWith('今天天气不错！想聊点什么或者设计图标都可以。', undefined);
+  expect(propose).not.toHaveBeenCalled();
+  expect(request.message.value).toBe('');
+
+  vi.spyOn(aiApi, 'editIcon').mockImplementationOnce(async (_input, _signal, receive) => {
+    receive?.({ type: 'reasoning', text: '用户正在讨论配色方向，暂不改动当前图标。' });
+    receive?.({ type: 'reply', text: '可以用蓝绿双色，需要我现在上色吗？' });
+    return {
+      mode: 'reply',
+      reply: '可以用蓝绿双色，需要我现在上色吗？',
+      reasoning: '用户正在讨论配色方向，暂不改动当前图标。',
+      svg: '',
+      summary: '可以用蓝绿双色，需要我现在上色吗？',
+      repaired: false,
+    };
+  });
+  await request.submit({
+    kind: 'patch',
+    svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>',
+    prompt: '这枚图标改什么颜色好看？',
+    messages: [{ role: 'user', content: '你好' }, { role: 'assistant', content: '你好！' }],
+  });
+  expect(onReply).toHaveBeenLastCalledWith(
+    '可以用蓝绿双色，需要我现在上色吗？',
+    '用户正在讨论配色方向，暂不改动当前图标。',
+  );
+  expect(propose).not.toHaveBeenCalled();
+});

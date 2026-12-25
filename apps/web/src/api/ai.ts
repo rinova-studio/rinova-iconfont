@@ -25,6 +25,7 @@ const generationErrors = {
   format: '模型返回的方案格式不完整或无法解析，请重新生成',
   interrupted: '模型连接中断，请稍后重新生成',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',
+  region_violation: '修改超出了选区或无法确认框外一致，原图已保留。请重新框选完整图形。',
   provider: '模型服务返回错误，请检查配置或稍后重试',
 };
 
@@ -77,6 +78,124 @@ export async function readGeneration(
   throw new Error(message);
 }
 
+export async function readEditStream(
+  response: Response,
+  receive: (event: AiGenerationEvent) => void,
+  trace: Trace = beginTrace(),
+  signal?: AbortSignal,
+): Promise<AiEditRegionResponse> {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    const json = (await response.json()) as AiEditRegionResponse;
+    record('ai.edit', 'success', trace);
+    return json;
+  }
+  if (!response.body || !contentType.includes('text/event-stream')) {
+    record('ai.edit', 'invalid_response', trace);
+    await response.body?.cancel();
+    throw new Error('服务未返回修改流，请检查服务版本');
+  }
+  let result: Outcome = 'interrupted';
+  let message = '调整连接中断，原图已保留';
+  let reasoning = '';
+  let reply = '';
+  let proposal: { svg: string; summary: string; repaired: boolean } | null = null;
+  try {
+    for await (const frame of readAiFrames(response.body)) {
+      if (signal?.aborted) break;
+      const event = JSON.parse(frame) as AiGenerationEvent;
+      if (event.type === 'error') {
+        if (typeof event.code === 'string' && Object.hasOwn(generationErrors, event.code)) {
+          result = event.code;
+          message =
+            event.code === 'invalid'
+              ? '修改结果未通过安全或 24×24 画板校验，已保留原稿'
+              : generationErrors[event.code];
+        } else {
+          result = 'invalid_response';
+        }
+        break;
+      }
+      if (event.type === 'started') record('ai.edit', 'started', trace);
+      if (event.type === 'reasoning') reasoning = event.text;
+      if (event.type === 'reply') reply = event.text;
+      if (event.type === 'proposal') {
+        proposal = {
+          svg: event.svg,
+          summary: event.summary,
+          repaired: event.repaired,
+        };
+      }
+      receive(event);
+      if (event.type === 'done') {
+        result = 'success';
+        if (event.mode === 'reply' || (!proposal && reply)) {
+          return {
+            mode: 'reply',
+            reply,
+            ...(reasoning ? { reasoning } : {}),
+            svg: '',
+            summary: reply,
+            repaired: false,
+          };
+        }
+        if (proposal) {
+          return {
+            mode: 'edit',
+            ...(reply ? { reply } : {}),
+            ...(reasoning ? { reasoning } : {}),
+            svg: proposal.svg,
+            summary: proposal.summary,
+            repaired: proposal.repaired,
+          };
+        }
+        result = 'invalid_response';
+        message = '未收到可用的修改结果，已保留原稿';
+        break;
+      }
+    }
+  } catch (error) {
+    if (error instanceof AiFrameError && error.reason === 'provider') {
+      result = 'provider';
+      message = generationErrors.provider;
+    }
+    if (error instanceof SyntaxError || (error instanceof AiFrameError && error.reason === 'format')) {
+      result = 'invalid_response';
+      message = '调整服务响应格式异常，已保留原稿';
+    }
+  } finally {
+    record('ai.edit', signal?.aborted ? 'cancelled' : result, trace);
+  }
+  throw new Error(message);
+}
+
+async function streamEditRequest(
+  path: '/api/ai/edit-icon' | '/api/ai/edit-region',
+  input: AiEditIconInput | AiEditRegionInput,
+  signal: AbortSignal | undefined,
+  receive: (event: AiGenerationEvent) => void,
+): Promise<AiEditRegionResponse> {
+  const trace = beginTrace();
+  try {
+    return await apiRequest(
+      path,
+      {
+        method: 'POST',
+        signal,
+        headers: { Accept: 'text/event-stream' },
+        body: JSON.stringify(input),
+      },
+      (response) => readEditStream(response, receive, trace, signal),
+      trace,
+    );
+  } catch (error) {
+    if (!trace.status || trace.status >= 400) {
+      record('ai.edit', failureKind(error, signal), trace);
+    }
+    throw error;
+  }
+}
+
 export const aiApi = {
   async streamGeneration(
     input: AiGenerateInput,
@@ -123,19 +242,33 @@ export const aiApi = {
   change(revision: number, change: AiChange): Promise<AiCatalog> {
     return apiPost('/api/admin/ai-config/catalog', { revision, change });
   },
-  editIcon(input: AiEditIconInput, signal?: AbortSignal): Promise<AiEditRegionResponse> {
-    return apiRequest('/api/ai/edit-icon', {
-      method: 'POST',
-      signal,
-      body: JSON.stringify(input),
-    });
+  editIcon(
+    input: AiEditIconInput,
+    signal?: AbortSignal,
+    receive?: (event: AiGenerationEvent) => void,
+  ): Promise<AiEditRegionResponse> {
+    if (!receive) {
+      return apiRequest('/api/ai/edit-icon', {
+        method: 'POST',
+        signal,
+        body: JSON.stringify(input),
+      });
+    }
+    return streamEditRequest('/api/ai/edit-icon', input, signal, receive);
   },
-  editRegion(input: AiEditRegionInput, signal?: AbortSignal): Promise<AiEditRegionResponse> {
-    return apiRequest('/api/ai/edit-region', {
-      method: 'POST',
-      signal,
-      body: JSON.stringify(input),
-    });
+  editRegion(
+    input: AiEditRegionInput,
+    signal?: AbortSignal,
+    receive?: (event: AiGenerationEvent) => void,
+  ): Promise<AiEditRegionResponse> {
+    if (!receive) {
+      return apiRequest('/api/ai/edit-region', {
+        method: 'POST',
+        signal,
+        body: JSON.stringify(input),
+      });
+    }
+    return streamEditRequest('/api/ai/edit-region', input, signal, receive);
   },
 
   adminGetConfig(): Promise<{ config: AiConfigSummary }> {

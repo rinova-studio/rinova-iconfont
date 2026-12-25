@@ -6,6 +6,8 @@ import {
 } from '@rinova/shared';
 import { expect, it } from 'vitest';
 import {
+  appendChatTurn,
+  buildConversationMessages,
   revise,
   restoreVersion,
   atLatest,
@@ -120,4 +122,44 @@ it('各候选单独维护显示名称与英文标识且保留初始值作为回�
   expect(second.slugTouched).toBe(false);
   expect(item.name).toBe('圆形');
   expect(item.suggestedSlug).toBe('circle');
+});
+
+it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对话上下文且不影响撤销栈', () => {
+  const preTurns = [
+    {
+      id: 'pre-1',
+      kind: 'chat' as const,
+      prompt: '聊聊天气图标的配色',
+      reasoning: '先给出色彩建议并询问是否生成。',
+      reply: '可以用暖橙搭配明黄，需要现在生成吗？',
+    },
+  ];
+  const w = workspace(item, DEFAULT_TRANSFORM, '好，生成吧', {
+    reasoning: '按确认方案绘制初稿。',
+    reply: '已生成初稿。',
+  });
+  appendChatTurn(w, {
+    prompt: '能不能再加个蓝色点缀？先说说看',
+    reply: '可以在外圈加深蓝描边，需要现在修改吗？',
+  });
+  revise(w, '按这个改', '已增加深蓝外圈', item.svg.replace('r="6"', 'r="7"'), {
+    reasoning: '保留中心圆并新增外圈颜色。',
+    reply: '已添加深蓝外圈并保留透明背景。',
+  });
+
+  expect(w.entries.map((e) => e.kind)).toEqual(['revision', 'chat', 'revision']);
+  expect(w.versions[0]?.reasoning).toBe('按确认方案绘制初稿。');
+  expect(w.versions[1]?.reasoning).toBe('保留中心圆并新增外圈颜色。');
+
+  const messages = buildConversationMessages(preTurns, w);
+  expect(messages).toEqual([
+    { role: 'user', content: '聊聊天气图标的配色' },
+    { role: 'assistant', content: '可以用暖橙搭配明黄，需要现在生成吗？' },
+    { role: 'user', content: '好，生成吧' },
+    { role: 'assistant', content: '已生成初稿。' },
+    { role: 'user', content: '能不能再加个蓝色点缀？先说说看' },
+    { role: 'assistant', content: '可以在外圈加深蓝描边，需要现在修改吗？' },
+    { role: 'user', content: '按这个改' },
+    { role: 'assistant', content: '已添加深蓝外圈并保留透明背景。' },
+  ]);
 });

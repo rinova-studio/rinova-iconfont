@@ -97,7 +97,11 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       );
       request.logGeneration?.(controller.signal.aborted ? 'client_closed' : 'success', metrics);
       if (!stream) return result;
-      send({ type: 'done', rejectedCount: result.rejectedCount });
+      send({
+        type: 'done',
+        rejectedCount: result.rejectedCount,
+        ...(result.mode ? { mode: result.mode } : {}),
+      });
     } catch (error) {
       if (controller.signal.aborted) return request.logGeneration?.('client_closed', metrics);
       const code =
@@ -123,7 +127,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       throw new AppError(
         422,
         ERROR_CODES.AI_SVG_INVALID,
-        '图形超出画板或不符合单色图标规范，请调整位置、缩放或图形。',
+        '图形超出 24×24 画板或不符合安全矢量规范，请调整位置、缩放或图形。',
       );
     }
     return { ok: true };
@@ -131,19 +135,67 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
 
   for (const path of ['/api/ai/edit-region', '/api/ai/edit-icon']) {
     app.post(path, async (request, reply) => {
-      const input = path === '/api/ai/edit-region'
-        ? parseInput(aiEditRegionSchema, request.body)
-        : parseInput(aiEditIconSchema, request.body);
+      const input =
+        path === '/api/ai/edit-region'
+          ? parseInput(aiEditRegionSchema, request.body)
+          : parseInput(aiEditIconSchema, request.body);
+      const stream = request.headers.accept?.includes('text/event-stream');
       const controller = new AbortController();
+      const metrics: GenerationMetrics = {
+        phase: 'prepare',
+        requested: 1,
+        accepted: 0,
+        rejected: 0,
+        frames: 0,
+      };
+      const response = reply.raw;
+      if (response.destroyed) return;
       const disconnect = () => controller.abort();
-      if (reply.raw.destroyed) return;
-      reply.raw.once('close', disconnect);
+      response.once('close', disconnect);
+
+      function send(event: AiGenerationEvent) {
+        if (controller.signal.aborted || response.destroyed) return;
+        if (!response.headersSent) {
+          reply.hijack();
+          response.writeHead(200, {
+            'X-Request-Id': request.id,
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no',
+            Vary: 'Accept',
+          });
+        }
+        response.write(`data: ${JSON.stringify(event)}\n\n`);
+      }
+
       try {
-        return await aiService.editRegion(input, controller.signal);
+        const result = await aiService.editRegion(
+          input,
+          controller.signal,
+          stream ? send : undefined,
+          metrics,
+        );
+        if (!stream) return result;
+        send({
+          type: 'done',
+          rejectedCount: 0,
+          mode: result.mode ?? 'edit',
+        });
       } catch (error) {
-        if (!controller.signal.aborted) throw error;
+        if (controller.signal.aborted) return;
+        if (!stream || !response.headersSent) throw error;
+        const code =
+          error instanceof AiStreamInterrupted
+            ? error.reason
+            : error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION
+              ? 'region_violation'
+              : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID
+                ? 'invalid'
+                : 'provider';
+        send({ type: 'error', code });
       } finally {
-        reply.raw.off('close', disconnect);
+        response.off('close', disconnect);
+        if (response.headersSent && !response.destroyed) response.end();
       }
     });
   }

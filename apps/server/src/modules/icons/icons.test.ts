@@ -584,3 +584,47 @@ it('名称、工作图形和变换在同一版本中保存，冲突时全部保�
   expect((await update('过期修改', SVG_HOME)).statusCode).toBe(409);
   expect((await app.inject({method:'GET',url,headers})).json<IconBody>().icon).toEqual(saved);
 });
+
+it('AI 编辑将已有单色字体图标直接改为多色后自动切换为 svg-only 并保留造型、透明背景与永久 Unicode', async () => {
+  const projectId = await createProject();
+  const monoSvg =
+    '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const first = (await commit(projectId, { svg: monoSvg, slug: 'shield-check', displayName: '校验' }))
+    .json<IconBody>().icon;
+  expect(first).toMatchObject({
+    mode: 'font',
+    isMulticolor: false,
+    unicode: 0xe001,
+  });
+
+  const multicolorSvg =
+    '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#2563EB" stroke-width="2"/><path d="M9 12l2 2 4-4" stroke="#10B981" stroke-width="2" stroke-linecap="round"/></svg>';
+  const res = await app.inject({
+    method: 'PATCH',
+    url: `/api/projects/${projectId}/icons/${first.id}`,
+    headers: { cookie: adminCookie },
+    payload: {
+      expectedVersion: first.version,
+      adjustment: {
+        svg: multicolorSvg,
+        transform: first.transform,
+      },
+    },
+  });
+  expect(res.statusCode).toBe(200);
+  const updated = res.json<IconBody>().icon;
+  expect(updated).toMatchObject({
+    id: first.id,
+    slug: 'shield-check',
+    displayName: '校验',
+    mode: 'svg-only',
+    isMulticolor: true,
+    unicode: 0xe001,
+    monochromeSvg: null,
+    monochromeStale: false,
+    version: first.version + 1,
+  });
+  expect(updated.originalSvg).toContain('fill="none"');
+  expect(updated.originalSvg).toContain('#2563EB');
+  expect(updated.originalSvg).toContain('#10B981');
+});

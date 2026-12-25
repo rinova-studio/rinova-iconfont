@@ -6,6 +6,7 @@ import {
   multiplyMatrices,
   parseViewBox,
   type AiCandidate,
+  type AiChatMessage,
   type IconTransform,
   type Matrix2D,
 } from '@rinova/shared';
@@ -15,25 +16,49 @@ export interface Revision {
   parent?: number;
   prompt: string;
   summary: string;
+  reasoning?: string;
+  reply?: string;
   base: Snapshot;
   working: Snapshot;
 }
+export interface ChatTurn {
+  id: string;
+  kind: 'chat';
+  prompt: string;
+  reasoning?: string;
+  reply: string;
+}
+export type TimelineEntry =
+  | ChatTurn
+  | {
+      id: string;
+      kind: 'revision';
+      versionId: number;
+    };
 export interface Snapshot {
   version?: number;
   svg: string;
   transform: IconTransform;
 }
-export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM, prompt = '') {
+export function workspace(
+  candidate: AiCandidate,
+  transform = DEFAULT_TRANSFORM,
+  prompt = '',
+  extra?: { reasoning?: string; reply?: string },
+) {
   const initial = { svg: candidate.svg, transform: { ...transform } };
   const versions: Revision[] = [
     {
       id: 1,
       prompt,
       summary: prompt ? candidate.feature || '初稿' : '已载入草稿副本',
+      ...(extra?.reasoning ? { reasoning: extra.reasoning } : {}),
+      ...(extra?.reply ? { reply: extra.reply } : {}),
       base: initial,
       working: initial,
     },
   ];
+  const entries: TimelineEntry[] = [{ id: 'rev-1', kind: 'revision', versionId: 1 }];
   return {
     candidate: { ...candidate },
     initialName: candidate.name,
@@ -42,12 +67,56 @@ export function workspace(candidate: AiCandidate, transform = DEFAULT_TRANSFORM,
     initial,
     current: initial as Snapshot,
     versions,
+    entries,
     draft: '',
     undo: [] as Snapshot[],
     redo: [] as Snapshot[],
   };
 }
 export type Workspace = ReturnType<typeof workspace>;
+export function appendChatTurn(
+  w: Workspace,
+  turn: { prompt: string; reasoning?: string; reply: string },
+): ChatTurn {
+  const entry: ChatTurn = {
+    id: `chat-${w.entries.length + 1}`,
+    kind: 'chat',
+    prompt: turn.prompt,
+    ...(turn.reasoning ? { reasoning: turn.reasoning } : {}),
+    reply: turn.reply,
+  };
+  w.entries.push(entry);
+  return entry;
+}
+export function buildConversationMessages(
+  preTurns: readonly ChatTurn[],
+  subject?: Workspace,
+  maxMessages = 16,
+): AiChatMessage[] {
+  const list: AiChatMessage[] = [];
+  const pushPair = (userText: string, assistantText: string) => {
+    const u = userText.trim().slice(0, 2000);
+    const a = assistantText.trim().slice(0, 2000);
+    if (!u || !a) return;
+    list.push({ role: 'user', content: u }, { role: 'assistant', content: a });
+  };
+  for (const turn of preTurns) {
+    pushPair(turn.prompt, turn.reply);
+  }
+  if (subject) {
+    for (const entry of subject.entries) {
+      if (entry.kind === 'chat') {
+        pushPair(entry.prompt, entry.reply);
+      } else {
+        const rev = subject.versions[entry.versionId - 1];
+        if (rev && rev.prompt) {
+          pushPair(rev.prompt, rev.reply || rev.summary);
+        }
+      }
+    }
+  }
+  return list.slice(-maxMessages);
+}
 export function same(a: Snapshot, b: Snapshot) {
   return (
     a.svg === b.svg &&
@@ -67,7 +136,13 @@ function setCurrent(w: Workspace, next: Snapshot) {
   w.current = next;
   w.versions[(next.version ?? 1) - 1]!.working = next;
 }
-export function revise(w: Workspace, prompt: string, summary: string, svg: string) {
+export function revise(
+  w: Workspace,
+  prompt: string,
+  summary: string,
+  svg: string,
+  extra?: { reasoning?: string; reply?: string },
+) {
   const id = w.versions.length + 1;
   const next = { ...acceptPatch(svg, w.current.transform), version: id };
   if (same(w.current, next)) return;
@@ -76,9 +151,12 @@ export function revise(w: Workspace, prompt: string, summary: string, svg: strin
     parent: w.current.version ?? 1,
     prompt,
     summary,
+    ...(extra?.reasoning ? { reasoning: extra.reasoning } : {}),
+    ...(extra?.reply ? { reply: extra.reply } : {}),
     base: next,
     working: next,
   });
+  w.entries.push({ id: `rev-${id}`, kind: 'revision', versionId: id });
   commit(w, next);
 }
 export function restoreVersion(w: Workspace, id: number) {

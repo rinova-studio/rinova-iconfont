@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SvgEngineError } from './errors.js';
-import { outlineStrokes } from './stroke-outline.js';
+import { initStrokeOutline, outlineStrokes, outlineWithEngine } from './stroke-outline.js';
 
 function pathDataList(svg: string): string[] {
   return Array.from(svg.matchAll(/<path[^>]*\sd="([^"]*)"/g), (match) => match[1]!);
@@ -126,5 +126,27 @@ describe('outlineStrokes', () => {
     await expect(
       outlineStrokes('<svg viewBox="0 0 24 24"><path d="M1 1h2" fill="none" stroke="none"/></svg>'),
     ).rejects.toThrow('SVG 不包含可轮廓化的可视图形');
+  });
+
+  it('strict mode supports multicolor fills, strokes, opacity and internal gradients while rejecting external urls', async () => {
+    const engine = await initStrokeOutline();
+    const multicolor =
+      '<svg viewBox="0 0 24 24" fill="none">' +
+      '<defs><linearGradient id="sun-g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F97316"/><stop offset="100%" stop-color="#FACC15"/></linearGradient></defs>' +
+      '<circle cx="12" cy="12" r="5" fill="url(#sun-g)" fill-opacity="0.85"/>' +
+      '<path d="M12 2v3M12 19v3" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>' +
+      '</svg>';
+    const strictOutput = outlineWithEngine(multicolor, engine, true);
+    expect(strictOutput).toContain('fill="url(#sun-g)"');
+    expect(strictOutput).toContain('fill-opacity="0.85"');
+    expect(strictOutput).toContain('fill="#2563eb"');
+
+    expect(() =>
+      outlineWithEngine(
+        '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="10" height="10" fill="url(https://evil.invalid/#g)"/></svg>',
+        engine,
+        true,
+      ),
+    ).toThrow();
   });
 });
