@@ -197,7 +197,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
-  tests/e2e:
+  test/e2e:
     devDependencies:
       '@playwright/test':
         specifier: 1.66.0
@@ -208,6 +208,45 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  test/unit:
+    devDependencies:
+      '@fastify/cookie':
+        specifier: 11.1.6
+        version: 11.1.6
+      '@fastify/multipart':
+        specifier: 10.1.10
+        version: 10.1.10
+      '@rinova/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@types/better-sqlite3':
+        specifier: 9.6.0
+        version: 9.6.0
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)
+      fastify:
+        specifier: 5.12.10
+        version: 5.12.10
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
+      pinia:
+        specifier: ^4.1.0
+        version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vue:
+        specifier: 3.5.47
+        version: 3.5.47(typescript@5.9.3)
 
 packages:
 

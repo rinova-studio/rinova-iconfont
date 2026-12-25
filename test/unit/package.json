@@ -1,0 +1,20 @@
+{
+  "name": "@rinova/unit",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/multipart": "10.1.10",
+    "@rinova/shared": "workspace:*",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.8",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
+    "fflate": "0.8.2",
+    "pinia": "^4.1.0",
+    "vitest": "5.1.2",
+    "vue": "3.5.47"
+  }
+}

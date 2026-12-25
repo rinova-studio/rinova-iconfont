@@ -62,7 +62,7 @@ rinova-iconfont：私有化图标字体管理平台：团队共享图标草稿�
 - [ ] 已核对提交范围，或说明未提交原因。没有 push。
 <!-- collab:generated END -->
 
-<!-- collab:state BEGIN config_sha=47c17424ac70 source_sha=3185383aa408 -->
+<!-- collab:state BEGIN config_sha=ca84e97f256b source_sha=5ec7822bf649 -->
 <!-- collab:state END -->
 
 ## 项目补充

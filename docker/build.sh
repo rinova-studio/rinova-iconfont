@@ -10,7 +10,7 @@ build_rinova_image() {
   revision=$(git rev-parse --verify HEAD)
   tag="rinova-iconfont:$revision-$arch"
   inputs=(.dockerignore docker/Dockerfile LICENSE package.json pnpm-workspace.yaml
-          pnpm-lock.yaml tsconfig.base.json tests/e2e/package.json
+          pnpm-lock.yaml tsconfig.base.json test/unit/package.json test/e2e/package.json
           apps/web/index.html apps/web/vite.config.ts packages/shared/src/dict/zh-icon-dict.json)
   list=$(git ls-tree -r --name-only "$revision" -- apps packages)
   while IFS= read -r file; do

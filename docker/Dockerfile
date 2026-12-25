@@ -16,7 +16,8 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/svg-engine/package.json packages/svg-engine/package.json
 COPY packages/font-compiler/package.json packages/font-compiler/package.json
-COPY tests/e2e/package.json tests/e2e/package.json
+COPY test/unit/package.json test/unit/package.json
+COPY test/e2e/package.json test/e2e/package.json
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
@@ -32,7 +33,8 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/svg-engine/package.json packages/svg-engine/package.json
 COPY packages/font-compiler/package.json packages/font-compiler/package.json
-COPY tests/e2e/package.json tests/e2e/package.json
+COPY test/unit/package.json test/unit/package.json
+COPY test/e2e/package.json test/e2e/package.json
 RUN pnpm install --prod --frozen-lockfile --filter @rinova/server...
 RUN apk del .build-deps && npm uninstall -g pnpm
 

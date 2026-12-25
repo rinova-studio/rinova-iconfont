@@ -1,11 +1,12 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "paths": { "@src/server/*": ["./src/*"] },
     "noEmit": true,
     "declaration": false,
     "sourceMap": false,
-    "rootDir": "."
+    "rootDir": "../.."
   },
-  "include": ["src/**/*.ts", "drizzle.config.ts"],
+  "include": ["../../test/unit/apps/server/**/*.test.ts", "src/**/*.ts", "drizzle.config.ts"],
   "exclude": []
 }

@@ -43,3 +43,5 @@
 使用 Node.js ≥ 22.12 和 pnpm 11.18.0，在仓库根目录首次执行 `pnpm install`，之后运行 `pnpm dev`。共享包构建一次后，打开 http://localhost:5173，前端会把 /api 请求转发到本机 3000 端口。日志按 [web] 和 [server] 区分，按 Ctrl+C 同时停止。任一服务异常退出时另一端也会停止。
 
 单独启动仍可用 `pnpm dev:web` 或 `pnpm dev:server`。
+
+单元和集成测试集中在仓库根目录 `test/unit/`，沿用 `apps/<应用名>/` 或 `packages/<包名>/` 及其内部路径，省去 `src/` 层。测试通过 `@src/<模块名>/` 引用对应模块的源码。开发自检可在仓库根目录执行 `pnpm test test/unit/apps/web/api/client.test.ts` 等增量命令。Playwright 脚本位于 `test/e2e/`，由测试角色执行 `pnpm test:e2e`。
