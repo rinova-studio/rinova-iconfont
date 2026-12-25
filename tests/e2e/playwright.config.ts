@@ -14,6 +14,7 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: {
+    actionTimeout: Number(process.env.E2E_ACTION_TIMEOUT ?? 0),
     baseURL: externalBaseUrl ?? appUrl,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

@@ -24,13 +24,13 @@ async function login(page: Page): Promise<void> {
     return;
   }
   await page.goto('/login');
-  await page.getByLabel('登录名').fill(ADMIN.username);
+  await page.getByLabel('账号').fill(ADMIN.username);
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 let mock: Server;
 let mockBase = '';
@@ -268,7 +268,7 @@ test('M3-R8-03: 登录状态暂时无法确认时显示可收起的重连弹窗�
   await dialog.getByRole('button', { name: '重新连接' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('button', { name: /管理员/ })).toBeVisible();
+  await expect(page.locator('.mast-user-name').filter({hasText:'管理员'})).toBeVisible();
 });
 
 test('M3-R8-04: 已登录页面切换时会话暂时不可用，保留当前页面不跳转登录', async ({ page }) => {

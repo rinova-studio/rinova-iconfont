@@ -56,7 +56,7 @@ function makePng(width: number, height: number): Buffer {
 
 async function loginAs(page: Page): Promise<void> {
   await page.goto('/login');
-  await page.getByLabel('登录名').fill(ADMIN.username);
+  await page.getByLabel('账号').fill(ADMIN.username);
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
@@ -186,9 +186,9 @@ test('R3-01 全站 36px 控件高度与同排对齐实测 + 交互态校验（M0
   // /login light + dark + error
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login');
-  await expect(page.getByLabel('登录名')).toBeVisible();
+  await expect(page.getByLabel('账号')).toBeVisible();
   await auditControls36(page, '/login', '1440x900');
-  await page.getByLabel('登录名').fill(ADMIN.username);
+  await page.getByLabel('账号').fill(ADMIN.username);
   await page.getByLabel('密码').fill('wrong');
   const pwInput = page.getByLabel('密码');
   const hDefault = await pwInput.evaluate((el) => el.getBoundingClientRect().height);

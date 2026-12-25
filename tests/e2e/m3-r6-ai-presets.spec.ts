@@ -15,14 +15,14 @@ async function login(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 let mock: Server;
 let mockBase = '';
@@ -60,7 +60,7 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => mock.close(() => resolve()));
 });
 
-test('M3-R6-01: AI 供应商预设回填、本地模型拉取、筛选与手动填写兜底', async ({ page }) => {
+test('M3-R6-01: AI 供应商协议选项与地址保留、本地模型拉取、筛选与手动填写兜底', async ({ page }) => {
   await login(page);
   await page.goto('/admin');
   await page.getByTestId('admin-tab-ai').click();
@@ -68,35 +68,23 @@ test('M3-R6-01: AI 供应商预设回填、本地模型拉取、筛选与手动�
   await expect(panel).toBeVisible();
   await expect(panel.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 
-  // 第 7 轮适配：多模型配置把预设移入「添加服务商」弹窗，预设下拉不再有独立 aria-label。
+  // 当前是单一协议下拉 + 手填 URL。切换协议不能意外改写自定义地址。
   await panel.getByRole('button', { name: '＋ 添加服务商' }).click();
   const dialog = page.getByRole('dialog', { name: '添加服务商' });
-  await expect(dialog).toBeVisible();
-  const preset = dialog.getByRole('combobox').nth(1);
-  await preset.click();
-  await expect(page.getByRole('option')).toHaveCount(15);
-  await page.getByRole('option', { name: /DeepSeek/ }).click();
-  await expect(dialog.getByTestId('ai-base-url-input')).toHaveValue('https://api.deepseek.com/v1');
-
-  await preset.click();
-  await page.getByRole('option', { name: /智谱/ }).click();
-  await expect(dialog.getByTestId('ai-base-url-input')).toHaveValue('https://open.bigmodel.cn/api/paas/v4');
-
-  await dialog.getByTestId('ai-base-url-input').fill('https://example.invalid/custom');
-  await expect(preset).toContainText('自定义服务地址');
-
-  await dialog.getByRole('combobox').nth(0).click();
-  await page.getByRole('option', { name: '本地（可免密）' }).click();
-  await preset.click();
-  await expect(page.getByRole('option')).toHaveCount(5);
-  await expect(page.getByRole('option', { name: /OpenAI/ })).toHaveCount(0);
-  await page.getByRole('option', { name: /Ollama/ }).click();
-  await expect(dialog.getByTestId('ai-base-url-input')).toHaveValue('http://127.0.0.1:11434');
-  await dialog.getByLabel('服务商名称').fill('R6 本地模拟');
-  await dialog.getByTestId('ai-base-url-input').fill(mockBase);
-  await dialog.getByRole('button', { name: '保存配置' }).click();
+  const protocol=dialog.getByLabel('接口类型');
+  await protocol.click();
+  await expect(page.getByRole('option')).toHaveText(['OpenAI 兼容（云端）','OpenAI 官方协议','Anthropic (Claude)','自定义兼容接口','本地免密（OpenAI 兼容 / vLLM / LM Studio）','本地免密（Ollama）']);
+  await page.getByRole('option',{name:'自定义兼容接口'}).click();
+  const endpoint=dialog.getByLabel(/Base URL/);
+  await endpoint.fill('https://example.invalid/custom');
+  await protocol.click();
+  await page.getByRole('option',{name:/Ollama/}).click();
+  await expect(endpoint).toHaveValue('https://example.invalid/custom');
+  await dialog.getByLabel('名称').fill('R6 本地模拟');
+  await endpoint.fill(mockBase);
+  await dialog.getByTestId('ai-dialog-submit-btn').click();
   await expect(dialog).toBeHidden();
-  await expect(panel.getByRole('heading', { name: 'R6 本地模拟' })).toBeVisible();
+  await expect(panel.getByText('R6 本地模拟',{exact:true}).first()).toBeVisible();
 
   await panel.getByRole('button', { name: '＋ 添加模型' }).click();
   const modelDialog = page.getByRole('dialog', { name: '添加模型' });

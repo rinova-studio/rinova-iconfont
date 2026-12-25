@@ -21,7 +21,7 @@ async function login(page: Page): Promise<void> {
     return;
   }
   await page.goto('/login');
-  await page.getByLabel('登录名').fill(ADMIN.username);
+  await page.getByLabel('账号').fill(ADMIN.username);
   await page.getByLabel('密码').fill(ADMIN.password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
@@ -36,7 +36,7 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 let projectId = '';
 
@@ -60,7 +60,7 @@ test('M3-R5-01: 高保真对齐后的顶栏、外观菜单、项目筛选与整�
   }
 
   await expect(page.getByTestId('home-brand-stage')).toBeVisible();
-  await expect(page.locator('.brand-mark')).toHaveAttribute('viewBox', '0 0 26 26');
+  await expect(page.locator('.mast-brand .plate-b')).toHaveAttribute('viewBox', '0 0 128 48');
   await expect(page.getByTestId('basket-trigger')).toHaveAttribute('aria-label', /图标篮 \d+/);
   await expect(page.getByTestId('basket-trigger').locator('.basket-badge')).toHaveText(/^\d+$/);
 
@@ -69,7 +69,7 @@ test('M3-R5-01: 高保真对齐后的顶栏、外观菜单、项目筛选与整�
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('button')).toHaveCount(4);
   await expect(menu.getByRole('button', { name: /雾蓝石青/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(menu.getByRole('button', { name: /夜间模式/ })).toHaveAttribute('aria-pressed', 'false');
+  await expect(menu.getByRole('switch', { name: /夜间模式/ })).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(page.getByTestId('appearance-trigger')).toBeFocused();
@@ -104,9 +104,12 @@ test('M3-R5-01: 高保真对齐后的顶栏、外观菜单、项目筛选与整�
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('M3-R5-02: 工作台进入无 TDZ、创作台返回后页签指示条恢复、顶栏图标篮受未保存守卫保护', async ({ page }) => {
+test('M3-R5-02: 工作台进入无 TDZ、创作台返回后页签指示条恢复、图标篮保留未保存编辑及切图守卫', async ({ page }) => {
   const errors = collectErrors(page);
   await login(page);
+  const projects=await (await page.request.get('/api/projects')).json();
+  projectId=projects.projects.find((p:{slug:string})=>p.slug==='r5-fidelity').id;
+  await page.route('**/api/ai/status',r=>r.fulfill({json:{enabled:true,mode:'local',provider:'ollama',model:'qa'}}));
   await page.goto('/workbench/' + projectId + '/draft');
   await expect(page.getByTestId('icon-specimen-grid')).toBeVisible();
 
@@ -126,11 +129,11 @@ test('M3-R5-02: 工作台进入无 TDZ、创作台返回后页签指示条恢复
   await tabs.getByRole('button', { name: /图标草稿/ }).click();
   await expect(page.getByTestId('icon-specimen-grid')).toBeVisible();
 
-  await page.getByTestId('wb-add-icon-btn').click();
-  const creator = page.getByTestId('inline-creator');
+  await page.getByTestId('wb-ai-create-btn').click();
+  const creator = page.locator('.studio');
   await expect(creator).toBeVisible();
-  await expect(creator.locator('#rail')).toBeVisible();
-  await expect(page.getByTestId('wb-creator-back-btn')).toHaveText(/返回图标草稿/);
+  await expect(creator.getByLabel('对话历史')).toBeVisible();
+  await expect(page.getByTestId('wb-creator-back-btn')).toHaveAccessibleName('返回草稿');
   await expect(tabs).toHaveCount(0);
   await page.getByTestId('wb-creator-back-btn').click();
   await expect(creator).toBeHidden();
@@ -147,15 +150,20 @@ test('M3-R5-02: 工作台进入无 TDZ、创作台返回后页签指示条恢复
   await expect(page.getByTestId('inspector-save-state')).toContainText(/未保存/);
 
   await page.getByTestId('basket-trigger').click();
-  const guard = page.getByRole('dialog', { name: '有未保存的修改' });
+  // 非导航抽屉可直接打开，关闭后编辑值仍在；切换图标时必须有放弃确认。
+  const basket=page.getByRole('dialog',{name:'图标篮'});
+  await expect(basket).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(basket).toBeHidden();
+  await expect(page.getByTestId('inspector-save-state')).toContainText(/未保存/);
+  await page.locator('[data-icon-slug="home"] .specimen-stage').click();
+  const guard = page.getByRole('dialog');
   await expect(guard).toBeVisible();
   await guard.getByRole('button', { name: '放弃修改' }).click();
   await expect(guard).toBeHidden();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
 
   await page.goto('/admin');
-  await expect(page.getByRole('tab')).toHaveCount(4);
+  await expect(page.locator('[data-testid^=admin-tab-]')).toHaveCount(5);
   await expect(page.locator('table')).toContainText(/已启用|已停用/);
   await expect(page.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 

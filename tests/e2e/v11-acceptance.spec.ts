@@ -27,18 +27,18 @@ async function ensureAdmin(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
   await expect(page).toHaveURL(/\/home$/);
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧路由重定向与平台管理', async ({ page }) => {
   await ensureAdmin(page);
-  await expect(page.locator('.brand-mark[viewBox="0 0 26 26"]')).toBeVisible();
+  await expect(page.locator('.mast-brand .plate-b[viewBox="0 0 128 48"]')).toBeVisible();
   const navLinks = page.locator('.mast-nav a');
   await expect(navLinks).toHaveCount(3);
 
@@ -49,7 +49,7 @@ test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧�
   await expect(page.locator('body')).toHaveClass(/theme-sage/);
 
   await page.getByTestId('appearance-trigger').click();
-  await page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ }).click();
+  await page.getByTestId('appearance-menu').getByRole('switch', { name: /夜间模式/ }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('body')).toHaveClass(/invert/);
 
@@ -59,8 +59,8 @@ test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧�
 
   await page.keyboard.press('1');
   await page.getByTestId('appearance-trigger').click();
-  const nightOff = page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ });
-  if ((await nightOff.getAttribute('aria-pressed')) === 'true') {
+  const nightOff = page.getByTestId('appearance-menu').getByRole('switch', { name: /夜间模式/ });
+  if ((await nightOff.getAttribute('aria-checked')) === 'true') {
     await nightOff.click();
   }
   await page.keyboard.press('Escape');
@@ -73,7 +73,7 @@ test('T02 & T05: 全局壳层、三套色系+夜间持久化、快捷键、旧�
   await expect(page).toHaveURL(/\/projects$/);
 
   await page.goto('/admin');
-  await expect(page.getByRole('tab')).toHaveCount(4);
+  await expect(page.locator('[data-testid^=admin-tab-]')).toHaveCount(5);
   await assertCleanCopy(page);
 });
 
@@ -120,5 +120,5 @@ test('T01 & T03 & T04: 版本号无 vv1、消费态隔离、工作台归档只�
   await expect(page.getByTestId('wb-add-icon-btn')).toHaveCount(0);
 
   await page.goto('/home');
-  await expect(page.getByTestId('home-library-wall')).toContainText('已归档');
+  await expect(page.locator('[data-project-slug="brand-core-v11"] .card-ver')).toContainText('归档');
 });

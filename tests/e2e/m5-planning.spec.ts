@@ -199,8 +199,8 @@ async function publishRelease(page: Page, projectId: string, version: string, no
 
 async function loginAs(page: Page, username: string, password: string): Promise<void> {
   await page.goto('/login');
-  await page.getByLabel('登录名').fill(username);
-  await page.getByRole('textbox', { name: '密码', exact: true }).first().fill(password);
+  await page.getByLabel('账号').fill(username);
+  await page.getByLabel('密码', { exact: true }).fill(password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
 }
@@ -213,7 +213,7 @@ async function checkNoHorizontalOverflow(page: Page, label: string): Promise<voi
   expect(metrics.scrollWidth, `${label} horizontal overflow`).toBeLessThanOrEqual(metrics.innerWidth + 1);
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test.beforeAll(async () => {
   aiMock = createServer((req, res) => {
@@ -297,7 +297,7 @@ test('M5-01 初始化、登录点阵字标、favicon 与主题联动', async ({ 
 
     await page.getByLabel('登录名').fill(ADMIN.username);
     await page.getByLabel('显示昵称').fill(ADMIN.displayName);
-    await page.getByRole('textbox', { name: '密码', exact: true }).fill(ADMIN.password);
+    await page.getByLabel('密码', { exact: true }).fill(ADMIN.password);
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
     await expect(page).toHaveURL(/\/home$/);
   } else {
@@ -355,21 +355,21 @@ test('M5-01 初始化、登录点阵字标、favicon 与主题联动', async ({ 
   await page.goto('/profile');
   await page.getByTestId('profile-logout-btn').click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('登录名').fill(ADMIN.username);
-  await page.getByRole('textbox', { name: '密码', exact: true }).fill('wrong-pw');
-  const loginRevealBtn = page.getByRole('button', { name: '显示明文', exact: true });
+  await page.getByLabel('账号').fill(ADMIN.username);
+  await page.getByLabel('密码', { exact: true }).fill('wrong-pw');
+  const loginRevealBtn = page.getByRole('button', { name: '显示', exact: true });
   await expect(loginRevealBtn).toHaveAttribute('aria-pressed', 'false');
   await loginRevealBtn.click();
-  await expect(page.getByRole('button', { name: '隐藏明文', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.getByRole('textbox', { name: '密码', exact: true }).getAttribute('type')).toBe('text');
+  await expect(page.getByRole('button', { name: '隐藏', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.getByLabel('密码', { exact: true }).getAttribute('type')).toBe('text');
   // Verify original getByLabel('密码') strict-mode compatibility (D-M5-05)
   await expect(page.getByLabel('密码')).toHaveCount(1);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page.getByRole('alert')).toContainText(/错误/);
-  await expect(page.getByLabel('登录名')).toHaveValue(ADMIN.username);
+  await expect(page.getByLabel('账号')).toHaveValue(ADMIN.username);
 
-  // Dark login screenshot + dot-R verification (D-M5-01)
-  const dotRDiag = await page.locator('.dot-r').first().evaluate((el) => {
+  // Dark login screenshot + wordmark verification (D-M5-01)
+  const dotRDiag = await page.locator('.brand .plate-b').first().evaluate((el) => {
     const svg = el as SVGSVGElement;
     const r = svg.getBoundingClientRect();
     const paths = Array.from(svg.querySelectorAll('path')).map((p) => {
@@ -383,16 +383,18 @@ test('M5-01 初始化、登录点阵字标、favicon 与主题联动', async ({ 
       paths,
     };
   });
-  console.log('[DIAG] login dot-r:', JSON.stringify(dotRDiag));
+  console.log('[DIAG] login wordmark:', JSON.stringify(dotRDiag));
   expect(dotRDiag.rect.w).toBeGreaterThanOrEqual(20);
   expect(dotRDiag.rect.h).toBeGreaterThanOrEqual(20);
-  expect(dotRDiag.viewBox).toBe('0 0 20 20');
-  expect(dotRDiag.paths.length).toBe(2);
+  expect(dotRDiag.viewBox).toBe('0 0 128 48');
+  expect(dotRDiag.paths.length).toBe(5);
   expect(dotRDiag.paths[0]!.bw).toBeGreaterThan(15);
-  await page.locator('.auth-brand-word').screenshot({ path: shot('03b-login-word-closeup.png') });
-  await page.locator('.dot-r').first().screenshot({ path: shot('03c-dot-r-only.png') });
+  await page.locator('.login-page .brand').screenshot({ path: shot('03b-login-word-closeup.png') });
+  await page.locator('.brand .plate-b').first().screenshot({ path: shot('03c-wordmark.png') });
 
-  // Shift+D dark mode shortcut must work on /login (D-M5-10)
+  // 错误后焦点回到密码输入，离开输入框再测全局快捷键。
+  await page.locator('.login-page .brand').click();
+  await page.getByLabel('密码').blur();
   await page.keyboard.press('Shift+D');
   await expect(page.locator('html')).toHaveClass(/\binvert\b/);
   await page.waitForTimeout(450);
@@ -401,15 +403,12 @@ test('M5-01 初始化、登录点阵字标、favicon 与主题联动', async ({ 
   await expect(page.locator('html')).not.toHaveClass(/\binvert\b/);
   await page.waitForTimeout(300);
 
-  await page.getByRole('textbox', { name: '密码', exact: true }).fill(ADMIN.password);
+  await page.getByLabel('密码', { exact: true }).fill(ADMIN.password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test('M5-02 首页磁印舞台、搜索优先、双视图与草稿隔离', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await loginAs(page, ADMIN.username, ADMIN.password);
-
+async function seedExamples(page: Page) {
   // Create draft-only & published projects
   draftProjectId = await createProject(page, '未发布草稿项目', `unpub-draft-${RUN}`);
   await importIcon(
@@ -456,6 +455,13 @@ test('M5-02 首页磁印舞台、搜索优先、双视图与草稿隔离', async
   }
   await publishRelease(page, pubProjectId, '1.0.0', 'M5 基准版本');
 
+}
+
+test('M5-02 首页磁印舞台、搜索优先、双视图与草稿隔离', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await loginAs(page, ADMIN.username, ADMIN.password);
+
+  await seedExamples(page);
   await page.goto('/home');
   await expect(page.getByRole('button', { name: '进入 基础界面库' }).first()).toBeVisible();
   await expect(page.getByText('未发布草稿项目')).toHaveCount(0);
@@ -529,6 +535,7 @@ test('M5-02 首页磁印舞台、搜索优先、双视图与草稿隔离', async
 test('M5-03 消费库 Subgrid 对齐、主动多选底栏、图标篮与缩放边界检查', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginAs(page, ADMIN.username, ADMIN.password);
+  if (!pubProjectId || !draftProjectId) await seedExamples(page);
   await page.goto(`/use/${pubProjectId}`);
   await expect(page.locator('.specimen-tile').first()).toBeVisible();
 
@@ -632,6 +639,7 @@ test('M5-03 消费库 Subgrid 对齐、主动多选底栏、图标篮与缩放�
 test('M5-04 工作台添加图标四项菜单与全部四种单层弹窗', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginAs(page, ADMIN.username, ADMIN.password);
+  if (!pubProjectId || !draftProjectId) await seedExamples(page);
   await page.goto(`/workbench/${draftProjectId}/draft`);
 
   // Verify Add Icon menu strictly has 4 items in exact order (no AI Creation!)
@@ -755,6 +763,7 @@ test('M5-04 工作台添加图标四项菜单与全部四种单层弹窗', async
 test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginAs(page, ADMIN.username, ADMIN.password);
+  if (!pubProjectId || !draftProjectId) await seedExamples(page);
   await page.goto('/admin?tab=ai');
   await expect(page.getByTestId('admin-ai-config')).toBeVisible();
 
@@ -1029,6 +1038,13 @@ test('M5-08 登录设备管理（A/B/C 多上下文隔离、异常与权限边�
   const ctxAdmin = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 
   try {
+    const setup=await browser.newPage();
+    await loginAs(setup,ADMIN.username,ADMIN.password);
+    MEMBER.username='qa'+Date.now();
+    const newMember=await setup.request.post('/api/admin/users',{data:{username:MEMBER.username,displayName:MEMBER.displayName,role:'member'}});
+    expect(newMember.status()).toBe(201);
+    MEMBER.password=(await newMember.json()).temporaryPassword;
+    await setup.close();
     const pageA = await ctxA.newPage();
     await loginAs(pageA, MEMBER.username, MEMBER.password);
 
@@ -1121,6 +1137,7 @@ test('M5-08 登录设备管理（A/B/C 多上下文隔离、异常与权限边�
 
 test('M5-09 全站关键页面横向溢出审计（1440 / 390 / 320）', async ({ page }) => {
   await loginAs(page, ADMIN.username, ADMIN.password);
+  if (!pubProjectId || !draftProjectId) await seedExamples(page);
   const paths = [
     '/home',
     '/projects',

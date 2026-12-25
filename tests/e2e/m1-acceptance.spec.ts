@@ -17,26 +17,26 @@ let chenmoPassword = '';
 
 async function login(page: Page, username: string, password: string): Promise<void> {
   await page.goto('/login');
-  await page.getByLabel('登录名').fill(username);
+  await page.getByLabel('账号').fill(username);
   await page.getByLabel('密码').fill(password);
   await page.getByRole('button', { name: /登录/ }).click();
   await expect(page).toHaveURL(/\/home$/);
 }
 
 async function logout(page: Page): Promise<void> {
-  await page.locator('.mast-right button[aria-haspopup="menu"]').last().click();
-  await page.locator('.popover .pop-item.danger').click();
+  await page.goto('/profile');
+  await page.getByText('退出登录', { exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 
 async function createMemberAsAdmin(page: Page, username: string, displayName: string): Promise<string> {
   await page.getByRole('button', { name: /添加成员/ }).click();
-  const modal = page.getByRole('dialog', { name: '添加团队成员' });
+  const modal = page.getByRole('dialog', { name: '添加成员' });
   await expect(modal).toBeVisible();
-  await modal.getByLabel('登录账号').fill(username);
+  await modal.getByLabel('登录名').fill(username);
   await modal.getByLabel('显示昵称').fill(displayName);
   await modal.getByRole('button', { name: '创建账号' }).click();
-  const pwdCode = page.locator('.modal .code.mono').first();
+  const pwdCode = page.getByRole('dialog').locator('.code').first();
   await expect(pwdCode).toBeVisible();
   const password = (await pwdCode.textContent())?.trim() ?? '';
   expect(password.length).toBeGreaterThanOrEqual(8);
@@ -45,7 +45,7 @@ async function createMemberAsAdmin(page: Page, username: string, displayName: st
   return password;
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test('A. 初始化、登录与路由守卫', async ({ page }) => {
   await page.goto('/');
@@ -91,7 +91,7 @@ test('C. 管理员创建成员、权限隔离、停用与重置密码', async ({
   const disabledCtx = await browser.newContext();
   const disabledPage = await disabledCtx.newPage();
   await disabledPage.goto('/login');
-  await disabledPage.getByLabel('登录名').fill('chenmo');
+  await disabledPage.getByLabel('账号').fill('chenmo');
   await disabledPage.getByLabel('密码').fill(chenmoPassword);
   await disabledPage.getByRole('button', { name: /登录/ }).click();
   await expect(disabledPage.getByRole('alert')).toBeVisible();
@@ -101,31 +101,45 @@ test('C. 管理员创建成员、权限隔离、停用与重置密码', async ({
   const linxiRow = page.locator('tbody tr', { hasText: 'linxi' });
   await linxiRow.getByRole('button', { name: '重置密码' }).click();
   await page.locator('.modal').getByRole('button', { name: /重置|确认/ }).click();
-  const newPwdCode = page.locator('.modal .code.mono').first();
+  const newPwdCode = page.getByRole('dialog').locator('.code').first();
   await expect(newPwdCode).toBeVisible();
   linxiPassword = (await newPwdCode.textContent())?.trim() ?? '';
   await page.getByRole('button', { name: '我已记下' }).click();
 });
 
 test('B. 个人资料、头像与修改密码', async ({ page }) => {
-  await login(page, 'linxi', linxiPassword);
+  await login(page, ADMIN.username, ADMIN.password);
+  const account='qa'+Date.now();
+  const created=await page.request.post('/api/admin/users',{data:{username:account,displayName:'林溪',role:'member'}});
+  expect(created.status()).toBe(201);
+  let password=(await created.json()).temporaryPassword;
+  await logout(page);
+  await login(page, account, password);
   await page.goto('/profile');
   await page.getByLabel('显示昵称').fill('林溪溪');
   await page.getByRole('button', { name: '保存昵称' }).click();
   await expect(page.locator('.mast-user-name')).toContainText('林溪溪');
 
-  await page.getByLabel('当前密码').fill(linxiPassword);
-  await page.getByLabel('新密码（至少 8 位）').fill('LinxiNew123!');
+  await page.goto('/profile?tab=password');
+  await page.getByRole('textbox',{name:'当前密码',exact:true}).fill(password);
+  await page.getByRole('textbox',{name:'新密码',exact:true}).fill('LinxiNew123!');
+  await page.getByRole('textbox',{name:'确认新密码',exact:true}).fill('LinxiNew123!');
   await page.getByRole('button', { name: '更新密码' }).click();
-  await expect(page.getByLabel('当前密码')).toHaveValue('');
+  await expect(page.getByRole('textbox',{name:'当前密码',exact:true})).toHaveValue('');
   await logout(page);
-  linxiPassword = 'LinxiNew123!';
-  await login(page, 'linxi', linxiPassword);
+  password = 'LinxiNew123!';
+  await login(page, account, password);
   await expect(page.locator('.mast-user-name')).toContainText('林溪溪');
 });
 
 test('D/E/F/G. 项目、分组、导入、搜索与共享浏览', async ({ page, browser }) => {
-  await login(page, 'linxi', linxiPassword);
+  await login(page, ADMIN.username, ADMIN.password);
+  const account='qa'+Date.now();
+  const created=await page.request.post('/api/admin/users',{data:{username:account,displayName:'林溪',role:'member'}});
+  expect(created.status()).toBe(201);
+  let password=(await created.json()).temporaryPassword;
+  await logout(page);
+  await login(page, account, password);
   await page.goto('/projects');
   await page.getByTestId('create-project-btn').click();
   const createModal = page.getByRole('dialog', { name: '新建图标项目' });
@@ -162,11 +176,11 @@ test('D/E/F/G. 项目、分组、导入、搜索与共享浏览', async ({ page,
   await expect(grid.locator('[data-icon-slug="home"]')).toHaveCount(1);
   await expect(grid.locator('[data-icon-slug="search"]')).toHaveCount(1);
 
-  // DEF-M3-08: 分组筛选恢复 role="tab" / aria-selected
-  const navTab = page.getByRole('tab', { name: /导航/ });
+  // 分组侧栏选中态及过滤结果
+  const navTab = page.getByRole('button', { name: /导航 1/ });
   await expect(navTab).toBeVisible();
   await navTab.click();
-  await expect(navTab).toHaveAttribute('aria-selected', 'true');
+  await expect(navTab).toHaveClass(/\bon\b/);
   await expect(grid.locator('[data-icon-slug="home"]')).toHaveCount(1);
   await expect(grid.locator('[data-icon-slug="search"]')).toHaveCount(0);
 

@@ -24,7 +24,7 @@ async function ensureAdminLoggedIn(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
@@ -90,7 +90,7 @@ async function callMcp(
   return { status: res.status(), body: (await res.json()) as Record<string, unknown> };
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 let alphaProjectId = '';
 let alphaPlusIconId = '';
@@ -122,14 +122,16 @@ test('M3-01: PAT 个人令牌管理与 MCP 只读服务全链路（已发布隔�
   await importIconViaApi(page, alpha.id, 'secret-draft', '未发布秘密图标', MONO_STAR_SVG);
 
   // 在个人资料页创建只读 MCP 访问令牌
-  await page.goto('/profile');
+  await page.goto('/profile?tab=tokens');
   const mcpSection = page.getByTestId('profile-mcp-tokens');
   await expect(mcpSection).toBeVisible();
-  await expect(mcpSection.locator('input[type="number"]').first()).toHaveAttribute('max', '365');
-  await mcpSection.getByPlaceholder(/令牌备注名/).fill('M3 验收令牌');
-  await mcpSection.getByRole('button', { name: '生成只读令牌' }).click();
+  await mcpSection.getByLabel('令牌有效期').click();
+  await page.getByRole('option',{name:'365 天'}).click();
+  await expect(mcpSection.getByLabel('令牌有效期')).toContainText('365 天');
+  await mcpSection.getByLabel('名称').fill('M3 验收令牌');
+  await mcpSection.getByRole('button', { name: '创建令牌' }).click();
 
-  const tokenDialog = page.getByRole('dialog', { name: '只读 MCP 访问令牌已生成' });
+  const tokenDialog = page.getByRole('dialog', { name: '只读访问令牌已创建' });
   await expect(tokenDialog).toBeVisible();
   const plainToken = (await tokenDialog.locator('.code.mono').first().innerText()).trim();
   expect(plainToken).toMatch(/^rin_/);
@@ -214,13 +216,27 @@ test('M3-01: PAT 个人令牌管理与 MCP 只读服务全链路（已发布隔�
 
   // 8. 撤销令牌后立即返回 401
   await mcpSection.getByRole('button', { name: '撤销' }).first().click();
-  await expect(mcpSection).toContainText('尚未创建任何 MCP 访问令牌');
+  await page.getByRole('button',{name:'确认撤销'}).click();
+  await expect(mcpSection).toContainText('还没有创建任何访问令牌');
   const afterRevoke = await callMcp(page, plainToken, 'tools/list', {});
   expect(afterRevoke.status).toBe(401);
 });
 
+async function restoreProjects(page:Page){
+  const {projects}=await (await page.request.get('/api/projects')).json();
+  const id=(slug:string)=>projects.find((p:{slug:string})=>p.slug===slug)?.id;
+  alphaProjectId=id('m3-alpha');
+  targetProjectId=id('m3-target');
+  basketTargetProjectId=id('m3-basket-target');
+  expect(alphaProjectId).toBeTruthy();
+  const {icons}=await (await page.request.get('/api/projects/'+alphaProjectId+'/icons')).json();
+  alphaPlusIconId=icons.find((i:{slug:string})=>i.slug==='plus').id;
+  alphaHomeIconId=icons.find((i:{slug:string})=>i.slug==='home').id;
+}
+
 test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜图标直达消费态使用页', async ({ page }) => {
   await ensureAdminLoggedIn(page);
+  await restoreProjects(page);
   await expect(page.getByTestId('home-brand-stage')).toBeVisible();
 
   // 非模态外观菜单：色系 + 夜间模式 + 刷新持久化
@@ -229,7 +245,7 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   await expect(appearanceMenu).toBeVisible();
   await appearanceMenu.getByRole('button', { name: /陶土柔砂/ }).click();
   await expect(page.locator('body')).toHaveClass(/theme-terracotta/);
-  await appearanceMenu.getByRole('button', { name: /夜间模式/ }).click();
+  await appearanceMenu.getByRole('switch', { name: /夜间模式/ }).click();
   await expect(page.locator('body')).toHaveClass(/invert/);
   await page.keyboard.press('Escape');
   await expect(appearanceMenu).toBeHidden();
@@ -241,8 +257,8 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   // 恢复浅色石板蓝
   await page.getByTestId('appearance-trigger').click();
   await page.getByTestId('appearance-menu').getByRole('button', { name: /雾蓝石青/ }).click();
-  const nightRestore = page.getByTestId('appearance-menu').getByRole('button', { name: /夜间模式/ });
-  if ((await nightRestore.getAttribute('aria-pressed')) === 'true') {
+  const nightRestore = page.getByTestId('appearance-menu').getByRole('switch', { name: /夜间模式/ });
+  if ((await nightRestore.getAttribute('aria-checked')) === 'true') {
     await nightRestore.click();
   }
   await page.keyboard.press('Escape');
@@ -256,7 +272,7 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
 
   // 命中卡片展示命中标识，整卡点击进入消费态使用页并点选图标打开无蒙层检视面板
   const alphaCard = wall.locator('[data-project-slug="m3-alpha"]');
-  await expect(alphaCard).toContainText('命中 plus');
+  await expect(alphaCard).toContainText(/匹配.*plus/);
   await alphaCard.getByRole('button', { name: '进入 M3 正式图标库' }).click();
   await expect(page).toHaveURL(new RegExp('/use/' + alphaProjectId));
   await page.getByTestId('icon-specimen-grid').locator('[data-icon-slug="plus"]').click();
@@ -270,15 +286,16 @@ test('M3-02: 首页《聚焦成形》动效、非模态外观菜单、跨库搜�
   await expect(page.getByRole('button', { name: '添加图标' })).toHaveCount(0);
 
   // 打开接入指南抽屉并关闭
-  await page.getByRole('button', { name: '使用与安装指南' }).click();
+  await page.getByRole('button', { name: '接入指南' }).click();
   const guideDialog = page.getByRole('dialog');
   await expect(guideDialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(guideDialog).toBeHidden();
 });
 
-test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台、四态保存守卫与跨项目复用/图标篮', async ({ page }) => {
+test('M3-03: 项目管理整行直达、统一工作台、导入菜单、四态保存守卫与跨项目复用/图标篮', async ({ page }) => {
   await ensureAdminLoggedIn(page);
+  await restoreProjects(page);
 
   await page.goto('/projects');
   const list = page.getByTestId('projects-list');
@@ -293,18 +310,15 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
   await expect(page).toHaveURL(new RegExp('/workbench/' + alphaProjectId + '/draft'));
   await expect(page.getByTestId('icon-specimen-grid')).toBeVisible();
 
-  // 内嵌双栏创作台：默认 AI 创作优先，未启用时有明确引导提示
+  // 当前版本未启用 AI 时不显示创作入口，四项导入菜单各自打开单层弹窗。
+  await expect(page.getByTestId('wb-ai-create-btn')).toHaveCount(0);
   await page.getByTestId('wb-add-icon-btn').click();
-  const creator = page.getByTestId('inline-creator');
+  await expect(page.getByRole('menuitem')).toHaveText(['导入 SVG','外部图库','从其他项目导入','自定义图库']);
+  await page.getByTestId('add-menu-cross').click();
+  const creator=page.getByRole('dialog',{name:'从其他项目导入'});
   await expect(creator).toBeVisible();
-  await expect(page.getByTestId('ai-disabled-notice')).toBeVisible();
-  const creatorTabs = creator.getByRole('tab');
-  await expect(creatorTabs).toHaveCount(4);
-  await expect(creatorTabs.nth(0)).toHaveAttribute('aria-selected', 'true');
-  await creator.getByRole('tab', { name: '从其他项目导入' }).click();
-  await expect(creator.getByRole('tab', { name: '从其他项目导入' })).toHaveAttribute('aria-selected', 'true');
-  await expect(creator).toContainText('从其他项目导入');
-  await page.getByTestId('wb-creator-back-btn').click();
+  await expect(creator.getByLabel('来源项目')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(creator).toBeHidden();
 
   // 检视面板 + 四态保存守卫 + 切换图标三分支守卫弹窗
@@ -381,21 +395,22 @@ test('M3-03: 项目管理整行直达、统一工作台、内嵌双栏创作台�
   expect(btBody.total).toBe(0);
 });
 
-test('M3-04: 平台管理四页签、防自停用、离线同步单开关与紫韵 AI 服务配置', async ({ page }) => {
+test('M3-04: 平台管理五项导航、防自停用、离线同步单开关与紫韵 AI 服务配置', async ({ page }) => {
   await ensureAdminLoggedIn(page);
 
   await page.goto('/admin');
-  const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(4);
+  const tabs = page.locator('[data-testid^=admin-tab-]');
+  await expect(tabs).toHaveCount(5);
+  await expect(tabs.last()).toHaveText('登录日志');
 
   await expect(page.getByRole('button', { name: /添加成员/ })).toBeVisible();
   await expect(page.locator('table')).toContainText('我');
 
-  await page.getByRole('tab', { name: /备份与恢复/ }).click();
+  await page.getByTestId('admin-tab-backup').click();
   await expect(page.getByRole('button', { name: /添加成员/ })).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /离线同步/ }).click();
-  const syncSwitch = page.getByRole('switch', { name: /外部图标库离线同步开关/ });
+  await page.getByTestId('admin-tab-offline-sync').click();
+  const syncSwitch = page.getByRole('switch', { name: /外部图标库离线同步总开关/ });
   await expect(syncSwitch).toBeVisible();
 
   await page.getByTestId('admin-tab-ai').click();

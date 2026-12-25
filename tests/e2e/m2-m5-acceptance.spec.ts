@@ -38,7 +38,7 @@ async function ensureAdmin(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
@@ -82,16 +82,15 @@ test('M2–M5 关键链路：导入维护、发布交付、多来源图标库、
 
   await page.reload();
   await page.getByTestId('wb-add-icon-btn').click();
-  const creator = page.getByTestId('inline-creator');
+  await page.getByTestId('add-menu-external').click();
+  const creator = page.getByRole('dialog',{name:'外部图库'});
   await expect(creator).toBeVisible();
-  await creator.getByRole('tab', { name: '外部图标库' }).click();
-  await creator.getByLabel('搜索当前范围').fill('bolt');
-  const boltCard = creator.locator('.browse-card', { hasText: 'bolt' }).first();
+  await creator.getByTestId('ext-icon-search').fill('bolt');
+  const boltCard = creator.locator('.ext-tile', { hasText: 'bolt' }).first();
   await expect(boltCard).toBeVisible();
   await boltCard.click();
-  await creator.locator('.selection-dock').getByRole('button', { name: '加入', exact: true }).click();
-  await expect(creator).toContainText('已将 1 个图标加入');
-  await page.getByTestId('wb-creator-back-btn').click();
+  await creator.getByTestId('ext-commit-btn').click();
+  await expect(page.getByText(/已将 1 枚图标加入/).first()).toBeVisible();
   await expect(creator).toBeHidden();
   await expect(page.getByTestId('icon-specimen-grid')).toContainText('闪电');
 
@@ -119,8 +118,8 @@ test('M2–M5 关键链路：导入维护、发布交付、多来源图标库、
 
   // 平台管理：4 页签与整站备份导出验证
   await page.goto('/admin');
-  await expect(page.getByRole('tab')).toHaveCount(4);
-  await page.getByRole('tab', { name: '备份与恢复' }).click();
+  await expect(page.locator('[data-testid^=admin-tab-]')).toHaveCount(5);
+  await page.getByTestId('admin-tab-backup').click();
   const backupRes = await page.request.post('/api/admin/site-backup/export');
   expect(backupRes.status()).toBe(200);
   expect((await backupRes.body()).byteLength).toBeGreaterThan(500);

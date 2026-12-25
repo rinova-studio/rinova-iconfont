@@ -121,24 +121,23 @@ test('M5 / V1.1 离线模式：顶栏降级横幅、平台管理离线态与工�
 
   // AdminView 离线同步设置 Tab 展示离线同步单开关与说明
   await page.goto('/admin');
-  await page.getByRole('tab', { name: '离线同步设置' }).click();
+  await page.getByTestId('admin-tab-offline-sync').click();
   await expect(page.getByRole('heading', { name: '外部图标库离线同步' })).toBeVisible();
-  await expect(page.getByRole('switch', { name: '外部图标库离线同步开关' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: '外部图标库离线同步总开关' })).toBeVisible();
 
   // Workbench 内嵌创作台外部源 Tab 在断网时仍可使用已上传本地库
   await page.goto('/workbench/' + projectId + '/draft');
   await expect(page.locator('[data-testid="offline-banner"]')).toBeVisible();
   await page.getByTestId('wb-add-icon-btn').click();
-  const creator = page.getByTestId('inline-creator');
+  await page.getByTestId('add-menu-external').click();
+  const creator = page.getByRole('dialog',{name:'外部图库'});
   await expect(creator).toBeVisible();
-  await creator.getByRole('tab', { name: '外部图标库' }).click();
-  await creator.getByLabel('搜索当前范围').fill('offline');
-  const extCard = creator.locator('.browse-card', { hasText: 'offline-icon' }).first();
+  await creator.getByTestId('ext-icon-search').fill('offline');
+  const extCard = creator.locator('.ext-tile', { hasText: 'offline-icon' }).first();
   await expect(extCard).toBeVisible();
   await extCard.click();
-  await creator.locator('.selection-dock').getByRole('button', { name: '加入', exact: true }).click();
-  await expect(creator).toContainText('已将 1 个图标加入');
-  await page.getByTestId('wb-creator-back-btn').click();
+  await creator.getByTestId('ext-commit-btn').click();
+  await expect(page.getByText(/已将 1 枚图标加入/).first()).toBeVisible();
   await expect(creator).toBeHidden();
   await expect(page.getByTestId('icon-specimen-grid')).toContainText('离线图标');
 });

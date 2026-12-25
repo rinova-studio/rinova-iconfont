@@ -15,7 +15,7 @@ async function ensureAdminLoggedIn(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
@@ -26,8 +26,8 @@ async function setDarkMode(page: Page, dark: boolean): Promise<void> {
   await page.getByTestId('appearance-trigger').click();
   const menu = page.getByTestId('appearance-menu');
   await expect(menu).toBeVisible();
-  const night = menu.getByRole('button', { name: /夜间模式/ });
-  const pressed = (await night.getAttribute('aria-pressed')) === 'true';
+  const night = menu.getByRole('switch', { name: /夜间模式/ });
+  const pressed = (await night.getAttribute('aria-checked')) === 'true';
   if (pressed !== dark) {
     await night.click();
   }
@@ -42,7 +42,7 @@ async function assertNoNativeFormControls(page: Page, contextLabel: string): Pro
   await expect(page.locator('input[type="range"]'), contextLabel + ' 无原生 range').toHaveCount(0);
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/RSwitch/RSlider 专项验收', async ({ page }) => {
   await ensureAdminLoggedIn(page);
@@ -118,12 +118,12 @@ test('U08: 原生表单控件清零、RSelect Portal/换肤/键盘与 RCheckbox/
   // 5) 平台管理四页签：无原生控件 + RSwitch 44x24 直角与 Space 切换 + AI 配置 RSelect Portal 换肤
   await page.goto('/admin');
   await assertNoNativeFormControls(page, '平台管理-成员 /admin');
-  await page.getByRole('tab', { name: '备份与恢复' }).click();
+  await page.getByTestId('admin-tab-backup').click();
   await assertNoNativeFormControls(page, '平台管理-备份与恢复 /admin');
-  await page.getByRole('tab', { name: '离线同步设置' }).click();
+  await page.getByTestId('admin-tab-offline-sync').click();
   await assertNoNativeFormControls(page, '平台管理-离线同步设置 /admin');
 
-  const syncSwitch = page.getByRole('switch', { name: '外部图标库离线同步开关' });
+  const syncSwitch = page.getByRole('switch', { name: '外部图标库离线同步总开关' });
   await expect(syncSwitch).toBeVisible();
   await expect(syncSwitch).toHaveCSS('border-radius', '0px');
   const swBox = await syncSwitch.boundingBox();
@@ -203,7 +203,7 @@ test('DEF-08 / DEF-M3-04 复验：RModal 内 RSelect 按 Esc 逐层关闭与现�
   // 场景 A：RModal（平台管理「添加团队成员」）内打开 RSelect 弹层后按 Esc 逐层关闭
   await page.goto('/admin');
   await page.getByRole('button', { name: /添加成员/ }).click();
-  const createModal = page.getByRole('dialog', { name: '添加团队成员' });
+  const createModal = page.getByRole('dialog', { name: '添加成员' });
   await expect(createModal).toBeVisible();
   await assertNoNativeFormControls(page, '平台管理-添加团队成员弹窗');
 

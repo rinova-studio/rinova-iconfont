@@ -25,7 +25,7 @@ async function login(page: Page): Promise<void> {
     await page.getByRole('button', { name: '完成初始化并进入' }).click();
   } else {
     await page.goto('/login');
-    await page.getByLabel('登录名').fill(ADMIN.username);
+    await page.getByLabel('账号').fill(ADMIN.username);
     await page.getByLabel('密码').fill(ADMIN.password);
     await page.getByRole('button', { name: /登录/ }).click();
   }
@@ -39,7 +39,7 @@ type Catalog = {
   connections: Array<{ id: string; name: string; models: Array<{ key: string; model: string; displayName: string; enabled: boolean; lastTestStatus: string }> }>;
 };
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 let mock: Server;
 let mockBase = '';
@@ -223,13 +223,13 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
 test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即重试', async ({ page }) => {
   await login(page);
   await page.goto('/workbench/' + projectId + '/draft');
-  await page.getByTestId('wb-add-icon-btn').click();
-  const creator = page.getByTestId('inline-creator');
+  await page.getByTestId('wb-ai-create-btn').click();
+  const creator = page.locator('.studio');
   await expect(creator).toBeVisible();
   await expect(creator.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
 
   await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('一组简洁几何图标');
+  await creator.getByLabel('图标描述').fill('一组简洁几何图标');
   await creator.getByRole('button', { name: /生成图标/ }).click();
   const choices = creator.getByRole('group', { name: '选择图标方案' });
   await expect(choices.getByRole('button')).toHaveCount(4);
@@ -244,7 +244,7 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
 
   await creator.getByRole('button', { name: '新创作', exact: true }).click();
   await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('危险测试 图标');
+  await creator.getByLabel('图标描述').fill('危险测试 图标');
   await creator.getByRole('button', { name: /生成图标/ }).click();
   await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   await expect(creator).toContainText(/未通过校验|不合格/);
@@ -253,7 +253,7 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
 
   await creator.getByRole('button', { name: '新创作', exact: true }).click();
   await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('停止测试 图标');
+  await creator.getByLabel('图标描述').fill('停止测试 图标');
   await creator.getByRole('button', { name: /生成图标/ }).click();
   await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   const stop = creator.getByRole('button', { name: /停止/ }).first();
@@ -264,7 +264,7 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
 
   await creator.getByRole('button', { name: '新创作', exact: true }).click();
   await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByPlaceholder('描述用途、轮廓和希望保留的细节').fill('停止后立即重试');
+  await creator.getByLabel('图标描述').fill('停止后立即重试');
   await creator.getByRole('button', { name: /生成图标/ }).click();
   await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
   await expect(choices.getByRole('button')).toHaveCount(4);
