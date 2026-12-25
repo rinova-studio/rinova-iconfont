@@ -7,6 +7,13 @@ const modalSource = readFileSync(
 );
 
 describe('ExternalLibraryModal M6-05 contract', () => {
+  it('clears the local page error after a successful retry so StreamEnd can resume', () => {
+    const local = modalSource.split('async function loadMoreIcons(')[1]!.split('} catch')[0]!;
+    expect(local).toMatch(/icons\.value\.push\(\.\.\.fresh\);\s*searchError\.value = '';/);
+    expect(modalSource).toContain('v-else-if="hasMoreIcons && !searchError"');
+    expect(modalSource).toContain('@reach="loadMoreIcons(searchToken)"');
+  });
+
   it('renders icons with preserve-color so multicolor shades and transparent backgrounds stay intact', () => {
     expect(modalSource).toContain('<SvgGlyph :svg="item.svg" :size="28" preserve-color />');
   });

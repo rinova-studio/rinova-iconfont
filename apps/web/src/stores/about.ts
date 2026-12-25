@@ -75,7 +75,8 @@ export const useAboutStore = defineStore('about', () => {
       return null;
     }
     const epoch = bindEpoch;
-    const seq = ++stateSeq;
+    // 直达页面时状态与详情并发。只有成功取得详情才能使较早的状态请求失效。
+    const seq = stateSeq;
     loading.value = true;
     error.value = '';
     try {
@@ -85,6 +86,7 @@ export const useAboutStore = defineStore('about', () => {
       }
       info.value = next;
       if (seq === stateSeq) {
+        stateSeq += 1;
         appName.value = next.appName;
         currentVersion.value = next.currentVersion;
         releasedAt.value = next.releasedAt;

@@ -91,3 +91,9 @@
 
 - `pnpm test apps/server/src/modules/sources/member-sync.test.ts apps/server/src/modules/sources/admin-service.test.ts apps/server/src/modules/sources/admin-routes.test.ts apps/server/src/modules/sources/sync-routes.test.ts apps/web/src/components/workbench/external-library-state.test.ts apps/web/src/components/workbench/ExternalLibraryModal.test.ts apps/web/src/views/ProjectWorkbenchView.test.ts apps/web/src/utils/svg.test.ts apps/web/src/components/workbench/iconify-catalog.test.ts apps/web/src/components/workbench/library-query.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/utils/sources.test.ts`：通过 12 文件 89 项（其中外部图库相关 11 文件 87 项）。
 - 未执行 E2E 与真实浏览器验收；正式测试后续统一安排，工作区无关未提交文档保持原样未纳入提交。
+
+## 2026-12-25 22:23 第六期 QA06-04 第二轮修复
+
+- 开发 Rina，master。跳过 产品 / 设计：恢复已有异常处理约定，无接口变化。同步本期开发任务.md。
+- apps/web/src/components/workbench/ExternalLibraryModal.vue 在本地追加成功后清错，恢复 StreamEnd。ExternalLibraryModal.test.ts 补契约断言。临时提取实际加载函数模拟 start=60 失败，105 和 165 枚修前均残留错误，修后按游标加载顺序和数量一致。交测试复验 390px 重试按钮消失、120 滚动至 165、唯一性和首枚选择。未改变停用前选图行为。
+- 两项合并自检通过，增量单测 7 文件 49 项（含未入库的临时分页模拟 2 项），前端 build 含类型检查通过，既有分块超过 500 kB 提示。未执行 E2E，未动测试角色及其他并发改动。

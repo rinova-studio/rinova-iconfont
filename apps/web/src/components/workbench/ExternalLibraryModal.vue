@@ -536,6 +536,7 @@ async function loadMoreIcons(token = searchToken): Promise<void> {
       return true;
     });
     icons.value.push(...fresh);
+    searchError.value = '';
     const nextStart = res.sourceStatuses[0]?.nextStart;
     const batchSig = res.results.map(selectionKeyForIcon).join(',');
     if (nextStart != null && nextStart > cursor.start && batchSig !== cursor.previous) {

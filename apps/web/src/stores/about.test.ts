@@ -104,6 +104,38 @@ describe('useAboutStore', () => {
     expect(about.lastReadVersion).toBe('1.1.0');
   });
 
+  it.each(['status-first', 'detail-first'])('keeps the unread dot on direct entry after 503 (%s)', async (order) => {
+    const status = { appName: 'Rinova Iconfont', currentVersion: '1.1.0',
+      releasedAt: '2026-12-23', hasUnreadUpdate: true, lastReadVersion: null };
+    let respond!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { respond = resolve; });
+    let fail!: (response: Response) => void;
+    const failure = new Promise<Response>((resolve) => { fail = resolve; });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockReturnValueOnce(pending)
+      .mockReturnValueOnce(failure)
+      .mockResolvedValueOnce(jsonResponse({ ...status, releases: [...PLATFORM_RELEASES] }))
+      .mockResolvedValueOnce(jsonResponse({ readVersion: '1.1.0', hasUnreadUpdate: false, lastReadVersion: '1.1.0' })));
+
+    const about = useAboutStore();
+    about.bindUser('new-member');
+    const detail = about.loadAbout();
+    if (order === 'status-first') {
+      respond(jsonResponse(status));
+      await vi.waitFor(() => expect(about.hasUnreadUpdate).toBe(true));
+    }
+    fail(jsonResponse({ message: '服务暂不可用' }, 503));
+    expect(await detail).toBeNull();
+    expect(about.error).toBeTruthy();
+    if (order === 'detail-first') respond(jsonResponse(status));
+    await vi.waitFor(() => expect(about.hasUnreadUpdate).toBe(true));
+    expect(await about.loadAbout()).toBeTruthy();
+    expect(about.error).toBe('');
+    expect(about.hasUnreadUpdate).toBe(true);
+    await about.markVersionRead('1.1.0');
+    expect(about.hasUnreadUpdate).toBe(false);
+  });
+
   it('prevents a slow status response from overwriting a newer markRead state', async () => {
     let resolveStatus!: (res: Response) => void;
     const slowStatus = new Promise<Response>((resolve) => {
