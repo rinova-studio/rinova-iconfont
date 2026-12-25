@@ -10,8 +10,8 @@ import ManualCopyModal from '../base/ManualCopyModal.vue';
 import RCheckbox from '../base/RCheckbox.vue';
 import RSlider from '../base/RSlider.vue';
 import SvgGlyph from '../SvgGlyph.vue';
-import IconRenameControl from './IconRenameControl.vue';
 import {
+  ICON_DISPLAY_NAME_MAX_LENGTH,
   ICON_SLUG_MAX_LENGTH,
   buildIndependentRenamePayload,
   isDisplayNameChanged,
@@ -120,10 +120,7 @@ const draftScale = ref(100);
 const draftOffsetXPx = ref(0);
 const draftOffsetYPx = ref(0);
 const draftRotate = ref<InspectorRotate>(0);
-const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
-const slugRenameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
-const renameOpen = ref(false);
-const slugRenameOpen = ref(false);
+const slugInputRef = ref<HTMLInputElement | null>(null);
 
 const liveDisplayName = computed(() => {
   if (!props.icon) {
@@ -156,22 +153,18 @@ const effectiveSlugError = computed(
   () => slugClientError.value || props.slugSaveError || '',
 );
 
-function toggleHeaderRename(): void {
+function focusSlugInput(selectAll = false): void {
   if (!props.editable || props.saveState === 'saving') {
     return;
   }
-  renameControlRef.value?.toggleAndFocus();
-}
-
-function openSlugRename(): void {
-  if (!props.editable || props.saveState === 'saving') {
-    return;
+  slugInputRef.value?.focus();
+  if (selectAll) {
+    slugInputRef.value?.select();
   }
-  slugRenameControlRef.value?.openAndFocus(true);
 }
 
-function onSlugModelUpdate(value: string): void {
-  draftSlug.value = value;
+function onSlugInput(event: Event): void {
+  draftSlug.value = (event.target as HTMLInputElement).value;
   confirmHistoryReuse.value = false;
   emit('clearSlugFeedback');
 }
@@ -207,32 +200,16 @@ const offsetYBound = computed(() =>
 watch(
   () => props.icon?.id,
   () => {
-    renameControlRef.value?.close(false);
-    slugRenameControlRef.value?.close(false);
-    renameOpen.value = false;
-    slugRenameOpen.value = false;
     syncFromIcon(props.icon);
   },
   { immediate: true },
 );
 
 watch(
-  () => props.saveState,
-  (next, prev) => {
-    if (prev === 'saving' && next === 'saved') {
-      renameControlRef.value?.close(false);
-      slugRenameControlRef.value?.close(false);
-      renameOpen.value = false;
-      slugRenameOpen.value = false;
-    }
-  },
-);
-
-watch(
   () => [props.slugSaveError, props.slugHistoryReuse] as const,
   ([err, history]) => {
     if (err || history) {
-      slugRenameControlRef.value?.openAndFocus(false);
+      slugInputRef.value?.focus();
     }
   },
 );
@@ -386,11 +363,11 @@ function validateBeforeSave(): string | null {
     return null;
   }
   if (!slugValidation.value.ok) {
-    slugRenameControlRef.value?.openAndFocus(false);
+    slugInputRef.value?.focus();
     return slugValidation.value.error;
   }
   if (props.slugHistoryReuse && slugChanged.value && !confirmHistoryReuse.value) {
-    slugRenameControlRef.value?.openAndFocus(false);
+    slugInputRef.value?.focus();
     return '该英文标识曾被使用，请勾选确认复用后再保存';
   }
   return null;
@@ -413,10 +390,6 @@ function getCurrentPatch(): InspectorDraftPatch | null {
 }
 
 function discardDraft(): void {
-  renameControlRef.value?.close(false);
-  slugRenameControlRef.value?.close(false);
-  renameOpen.value = false;
-  slugRenameOpen.value = false;
   emit('clearSlugFeedback');
   syncFromIcon(props.icon);
   emit('dirtyChange', false);
@@ -474,24 +447,13 @@ defineExpose({
     aria-label="图标检查器"
     data-testid="icon-inspector"
   >
-    <!-- Header track participates in desktop CSS Subgrid so long names wrap cleanly -->
+    <!-- Single-line header: long names truncate with ellipsis without wrapping or squeezing controls -->
     <header class="inspector-head">
       <div id="inspectorName" class="inspector-title-group">
-        <button
-          v-if="editable"
-          type="button"
-          class="inspector-display-name-btn"
-          :aria-expanded="renameOpen"
-          title="点击编辑显示名称"
-          data-testid="inspector-header-rename-btn"
-          @click="toggleHeaderRename"
-        >
-          <strong class="inspector-display-name">{{ liveDisplayName }}</strong>
-        </button>
-        <strong v-else class="inspector-display-name">{{ liveDisplayName }}</strong>
+        <strong class="inspector-display-name" :title="liveDisplayName">{{ liveDisplayName }}</strong>
         <span
           v-if="editable"
-          class="tag"
+          class="tag inspector-save-tag"
           :class="effectiveSaveBadge.cls"
           data-testid="inspector-save-state"
         >
@@ -630,49 +592,53 @@ defineExpose({
             </button>
           </div>
 
-          <IconRenameControl
-            ref="renameControlRef"
-            v-model="draftName"
-            class="inspector-rename"
-            label="显示名称"
-            :fallback-name="icon.slug"
-            :placeholder="icon.slug"
-            :disabled="saveState === 'saving'"
-            details-test-id="inspector-rename"
-            summary-test-id="inspector-rename-summary"
-            input-test-id="inspector-display-name"
-            @enter="onRenameEnter"
-            @open-change="(val) => (renameOpen = val)"
-          />
+          <div class="field">
+            <label class="field-label" for="inspector-display-name-input">显示名称</label>
+            <input
+              id="inspector-display-name-input"
+              v-model="draftName"
+              type="text"
+              class="input"
+              :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
+              :disabled="saveState === 'saving'"
+              :placeholder="icon.slug"
+              data-testid="inspector-display-name"
+              @keydown.enter.prevent="onRenameEnter"
+            />
+          </div>
 
-          <IconRenameControl
-            ref="slugRenameControlRef"
-            :model-value="draftSlug"
-            class="inspector-rename"
-            label="英文标识"
-            :fallback-name="icon.slug"
-            :placeholder="icon.slug"
-            :maxlength="ICON_SLUG_MAX_LENGTH"
-            mono
-            autocomplete="off"
-            :spellcheck="false"
-            :error="effectiveSlugError"
-            :disabled="saveState === 'saving'"
-            details-test-id="inspector-slug-rename"
-            summary-test-id="inspector-slug-summary"
-            input-test-id="inspector-slug-input"
-            @update:model-value="onSlugModelUpdate"
-            @enter="onRenameEnter"
-            @open-change="(val) => (slugRenameOpen = val)"
-          >
-            <template v-if="slugHistoryReuse && slugChanged" #extra>
-              <div class="inspector-slug-history" data-testid="inspector-slug-history-confirm">
-                <RCheckbox v-model="confirmHistoryReuse">
-                  确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
-                </RCheckbox>
-              </div>
-            </template>
-          </IconRenameControl>
+          <div class="field">
+            <label class="field-label" for="inspector-slug-input">英文标识</label>
+            <input
+              id="inspector-slug-input"
+              ref="slugInputRef"
+              :value="draftSlug"
+              type="text"
+              class="input mono"
+              :class="{ 'has-error': Boolean(effectiveSlugError) }"
+              :maxlength="ICON_SLUG_MAX_LENGTH"
+              autocomplete="off"
+              :spellcheck="false"
+              :aria-invalid="Boolean(effectiveSlugError)"
+              :disabled="saveState === 'saving'"
+              :placeholder="icon.slug"
+              data-testid="inspector-slug-input"
+              @input="onSlugInput"
+              @keydown.enter.prevent="onRenameEnter"
+            />
+            <span v-if="effectiveSlugError" class="field-error" role="alert">
+              {{ effectiveSlugError }}
+            </span>
+            <div
+              v-if="slugHistoryReuse && slugChanged"
+              class="inspector-slug-history"
+              data-testid="inspector-slug-history-confirm"
+            >
+              <RCheckbox v-model="confirmHistoryReuse">
+                确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
+              </RCheckbox>
+            </div>
+          </div>
 
           <div class="field">
             <label class="field-label">搜索关键词（逗号分隔）</label>
@@ -880,10 +846,9 @@ defineExpose({
               v-if="editable"
               type="button"
               class="meta-slug-btn mono"
-              :aria-expanded="slugRenameOpen"
-              title="点击编辑英文标识"
+              title="聚焦英文标识输入框"
               data-testid="inspector-meta-slug-btn"
-              @click="openSlugRename"
+              @click="focusSlugInput(true)"
             >
               {{ normalizeIconSlug(draftSlug) || icon.slug }}
             </button>
@@ -964,42 +929,30 @@ defineExpose({
 }
 
 .inspector-title-group {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .inspector-display-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.35;
 }
 
-.inspector-display-name-btn {
-  text-align: left;
-  padding: 2px 4px;
-  margin: -2px -4px;
-  min-width: 0;
-  transition: color 120ms var(--ease), background-color 120ms var(--ease);
-}
-
-.inspector-display-name-btn:hover .inspector-display-name {
-  color: var(--accent);
-}
-
-.inspector-display-name-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.inspector-rename {
-  margin-top: 2px;
+.inspector-save-tag {
+  flex-shrink: 0;
 }
 
 .inspector-slug-history {

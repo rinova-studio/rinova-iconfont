@@ -163,15 +163,19 @@ describe('unified inline icon rename interaction parity (displayName + slug)', (
     expect(renameControlSource).toContain('@keydown.escape.stop.prevent="close(true)"');
   });
 
-  it('wires independent displayName and slug click-to-edit controls into draft inspector and workbench save flow', () => {
-    expect(inspectorSource).toContain('summary-test-id="inspector-rename-summary"');
-    expect(inspectorSource).toContain('input-test-id="inspector-display-name"');
-    expect(inspectorSource).toContain('data-testid="inspector-header-rename-btn"');
-
-    expect(inspectorSource).toContain('summary-test-id="inspector-slug-summary"');
-    expect(inspectorSource).toContain('input-test-id="inspector-slug-input"');
+  it('renders direct displayName and slug inputs in draft inspector with single-line ellipsis header', () => {
+    expect(inspectorSource).not.toContain('<IconRenameControl');
+    expect(inspectorSource).toContain('data-testid="inspector-display-name"');
+    expect(inspectorSource).toContain('data-testid="inspector-slug-input"');
     expect(inspectorSource).toContain('data-testid="inspector-meta-slug-btn"');
     expect(inspectorSource).toContain('props.icon?.slug');
+
+    // Single-line header with ellipsis that never wraps or squeezes action buttons
+    expect(inspectorSource).toMatch(/\.inspector-title-group\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(inspectorSource).toMatch(/\.inspector-display-name\s*\{[^}]*white-space:\s*nowrap/);
+    expect(inspectorSource).toMatch(/\.inspector-display-name\s*\{[^}]*text-overflow:\s*ellipsis/);
+    expect(inspectorSource).toMatch(/\.inspector-save-tag\s*\{[^}]*flex-shrink:\s*0/);
+    expect(inspectorSource).toMatch(/\.inspector-head-btns\s*\{[^}]*flex-shrink:\s*0/);
 
     expect(workbenchViewSource).toContain(':existing-slugs="otherIconSlugs"');
     expect(workbenchViewSource).toContain('ICON_SLUG_CONFLICT');

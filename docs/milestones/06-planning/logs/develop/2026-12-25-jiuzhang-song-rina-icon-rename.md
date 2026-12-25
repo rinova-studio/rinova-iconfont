@@ -88,3 +88,39 @@
 - 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts apps/server/src/modules/icons/icons.test.ts apps/server/src/modules/icons/maintenance.test.ts` → **7 个测试文件、54 项用例全部通过**。
 - 覆盖点：英文标识格式校验（空值、大写/下划线、连续连字符、末尾连字符、超 64 字符）、项目内重名拦截与当前标识自身免误报、仅改显示名称/仅改英文标识/双字段同时修改的独立载荷构造、候选独立维护显示名称与英文标识、服务端改名与历史标识/冲突接口回归。
 - 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中并行存在的外部图库改版与第五期设计清理文件未纳入本次提交。
+
+## 2026-12-25 19:58 右侧图标详情面板改为直接输入框并修复标题单行省略
+
+- 分支：master
+- 状态：待验证｜右侧图标详情面板「显示名称」与「英文标识」已改为默认直接展示输入框并保留完整校验与独立保存逻辑，同时修复详情栏长名称标题换行与挤压操作按钮问题；类型检查、构建及增量单测自检全部通过｜尚未在真实浏览器执行交互与视觉验收，正式测试后续统一安排｜测试（核验右侧详情面板点入显示名称与英文标识输入框即可直接编辑保存、非法格式/重名/历史标识复用校验及 Enter 保存正常生效、超长显示名称在标题栏单行省略且不撑高标题栏或挤压状态标签与步进/关闭按钮）
+
+### 过程
+
+1. 右侧图标详情面板改为默认直接输入框（`apps/web/src/components/workbench/IconInspectorPanel.vue`）：
+   - 移除 `IconInspectorPanel.vue` 中对 `IconRenameControl` 的折叠展开依赖（去掉先点文字再展开的步骤及相关展开态管理）。
+   - 在可编辑态直接渲染「显示名称」（`data-testid="inspector-display-name"`，40 字上限）与「英文标识」（`data-testid="inspector-slug-input"`，64 字等宽）两个 `.field` 输入框，点进去即可直接编辑并支持 `Enter` 快捷保存。
+   - 完整保留 `validateIconSlugEdit` 格式校验、项目内重名检测、内联 `.field-error` 提示、服务端冲突/历史标识复用确认框（`data-testid="inspector-slug-history-confirm"`）、校验失败自动聚焦英文标识输入框以及 `buildIndependentRenamePayload` 独立保存逻辑；保留底部元信息区点击英文标识直接聚焦并全选输入框的快捷入口。
+   - 保持 `AiWorkspace.vue` 与 `IconRenameControl.vue` 原有交互不变。
+2. 修复右侧图标详情栏长名称换行问题（`apps/web/src/components/workbench/IconInspectorPanel.vue`）：
+   - `.inspector-head` 标题改用纯文本 `<strong class="inspector-display-name" :title="liveDisplayName">`（悬停可查看完整名称），`.inspector-title-group` 设为 `flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow: hidden`。
+   - `.inspector-display-name` 设为 `flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis`，`.inspector-save-tag` 与 `.inspector-head-btns` 均保持 `flex-shrink: 0`，确保超长名称始终单行省略，不撑高标题栏，也不挤压保存状态标签及右侧上一个/下一个/关闭按钮。
+3. 同步更新单元测试与开发任务记录（`apps/web/src/components/workbench/icon-rename.test.ts`、`docs/milestones/06-planning/开发任务.md`）：
+   - 更新单测断言以验证检查器不再嵌套 `IconRenameControl`、保留两个直接输入框钩子，并校验标题栏单行省略及防挤压关键样式规则。
+
+### 改动文件
+
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/icon-rename.test.ts`
+- `docs/milestones/06-planning/开发任务.md`
+- `docs/milestones/06-planning/logs/develop/2026-12-25-jiuzhang-song-rina-icon-rename.md`（本日志）
+
+### 检查结果
+
+- `pnpm typecheck`（沙箱离线环境下设置 `pnpm_config_manage_package_manager_versions=false`）：全部工作区包（`shared` / `svg-engine` / `font-compiler` / `server` / `web` / `tests/e2e`）通过。
+- `pnpm build`：全部工作区构建通过（Vite 常规提示前端主包大于 500 kB）。
+
+### 自检结果
+
+- 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts` → **5 个测试文件、33 项用例全部通过**。
+- 覆盖点：右侧详情面板直接输入框接线与去掉折叠组件断言、标题栏单行省略与操作按钮防挤压样式断言、显示名称与英文标识独立修改载荷、格式校验与项目重名校验、AI 创作/编辑端既有改名交互回归。
+- 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中预先存在的第五期设计归档清理文件未纳入本次提交。
