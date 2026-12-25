@@ -592,41 +592,45 @@ defineExpose({
             </button>
           </div>
 
-          <div class="field">
-            <label class="field-label" for="inspector-display-name-input">显示名称</label>
-            <input
-              id="inspector-display-name-input"
-              v-model="draftName"
-              type="text"
-              class="input"
-              :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
-              :disabled="saveState === 'saving'"
-              :placeholder="icon.slug"
-              data-testid="inspector-display-name"
-              @keydown.enter.prevent="onRenameEnter"
-            />
-          </div>
+          <div class="inspector-identity-fields">
+            <div class="inspector-identity-row">
+              <div class="inspector-identity-field">
+                <label class="inspector-identity-label" for="inspector-display-name-input">显示名称</label>
+                <input
+                  id="inspector-display-name-input"
+                  v-model="draftName"
+                  type="text"
+                  class="input inspector-identity-input"
+                  :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
+                  :disabled="saveState === 'saving'"
+                  :placeholder="icon.slug"
+                  data-testid="inspector-display-name"
+                  @keydown.enter.prevent="onRenameEnter"
+                />
+              </div>
 
-          <div class="field">
-            <label class="field-label" for="inspector-slug-input">英文标识</label>
-            <input
-              id="inspector-slug-input"
-              ref="slugInputRef"
-              :value="draftSlug"
-              type="text"
-              class="input mono"
-              :class="{ 'has-error': Boolean(effectiveSlugError) }"
-              :maxlength="ICON_SLUG_MAX_LENGTH"
-              autocomplete="off"
-              :spellcheck="false"
-              :aria-invalid="Boolean(effectiveSlugError)"
-              :disabled="saveState === 'saving'"
-              :placeholder="icon.slug"
-              data-testid="inspector-slug-input"
-              @input="onSlugInput"
-              @keydown.enter.prevent="onRenameEnter"
-            />
-            <span v-if="effectiveSlugError" class="field-error" role="alert">
+              <div class="inspector-identity-field">
+                <label class="inspector-identity-label" for="inspector-slug-input">英文标识</label>
+                <input
+                  id="inspector-slug-input"
+                  ref="slugInputRef"
+                  :value="draftSlug"
+                  type="text"
+                  class="input inspector-identity-input"
+                  :class="{ 'has-error': Boolean(effectiveSlugError) }"
+                  :maxlength="ICON_SLUG_MAX_LENGTH"
+                  autocomplete="off"
+                  :spellcheck="false"
+                  :aria-invalid="Boolean(effectiveSlugError)"
+                  :disabled="saveState === 'saving'"
+                  :placeholder="icon.slug"
+                  data-testid="inspector-slug-input"
+                  @input="onSlugInput"
+                  @keydown.enter.prevent="onRenameEnter"
+                />
+              </div>
+            </div>
+            <span v-if="effectiveSlugError" class="field-error inspector-identity-error" role="alert">
               {{ effectiveSlugError }}
             </span>
             <div
@@ -955,8 +959,50 @@ defineExpose({
   flex-shrink: 0;
 }
 
+.inspector-identity-fields {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inspector-identity-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.inspector-identity-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.inspector-identity-label {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+.inspector-identity-input {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  padding: 0 10px;
+  min-width: 0;
+}
+
+.inspector-identity-error {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .inspector-slug-history {
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--warn);

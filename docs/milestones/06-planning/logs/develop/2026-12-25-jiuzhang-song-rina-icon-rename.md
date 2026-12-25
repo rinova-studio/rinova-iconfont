@@ -158,3 +158,36 @@
 - 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts` → **5 个测试文件、33 项用例全部通过**。
 - 覆盖点：AI 创作页去掉折叠控件断言、同行两列并排栅格与统一框内无衬线字体断言、显示名称与英文标识独立修改载荷、格式校验与项目重名校验、右侧详情面板单行标题省略及候选状态管理回归。
 - 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中预先存在的第五期设计归档清理文件未纳入本次提交。
+
+## 2026-12-25 20:27 右侧图标详情面板显示名称与英文标识改为同行左右并排并与 AI 创作页统一字体
+
+- 分支：master
+- 状态：待验证｜右侧图标详情面板「显示名称」与「英文标识」已调整为同一行左右并排展示且框内字体与 AI 创作页完全统一，保留既有独立编辑、格式校验、重名检测、历史标识复用确认、标题单行省略与保存逻辑；类型检查、构建及增量单测自检全部通过｜尚未在真实浏览器执行交互与视觉验收，正式测试后续统一安排｜测试（核验右侧详情面板两个输入框同行左右并排、字体与 AI 创作页一致、错误提示与历史标识复用确认框在双栏下方通栏对齐展示，以及独立保存、格式校验、重名检测与标题单行省略均正常）
+
+### 过程
+
+1. 调整右侧图标详情面板双输入框排版与字体（`apps/web/src/components/workbench/IconInspectorPanel.vue`）：
+   - 将可编辑态的「显示名称」（`data-testid="inspector-display-name"`）与「英文标识」（`data-testid="inspector-slug-input"`）放入 `.inspector-identity-fields` / `.inspector-identity-row` 两列栅格（`grid-template-columns: repeat(2, minmax(0, 1fr))`、`gap: 10px`），实现同一行左右并排。
+   - 移除英文标识输入框的 `.mono` 等宽类，并在 `.inspector-identity-label` 与 `.inspector-identity-input` 上对齐 AI 创作页的字族、字号、字重、行高与内边距（`font-family: var(--sans)`、`font-size: 13px`、`font-weight: 400`、`line-height: 1.4`、`padding: 0 10px`），与 `AiWorkspace.vue` / `ai-workspace.css` 保持完全统一。
+   - 校验错误（`.field-error.inspector-identity-error`）与历史标识复用确认框（`.inspector-slug-history`）置于双栏下方通栏展示，避免挤压输入列或导致左右错位。
+   - 完整保留 `draftName` / `draftSlug` 独立保存、`validateIconSlugEdit` 格式与重名校验、底部元信息区快捷聚焦、服务端冲突/历史复用处理、`Enter` 保存及标题栏单行省略逻辑。
+2. 同步更新单元测试与开发任务记录（`apps/web/src/components/workbench/icon-rename.test.ts`、`docs/milestones/06-planning/开发任务.md`）：
+   - 补充断言校验右侧详情面板两列并排栅格、英文标识无 `mono` 字体差异，以及与 AI 创作页一致的 `var(--sans)` / `13px` 框内字体样式。
+
+### 改动文件
+
+- `apps/web/src/components/workbench/IconInspectorPanel.vue`
+- `apps/web/src/components/workbench/icon-rename.test.ts`
+- `docs/milestones/06-planning/开发任务.md`
+- `docs/milestones/06-planning/logs/develop/2026-12-25-jiuzhang-song-rina-icon-rename.md`（本日志）
+
+### 检查结果
+
+- `pnpm typecheck`（沙箱离线环境下设置 `pnpm_config_manage_package_manager_versions=false`）：全部工作区包（`shared` / `svg-engine` / `font-compiler` / `server` / `web` / `tests/e2e`）通过。
+- `pnpm build`：全部工作区构建通过（Vite 常规提示前端主包大于 500 kB）。
+
+### 自检结果
+
+- 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts` → **5 个测试文件、33 项用例全部通过**。
+- 覆盖点：右侧详情面板两列并排栅格、框内无衬线字体与 AI 创作页统一性、无 `mono` 差异、标题单行省略与操作按钮防挤压、显示名称与英文标识独立修改载荷及格式/重名校验回归。
+- 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中预先存在的第五期设计归档清理文件未纳入本次提交。

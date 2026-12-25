@@ -164,12 +164,26 @@ describe('unified inline icon rename interaction parity (displayName + slug)', (
     expect(renameControlSource).toContain('@keydown.escape.stop.prevent="close(true)"');
   });
 
-  it('renders direct displayName and slug inputs in draft inspector with single-line ellipsis header', () => {
+  it('renders side-by-side direct displayName and slug inputs with unified font and single-line ellipsis header in draft inspector', () => {
     expect(inspectorSource).not.toContain('<IconRenameControl');
     expect(inspectorSource).toContain('data-testid="inspector-display-name"');
     expect(inspectorSource).toContain('data-testid="inspector-slug-input"');
+    expect(inspectorSource).toContain('class="inspector-identity-row"');
+    expect(inspectorSource).toContain('class="input inspector-identity-input"');
     expect(inspectorSource).toContain('data-testid="inspector-meta-slug-btn"');
     expect(inspectorSource).toContain('props.icon?.slug');
+
+    // Slug input shares the exact same unified font as displayName and AI studio (no mono override)
+    expect(inspectorSource).not.toMatch(/id="inspector-slug-input"[\s\S]{0,240}\bmono\b/);
+    expect(inspectorSource).toMatch(
+      /\.inspector-identity-row\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(inspectorSource).toMatch(
+      /\.inspector-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)[^}]*font-size:\s*13px/,
+    );
+    expect(aiWorkspaceCssSource).toMatch(
+      /\.ai-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)[^}]*font-size:\s*13px/,
+    );
 
     // Single-line header with ellipsis that never wraps or squeezes action buttons
     expect(inspectorSource).toMatch(/\.inspector-title-group\s*\{[^}]*flex-wrap:\s*nowrap/);
