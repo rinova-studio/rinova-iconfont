@@ -146,8 +146,8 @@ export function useAiRequest(
           ? await aiApi.editRegion({ ...edit, selection: input.selection }, signal, handleEvent)
           : await aiApi.editIcon(edit, signal, handleEvent);
         if (active !== token) return;
-        if (result?.mode === 'reply' || (!result?.svg && result?.reply)) {
-          onReply?.(result.reply ?? result.summary, result.reasoning ?? (streamedReasoning || undefined));
+        if ((result?.mode === 'reply' || result?.mode === undefined) && !result?.svg && result?.reply?.trim()) {
+          onReply?.(result.reply, result.reasoning ?? (streamedReasoning || undefined));
           message.value = '';
           return;
         }
@@ -175,7 +175,10 @@ export function useAiRequest(
             rejected++;
             break;
           case 'done': {
-            if (event.mode === 'reply' || (!count && !rejected && streamedReply)) {
+            if (
+              (event.mode === 'reply' || event.mode === undefined) &&
+              !count && !rejected && !event.rejectedCount && streamedReply.trim()
+            ) {
               message.value = '';
               onReply?.(streamedReply, streamedReasoning || undefined);
               break;

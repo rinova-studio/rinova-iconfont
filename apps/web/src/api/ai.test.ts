@@ -77,3 +77,27 @@ it.each([
   expect(receive).toHaveBeenCalledTimes(1);
   expect(receive.mock.calls[0]?.[0].type).toBe('candidate');
 });
+
+it('普通聊天只接受有正文的回复终帧，不能把创作或编辑说明当成完成的聊天', async () => {
+  const text = 'data: {"type":"reply","text":"这是说明"}\n\n';
+  const done = (mode: string) => 'data: ' + JSON.stringify({ type: 'done', mode, rejectedCount: 0 }) + '\n\n';
+  const receive = vi.fn();
+  await expect(readGeneration(sse(done('reply')), receive)).rejects.toThrow('响应格式异常');
+  await expect(readGeneration(sse(text + done('generate')), receive)).rejects.toThrow('响应格式异常');
+  await expect(readEditStream(sse(done('reply')), receive)).rejects.toThrow('响应格式异常');
+  await expect(readEditStream(sse(text + done('edit')), receive)).rejects.toThrow('响应格式异常');
+  expect(receive.mock.calls.some(([event]) => event.type === 'done')).toBe(false);
+  await readGeneration(sse(text + done('reply')), receive);
+  expect(receive).toHaveBeenLastCalledWith({ type: 'done', mode: 'reply', rejectedCount: 0 });
+});
+
+it('聊天异常不提示重新生成方案，不透传错误正文或 JSON 解析细节', async () => {
+  for (const read of [readGeneration, readEditStream]) {
+    await expect(read(sse('data: {"type":"error","code":"format","message":"private"}\n\n'), vi.fn()))
+      .rejects.toThrow(/^模型回复格式不完整或无法解析，请重试$/);
+  }
+  for (const body of ['private', '{"mode":"edit","reply":"private","svg":""}']) {
+    const res = new Response(body, { headers: { 'content-type': 'application/json' } });
+    await expect(readEditStream(res, vi.fn())).rejects.toThrow(/^调整服务响应格式异常，已保留原稿$/);
+  }
+});

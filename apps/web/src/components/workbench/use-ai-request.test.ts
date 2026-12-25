@@ -140,3 +140,27 @@ it('自由聊天纯文字回复触发 onReply 且不伪造“正在思考”状�
   );
   expect(propose).not.toHaveBeenCalled();
 });
+
+it('聊天只记录最终累计正文一次，断流时不把临时文字写入历史或覆盖画布', async () => {
+  const propose = vi.fn();
+  const onReply = vi.fn();
+  const request = scope.run(() => useAiRequest(vi.fn(), propose, onReply))!;
+  await request.load();
+  const chat = { kind: 'create' as const, projectId: 'p', prompt: '你好', count: 1 };
+  vi.spyOn(aiApi, 'streamGeneration')
+    .mockImplementationOnce(async (_, _signal, receive) => {
+      receive({ type: 'reply', text: '你好' });
+      receive({ type: 'reply', text: '你好，今天过得怎么样？' });
+      receive({ type: 'done', mode: 'reply', rejectedCount: 0 });
+    })
+    .mockImplementationOnce(async (_, _signal, receive) => {
+      receive({ type: 'reply', text: '半截' });
+      throw new Error('模型连接中断，请稍后重试');
+    });
+  await request.submit(chat);
+  await request.submit(chat);
+  expect(onReply).toHaveBeenCalledOnce();
+  expect(onReply).toHaveBeenCalledWith('你好，今天过得怎么样？', undefined);
+  expect(request.error.value).toContain('连接中断');
+  expect(propose).not.toHaveBeenCalled();
+});

@@ -22,8 +22,8 @@ import { failureKind, apiGet, apiPost, apiPut, apiRequest } from './client';
 const generationErrors = {
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
-  format: '模型返回的方案格式不完整或无法解析，请重新生成',
-  interrupted: '模型连接中断，请稍后重新生成',
+  format: '模型回复格式不完整或无法解析，请重试',
+  interrupted: '模型连接中断，请稍后重试',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',
   region_violation: '修改超出了选区或无法确认框外一致，原图已保留。请重新框选完整图形。',
   provider: '模型服务返回错误，请检查配置或稍后重试',
@@ -42,7 +42,8 @@ export async function readGeneration(
     await response.body?.cancel();
     throw new Error('服务未返回生成流，请检查服务版本');
   }
-  let message = '生成连接中断，请重新生成';
+  let message = generationErrors.interrupted;
+  let hasReply = false;
   try {
     for await (const frame of readAiFrames(response.body)) {
       if (signal?.aborted) break;
@@ -55,8 +56,18 @@ export async function readGeneration(
         break;
       }
       if (event.type === 'started') record('ai.generate', 'started', trace, counts);
+      if (event.type === 'reply') {
+        if (typeof event.text !== 'string') throw new AiFrameError('format');
+        hasReply = !!event.text.trim();
+      }
       if (event.type === 'candidate') counts.accepted++;
       if (event.type === 'rejected') counts.rejected++;
+      if (event.type === 'done' && event.mode !== undefined) {
+        const valid = event.mode === 'reply'
+          ? hasReply && !counts.accepted && !counts.rejected && event.rejectedCount === 0
+          : event.mode === 'generate' && counts.accepted > 0;
+        if (!valid) throw new AiFrameError('format');
+      }
       receive(event);
       if (event.type === 'done') {
         result = 'success';
@@ -70,7 +81,7 @@ export async function readGeneration(
     }
     if (error instanceof SyntaxError || (error instanceof AiFrameError && error.reason === 'format')) {
       result = 'invalid_response';
-      message = '生成服务响应格式异常，请重新生成';
+      message = '服务响应格式异常，请重试';
     }
   } finally {
     record('ai.generate', signal?.aborted ? 'cancelled' : result, trace, counts);
@@ -86,7 +97,14 @@ export async function readEditStream(
 ): Promise<AiEditRegionResponse> {
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('application/json')) {
-    const json = (await response.json()) as AiEditRegionResponse;
+    const json = await response.json().catch(() => null) as AiEditRegionResponse | null;
+    const hasSvg = typeof json?.svg === 'string' && !!json.svg.trim();
+    const hasReply = typeof json?.reply === 'string' && !!json.reply.trim();
+    const expected = hasSvg ? 'edit' : 'reply';
+    if (!json || (!hasSvg && !hasReply) || (json.mode !== undefined && json.mode !== expected)) {
+      record('ai.edit', 'invalid_response', trace);
+      throw new Error('调整服务响应格式异常，已保留原稿');
+    }
     record('ai.edit', 'success', trace);
     return json;
   }
@@ -118,41 +136,36 @@ export async function readEditStream(
       }
       if (event.type === 'started') record('ai.edit', 'started', trace);
       if (event.type === 'reasoning') reasoning = event.text;
-      if (event.type === 'reply') reply = event.text;
+      if (event.type === 'reply') {
+        if (typeof event.text !== 'string') throw new AiFrameError('format');
+        reply = event.text;
+      }
       if (event.type === 'proposal') {
+        if (typeof event.svg !== 'string' || !event.svg.trim()) throw new AiFrameError('format');
         proposal = {
           svg: event.svg,
           summary: event.summary,
           repaired: event.repaired,
         };
       }
-      receive(event);
-      if (event.type === 'done') {
-        result = 'success';
-        if (event.mode === 'reply' || (!proposal && reply)) {
-          return {
-            mode: 'reply',
-            reply,
-            ...(reasoning ? { reasoning } : {}),
-            svg: '',
-            summary: reply,
-            repaired: false,
-          };
-        }
-        if (proposal) {
-          return {
-            mode: 'edit',
-            ...(reply ? { reply } : {}),
-            ...(reasoning ? { reasoning } : {}),
-            svg: proposal.svg,
-            summary: proposal.summary,
-            repaired: proposal.repaired,
-          };
-        }
-        result = 'invalid_response';
-        message = '未收到可用的修改结果，已保留原稿';
-        break;
+      if (event.type !== 'done') {
+        receive(event);
+        continue;
       }
+      const expected = proposal ? 'edit' : 'reply';
+      if ((!proposal && !reply.trim()) || (event.mode !== undefined && event.mode !== expected)) {
+        throw new AiFrameError('format');
+      }
+      receive(event);
+      result = 'success';
+      return {
+        mode: expected,
+        ...(reply ? { reply } : {}),
+        ...(reasoning ? { reasoning } : {}),
+        svg: proposal?.svg ?? '',
+        summary: proposal?.summary ?? reply,
+        repaired: proposal?.repaired ?? false,
+      };
     }
   } catch (error) {
     if (error instanceof AiFrameError && error.reason === 'provider') {

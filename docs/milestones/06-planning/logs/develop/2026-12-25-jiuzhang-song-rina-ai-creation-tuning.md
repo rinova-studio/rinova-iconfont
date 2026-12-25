@@ -69,3 +69,27 @@
 - `pnpm test packages/svg-engine/src packages/shared/src/icons.test.ts apps/server/src/modules/ai apps/server/src/modules/icons apps/web/src/utils/svg.test.ts apps/web/src/api/ai.test.ts apps/web/src/components/workbench`：通过 33 文件 249 项用例。
 - `pnpm test packages/font-compiler`（`@rinova/svg-engine` 间接依赖复核）：通过 1 文件 18 项用例。
 - 未执行 E2E 与真实浏览器验收；正式测试后续统一安排，工作区既有第五期与设计目录未暂存改动保持原样不纳入本步提交。
+
+## 2026-12-25 21:31 修复普通聊天误报方案格式异常与回复丢失
+
+- 角色为开发，人员 Rina，分支 `master`，里程碑 06-planning。
+- 跳过 产品 / 设计。按 Jove 指派修复第 08 项现有实现，使用已有对话区和提示位置。
+- 待验证｜本地模拟复现并修复，8 个文件 142 项增量单测、类型检查和构建通过｜缺少对应请求的原始返回，无法确认现场具体成因和真实频率｜测试角色后续统一核验实际模型、浏览器对话、多色创作与选区修改。
+
+### 过程与证据
+
+- 本地脱敏诊断中，上海时间 21:20:48 有一条 `ai.generate` 记录，Anthropic 兼容协议，HTTP 200，14 帧，90 个输出 token，`stop=end_turn`、`phase=parse`、`result=format`，无接收或拒绝候选。随后两条同协议请求成功。无法关联到指定对话或判断正文形态，未收集原文或新增日志字段。
+- 修复前用内存 SQLite、模拟上游和 Fastify 路由注入复现。首批 37 项中 31 项未通过。方括号表情开头的普通文字被误认作数组，`mode=reply` 搭配 `text` 时走到缺少候选的报错分支，`action=reply` 搭配 `content` 时原文被模板替换。普通 JSON 编辑未检查上游输出上限。前缀抢先展示、从残缺响应截取内部 JSON 及缺少结果仍凭说明判成功会混淆异常和聊天。
+- Anthropic 与 OpenAI 兼容协议的普通聊天优先请求纯文本，Ollama 沿用 JSON。共用整轮解析，识别公开回复字段与完整围栏，正文不再按历史上下文的 2000 字符限制截短。上游正常结束后才发送经校验、脱敏的正文，保留过程摘要和合格候选的增量展示。前端核对终帧与对应结果，不以修改说明代替提案。原有路由已经区分成功和错误终帧，无需改动。
+
+### 改动文件
+
+- 服务端 `apps/server/src/modules/ai/` 下的 `provider.ts`、`candidate-stream.ts`、`validator.ts`、`service.ts`、`chat.test.ts`、`generation.test.ts`。
+- 前端 `apps/web/src/api/ai.ts`、`apps/web/src/api/ai.test.ts`、`apps/web/src/components/workbench/use-ai-request.ts`、`apps/web/src/components/workbench/use-ai-request.test.ts`。
+- 文档 `docs/接口契约.md`、`docs/milestones/06-planning/开发任务.md` 和本日志。
+
+### 检查与自检结果
+
+- `pnpm test apps/server/src/modules/ai apps/web/src/api/ai.test.ts apps/web/src/components/workbench/{use-ai-request,AiConversation,ai-canvas}.test.ts` 通过 8 文件 142 项。覆盖 SSE 和普通 JSON、长回复与转义、缺帧和输出上限、脱敏、非图标任务、彩色生成和修改、摘要与前端历史。Fastify 仍提示既有配置弃用。
+- `pnpm typecheck`、`pnpm build` 通过，Vite 提示前端主包超过 500 kB。以上命令使用 `pnpm_config_manage_package_manager_versions=false`。
+- 未调用真实付费模型，未执行正式 E2E 或浏览器验收。保留原有第五期、设计目录和里程碑索引等无关改动，不推送。

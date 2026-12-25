@@ -46,6 +46,7 @@ export type AiFetchFn = (
 ) => Promise<{
   ok: boolean;
   status: number;
+  headers?: Pick<Headers, 'get'>;
   body?: ReadableStream<Uint8Array> | null;
   text: () => Promise<string>;
 }>;
@@ -348,6 +349,16 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
   return { url, headers, body };
 }
 
+// 兼容协议可能将公开正文拆成多个文本块。不能把推理、工具调用或整个对象拼成答复。
+function chatContent(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content
+    .filter(block => (block?.type === 'text' || block?.type === 'output_text') && typeof block.text === 'string')
+    .map(block => block.text)
+    .join('');
+}
+
 export async function callAiProvider(
   req: AiCompletionRequest,
   fetchFn: AiFetchFn = fetch,
@@ -388,6 +399,7 @@ export async function callAiProvider(
     }
     if (req.generationCount) {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new AiStreamInterrupted('format');
+      if (req.provider === 'ollama' && parsed.done === false) throw new AiStreamInterrupted();
       const first = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
       const usage = parsed.usage as { output_tokens?: unknown; completion_tokens?: unknown } | undefined;
       checkStop(req, req.provider === 'anthropic' ? parsed.stop_reason
@@ -417,7 +429,7 @@ export async function callAiProvider(
 
     const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
     const first = choices[0] as { message?: { content?: unknown } } | undefined;
-    const text = typeof first?.message?.content === 'string' ? first.message.content : '';
+    const text = chatContent(first?.message?.content);
     return { text, ...(reasoning ? { reasoning } : {}) };
   } catch (err) {
     if (err instanceof AiStreamInterrupted) throw err;
@@ -534,9 +546,9 @@ export async function listAiProviderModels(
 
 const failures = {
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
-  interrupted: '模型连接中断，请稍后重新生成',
+  interrupted: '模型连接中断，请稍后重试',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
-  format: '模型返回的方案格式不完整或无法解析，请重新生成',
+  format: '模型回复格式不完整或无法解析，请重试',
   provider: '模型返回错误，请检查配置或稍后重试',
 };
 
@@ -589,8 +601,8 @@ export async function streamAiProvider(
   onConnected();
   const ollama = req.provider === 'ollama';
   const anthropic = req.provider === 'anthropic';
-  let sawIntermediateOllama = false;
-  let sawSingleJsonOllama = false;
+  let ollamaFrames = 0;
+  let singleJsonOllama = false;
   for await (const frame of readAiFrames(response.body, ollama, data => checkEffortError(req, data))) {
     req.signal.throwIfAborted();
     if (req.metrics) req.metrics.frames++;
@@ -616,10 +628,8 @@ export async function streamAiProvider(
     const choice = part.choices?.[0];
     // 最后一帧可能同时含正文和终止原因。先交付完整候选，正文通道只读取答复文本。
     if (ollama) {
-      if (part.done === false) sawIntermediateOllama = true;
-      else if (part.done === undefined && part.message && typeof part.message === 'object') {
-        sawSingleJsonOllama = true;
-      }
+      ollamaFrames++;
+      singleJsonOllama = part.done === undefined && typeof part.message?.content === 'string';
       onDelta(typeof part.message?.content === 'string' ? part.message.content : '');
     } else if (anthropic) {
       if (part.type === 'content_block_start' && part.content_block?.type === 'text' &&
@@ -630,13 +640,15 @@ export async function streamAiProvider(
         onDelta(part.delta?.type === 'text_delta' && typeof part.delta.text === 'string' ? part.delta.text : '');
       }
     } else if (choice?.delta) {
-      onDelta(typeof choice.delta.content === 'string' ? choice.delta.content : '');
+      onDelta(chatContent(choice.delta.content));
     }
     checkStop(req, ollama ? part.done_reason : anthropic
       ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason
       : choice?.finish_reason, part.usage?.output_tokens ?? part.usage?.completion_tokens ?? part.eval_count);
     if ((ollama && part.done === true) || (anthropic && part.type === 'message_stop')) return;
   }
-  if (ollama && sawSingleJsonOllama && !sawIntermediateOllama) return;
+  // 兼容明确返回普通 JSON 的本地服务。NDJSON 即使只收到一帧也必须有 done。
+  if (ollamaFrames === 1 && singleJsonOllama &&
+      response.headers?.get('content-type')?.includes('application/json')) return;
   throw new AiStreamInterrupted();
 }

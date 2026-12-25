@@ -584,3 +584,27 @@ it('支持已有单色图标直接改为多色、流式编辑对话与画布多�
     sqlite.close();
   }
 });
+
+it('兼容协议按序提取公开文本块，流式和普通响应均不混入隐藏字段', async () => {
+  const content = [
+    { type: 'text', text: '你好' },
+    { type: 'reasoning.encrypted', text: 'private' },
+    { type: 'output_text', text: '呀！' },
+  ];
+  const collect = vi.fn();
+  await streamAiProvider(request, vi.fn(), collect, async () =>
+    new Response(frame({ choices: [{ delta: { content } }] }) + 'data: [DONE]\n\n'));
+  expect(collect).toHaveBeenCalledWith('你好呀！');
+  expect(await callAiProvider(request, async () =>
+    Response.json({ choices: [{ message: { content } }] }))).toEqual({ text: '你好呀！' });
+});
+
+it('Ollama 单个兼容 JSON 仍可用，多帧缺少 done 不得当作整轮回复', async () => {
+  const line = '{"message":{"content":"你好"}}\n';
+  const read = (data: string, type = 'application/x-ndjson') =>
+    streamAiProvider({ ...request, provider: 'ollama' }, vi.fn(), vi.fn(),
+      async () => new Response(data, { headers: { 'content-type': type } }));
+  await expect(read(line, 'application/json')).resolves.toBeUndefined();
+  await expect(read(line)).rejects.toMatchObject({ reason: 'interrupted' });
+  await expect(read(line + line)).rejects.toMatchObject({ reason: 'interrupted' });
+});

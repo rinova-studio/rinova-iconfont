@@ -108,7 +108,10 @@ export function parseCandidatesFromModelOutput(
   if (!parsed || typeof parsed !== 'object') {
     return [];
   }
-  const record = parsed as Record<string, unknown>;
+  return readCandidates(parsed as Record<string, unknown>, preserveInvalid);
+}
+
+function readCandidates(record: Record<string, unknown>, preserveInvalid: boolean): RawAiCandidate[] {
   const list = Array.isArray(record.candidates)
     ? record.candidates
     : typeof record.svg === 'string'
@@ -143,77 +146,85 @@ export function parseCandidatesFromModelOutput(
 
 const REPLY_ACTIONS = new Set(['reply', 'chat', 'clarify', 'ask', 'refuse']);
 
-export function sanitizePublicReplyText(raw: unknown): string | undefined {
+function publicText(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = raw.replace(/\r\n/g, '\n').trim();
-  if (!cleaned || hasDangerousMarkup(cleaned) || /<svg\b/i.test(cleaned)) {
+  if (
+    !cleaned || hasDangerousMarkup(cleaned) ||
+    /<\/?(?:svg|think|thinking|reasoning|analysis|redacted_thinking)\b/i.test(cleaned) ||
+    /\{\s*["'](?:action|mode|reply|candidates|svg|error|reasoning|thinking|encrypted_content|signature)["']\s*:/i.test(cleaned)
+  ) {
     return undefined;
   }
-  return cleaned.slice(0, 2000);
+  return cleaned;
 }
 
+function chatReply(raw: unknown): ParsedAiTurn | undefined {
+  const reply = publicText(raw);
+  return reply ? { mode: 'reply', reply, candidates: [] } : undefined;
+}
+
+// 仅接受完整的一轮。不能从残缺的外层对象中截取内层对象，也不能把解析失败的协议片段当正文。
 export function parseAiTurnFromModelOutput(
   rawText: string,
-  preserveInvalid = false,
-): ParsedAiTurn {
-  const trimmed = rawText.trim();
-  if (!trimmed) {
-    return { mode: 'generate', candidates: [] };
+  expected: 'generate' | 'edit' = 'generate',
+): ParsedAiTurn | undefined {
+  const text = rawText.trim();
+  if (!text || text.length > 524288) return undefined;
+  let body = text;
+  let jsonFence = false;
+  if (text.startsWith('```')) {
+    if (text.length < 6 || !text.endsWith('```')) return undefined;
+    const inner = text.slice(3, -3);
+    jsonFence = /^json\b/i.test(inner);
+    body = inner.replace(/^(?:json|text|plaintext)\b/i, '').trim();
   }
-  const parsed = extractJsonPayload(trimmed);
-  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-    const record = parsed as Record<string, unknown>;
-    const action = typeof record.action === 'string' ? record.action.trim().toLowerCase() : '';
-    const reply =
-      sanitizePublicReplyText(record.reply) ?? sanitizePublicReplyText(record.message);
-    const concept = sanitizePublicReplyText(record.concept);
-    const summary = sanitizePublicReplyText(record.summary);
-
-    if (REPLY_ACTIONS.has(action)) {
-      return {
-        mode: 'reply',
-        reply: reply ?? summary ?? concept ?? '请问需要生成或修改什么样的图标？',
-        candidates: [],
-      };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    if (jsonFence || /```|^["{]|\{\s*["']|"(?:action|reply|candidates|svg)"\s*:/i.test(body)) {
+      return undefined;
     }
-
-    if (Array.isArray(record.candidates)) {
-      if (record.candidates.length === 0 && (reply || concept)) {
-        return { mode: 'reply', reply: reply ?? concept, candidates: [] };
-      }
-      return {
-        mode: 'generate',
-        reply,
-        concept,
-        candidates: parseCandidatesFromModelOutput(trimmed, preserveInvalid),
-      };
-    }
-
-    if (typeof record.svg === 'string' && record.svg.trim().includes('<svg')) {
-      return {
-        mode: 'edit',
-        reply,
-        summary: summary ?? reply,
-        svg: record.svg.trim(),
-        candidates: parseCandidatesFromModelOutput(trimmed, preserveInvalid),
-      };
-    }
-
-    if (reply) {
-      return { mode: 'reply', reply, candidates: [] };
-    }
-    return { mode: 'generate', candidates: [] };
+    // 方括号表情和 Markdown 链接不是 JSON 数组。
+    if (body.startsWith('[') && !/^\[[^\[\]{}"\n]+\]/.test(body)) return undefined;
+    return chatReply(body);
   }
+  if (typeof parsed === 'string') return chatReply(parsed);
+  if (typeof parsed === 'number' || typeof parsed === 'boolean') return chatReply(body);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
 
-  // 非 JSON 纯文本聊天回退：排除半截 JSON 或代码块格式异常
-  const looksLikeJson = /^(?:```(?:json)?\b|\s*[{[])/i.test(trimmed);
-  if (!looksLikeJson) {
-    const plain = sanitizePublicReplyText(trimmed);
-    if (plain && plain.length >= 1) {
-      return { mode: 'reply', reply: plain, candidates: [] };
-    }
+  const record = parsed as Record<string, unknown>;
+  if ('error' in record || 'encrypted_content' in record || 'redacted_thinking' in record) return undefined;
+  if (record.role !== undefined && record.role !== 'assistant') return undefined;
+  if (typeof record.type === 'string' && /thinking|reasoning|signature|encrypted|error/i.test(record.type)) {
+    return undefined;
   }
-  return { mode: 'generate', candidates: [] };
+  const action = record.action ?? record.mode ?? (record.type === 'message' ? 'reply' : record.type) ?? '';
+  if (typeof action !== 'string') return undefined;
+  const kind = action.trim().toLowerCase();
+  const reply = publicText(record.reply ?? record.message);
+  const concept = publicText(record.concept);
+  const summary = publicText(record.summary);
+  const chatText = record.reply ?? record.message ?? record.content ?? record.text;
+  if (REPLY_ACTIONS.has(kind) || kind === 'text') {
+    // 显式聊天优先，忽略模型夹带的绘图字段。缺少可公开正文时不代写回复。
+    return chatReply(chatText);
+  }
+  if (kind && kind !== expected) return undefined;
+  if (kind === 'generate' || (kind === '' && 'candidates' in record)) {
+    if (!Array.isArray(record.candidates)) return undefined;
+    if (!record.candidates.length) return kind ? undefined : chatReply(chatText);
+    return { mode: 'generate', reply, concept, candidates: readCandidates(record, expected === 'generate') };
+  }
+  if (kind === 'edit' || 'svg' in record) {
+    if (typeof record.svg !== 'string' || !record.svg.trim()) return undefined;
+    return {
+      mode: 'edit', reply, summary: summary ?? reply, svg: record.svg.trim(),
+      candidates: readCandidates(record, expected === 'generate'),
+    };
+  }
+  return chatReply(chatText);
 }
 
 function measureSvgComplexity(svg: string): { pathLength: number; primitiveCount: number } {
