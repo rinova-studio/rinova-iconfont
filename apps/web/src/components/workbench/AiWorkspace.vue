@@ -25,8 +25,8 @@ import RSlider from '../base/RSlider.vue';
 import AiModelPicker from '../AiModelPicker.vue';
 import AiConversation from './AiConversation.vue';
 import AiGlyph from './AiGlyph.vue';
-import IconRenameControl from './IconRenameControl.vue';
 import {
+  ICON_DISPLAY_NAME_MAX_LENGTH,
   ICON_SLUG_MAX_LENGTH,
   buildIndependentRenamePayload,
   isDisplayNameChanged,
@@ -67,8 +67,7 @@ const router = useRouter(),
   toast = useToastStore();
 const name = ref(props.icon?.displayName ?? '');
 const slug = ref(props.icon?.slug ?? '');
-const renameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
-const slugRenameControlRef = ref<InstanceType<typeof IconRenameControl> | null>(null);
+const slugInputRef = ref<HTMLInputElement | null>(null);
 const slugServerError = ref('');
 const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
 const confirmHistoryReuse = ref(false);
@@ -341,10 +340,13 @@ function candidateLabel(i: number): string {
   return resolveIconDisplayName(w.candidate.name, w.initialName || '方案 0' + (i + 1));
 }
 watch(index, () => {
-  renameControlRef.value?.close(false);
-  slugRenameControlRef.value?.close(false);
   slugServerError.value = '';
 });
+function onRenameEnter() {
+  if (editing.value && changed.value && !locked.value) {
+    void save('save');
+  }
+}
 const draft = computed({
   get: () => subject.value?.draft ?? description.value,
   set(value: string) {
@@ -531,7 +533,7 @@ async function addChosen() {
           index.value = i;
           slugServerError.value = validation.error;
           saveError.value = validation.error;
-          void nextTick(() => slugRenameControlRef.value?.openAndFocus(false));
+          void nextTick(() => slugInputRef.value?.focus());
           return;
         }
         taken.add(validation.slug);
@@ -728,12 +730,12 @@ async function save(action: 'save' | 'copy') {
   if (!w || locked.value || drag.value) return;
   if (action === 'save') {
     if (!currentSlugValidation.value.ok) {
-      slugRenameControlRef.value?.openAndFocus(false);
+      slugInputRef.value?.focus();
       return;
     }
     if (slugHistoryReuse.value && editSlugChanged.value && !confirmHistoryReuse.value) {
       slugServerError.value = '该英文标识曾被使用，请勾选确认复用后再保存';
-      slugRenameControlRef.value?.openAndFocus(false);
+      slugInputRef.value?.focus();
       return;
     }
   }
@@ -814,14 +816,14 @@ async function save(action: 'save' | 'copy') {
     if (e instanceof ApiError) {
       if (e.code === 'ICON_SLUG_CONFLICT') {
         slugServerError.value = '英文标识已存在，请更换';
-        slugRenameControlRef.value?.openAndFocus(false);
+        slugInputRef.value?.focus();
         return;
       }
       if (e.code === 'SLUG_HISTORY_CONFIRMATION_REQUIRED') {
         const details = e.details as { history?: SlugHistoryInfo } | undefined;
         slugHistoryReuse.value = details?.history ?? null;
         slugServerError.value = '该英文标识曾被使用，请勾选确认复用后再保存';
-        slugRenameControlRef.value?.openAndFocus(false);
+        slugInputRef.value?.focus();
         return;
       }
     }
@@ -887,14 +889,53 @@ async function save(action: 'save' | 'copy') {
     <aside v-if="manual">
       <header><h2>手动微调</h2></header>
       <div class="form">
-        <label v-if="editing"
-          >显示名称<input
-            v-model="name"
-            class="input"
-            maxlength="40"
-            :disabled="frozen"
-            :placeholder="icon?.slug"
-        /></label>
+        <div v-if="editing" class="ai-identity-fields">
+          <div class="ai-identity-row">
+            <label class="ai-identity-field">
+              <span class="ai-identity-label">显示名称</span>
+              <input
+                v-model="currentNameInput"
+                type="text"
+                class="input ai-identity-input"
+                :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
+                :disabled="frozen"
+                :placeholder="currentNameFallback"
+                data-testid="ai-display-name"
+                @keydown.enter.prevent="onRenameEnter"
+              />
+            </label>
+            <label class="ai-identity-field">
+              <span class="ai-identity-label">英文标识</span>
+              <input
+                ref="slugInputRef"
+                v-model="currentSlugInput"
+                type="text"
+                class="input ai-identity-input"
+                :class="{ 'has-error': Boolean(effectiveSlugError) }"
+                :maxlength="ICON_SLUG_MAX_LENGTH"
+                autocomplete="off"
+                :spellcheck="false"
+                :aria-invalid="Boolean(effectiveSlugError)"
+                :disabled="frozen"
+                :placeholder="currentSlugFallback"
+                data-testid="ai-slug-input"
+                @keydown.enter.prevent="onRenameEnter"
+              />
+            </label>
+          </div>
+          <span v-if="effectiveSlugError" class="field-error ai-identity-error" role="alert">
+            {{ effectiveSlugError }}
+          </span>
+          <div
+            v-if="slugHistoryReuse && editSlugChanged"
+            class="ai-slug-history"
+            data-testid="ai-slug-history-confirm"
+          >
+            <RCheckbox v-model="confirmHistoryReuse">
+              确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
+            </RCheckbox>
+          </div>
+        </div>
         <template v-if="manual && !proposal">
           <label
             >缩放 · {{ t.scale }}%<RSlider
@@ -988,47 +1029,53 @@ async function save(action: 'save' | 'copy') {
           </div>
           <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入的草稿会保留。</p>
         </div>
-        <IconRenameControl
-          v-if="subject"
-          ref="renameControlRef"
-          v-model="currentNameInput"
-          class="ai-rename-control"
-          label="显示名称"
-          :fallback-name="currentNameFallback"
-          :placeholder="currentNameFallback"
-          :disabled="renameDisabled"
-          details-test-id="ai-rename"
-          summary-test-id="ai-rename-summary"
-          input-test-id="ai-display-name"
-          @enter="editing && changed && !currentSlugClientError && !locked && save('save')"
-        />
-        <IconRenameControl
-          v-if="subject"
-          ref="slugRenameControlRef"
-          v-model="currentSlugInput"
-          class="ai-rename-control ai-slug-control"
-          label="英文标识"
-          :fallback-name="currentSlugFallback"
-          :placeholder="currentSlugFallback"
-          :maxlength="ICON_SLUG_MAX_LENGTH"
-          mono
-          autocomplete="off"
-          :spellcheck="false"
-          :error="effectiveSlugError"
-          :disabled="renameDisabled"
-          details-test-id="ai-slug-rename"
-          summary-test-id="ai-slug-summary"
-          input-test-id="ai-slug-input"
-          @enter="editing && changed && !currentSlugClientError && !locked && save('save')"
-        >
-          <template v-if="editing && slugHistoryReuse && editSlugChanged" #extra>
-            <div class="ai-slug-history" data-testid="ai-slug-history-confirm">
-              <RCheckbox v-model="confirmHistoryReuse">
-                确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
-              </RCheckbox>
-            </div>
-          </template>
-        </IconRenameControl>
+        <div v-if="subject" class="ai-identity-fields">
+          <div class="ai-identity-row">
+            <label class="ai-identity-field">
+              <span class="ai-identity-label">显示名称</span>
+              <input
+                v-model="currentNameInput"
+                type="text"
+                class="input ai-identity-input"
+                :maxlength="ICON_DISPLAY_NAME_MAX_LENGTH"
+                :disabled="renameDisabled"
+                :placeholder="currentNameFallback"
+                data-testid="ai-display-name"
+                @keydown.enter.prevent="onRenameEnter"
+              />
+            </label>
+            <label class="ai-identity-field">
+              <span class="ai-identity-label">英文标识</span>
+              <input
+                ref="slugInputRef"
+                v-model="currentSlugInput"
+                type="text"
+                class="input ai-identity-input"
+                :class="{ 'has-error': Boolean(effectiveSlugError) }"
+                :maxlength="ICON_SLUG_MAX_LENGTH"
+                autocomplete="off"
+                :spellcheck="false"
+                :aria-invalid="Boolean(effectiveSlugError)"
+                :disabled="renameDisabled"
+                :placeholder="currentSlugFallback"
+                data-testid="ai-slug-input"
+                @keydown.enter.prevent="onRenameEnter"
+              />
+            </label>
+          </div>
+          <span v-if="effectiveSlugError" class="field-error ai-identity-error" role="alert">
+            {{ effectiveSlugError }}
+          </span>
+          <div
+            v-if="editing && slugHistoryReuse && editSlugChanged"
+            class="ai-slug-history"
+            data-testid="ai-slug-history-confirm"
+          >
+            <RCheckbox v-model="confirmHistoryReuse">
+              确认复用历史标识「{{ slugHistoryReuse.slug }}」（原记录将保留）
+            </RCheckbox>
+          </div>
+        </div>
         <p v-if="subject" class="scope-note">
           只发送本轮说明、当前图形及选区。未框选时，请对照确认其他细节。
         </p>

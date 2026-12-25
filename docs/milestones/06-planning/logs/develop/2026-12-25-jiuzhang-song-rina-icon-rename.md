@@ -124,3 +124,37 @@
 - 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts` → **5 个测试文件、33 项用例全部通过**。
 - 覆盖点：右侧详情面板直接输入框接线与去掉折叠组件断言、标题栏单行省略与操作按钮防挤压样式断言、显示名称与英文标识独立修改载荷、格式校验与项目重名校验、AI 创作/编辑端既有改名交互回归。
 - 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中预先存在的第五期设计归档清理文件未纳入本次提交。
+
+## 2026-12-25 20:19 AI 创作页显示名称与英文标识改为默认可见同行并排输入框
+
+- 分支：master
+- 状态：待验证｜AI 创作页（含 AI 创作新方案与 AI 编辑已有图标，以及手动微调编辑态）的「显示名称」与「英文标识」已改为默认可见的同行左右并排输入框、去掉点击展开并统一框内字体，完整保留独立编辑、格式校验、重名检测、历史标识复用确认与保存逻辑；类型检查、构建及增量单测自检全部通过｜尚未在真实浏览器执行交互与视觉验收，正式测试后续统一安排｜测试（核验 AI 创作生成方案与 AI 编辑已有图标时显示名称与英文标识默认同行左右并排展示且框内字体一致，改一个字段时另一个不变，非法格式/重名/历史标识复用校验、校验失败自动聚焦与保存/入库流程均正常生效）
+
+### 过程
+
+1. 改造 AI 创作页改名输入区（`apps/web/src/components/workbench/AiWorkspace.vue`、`apps/web/src/components/workbench/ai-workspace.css`）：
+   - 移除 `AiWorkspace.vue` 对 `IconRenameControl` 的折叠展开依赖，将 `subject` 区域的「显示名称」（`data-testid="ai-display-name"`，40 字上限）与「英文标识」（`data-testid="ai-slug-input"`，64 字上限）改为默认直接可见的两个 `<input>`；同步统一 `manual` 手动微调编辑态为一致的双栏输入。
+   - 在 `ai-workspace.css` 中新增 `.ai-identity-fields` / `.ai-identity-row`（`grid-template-columns: repeat(2, minmax(0, 1fr))`）使两个输入框始终在同一行左右并排；移除英文标识输入框的 `.mono` 类并在 `.ai-identity-input` 上统一设定 `font-family: var(--sans)` 与一致字号/行高/内边距，确保两个输入框内字体完全统一。
+   - 完整保留既有独立编辑、校验与保存逻辑：`currentNameInput` / `currentSlugInput` 逐候选独立维护、`validateIconSlugEdit` 实时格式校验与项目/同批候选重名检测、底部通栏 `.field-error` 提示、`409 ICON_SLUG_CONFLICT` 与 `409 SLUG_HISTORY_CONFIRMATION_REQUIRED` 历史标识复用确认框、校验失败自动聚焦 `slugInputRef`、`Enter` 快捷保存以及 `buildIndependentRenamePayload` 独立字段提交。
+   - 清理 `ai-workspace.css` 中不再使用的 `.ai-rename-control` / `.ai-slug-control` / `.rename` 旧样式。
+2. 同步更新单元测试与开发任务记录（`apps/web/src/components/workbench/icon-rename.test.ts`、`docs/milestones/06-planning/开发任务.md`）：
+   - 更新单测校验 AI 创作页不再渲染 `IconRenameControl`，确认两个直出输入框钩子、无 `mono` 字体差异、两列并排栅格与统一无衬线字体样式规则，以及服务端冲突/历史复用处理保留。
+
+### 改动文件
+
+- `apps/web/src/components/workbench/AiWorkspace.vue`
+- `apps/web/src/components/workbench/ai-workspace.css`
+- `apps/web/src/components/workbench/icon-rename.test.ts`
+- `docs/milestones/06-planning/开发任务.md`
+- `docs/milestones/06-planning/logs/develop/2026-12-25-jiuzhang-song-rina-icon-rename.md`（本日志）
+
+### 检查结果
+
+- `pnpm typecheck`（沙箱离线环境下设置 `pnpm_config_manage_package_manager_versions=false`）：全部工作区包（`shared` / `svg-engine` / `font-compiler` / `server` / `web` / `tests/e2e`）通过。
+- `pnpm build`：全部工作区构建通过（Vite 常规提示前端主包大于 500 kB）。
+
+### 自检结果
+
+- 增量单元测试：`pnpm test apps/web/src/components/workbench/icon-rename.test.ts apps/web/src/components/workbench/ai-canvas.test.ts apps/web/src/components/workbench/ai-selection.test.ts apps/web/src/components/workbench/inspector-optical.test.ts packages/shared/src/icons.test.ts` → **5 个测试文件、33 项用例全部通过**。
+- 覆盖点：AI 创作页去掉折叠控件断言、同行两列并排栅格与统一框内无衬线字体断言、显示名称与英文标识独立修改载荷、格式校验与项目重名校验、右侧详情面板单行标题省略及候选状态管理回归。
+- 未执行全量单测与 E2E，正式测试留待后续统一安排。工作区中预先存在的第五期设计归档清理文件未纳入本次提交。
