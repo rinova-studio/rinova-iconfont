@@ -61,3 +61,11 @@
 - 增量单元测试：`pnpm test packages/shared/src/about.test.ts apps/server/src/modules/about/about.test.ts apps/server/src/modules/auth/auth.test.ts apps/server/src/modules/users/users.test.ts apps/server/src/app.test.ts apps/server/src/modules/backups/site-backup.test.ts apps/web/src/stores/about.test.ts apps/web/src/stores/auth.test.ts apps/web/src/components/profile/ProfileAboutPanel.test.ts` → **9 个测试文件、87 项用例全部通过**。
 - 覆盖点：当前版本匹配与固定 `YYYY-MM-DD` 发布日期校验、用户文案防开发术语/内部编号/空泛文案检查、未登录 401 与只读 PAT 403 边界、普通成员与管理员双身份可读、标记旧版本已读保留当前版本红点、未知版本号 400 拒绝、甲乙用户已读隔离、同版本重登不重现、模拟升级至 `1.2.0` 后全员重新触发提醒、加载更新日志失败保留红点及慢速状态响应防竞态、整站备份恢复迁移回归。
 - 未执行全量单测与 E2E（按开发分工及用户指示，正式测试后续统一安排）。开工前工作区已存在无关未暂存文件（第五期设计归档清理），未纳入本次提交。
+
+## 2026-12-25 21:55 第六期 QA06-01
+
+- 开发 Rina，master。跳过 产品 / 设计：恢复第 11 项已约定行为，无视觉或接口变化。
+- 临时 Vue 父子挂载单测使用真实 about store 与模拟网络，修复前只收到 /api/about/status，修复后收到 /api/about。临时用例未入库。apps/web/src/components/layout/AppLayout.vue 将用户绑定提前至 onBeforeMount，保留切号监听。apps/web/src/components/profile/ProfileAboutPanel.test.ts 加强挂载顺序源码断言，同步本期开发任务.md。
+- 自检通过。ProfileAboutPanel、about 和 auth 三文件 30 项通过，前端 typecheck 和 build 通过，仍有分块超过 500 kB 提示。未执行 E2E。交测试复验当前版刷新、旧版直达、重试和已读隔离。
+- QA06-02 核查历史明细。新建分组使用 aria-label，首页卡片悬浮框是自身 1.5px 内阴影，旧脚本检查文字与伪元素。旧创作台、图库入口定位及样本、Toast 和串行依赖交测试隔离复验，暂未证实其他产品缺陷。保留并发设计与测试改动。
+- AI 只读核查 provider.ts 和 service.ts。Anthropic 协议仅 MiniMax-M4 四案预算 16384，其余 4096。建议先在流式与非流式供应商接口评估适配，保留截断分类及 SVG 校验。未调用收费模型或引入依赖。

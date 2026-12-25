@@ -11,7 +11,10 @@ const appLayoutSource = readFileSync(resolve(currentDir, '../layout/AppLayout.vu
 
 describe('About Rinova Iconfont UI integration', () => {
   it('mounts the update red dot beside the avatar in Masthead and binds about store in AppLayout', () => {
-    expect(appLayoutSource).toContain('about.bindUser(auth.user?.id ?? null)');
+    // 子组件的 mounted 早于父组件，直达关于页必须提前绑定。
+    expect(appLayoutSource).toContain(`onBeforeMount(() => {
+  about.bindUser(auth.user?.id ?? null);
+});`);
     expect(mastheadSource).toContain('data-testid="avatar-update-dot"');
     expect(mastheadSource).toContain('v-if="about.hasUnreadUpdate"');
   });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue';
+import { onBeforeMount, onMounted, watch } from 'vue';
 import { useAboutStore } from '../../stores/about';
 import { useAuthStore } from '../../stores/auth';
 import { useBasketStore } from '../../stores/basket';
@@ -19,10 +19,14 @@ function reloadPage(): void {
   }
 }
 
+// 直达关于页时，子组件在 mounted 中就会请求更新日志。
+onBeforeMount(() => {
+  about.bindUser(auth.user?.id ?? null);
+});
+
 onMounted(() => {
   void runtime.refreshOfflineStatus();
   basket.bindUser(auth.user?.id ?? null);
-  about.bindUser(auth.user?.id ?? null);
 });
 
 watch(
