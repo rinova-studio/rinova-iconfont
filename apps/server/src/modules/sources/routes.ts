@@ -12,10 +12,12 @@ import { parseInput } from '../../validation.js';
 import { customUrlSourceRequestSchema, readUploadedFile } from './admin-routes.js';
 import type { AdminSourcesService } from './admin-service.js';
 import type { SourcesService } from './search-service.js';
+import type { SyncService } from './sync-service.js';
 
 export interface SourcesRoutesOptions {
   sourcesService: SourcesService;
   adminSourcesService?: AdminSourcesService;
+  syncService?: SyncService;
   config?: Pick<AppConfig, 'maxUploadMb'>;
 }
 
@@ -23,7 +25,7 @@ export async function sourcesRoutes(
   app: FastifyInstance,
   options: SourcesRoutesOptions,
 ): Promise<void> {
-  const { sourcesService, adminSourcesService, config } = options;
+  const { sourcesService, adminSourcesService, syncService, config } = options;
 
   app.get('/api/sources', async (request) => {
     const actor = requireAuthUser(request);
@@ -83,6 +85,19 @@ export async function sourcesRoutes(
         return { source };
       },
     );
+
+    if (syncService) {
+      app.post<{ Params: { prefix: string } }>(
+        '/api/sources/iconify/:prefix/sync',
+        async (request) => {
+          requireAuthUser(request);
+          return adminSourcesService.syncIconifySourceByPrefix(
+            request.params.prefix,
+            syncService,
+          );
+        },
+      );
+    }
 
     app.post('/api/sources/custom-url', async (request, reply) => {
       requireAuthUser(request);

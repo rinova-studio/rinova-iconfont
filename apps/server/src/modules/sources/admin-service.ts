@@ -26,11 +26,14 @@ import {
 import { createIconifyPreview } from './iconify-preview.js';
 import { resolveSourcePrefix } from './mapping.js';
 import {
+  deleteSourceById,
+  getSourceByCode,
   getSourceById,
   listSources,
   updateSourceRecord,
   upsertIconifySource,
 } from './repository.js';
+import { SYNC_ERROR_CODES, type IconSourceSyncResult, type SyncService } from './sync-service.js';
 
 const DEFAULT_ICONIFY_API_BASE = 'https://api.iconify.design';
 const MAX_ICONIFY_CATALOG_BYTES = 5 * 1024 * 1024;
@@ -70,6 +73,10 @@ export interface AdminSourcesService extends ReturnType<typeof createIconifyPrev
   listAdminSources(): AdminSourcesResponse;
   getIconifyCatalog(query?: string): Promise<AdminIconifyCatalogResponse>;
   enableIconifySource(prefix: string): Promise<IconSourceItem>;
+  syncIconifySourceByPrefix(
+    prefix: string,
+    syncService: SyncService,
+  ): Promise<IconSourceSyncResult>;
   updateSource(id: string, input: UpdateIconSourceInput): IconSourceItem;
   addCustomUrlSource(baseUrl: string): Promise<IconSourceItem>;
   importLocalJsonSource(bytes: Uint8Array | Buffer): IconSourceItem;
@@ -91,6 +98,7 @@ export function createAdminSourcesService(
 ): AdminSourcesService {
   const { orm, sqlite, config } = deps;
   const iconifyApiBase = (deps.apiBaseUrl ?? DEFAULT_ICONIFY_API_BASE).replace(/\/+$/, '');
+  const syncingPrefixes = new Set<string>();
 
   async function fetchIconifyCollections(): Promise<Record<string, unknown>> {
     if (config.offlineMode) {
@@ -237,6 +245,106 @@ export function createAdminSourcesService(
         metadata: rawMetadata as IconifyCollectionMetadataInput,
         enabled: true,
       });
+    },
+
+    async syncIconifySourceByPrefix(
+      rawPrefix: string,
+      syncService: SyncService,
+    ): Promise<IconSourceSyncResult> {
+      const prefix = typeof rawPrefix === 'string' ? rawPrefix.trim() : '';
+      if (!prefix || !ICONIFY_PREFIX_PATTERN.test(prefix)) {
+        throw new AppError(
+          400,
+          SOURCE_ADMIN_ERROR_CODES.SOURCE_INVALID_METADATA,
+          'Iconify 图标集前缀不合法',
+          { missingFields: ['prefix'] },
+        );
+      }
+      if (config.offlineMode) {
+        throw new AppError(
+          503,
+          SOURCE_ADMIN_ERROR_CODES.SOURCE_OFFLINE_UNAVAILABLE,
+          '离线模式下无法同步 Iconify 图库，请关闭离线模式后重试',
+          { stage: 'sync' },
+        );
+      }
+      const prefixKey = prefix.toLowerCase();
+      if (syncingPrefixes.has(prefixKey)) {
+        throw new AppError(
+          409,
+          SYNC_ERROR_CODES.SYNC_IN_PROGRESS,
+          '该图标集正在同步中，请稍后再试',
+        );
+      }
+
+      syncingPrefixes.add(prefixKey);
+      let createdId: string | null = null;
+      try {
+        const existing = getSourceByCode(orm, `iconify:${prefix}`);
+        if (existing && !existing.enabled) {
+          throw new AppError(
+            400,
+            SOURCE_ADMIN_ERROR_CODES.SOURCE_DISABLED,
+            '该图标集已停用，无法直接同步',
+          );
+        }
+
+        let target = existing;
+        if (!target) {
+          const catalog = await fetchIconifyCollections();
+          const rawMetadata = catalog[prefix];
+          if (rawMetadata === undefined) {
+            throw new AppError(
+              404,
+              SOURCE_ADMIN_ERROR_CODES.SOURCE_NOT_FOUND,
+              `Iconify 图标集 ${prefix} 不存在`,
+              { prefix },
+            );
+          }
+          const missingFields = collectIconifyMetadataIssues(rawMetadata);
+          if (missingFields.length > 0) {
+            throw new AppError(
+              400,
+              SOURCE_ADMIN_ERROR_CODES.SOURCE_INVALID_METADATA,
+              `Iconify 图标集 ${prefix} 缺少必要元信息：${missingFields.join('、')}`,
+              { missingFields },
+            );
+          }
+          // 首次同步前保持未启用，避免跳过本地同步直接暴露为「在线可用」
+          target = upsertIconifySource(orm, {
+            prefix,
+            metadata: rawMetadata as IconifyCollectionMetadataInput,
+            enabled: false,
+          });
+          createdId = target.id;
+        }
+
+        const result = await syncService.syncIconifySource(target.id);
+        if (result.success) {
+          const finalSource = result.source.enabled
+            ? result.source
+            : updateSourceRecord(orm, result.source.id, { enabled: true });
+          createdId = null;
+          return {
+            source: finalSource,
+            success: true,
+            error: null,
+          };
+        }
+
+        if (createdId) {
+          deleteSourceById(orm, createdId);
+          createdId = null;
+        }
+        return result;
+      } catch (error) {
+        if (createdId) {
+          deleteSourceById(orm, createdId);
+        }
+        throw error;
+      } finally {
+        syncingPrefixes.delete(prefixKey);
+      }
     },
 
     updateSource(id: string, input: UpdateIconSourceInput): IconSourceItem {

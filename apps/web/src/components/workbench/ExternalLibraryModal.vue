@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type {
-  AdminIconifyCatalogItem,
-  GroupItem,
-  IconItem,
-  IconSourceItem,
-  ProjectSummary,
-  SourceIconItem,
+import {
+  ICONIFY_PREVIEW_PAGE_SIZE,
+  type AdminIconifyCatalogItem,
+  type GroupItem,
+  type IconItem,
+  type IconSourceItem,
+  type ProjectSummary,
+  type SourceIconItem,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ApiError } from '../../api/client';
@@ -14,7 +15,6 @@ import { sourcesApi } from '../../api/sources';
 import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
-import { iconResultKey } from '../../utils/sources';
 import AppIcon from '../base/AppIcon.vue';
 import RButton from '../base/RButton.vue';
 import RModal from '../base/RModal.vue';
@@ -22,8 +22,14 @@ import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 import { prepareExternal } from './external-import';
 import {
+  buildPreviewSourceIcon,
+  extractSourcePrefix,
+  isSyncedLibrarySource,
   partitionExternalLibraries,
   resolveReliableLibraryOfficialUrl,
+  resolveReliableUnsyncedOfficialUrl,
+  selectionKeyForIcon,
+  type UnsyncedLibraryEntry,
 } from './external-library-state';
 import { formatSourceReplicaStatus, pickSingleOrMulti } from './import-modals-state';
 import { origin, searchTerms, sourceCount } from './library-query';
@@ -59,28 +65,32 @@ const sourcesError = ref('');
 const offlineMode = ref(false);
 
 const activeSourceId = ref('');
+const activeUnsyncedPrefix = ref('');
 const libraryFilter = ref('');
 const mobileRailExpanded = ref(false);
 
-// Unsynced online catalog listed in the lower section of the left rail (no sample preloading)
+// Unsynced online catalog listed in the lower section of the left rail (zero sample preloading)
 const catalogItems = ref<AdminIconifyCatalogItem[]>([]);
 const catalogLoading = ref(false);
 const catalogError = ref('');
-const addingPrefix = ref('');
+const syncingPrefixes = ref(new Set<string>());
 const catalogTotals = ref(new Map<string, number>());
 
-// Icon search & pagination
+// Icon search & pagination (supports both synced sources and on-demand unsynced preview)
 const iconQuery = ref('');
 const icons = ref<SourceIconItem[]>([]);
 const searching = ref(false);
 const searchError = ref('');
 const cursors = ref<Array<{ term: string; start: number; previous?: string }>>([]);
+const previewPage = ref(0);
+const previewTotal = ref(0);
+const previewQueryTerm = ref('');
 const seenKeys = new Set<string>();
 let searchToken = 0;
 let catalogToken = 0;
 let queryTimer: ReturnType<typeof setTimeout> | undefined;
 
-// Selection (default single-select; explicit multi-select)
+// Cross-library persistent selection within the current modal session
 const multiSelect = ref(false);
 const pickedKeys = ref<string[]>([]);
 const pickedByKey = ref(new Map<string, SourceIconItem>());
@@ -93,15 +103,11 @@ const newGroupName = ref('');
 const newGroupBusy = ref(false);
 const newGroupError = ref('');
 
-// Commit & admin replica sync
+// Commit & admin replica re-sync
 const committing = ref(false);
 const commitError = ref('');
 const syncingSourceIds = ref(new Set<string>());
 const pollTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-const activeSource = computed<IconSourceItem | null>(
-  () => sources.value.find((s) => s.id === activeSourceId.value) ?? null,
-);
 
 const catalogByPrefix = computed(() => {
   const map = new Map<string, AdminIconifyCatalogItem>();
@@ -111,16 +117,84 @@ const catalogByPrefix = computed(() => {
   return map;
 });
 
+const allPartitionedLibraries = computed(() =>
+  partitionExternalLibraries(sources.value, catalogItems.value, ''),
+);
+
 const partitionedLibraries = computed(() =>
   partitionExternalLibraries(sources.value, catalogItems.value, libraryFilter.value),
 );
 
 const filteredSyncedSources = computed(() => partitionedLibraries.value.syncedSources);
-const filteredUnsyncedCatalog = computed(() => partitionedLibraries.value.unsyncedCatalog);
+const filteredUnsyncedLibraries = computed(() => partitionedLibraries.value.unsyncedLibraries);
 
-const activeSourceOfficialUrl = computed<string | null>(() =>
-  resolveReliableLibraryOfficialUrl(activeSource.value, catalogByPrefix.value),
+const allUnsyncedByPrefix = computed(() => {
+  const map = new Map<string, UnsyncedLibraryEntry>();
+  for (const entry of allPartitionedLibraries.value.unsyncedLibraries) {
+    map.set(entry.prefix.toLowerCase(), entry);
+  }
+  return map;
+});
+
+const activeSource = computed<IconSourceItem | null>(
+  () =>
+    sources.value.find(
+      (s) => s.id === activeSourceId.value && isSyncedLibrarySource(s),
+    ) ?? null,
 );
+
+const activeUnsyncedLibrary = computed<UnsyncedLibraryEntry | null>(() => {
+  if (!activeUnsyncedPrefix.value) {
+    return null;
+  }
+  return allUnsyncedByPrefix.value.get(activeUnsyncedPrefix.value.toLowerCase()) ?? null;
+});
+
+const hasActiveLibrary = computed(
+  () => Boolean(activeSource.value || activeUnsyncedLibrary.value),
+);
+
+const activeLibraryName = computed(
+  () => activeSource.value?.name ?? activeUnsyncedLibrary.value?.name ?? '',
+);
+
+const activeSourceOfficialUrl = computed<string | null>(() => {
+  if (activeSource.value) {
+    return resolveReliableLibraryOfficialUrl(activeSource.value, catalogByPrefix.value);
+  }
+  if (activeUnsyncedLibrary.value) {
+    return resolveReliableUnsyncedOfficialUrl(activeUnsyncedLibrary.value);
+  }
+  return null;
+});
+
+const activeLibrarySubtitle = computed(() => {
+  if (activeSource.value) {
+    return `${displayCount(activeSource.value)} · ${activeSource.value.license || '开源许可'} · ${formatSourceReplicaStatus(
+      activeSource.value,
+      isSourceSyncing(activeSource.value),
+      offlineMode.value,
+    )}`;
+  }
+  if (activeUnsyncedLibrary.value) {
+    const countText =
+      activeUnsyncedLibrary.value.total != null
+        ? `${activeUnsyncedLibrary.value.total.toLocaleString()} 枚 · `
+        : '';
+    return `${countText}${activeUnsyncedLibrary.value.license} · 未同步 · 按需预览`;
+  }
+  return '';
+});
+
+const hasMoreIcons = computed(() => {
+  if (activeSource.value) {
+    return cursors.value.length > 0;
+  }
+  if (activeUnsyncedLibrary.value) {
+    return previewPage.value * ICONIFY_PREVIEW_PAGE_SIZE < previewTotal.value;
+  }
+  return false;
+});
 
 const groupOptions = computed<SelectOption[]>(() => [
   { value: '', label: '未分组' },
@@ -137,7 +211,7 @@ const existingOriginSet = computed(
 );
 
 function isJoined(item: SourceIconItem): boolean {
-  const key = iconResultKey(item);
+  const key = selectionKeyForIcon(item);
   if (savedKeys.value.has(key)) {
     return true;
   }
@@ -150,7 +224,9 @@ const selectableIcons = computed(() => icons.value.filter((item) => !isJoined(it
 const allVisibleSelected = computed(
   () =>
     selectableIcons.value.length > 0 &&
-    selectableIcons.value.every((item) => pickedKeys.value.includes(iconResultKey(item))),
+    selectableIcons.value.every((item) =>
+      pickedKeys.value.includes(selectionKeyForIcon(item)),
+    ),
 );
 
 function clearPollTimers(): void {
@@ -179,15 +255,20 @@ function resetModalState(): void {
     clearTimeout(queryTimer);
     queryTimer = undefined;
   }
+  activeSourceId.value = '';
+  activeUnsyncedPrefix.value = '';
   libraryFilter.value = '';
   mobileRailExpanded.value = false;
   catalogItems.value = [];
   catalogError.value = '';
   catalogLoading.value = false;
-  addingPrefix.value = '';
+  syncingPrefixes.value = new Set();
   iconQuery.value = '';
   icons.value = [];
   cursors.value = [];
+  previewPage.value = 0;
+  previewTotal.value = 0;
+  previewQueryTerm.value = '';
   seenKeys.clear();
   searchError.value = '';
   multiSelect.value = false;
@@ -245,16 +326,18 @@ async function loadSourcesAndOpenFirst(): Promise<void> {
     const enabled = res.sources.filter((s) => s.enabled);
     sources.value = enabled;
 
+    const syncedEnabled = enabled.filter(isSyncedLibrarySource);
     const preferred =
-      (props.initialSourceId && enabled.find((s) => s.id === props.initialSourceId)?.id) ||
-      (activeSourceId.value && enabled.find((s) => s.id === activeSourceId.value)?.id) ||
-      enabled[0]?.id ||
+      (props.initialSourceId && syncedEnabled.find((s) => s.id === props.initialSourceId)?.id) ||
+      (activeSourceId.value && syncedEnabled.find((s) => s.id === activeSourceId.value)?.id) ||
+      syncedEnabled[0]?.id ||
       '';
     activeSourceId.value = preferred;
-
     if (preferred) {
+      activeUnsyncedPrefix.value = '';
       startIconSearch(true);
     }
+
     if (!res.offlineMode) {
       void loadUnsyncedCatalog();
     } else {
@@ -285,22 +368,43 @@ watch(
 watch(
   () => props.initialSourceId,
   (nextId) => {
-    if (props.open && nextId && sources.value.some((s) => s.id === nextId)) {
+    if (
+      props.open &&
+      nextId &&
+      sources.value.some((s) => s.id === nextId && isSyncedLibrarySource(s))
+    ) {
       selectSource(nextId);
     }
   },
 );
 
+// 切库时保留跨图库选择与多选态，不清空已选图标
 function selectSource(sourceId: string): void {
-  if (sourceId === activeSourceId.value) {
+  if (sourceId === activeSourceId.value && !activeUnsyncedPrefix.value) {
     mobileRailExpanded.value = false;
     return;
   }
   mobileRailExpanded.value = false;
   activeSourceId.value = sourceId;
+  activeUnsyncedPrefix.value = '';
   iconQuery.value = '';
-  multiSelect.value = false;
-  clearSelection();
+  commitError.value = '';
+  startIconSearch(true);
+}
+
+// 主动点击未同步图库名称仅按需预览，不触发添加或同步，且保留跨图库选择
+function selectUnsyncedLibrary(entry: UnsyncedLibraryEntry): void {
+  if (offlineMode.value) {
+    return;
+  }
+  if (activeUnsyncedPrefix.value === entry.prefix && !activeSourceId.value) {
+    mobileRailExpanded.value = false;
+    return;
+  }
+  mobileRailExpanded.value = false;
+  activeSourceId.value = '';
+  activeUnsyncedPrefix.value = entry.prefix;
+  iconQuery.value = '';
   commitError.value = '';
   startIconSearch(true);
 }
@@ -320,25 +424,90 @@ function startIconSearch(immediate: boolean): void {
     clearTimeout(queryTimer);
     queryTimer = undefined;
   }
-  const src = activeSource.value;
   const token = ++searchToken;
   icons.value = [];
   seenKeys.clear();
   searchError.value = '';
-  if (!src) {
-    cursors.value = [];
-    searching.value = false;
+  previewPage.value = 0;
+  previewTotal.value = 0;
+
+  const src = activeSource.value;
+  if (src) {
+    const terms = searchTerms(
+      iconQuery.value,
+      src.kind !== 'iconify' || src.localSynced,
+    );
+    cursors.value = terms.map((term) => ({ term, start: 0 }));
+    void loadMoreIcons(token);
     return;
   }
-  const terms = searchTerms(
-    iconQuery.value,
-    src.kind !== 'iconify' || src.localSynced,
-  );
-  cursors.value = terms.map((term) => ({ term, start: 0 }));
-  void loadMoreIcons(token);
+
+  const unsynced = activeUnsyncedLibrary.value;
+  if (unsynced) {
+    cursors.value = [];
+    previewQueryTerm.value = searchTerms(iconQuery.value)[0] ?? '';
+    void loadMorePreviewIcons(token, 1);
+    return;
+  }
+
+  cursors.value = [];
+  searching.value = false;
+}
+
+async function loadMorePreviewIcons(token = searchToken, targetPage?: number): Promise<void> {
+  const unsynced = activeUnsyncedLibrary.value;
+  if (token !== searchToken || !unsynced) {
+    return;
+  }
+  const pageToLoad = targetPage ?? previewPage.value + 1;
+  if (pageToLoad > 1 && !hasMoreIcons.value) {
+    return;
+  }
+  searching.value = true;
+  searchError.value = '';
+  try {
+    const res = await sourcesApi.previewIconify({
+      mode: 'browse',
+      prefix: unsynced.prefix,
+      query: previewQueryTerm.value,
+      page: pageToLoad,
+    });
+    if (token !== searchToken) {
+      return;
+    }
+    previewPage.value = pageToLoad;
+    previewTotal.value = res.total;
+    const fresh: SourceIconItem[] = [];
+    for (const icon of res.icons) {
+      if (!icon.svg) {
+        continue;
+      }
+      const mapped = buildPreviewSourceIcon(unsynced, { name: icon.name, svg: icon.svg });
+      const key = selectionKeyForIcon(mapped);
+      if (seenKeys.has(key)) {
+        continue;
+      }
+      seenKeys.add(key);
+      fresh.push(mapped);
+    }
+    icons.value.push(...fresh);
+  } catch (error) {
+    if (token !== searchToken) {
+      return;
+    }
+    searchError.value = formatErrorMessage(error, '加载在线图库预览失败，请稍后重试');
+  } finally {
+    if (token === searchToken) {
+      searching.value = false;
+    }
+  }
 }
 
 async function loadMoreIcons(token = searchToken): Promise<void> {
+  if (activeUnsyncedLibrary.value && !activeSource.value) {
+    await loadMorePreviewIcons(token);
+    return;
+  }
   const src = activeSource.value;
   if (token !== searchToken || !src || cursors.value.length === 0) {
     return;
@@ -359,7 +528,7 @@ async function loadMoreIcons(token = searchToken): Promise<void> {
       throw new Error(res.sourceErrors[0]!.message);
     }
     const fresh = res.results.filter((item) => {
-      const key = iconResultKey(item);
+      const key = selectionKeyForIcon(item);
       if (seenKeys.has(key)) {
         return false;
       }
@@ -368,7 +537,7 @@ async function loadMoreIcons(token = searchToken): Promise<void> {
     });
     icons.value.push(...fresh);
     const nextStart = res.sourceStatuses[0]?.nextStart;
-    const batchSig = res.results.map(iconResultKey).join(',');
+    const batchSig = res.results.map(selectionKeyForIcon).join(',');
     if (nextStart != null && nextStart > cursor.start && batchSig !== cursor.previous) {
       cursors.value.push({
         term: cursor.term,
@@ -393,7 +562,11 @@ async function loadMoreIcons(token = searchToken): Promise<void> {
 }
 
 function toggleMultiMode(): void {
-  multiSelect.value = !multiSelect.value;
+  if (!multiSelect.value) {
+    multiSelect.value = true;
+    return;
+  }
+  multiSelect.value = false;
   clearSelection();
 }
 
@@ -402,7 +575,7 @@ function handlePickIcon(item: SourceIconItem): void {
     return;
   }
   commitError.value = '';
-  const key = iconResultKey(item);
+  const key = selectionKeyForIcon(item);
   const { next, limitReached } = pickSingleOrMulti(
     pickedKeys.value,
     key,
@@ -433,9 +606,11 @@ function toggleSelectAllVisible(): void {
   if (available.length === 0) {
     return;
   }
-  const clear = available.every((item) => pickedKeys.value.includes(iconResultKey(item)));
+  const clear = available.every((item) =>
+    pickedKeys.value.includes(selectionKeyForIcon(item)),
+  );
   if (clear) {
-    const removeSet = new Set(available.map(iconResultKey));
+    const removeSet = new Set(available.map(selectionKeyForIcon));
     pickedKeys.value = pickedKeys.value.filter((k) => !removeSet.has(k));
     for (const k of removeSet) {
       pickedByKey.value.delete(k);
@@ -449,7 +624,7 @@ function toggleSelectAllVisible(): void {
       commitError.value = '已达到单次 200 枚上限';
       break;
     }
-    const key = iconResultKey(item);
+    const key = selectionKeyForIcon(item);
     if (!nextMap.has(key)) {
       nextKeys.push(key);
       nextMap.set(key, item);
@@ -459,54 +634,79 @@ function toggleSelectAllVisible(): void {
   pickedByKey.value = nextMap;
 }
 
-async function handleAddCatalogLibrary(item: AdminIconifyCatalogItem): Promise<void> {
-  if (addingPrefix.value || offlineMode.value || !item.canEnable) {
+async function handleSyncLibraryToLocal(entry: UnsyncedLibraryEntry): Promise<void> {
+  if (syncingPrefixes.value.has(entry.prefix) || offlineMode.value || !entry.canEnable) {
     return;
   }
-  addingPrefix.value = item.prefix;
+  const nextBusy = new Set(syncingPrefixes.value);
+  nextBusy.add(entry.prefix);
+  syncingPrefixes.value = nextBusy;
   catalogError.value = '';
   try {
-    const { source } = await sourcesApi.enableIconify(item.prefix);
-    if (item.total > 0) {
+    const result = await sourcesApi.syncIconify(entry.prefix);
+    if (!result.success) {
+      catalogError.value = result.error || `同步「${entry.name}」至本地失败，请稍后重试`;
+      return;
+    }
+    const syncedSource = result.source;
+    if (syncedSource.iconCount > 0) {
       const nextTotals = new Map(catalogTotals.value);
-      nextTotals.set(source.id, item.total);
+      nextTotals.set(syncedSource.id, syncedSource.iconCount);
       catalogTotals.value = nextTotals;
     }
-    catalogItems.value = catalogItems.value.map((entry) =>
-      entry.prefix === item.prefix
-        ? { ...entry, sourceId: source.id, enabled: true }
-        : entry,
+    catalogItems.value = catalogItems.value.map((item) =>
+      item.prefix.toLowerCase() === entry.prefix.toLowerCase()
+        ? {
+            ...item,
+            sourceId: syncedSource.id,
+            enabled: true,
+            localSynced: true,
+            activeSnapshotVer: syncedSource.activeSnapshotVer,
+          }
+        : item,
     );
     try {
       const res = await sourcesApi.listMine();
       sources.value = res.sources.filter((s) => s.enabled);
     } catch {
-      if (!sources.value.some((s) => s.id === source.id)) {
-        sources.value = [...sources.value, source];
-      }
+      const exists = sources.value.some((s) => s.id === syncedSource.id);
+      sources.value = exists
+        ? sources.value.map((s) => (s.id === syncedSource.id ? syncedSource : s))
+        : [...sources.value, syncedSource];
     }
-    toast.show(`已添加图库「${source.name}」`, 'ok');
-    mobileRailExpanded.value = false;
-    activeSourceId.value = source.id;
-    iconQuery.value = '';
-    multiSelect.value = false;
-    clearSelection();
-    commitError.value = '';
-    startIconSearch(true);
+    toast.show(`已将「${syncedSource.name}」同步至本地`, 'ok');
+
+    // 若当前正在预览该图库或尚未选中任何图库，平滑切至已同步视图且保留跨图库选择
+    const wasPreviewingSelf =
+      activeUnsyncedPrefix.value.toLowerCase() === entry.prefix.toLowerCase();
+    const hadNoActive = !activeSource.value && !activeUnsyncedLibrary.value;
+    if (wasPreviewingSelf || hadNoActive) {
+      activeUnsyncedPrefix.value = '';
+      activeSourceId.value = syncedSource.id;
+      mobileRailExpanded.value = false;
+      startIconSearch(true);
+    }
   } catch (error) {
-    catalogError.value = formatErrorMessage(error, `添加图库「${item.name}」失败`);
+    catalogError.value = formatErrorMessage(error, `同步「${entry.name}」至本地失败`);
   } finally {
-    addingPrefix.value = '';
+    const done = new Set(syncingPrefixes.value);
+    done.delete(entry.prefix);
+    syncingPrefixes.value = done;
   }
 }
 
 function isSourceSyncing(source: IconSourceItem): boolean {
-  return syncingSourceIds.value.has(source.id) || source.lastSyncStatus === 'syncing';
+  const prefix = extractSourcePrefix(source);
+  return (
+    syncingSourceIds.value.has(source.id) ||
+    source.lastSyncStatus === 'syncing' ||
+    Boolean(prefix && syncingPrefixes.value.has(prefix))
+  );
 }
 
 function displayCount(source: IconSourceItem): string {
   const total = sourceCount(source, catalogTotals.value);
-  return total != null ? `${total.toLocaleString()} 枚` : '在线图库';
+  return total != null ? `${total.toLocaleString()} 枚` : '本地图库';
 }
 
 async function triggerAdminSync(source: IconSourceItem): Promise<void> {
@@ -644,7 +844,7 @@ async function commitSelected(): Promise<void> {
         if (!srcItem) {
           continue;
         }
-        const key = iconResultKey(srcItem);
+        const key = selectionKeyForIcon(srcItem);
         if (row.status === 'created' || row.status === 'replaced') {
           createdTotal += 1;
           savedKeys.value.add(key);
@@ -705,7 +905,7 @@ async function commitSelected(): Promise<void> {
             {{
               mobileRailExpanded
                 ? '收起图库列表'
-                : `切换图库 · ${activeSource?.name || '选择图库'}`
+                : `切换图库 · ${activeLibraryName || '选择图库'}`
             }}
           </span>
         </button>
@@ -733,7 +933,7 @@ async function commitSelected(): Promise<void> {
           </div>
 
           <div class="source-rail-scroll" data-testid="ext-library-rail-scroll">
-            <!-- Group 1: Synced / Joined Libraries -->
+            <!-- Group 1: Synced / Local Libraries -->
             <section class="rail-group" data-testid="ext-synced-group" aria-label="已同步图库">
               <div class="rail-group-head">
                 <span>已同步图库</span>
@@ -750,20 +950,24 @@ async function commitSelected(): Promise<void> {
                 </button>
               </div>
               <div v-else-if="filteredSyncedSources.length === 0" class="rail-note">
-                {{ sources.length === 0 ? '暂无已同步图库' : '无匹配的已同步图库' }}
+                {{
+                  allPartitionedLibraries.totalSyncedCount === 0
+                    ? '暂无已同步图库'
+                    : '无匹配的已同步图库'
+                }}
               </div>
               <div v-else class="source-list">
                 <div
                   v-for="src in filteredSyncedSources"
                   :key="src.id"
                   class="source-row"
-                  :class="{ active: src.id === activeSourceId }"
+                  :class="{ active: src.id === activeSourceId && !activeUnsyncedPrefix }"
                   :data-source-id="src.id"
                 >
                   <button
                     type="button"
                     class="source-pick"
-                    :aria-pressed="src.id === activeSourceId"
+                    :aria-pressed="src.id === activeSourceId && !activeUnsyncedPrefix"
                     @click="selectSource(src.id)"
                   >
                     <strong>{{ src.name }}</strong>
@@ -778,22 +982,16 @@ async function commitSelected(): Promise<void> {
                     type="button"
                     class="btn btn-xs source-sync-btn"
                     :disabled="offlineMode || isSourceSyncing(src)"
-                    :title="offlineMode ? '离线模式下无法联网同步' : '同步服务器副本'"
+                    :title="offlineMode ? '离线模式下无法联网同步' : '更新本地同步副本'"
                     @click="triggerAdminSync(src)"
                   >
-                    {{
-                      isSourceSyncing(src)
-                        ? '同步中'
-                        : src.localSynced && src.activeSnapshotVer > 0
-                          ? '同步'
-                          : '同步副本'
-                    }}
+                    {{ isSourceSyncing(src) ? '同步中' : '更新' }}
                   </button>
                 </div>
               </div>
             </section>
 
-            <!-- Group 2: Unsynced Online Libraries (name + add button only, zero sample preloading) -->
+            <!-- Group 2: Unsynced Online Libraries (name click previews on demand; button syncs directly to local) -->
             <section
               class="rail-group"
               data-testid="ext-unsynced-group"
@@ -801,13 +999,13 @@ async function commitSelected(): Promise<void> {
             >
               <div class="rail-group-head">
                 <span>未同步在线图库</span>
-                <small v-if="!offlineMode" class="mono">{{ filteredUnsyncedCatalog.length }}</small>
+                <small v-if="!offlineMode" class="mono">{{ filteredUnsyncedLibraries.length }}</small>
               </div>
 
               <div v-if="offlineMode" class="rail-note">
-                离线模式下不可浏览未同步在线图库
+                离线模式下不可浏览或同步在线图库
               </div>
-              <div v-else-if="catalogLoading && catalogItems.length === 0" class="rail-note">
+              <div v-else-if="catalogLoading && catalogItems.length === 0 && filteredUnsyncedLibraries.length === 0" class="rail-note">
                 正在读取在线图库目录…
               </div>
               <div v-else-if="catalogError" class="form-error rail-inline-error" role="alert">
@@ -816,31 +1014,41 @@ async function commitSelected(): Promise<void> {
                   重试
                 </button>
               </div>
-              <div v-else-if="filteredUnsyncedCatalog.length === 0" class="rail-note">
+              <div v-else-if="filteredUnsyncedLibraries.length === 0" class="rail-note">
                 {{
                   libraryFilter.trim()
                     ? '无匹配的未同步在线图库'
-                    : '所有在线目录图库均已添加'
+                    : '所有在线目录图库均已同步'
                 }}
               </div>
               <div v-else class="source-list">
                 <div
-                  v-for="item in filteredUnsyncedCatalog"
+                  v-for="item in filteredUnsyncedLibraries"
                   :key="item.prefix"
                   class="unsynced-row"
+                  :class="{ active: activeUnsyncedPrefix === item.prefix && !activeSourceId }"
                   :data-catalog-prefix="item.prefix"
                 >
-                  <span class="unsynced-name" :title="item.name">{{ item.name }}</span>
                   <button
                     type="button"
-                    class="btn btn-xs unsynced-add-btn"
-                    :disabled="Boolean(addingPrefix) || !item.canEnable"
-                    :title="item.canEnable ? `添加 ${item.name}` : '元信息不完整，暂不可添加'"
-                    :aria-label="`添加 ${item.name}`"
-                    data-testid="ext-add-library-btn"
-                    @click="handleAddCatalogLibrary(item)"
+                    class="unsynced-pick"
+                    :aria-pressed="activeUnsyncedPrefix === item.prefix && !activeSourceId"
+                    :title="`预览 ${item.name}`"
+                    data-testid="ext-unsynced-preview-btn"
+                    @click="selectUnsyncedLibrary(item)"
                   >
-                    {{ addingPrefix === item.prefix ? '添加中…' : '添加' }}
+                    <span class="unsynced-name">{{ item.name }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-xs unsynced-sync-btn"
+                    :disabled="syncingPrefixes.has(item.prefix) || !item.canEnable"
+                    :title="item.canEnable ? `将 ${item.name} 同步至本地` : '元信息不完整，暂不可同步'"
+                    :aria-label="`同步至本地 ${item.name}`"
+                    data-testid="ext-sync-library-btn"
+                    @click.stop="handleSyncLibraryToLocal(item)"
+                  >
+                    {{ syncingPrefixes.has(item.prefix) ? '同步中…' : '同步至本地' }}
                   </button>
                 </div>
               </div>
@@ -851,14 +1059,14 @@ async function commitSelected(): Promise<void> {
 
       <!-- Right Pane: Active Library Header (with official link) + Fixed Search Toolbar + Scrollable Icon Grid -->
       <section class="source-main" data-testid="ext-source-main">
-        <template v-if="!activeSource">
+        <template v-if="!hasActiveLibrary">
           <div class="ext-empty">
-            <strong>暂无选中的已同步图标库</strong>
+            <strong>请选择左侧图标库</strong>
             <p class="field-hint">
               {{
                 offlineMode
                   ? '当前处于离线模式，暂无可用的已同步图标库。'
-                  : '请从左侧选择已同步图库，或在未同步在线图库中直接点击「添加」。'
+                  : '可点击左侧已同步图库直接选图，或点击未同步在线图库名称按需预览，点击「同步至本地」直接同步。'
               }}
             </p>
           </div>
@@ -868,14 +1076,14 @@ async function commitSelected(): Promise<void> {
           <div class="source-head">
             <div class="source-title">
               <div class="source-title-row">
-                <strong data-testid="ext-source-title">{{ activeSource.name }}</strong>
+                <strong data-testid="ext-source-title">{{ activeLibraryName }}</strong>
                 <a
                   v-if="activeSourceOfficialUrl"
                   :href="activeSourceOfficialUrl"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="source-official-link"
-                  :aria-label="`访问 ${activeSource.name} 官方页面`"
+                  :aria-label="`访问 ${activeLibraryName} 官方页面`"
                   :title="activeSourceOfficialUrl"
                   data-testid="ext-source-official-link"
                 >
@@ -883,21 +1091,12 @@ async function commitSelected(): Promise<void> {
                   <AppIcon name="external" :size="12" />
                 </a>
               </div>
-              <small class="mono">
-                {{ displayCount(activeSource) }} · {{ activeSource.license || '开源许可' }} ·
-                {{
-                  formatSourceReplicaStatus(
-                    activeSource,
-                    isSourceSyncing(activeSource),
-                    offlineMode,
-                  )
-                }}
-              </small>
+              <small class="mono">{{ activeLibrarySubtitle }}</small>
             </div>
           </div>
 
           <div
-            v-if="activeSource.lastSyncStatus === 'failed' && activeSource.lastSyncError"
+            v-if="activeSource && activeSource.lastSyncStatus === 'failed' && activeSource.lastSyncError"
             class="ext-warn"
             role="status"
           >
@@ -906,7 +1105,7 @@ async function commitSelected(): Promise<void> {
               {{
                 activeSource.localSynced && activeSource.activeSnapshotVer > 0
                   ? `当前继续使用第 ${activeSource.activeSnapshotVer} 版有效服务器副本`
-                  : '可稍后由管理员重新同步，不影响在线检索'
+                  : '可稍后重新同步至本地'
               }}
             </span>
           </div>
@@ -974,15 +1173,16 @@ async function commitSelected(): Promise<void> {
             <div v-if="icons.length > 0" class="ext-icon-grid" data-testid="ext-icon-grid">
               <button
                 v-for="item in icons"
-                :key="iconResultKey(item)"
+                :key="selectionKeyForIcon(item)"
                 type="button"
                 class="ext-tile"
                 :class="{
-                  picked: pickedKeys.includes(iconResultKey(item)),
+                  picked: pickedKeys.includes(selectionKeyForIcon(item)),
                   joined: isJoined(item),
                 }"
                 :disabled="isJoined(item)"
-                :aria-pressed="pickedKeys.includes(iconResultKey(item))"
+                :aria-pressed="pickedKeys.includes(selectionKeyForIcon(item))"
+                :data-icon-key="selectionKeyForIcon(item)"
                 :title="`${item.iconName} · ${item.sourceName}`"
                 @click="handlePickIcon(item)"
               >
@@ -992,7 +1192,7 @@ async function commitSelected(): Promise<void> {
                   aria-hidden="true"
                 >
                   <AppIcon
-                    v-if="pickedKeys.includes(iconResultKey(item))"
+                    v-if="pickedKeys.includes(selectionKeyForIcon(item))"
                     name="check"
                     :size="11"
                   />
@@ -1007,7 +1207,7 @@ async function commitSelected(): Promise<void> {
               正在加载图标…
             </div>
             <StreamEnd
-              v-else-if="cursors.length > 0 && !searchError"
+              v-else-if="hasMoreIcons && !searchError"
               @reach="loadMoreIcons(searchToken)"
             />
             <div
@@ -1035,7 +1235,7 @@ async function commitSelected(): Promise<void> {
 
     <template #footer>
       <div class="ext-footer" data-testid="ext-footer">
-        <span class="ext-foot-meta">
+        <span class="ext-foot-meta" data-testid="ext-picked-summary">
           目标：<strong>{{ project.name }}</strong> · 已选
           <strong class="mono">{{ pickedKeys.length }}</strong> 枚
         </span>
@@ -1246,8 +1446,8 @@ async function commitSelected(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 7px 8px 7px 10px;
+  gap: 6px;
+  padding-right: 8px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1255,17 +1455,38 @@ async function commitSelected(): Promise<void> {
   border-bottom: 0;
 }
 
-.unsynced-name {
+.unsynced-row.active {
+  background: var(--soft);
+}
+
+.unsynced-pick {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  padding: 8px 6px 8px 10px;
+  display: flex;
+  align-items: center;
+  text-align: left;
   color: var(--ink);
+}
+
+.unsynced-pick:hover {
+  color: var(--accent);
+}
+
+.unsynced-row.active .unsynced-pick {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.unsynced-name {
+  font-size: 12.5px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.unsynced-add-btn {
+.unsynced-sync-btn {
   flex-shrink: 0;
 }
 

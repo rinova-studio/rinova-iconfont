@@ -243,7 +243,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(aiRoutes, { aiService });
   app.register(mcpRoutes, { mcpService });
   app.register(backupsRoutes, { config, backupsService, siteBackupService });
-  app.register(sourcesRoutes, { sourcesService, adminSourcesService, config });
+  app.register(sourcesRoutes, { sourcesService, adminSourcesService, syncService, config });
   app.register(adminSourcesRoutes, { adminService: adminSourcesService, config });
   app.register(syncRoutes, { syncService, orm, config });
   backgroundScheduler.start();

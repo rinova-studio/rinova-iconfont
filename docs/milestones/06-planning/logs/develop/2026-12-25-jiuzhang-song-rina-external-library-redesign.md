@@ -47,3 +47,47 @@
 
 - `pnpm test apps/web/src/utils/svg.test.ts apps/web/src/components/workbench/external-library-state.test.ts apps/web/src/components/workbench/ExternalLibraryModal.test.ts apps/web/src/components/workbench/iconify-catalog.test.ts apps/web/src/components/workbench/library-query.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/utils/sources.test.ts`：通过 7 文件 49 项。
 - 未执行 E2E 与真实浏览器验收；正式测试后续统一安排，工作区其他并行任务未提交文件保持原样未纳入提交。
+
+## 2026-12-25 19:56 补充未同步图库按需预览、直接同步至本地与跨图库多选
+
+- 分支：master
+- 状态：待验证｜已完成第六期第 05 项验收条件 2、5、8 补充实现、接口契约同步与单测，类型检查、构建与受影响单测自检通过｜尚未执行真实浏览器与端到端回归，正式测试后续统一安排｜测试：按第六期第 05 项验收条件 2、5、8 核验点击未同步图库名按需预览不触发同步、「同步至本地」直连同步后移入已同步组、跨库保留多选及同名图标独立计数与仅入库已选项
+
+### 过程
+
+1. **后端成员侧直接同步本地快照接口**（验收条件 2）：
+   - 在 `apps/server/src/modules/sources/repository.ts` 新增 `deleteSourceById`；在 `apps/server/src/modules/sources/admin-service.ts` 新增 `syncIconifySourceByPrefix(rawPrefix, syncService)`：校验前缀与 `offlineMode`（`503 SOURCE_OFFLINE_UNAVAILABLE`），按前缀维护并发同步锁（`409 SYNC_IN_PROGRESS`），拒绝已停用来源（`400 SOURCE_DISABLED`）；对首次接入的未同步图库先以 `enabled: false` 创建临时源记录并立即同步本地快照，成功后启用并对外暴露为已同步来源，若首次同步失败或抛出异常则自动清理临时记录，不留存「在线可用」中间态。
+   - 在 `apps/server/src/modules/sources/routes.ts` 与 `apps/server/src/app.ts` 注册 `POST /api/sources/iconify/:prefix/sync`（已登录成员可用，注入 `syncService`），同步更新 `docs/接口契约.md`，并新增 `apps/server/src/modules/sources/member-sync.test.ts` 覆盖未接入库直连同步、首次失败清理、旧版已启用未同步库补同步以及停用/离线/未登录拦截。
+2. **前端未同步按需预览、统一「同步至本地」与分组口径**（验收条件 2）：
+   - 在 `apps/web/src/api/sources.ts` 新增 `sourcesApi.syncIconify(prefix)`。
+   - 更新 `apps/web/src/components/workbench/external-library-state.ts`：新增 `isSyncedLibrarySource`（Iconify 来源仅当 `localSynced && activeSnapshotVer > 0` 才归入已同步组；本地 JSON/ZIP 与自定义源保留已同步），扩展 `partitionExternalLibraries` 同时收纳未接入目录项与旧版已启用但未同步本地快照的 Iconify 来源到未同步组并去重；补充 `buildPreviewSourceIcon` 与 `resolveReliableUnsyncedOfficialUrl`。
+   - 更新 `ExternalLibraryModal.vue`：点击未同步图库名称（`ext-unsynced-preview-btn`）仅调用 `sourcesApi.previewIconify` 在右侧按需加载并预览图标，不触发添加或同步且仍保留在未同步组，右侧标题旁同步解析官方页面入口；未同步行右侧操作按钮统一为「同步至本地」（`ext-sync-library-btn`），点击调用 `sourcesApi.syncIconify`，同步成功后从未同步组移入已同步组（两组去重合计 1 条），不自动将整库图标加入当前项目。打开弹窗、搜索与滚动目录均不预加载样例。
+3. **跨图库持久多选与同名图标独立计数**（验收条件 5、8）：
+   - 在 `external-library-state.ts` 新增 `selectionKeyForIcon`（`${sourceCode}::${iconKey}`），确保不同图库的同名图标（如 `home`）各自独立选择、独立计数，且未同步库同步完成后同一图库已选项无缝沿用同一键。
+   - 在 `ExternalLibraryModal.vue` 中切换任意已同步/未同步图库均保留 `multiSelect` 与 `pickedKeys` / `pickedByKey`，切回原图库继续显示已勾选态；底部统一汇总全部图库的已选计数（`ext-picked-summary`），点击「加入当前项目」仅将各库实际选中的图标批量入库，关闭弹窗时重置本次会话多选状态。
+
+### 改动文件
+
+- `apps/server/src/app.ts`
+- `apps/server/src/modules/sources/repository.ts`
+- `apps/server/src/modules/sources/admin-service.ts`
+- `apps/server/src/modules/sources/routes.ts`
+- `apps/server/src/modules/sources/member-sync.test.ts`
+- `apps/web/src/api/sources.ts`
+- `apps/web/src/components/workbench/external-library-state.ts`
+- `apps/web/src/components/workbench/external-library-state.test.ts`
+- `apps/web/src/components/workbench/ExternalLibraryModal.vue`
+- `apps/web/src/components/workbench/ExternalLibraryModal.test.ts`
+- `docs/接口契约.md`
+- `docs/milestones/06-planning/logs/develop/2026-12-25-jiuzhang-song-rina-external-library-redesign.md`
+- 注：`docs/milestones/06-planning/开发任务.md` 存在并行任务未提交改动，为避免混合改动本次未写入或暂存该文件。
+
+### 检查结果
+
+- `pnpm typecheck`：全工作区包（`shared` / `svg-engine` / `font-compiler` / `server` / `web` / `tests/e2e`）通过（沙箱离线环境下设置 `pnpm_config_manage_package_manager_versions=false`）。
+- `pnpm build`：全工作区构建通过（Vite 既有前端主包 > 500 kB 提示）。
+
+### 自检结果
+
+- `pnpm test apps/server/src/modules/sources/member-sync.test.ts apps/server/src/modules/sources/admin-service.test.ts apps/server/src/modules/sources/admin-routes.test.ts apps/server/src/modules/sources/sync-routes.test.ts apps/web/src/components/workbench/external-library-state.test.ts apps/web/src/components/workbench/ExternalLibraryModal.test.ts apps/web/src/views/ProjectWorkbenchView.test.ts apps/web/src/utils/svg.test.ts apps/web/src/components/workbench/iconify-catalog.test.ts apps/web/src/components/workbench/library-query.test.ts apps/web/src/components/workbench/import-modals-state.test.ts apps/web/src/utils/sources.test.ts`：通过 12 文件 89 项（其中外部图库相关 11 文件 87 项）。
+- 未执行 E2E 与真实浏览器验收；正式测试后续统一安排，工作区无关未提交文档保持原样未纳入提交。

@@ -1,9 +1,22 @@
-import type { AdminIconifyCatalogItem, IconSourceItem } from '@rinova/shared';
+import type { AdminIconifyCatalogItem, IconSourceItem, SourceIconItem } from '@rinova/shared';
 import { orderCatalog, unjoinedLibraries } from './iconify-catalog';
+
+export interface UnsyncedLibraryEntry {
+  prefix: string;
+  name: string;
+  total: number | null;
+  authorName: string;
+  authorUrl: string | null;
+  homepageUrl: string | null;
+  license: string;
+  licenseUrl: string | null;
+  sourceId: string | null;
+  canEnable: boolean;
+}
 
 export interface PartitionedExternalLibraries {
   syncedSources: IconSourceItem[];
-  unsyncedCatalog: AdminIconifyCatalogItem[];
+  unsyncedLibraries: UnsyncedLibraryEntry[];
   totalSyncedCount: number;
   totalUnsyncedCount: number;
 }
@@ -163,6 +176,15 @@ export function extractSourcePrefix(
   return null;
 }
 
+export function isSyncedLibrarySource(
+  source: Pick<IconSourceItem, 'kind' | 'localSynced' | 'activeSnapshotVer'>,
+): boolean {
+  if (source.kind === 'iconify') {
+    return source.localSynced && source.activeSnapshotVer > 0;
+  }
+  return true;
+}
+
 export function matchesLibraryName(
   target: { name: string; prefix?: string | null },
   query: string,
@@ -180,28 +202,106 @@ export function matchesLibraryName(
   return false;
 }
 
+function mapCatalogToUnsyncedEntry(item: AdminIconifyCatalogItem): UnsyncedLibraryEntry {
+  return {
+    prefix: item.prefix,
+    name: item.name,
+    total: item.total > 0 ? item.total : null,
+    authorName: item.authorName || item.name,
+    authorUrl: item.authorUrl,
+    homepageUrl: item.authorUrl,
+    license: item.licenseSpdx || item.licenseTitle || '开源许可',
+    licenseUrl: item.licenseUrl,
+    sourceId: item.sourceId,
+    canEnable: item.canEnable,
+  };
+}
+
+function mapLegacyUnsyncedSource(
+  source: IconSourceItem,
+  prefix: string,
+  catalogMatch?: AdminIconifyCatalogItem,
+): UnsyncedLibraryEntry {
+  const total =
+    catalogMatch && catalogMatch.total > 0
+      ? catalogMatch.total
+      : source.iconCount > 0
+        ? source.iconCount
+        : null;
+  return {
+    prefix,
+    name: source.name,
+    total,
+    authorName: source.author || catalogMatch?.authorName || source.name,
+    authorUrl:
+      readNonEmptyString(source.config?.authorUrl) ??
+      catalogMatch?.authorUrl ??
+      null,
+    homepageUrl: source.homepageUrl ?? catalogMatch?.authorUrl ?? null,
+    license: source.license || catalogMatch?.licenseSpdx || catalogMatch?.licenseTitle || '开源许可',
+    licenseUrl: source.licenseUrl ?? catalogMatch?.licenseUrl ?? null,
+    sourceId: source.id,
+    canEnable: true,
+  };
+}
+
 export function partitionExternalLibraries(
   sources: readonly IconSourceItem[],
   catalogItems: readonly AdminIconifyCatalogItem[],
   query: string,
 ): PartitionedExternalLibraries {
+  const allSynced: IconSourceItem[] = [];
+  const legacyUnsyncedSources: Array<{ source: IconSourceItem; prefix: string }> = [];
   const syncedPrefixes = new Set<string>();
   const syncedIds = new Set<string>();
+
   for (const source of sources) {
-    syncedIds.add(source.id);
+    if (isSyncedLibrarySource(source)) {
+      allSynced.push(source);
+      syncedIds.add(source.id);
+      const prefix = extractSourcePrefix(source);
+      if (prefix) {
+        syncedPrefixes.add(prefix.toLowerCase());
+      }
+      continue;
+    }
     const prefix = extractSourcePrefix(source);
     if (prefix) {
-      syncedPrefixes.add(prefix.toLowerCase());
+      legacyUnsyncedSources.push({ source, prefix });
     }
   }
 
-  const allUnsynced = orderCatalog(
-    unjoinedLibraries([...catalogItems]).filter(
-      (item) => !syncedPrefixes.has(item.prefix.toLowerCase()) && (!item.sourceId || !syncedIds.has(item.sourceId)),
-    ),
-  );
+  const catalogByLowerPrefix = new Map<string, AdminIconifyCatalogItem>();
+  for (const item of catalogItems) {
+    catalogByLowerPrefix.set(item.prefix.toLowerCase(), item);
+  }
 
-  const syncedSources = sources.filter((source) =>
+  const unsyncedByLowerPrefix = new Map<string, UnsyncedLibraryEntry>();
+
+  for (const { source, prefix } of legacyUnsyncedSources) {
+    const key = prefix.toLowerCase();
+    if (syncedPrefixes.has(key)) {
+      continue;
+    }
+    unsyncedByLowerPrefix.set(
+      key,
+      mapLegacyUnsyncedSource(source, prefix, catalogByLowerPrefix.get(key)),
+    );
+  }
+
+  for (const item of unjoinedLibraries([...catalogItems])) {
+    const key = item.prefix.toLowerCase();
+    if (syncedPrefixes.has(key) || (item.sourceId && syncedIds.has(item.sourceId))) {
+      continue;
+    }
+    if (!unsyncedByLowerPrefix.has(key)) {
+      unsyncedByLowerPrefix.set(key, mapCatalogToUnsyncedEntry(item));
+    }
+  }
+
+  const allUnsynced = orderCatalog(Array.from(unsyncedByLowerPrefix.values()));
+
+  const syncedSources = allSynced.filter((source) =>
     matchesLibraryName(
       {
         name: source.name,
@@ -211,15 +311,48 @@ export function partitionExternalLibraries(
     ),
   );
 
-  const unsyncedCatalog = allUnsynced.filter((item) =>
+  const unsyncedLibraries = allUnsynced.filter((item) =>
     matchesLibraryName({ name: item.name, prefix: item.prefix }, query),
   );
 
   return {
     syncedSources,
-    unsyncedCatalog,
-    totalSyncedCount: sources.length,
+    unsyncedLibraries,
+    totalSyncedCount: allSynced.length,
     totalUnsyncedCount: allUnsynced.length,
+  };
+}
+
+export function selectionKeyForIcon(
+  item: Pick<SourceIconItem, 'sourceCode' | 'sourceId' | 'iconKey'>,
+): string {
+  const scope = item.sourceCode?.trim() || item.sourceId;
+  return `${scope}::${item.iconKey}`;
+}
+
+export function buildPreviewSourceIcon(
+  library: UnsyncedLibraryEntry,
+  icon: { name: string; svg: string },
+): SourceIconItem {
+  return {
+    sourceId: library.sourceId ?? `catalog:${library.prefix}`,
+    sourceCode: `iconify:${library.prefix}`,
+    sourceKind: 'iconify',
+    sourceName: library.name,
+    iconKey: icon.name,
+    iconName: icon.name,
+    displayName: icon.name,
+    svg: icon.svg,
+    width: 24,
+    height: 24,
+    viewBox: '0 0 24 24',
+    author: library.authorName || library.name,
+    license: library.license || 'unknown',
+    licenseUrl: library.licenseUrl,
+    sourceUrl: library.homepageUrl ?? library.authorUrl,
+    collectionName: library.name,
+    originalId: `${library.prefix}:${icon.name}`,
+    local: false,
   };
 }
 
@@ -331,5 +464,23 @@ export function resolveReliableLibraryOfficialUrl(
     }
   }
 
+  return null;
+}
+
+export function resolveReliableUnsyncedOfficialUrl(
+  library: Pick<UnsyncedLibraryEntry, 'homepageUrl' | 'authorUrl'> | null | undefined,
+): string | null {
+  if (!library) {
+    return null;
+  }
+  const candidates = [
+    readNonEmptyString(library.homepageUrl),
+    readNonEmptyString(library.authorUrl),
+  ];
+  for (const candidate of candidates) {
+    if (candidate && isReliableLibraryOfficialUrl(candidate)) {
+      return candidate;
+    }
+  }
   return null;
 }

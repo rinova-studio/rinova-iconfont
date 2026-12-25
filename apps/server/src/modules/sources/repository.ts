@@ -272,3 +272,7 @@ export function updateSourceRecord(
   const row = getSourceRowById(orm, id);
   return mapSourceRow(row as IconSourceRow);
 }
+
+export function deleteSourceById(orm: OrmDatabase, id: string): void {
+  orm.delete(iconSources).where(eq(iconSources.id, id)).run();
+}

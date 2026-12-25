@@ -77,6 +77,12 @@ export const sourcesApi = {
     );
   },
 
+  syncIconify(prefix: string): Promise<TriggerSourceSyncResponse> {
+    return apiPost<TriggerSourceSyncResponse>(
+      `/api/sources/iconify/${encodeURIComponent(prefix)}/sync`,
+    );
+  },
+
   addCustomUrl(input: CustomUrlSourceRequest): Promise<CustomSourceImportResponse> {
     return apiPost<CustomSourceImportResponse>('/api/sources/custom-url', input);
   },

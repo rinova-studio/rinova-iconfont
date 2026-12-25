@@ -11,15 +11,36 @@ describe('ExternalLibraryModal M6-05 contract', () => {
     expect(modalSource).toContain('<SvgGlyph :svg="item.svg" :size="28" preserve-color />');
   });
 
-  it('removes in-modal custom library / new online library buttons and never preloads catalog samples', () => {
+  it('removes in-modal custom/new-library buttons and never preloads catalog samples or calls enableIconify', () => {
     expect(modalSource).not.toContain('新增在线图库');
     expect(modalSource).not.toContain('自定义图库');
     expect(modalSource).not.toContain('openCustomLibrary');
     expect(modalSource).not.toContain('IconifyCatalog.vue');
     expect(modalSource).not.toContain('<IconifyCatalog');
     expect(modalSource).not.toContain('CatalogSamples');
-    expect(modalSource).not.toContain('previewIconify');
     expect(modalSource).not.toContain('compareIconify');
+    expect(modalSource).not.toContain('enableIconify');
+    expect(modalSource).not.toContain("mode: 'samples'");
+  });
+
+  it('supports clicking unsynced name for on-demand browse preview and syncing directly via 「同步至本地」', () => {
+    expect(modalSource).toContain('data-testid="ext-unsynced-preview-btn"');
+    expect(modalSource).toContain('data-testid="ext-sync-library-btn"');
+    expect(modalSource).toContain("'同步至本地'");
+    expect(modalSource).toContain('sourcesApi.syncIconify(entry.prefix)');
+    expect(modalSource).toContain("mode: 'browse'");
+  });
+
+  it('preserves multi-select and picked icons when switching between libraries', () => {
+    const selectSourceFn = /function selectSource\([\s\S]*?\n\}/.exec(modalSource)?.[0] ?? '';
+    const selectUnsyncedFn = /function selectUnsyncedLibrary\([\s\S]*?\n\}/.exec(modalSource)?.[0] ?? '';
+    expect(selectSourceFn).toContain('startIconSearch(true)');
+    expect(selectSourceFn).not.toContain('clearSelection()');
+    expect(selectSourceFn).not.toContain('multiSelect.value = false');
+    expect(selectUnsyncedFn).toContain('startIconSearch(true)');
+    expect(selectUnsyncedFn).not.toContain('clearSelection()');
+    expect(selectUnsyncedFn).not.toContain('multiSelect.value = false');
+    expect(modalSource).toContain('selectionKeyForIcon(item)');
   });
 
   it('places synced group above unsynced group under one shared search box and exposes title official link', () => {
