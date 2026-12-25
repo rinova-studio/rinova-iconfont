@@ -45,6 +45,7 @@ export interface ValidatedAiSvg {
 }
 
 export interface ParsedAiTurn {
+  askCount?: boolean;
   mode: 'reply' | 'generate' | 'edit';
   reply?: string;
   concept?: string;
@@ -132,7 +133,7 @@ function readCandidates(record: Record<string, unknown>, preserveInvalid: boolea
     const name =
       typeof obj.name === 'string' && obj.name.trim().length > 0
         ? obj.name.trim().slice(0, 40)
-        : `方案 ${result.length + 1}`;
+        : preserveInvalid ? '' : `方案 ${result.length + 1}`;
     const feature =
       typeof obj.feature === 'string' &&
       /^[\p{L}\p{N}# ，。、·/_()+-]{2,40}$/u.test(obj.feature.trim()) &&
@@ -207,6 +208,9 @@ export function parseAiTurnFromModelOutput(
   const concept = publicText(record.concept);
   const summary = publicText(record.summary);
   const chatText = record.reply ?? record.message ?? record.content ?? record.text;
+  if (kind === 'ask_count' && expected === 'generate' && reply) {
+    return { mode: 'reply', askCount: true, reply, candidates: [] };
+  }
   if (REPLY_ACTIONS.has(kind) || kind === 'text') {
     // 显式聊天优先，忽略模型夹带的绘图字段。缺少可公开正文时不代写回复。
     return chatReply(chatText);

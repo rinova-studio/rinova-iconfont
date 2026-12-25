@@ -17,6 +17,7 @@ const props = withDefaults(
     subject?: Workspace;
     subjectName?: string;
     preTurns?: ChatTurn[];
+    decision?: { id: string; options: string[] };
     activePrompt?: string;
     liveReasoning?: string;
     liveReply?: string;
@@ -48,6 +49,7 @@ const props = withDefaults(
 const draft = defineModel<string>({ required: true });
 const emit = defineEmits<{
   send: [];
+  answer: [id: string, value: string];
   stop: [];
   compare: [id: number];
   restore: [id: number];
@@ -263,7 +265,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="answer">
             <AppIcon name="sparkle" :size="16" />
-            <div class="answer-text">{{ turn.reply }}</div>
+            <div class="answer-text">{{ turn.reply }}<small v-if="turn.incomplete">（未完成）</small></div>
           </div>
         </article>
         <template v-for="entry in subjectEntries" :key="entry.id">
@@ -294,7 +296,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="answer">
               <AppIcon name="sparkle" :size="16" />
-              <div class="answer-text">{{ entry.reply }}</div>
+              <div class="answer-text">{{ entry.reply }}<small v-if="entry.incomplete">（未完成）</small></div>
             </div>
           </article>
           <article v-else>
@@ -424,11 +426,20 @@ onBeforeUnmount(() => {
             <div class="answer-text">{{ liveAnswerText }}</div>
           </div>
         </article>
+        <div v-if="decision" :key="decision.id" role="group" aria-label="回答当前问题" class="decision">
+          <button
+            v-for="option in decision.options"
+            :key="option"
+            type="button"
+            class="btn"
+            :disabled="busy || blocked || !!comparing"
+            @click="emit('answer', decision.id, option)"
+          >{{ option }}</button>
+        </div>
         <slot name="feedback" />
       </div>
     </div>
     <div class="composer" ref="composer">
-      <slot name="quantity" />
       <div class="hints">
         <slot name="hints">
           <button
@@ -482,6 +493,26 @@ onBeforeUnmount(() => {
   </aside>
 </template>
 <style scoped>
+.decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 8px 25px;
+}
+.decision button {
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+}
+.decision button:is(:hover, :focus-visible, :active) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .talk {
   grid-row: 1/-1;
   display: flex;

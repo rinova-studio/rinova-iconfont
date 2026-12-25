@@ -9,6 +9,17 @@ export interface GenerationMetrics {
   effort?: ReasoningEffort | 'default';
   stop?: 'stop' | 'end_turn' | 'stop_sequence' | 'length' | 'max_tokens' | 'other';
   budget?: number;
+  task?: 'test' | 'generate' | 'edit' | 'chat';
+  estimatedInput?: number;
+  estimatedBody?: number;
+  estimatedReasoning?: number;
+  sharedBudget?: boolean;
+  contextLimit?: number;
+  outputLimit?: number;
+  inputTokens?: number;
+  reasoningTokens?: number;
+  firstTextMs?: number;
+  retained?: number;
   outputTokens?: number;
   upstreamStatus?: number;
   requested: number;
@@ -33,7 +44,8 @@ const stages = new Map([
   ['/api/auth/status', 'auth.status'], ['/api/auth/me', 'auth.me'],
   ['/api/auth/login', 'auth.login'], ['/api/auth/logout', 'auth.logout'],
   ['/api/auth/setup', 'auth.setup'], ['/api/ai/generate', 'ai.generate'],
-  ['/api/ai/status', 'ai.status'],
+  ['/api/ai/edit-icon', 'ai.edit'], ['/api/ai/edit-region', 'ai.edit'],
+  ['/api/ai/chat', 'ai.generate'], ['/api/ai/status', 'ai.status'],
 ]);
 
 // 单实例同步轮换，单条记录不含自由文本。写盘失败不能改变认证或生成结果。
@@ -58,12 +70,16 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
   app.addHook('onRequest', async (request, reply) => {
     reply.header('X-Request-Id', request.id);
     const stage = stages.get(request.routeOptions.url ?? '');
-    if (stage !== 'ai.generate') return;
+    if (stage !== 'ai.generate' && stage !== 'ai.edit') return;
     request.logGeneration = (result, m) => {
       write({
         time: new Date().toISOString(), requestId: request.id, stage, result,
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
+        task: m.task, estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody,
+        estimatedReasoning: m.estimatedReasoning, sharedBudget: m.sharedBudget,
+        contextLimit: m.contextLimit, outputLimit: m.outputLimit, retained: m.retained,
+        firstTextMs: m.firstTextMs, inputTokens: m.inputTokens, reasoningTokens: m.reasoningTokens,
         upstreamStatus: m.upstreamStatus, frames: m.frames, requested: m.requested,
         accepted: m.accepted, rejected: m.rejected,
       });
@@ -74,7 +90,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
   app.addHook('onResponse', async (request, reply) => {
     const status = reply.statusCode;
     const stage = stages.get(request.routeOptions.url ?? '');
-    if (stage === 'ai.generate' && !request.logGeneration) return;
+    if ((stage === 'ai.generate' || stage === 'ai.edit') && !request.logGeneration) return;
     if ((!stage || stage === 'ai.status') && status !== 401 && status < 500) return;
     const result = request.authFailure ?? (status >= 500 ? 'service_error'
       : status === 401 ? 'unauthorized' : status >= 400 ? 'request_failed' : 'success');

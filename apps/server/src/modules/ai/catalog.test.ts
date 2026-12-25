@@ -126,6 +126,7 @@ it('地址变更不能带出原密钥，迟到检测不能覆盖新配置', asyn
   );
   expect(fetchFn).not.toHaveBeenCalled();
   const pending = change({ action: 'test', key: 'legacy' });
+  await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledOnce());
   await change({ action: 'service', enabled: false });
   resolve(answer(changed));
   await expect(pending).rejects.toMatchObject({ statusCode: 409 });

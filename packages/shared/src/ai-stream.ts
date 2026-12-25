@@ -1,6 +1,11 @@
 import type { AiCandidate } from './ai.js';
 
 export type AiGenerationError =
+  | 'capability'
+  | 'context_limit'
+  | 'rate_limit'
+  | 'balance'
+  | 'incomplete'
   | 'effort_incompatible'
   | 'provider'
   | 'interrupted'
@@ -10,7 +15,8 @@ export type AiGenerationError =
   | 'region_violation';
 
 export type AiGenerationEvent =
-  | { type: 'started' }
+  | { type: 'started'; target?: number }
+  | { type: 'decision'; decision: import('./ai-intent.js').AiDecision }
   | { type: 'connected' }
   | { type: 'activity' }
   | { type: 'reasoning'; text: string }

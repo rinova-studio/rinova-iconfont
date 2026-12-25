@@ -1,3 +1,4 @@
+import { pipeUIMessageStreamToResponse, type UIMessageChunk } from 'ai';
 import type { GenerationMetrics } from '../../diagnostics.js';
 import { initStrokeOutline } from '@rinova/svg-engine';
 import { validateAndRepairAiSvg } from './validator.js';
@@ -58,67 +59,6 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     return aiService.getPublicStatus();
   });
 
-  app.post('/api/ai/generate', async (request, reply) => {
-    const input = parseInput(aiGenerateSchema, request.body);
-    const stream = request.headers.accept?.includes('text/event-stream');
-    const controller = new AbortController();
-    const metrics: GenerationMetrics = {
-      phase: 'prepare', requested: input.count ?? 1, accepted: 0, rejected: 0, frames: 0,
-    };
-    request.logGeneration?.('started', metrics);
-    const response = reply.raw;
-    if (response.destroyed) return request.logGeneration?.('client_closed', metrics);
-    const disconnect = () => controller.abort();
-    response.once('close', disconnect);
-
-    // 等服务完成配置、输入检查后再发送首帧，保留原有 HTTP 错误处理。
-    function send(event: AiGenerationEvent) {
-      if (controller.signal.aborted || response.destroyed) return;
-      if (event.type === 'connected') request.logGeneration?.('connected', metrics);
-      if (!response.headersSent) {
-        reply.hijack();
-        response.writeHead(200, {
-          'X-Request-Id': request.id,
-          'Content-Type': 'text/event-stream; charset=utf-8',
-          'Cache-Control': 'no-store, no-transform',
-          'X-Accel-Buffering': 'no',
-          Vary: 'Accept',
-        });
-      }
-      response.write(`data: ${JSON.stringify(event)}\n\n`);
-    }
-
-    try {
-      const result = await aiService.generateCandidates(
-        input,
-        controller.signal,
-        stream ? send : undefined,
-        metrics,
-      );
-      request.logGeneration?.(controller.signal.aborted ? 'client_closed' : 'success', metrics);
-      if (!stream) return result;
-      send({
-        type: 'done',
-        rejectedCount: result.rejectedCount,
-        ...(result.mode ? { mode: result.mode } : {}),
-      });
-    } catch (error) {
-      if (controller.signal.aborted) return request.logGeneration?.('client_closed', metrics);
-      const code =
-        error instanceof AiStreamInterrupted
-          ? error.reason
-          : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID
-            ? 'invalid'
-            : 'provider';
-      request.logGeneration?.(metrics.phase === 'prepare' ? 'request_failed' : code, metrics);
-      if (!response.headersSent) throw error;
-      send({ type: 'error', code });
-    } finally {
-      response.off('close', disconnect);
-      if (response.headersSent && !response.destroyed) response.end();
-    }
-  });
-
   app.post('/api/ai/check-canvas', async (request) => {
     const { svg } = parseInput(aiEditRegionSchema.pick({ svg: true }), request.body);
     try {
@@ -133,69 +73,82 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     return { ok: true };
   });
 
-  for (const path of ['/api/ai/edit-region', '/api/ai/edit-icon']) {
+  for (const path of ['/api/ai/chat', '/api/ai/generate', '/api/ai/edit-region', '/api/ai/edit-icon']) {
     app.post(path, async (request, reply) => {
-      const input =
-        path === '/api/ai/edit-region'
-          ? parseInput(aiEditRegionSchema, request.body)
-          : parseInput(aiEditIconSchema, request.body);
-      const stream = request.headers.accept?.includes('text/event-stream');
+      const input = path === '/api/ai/edit-region' ? parseInput(aiEditRegionSchema, request.body)
+        : path === '/api/ai/edit-icon' ? parseInput(aiEditIconSchema, request.body)
+        : parseInput(aiGenerateSchema, request.body);
+      const streaming = request.headers.accept?.includes('text/event-stream');
       const controller = new AbortController();
+      const { signal } = controller;
       const metrics: GenerationMetrics = {
-        phase: 'prepare',
-        requested: 1,
-        accepted: 0,
-        rejected: 0,
-        frames: 0,
+        phase: 'prepare', requested: 'svg' in input ? 1 : input.count ?? 0,
+        accepted: 0, rejected: 0, frames: 0,
       };
+      request.logGeneration?.('started', metrics);
       const response = reply.raw;
-      if (response.destroyed) return;
+      if (response.destroyed) return request.logGeneration?.('client_closed', metrics);
       const disconnect = () => controller.abort();
       response.once('close', disconnect);
 
+      // 首个业务事件之前保留 Fastify 的鉴权、参数和配置 HTTP 错误。
+      let writer: ReadableStreamDefaultController<UIMessageChunk> | undefined;
+      let piping: Promise<void> | undefined;
+      let text = '';
       function send(event: AiGenerationEvent) {
-        if (controller.signal.aborted || response.destroyed) return;
-        if (!response.headersSent) {
+        if (signal.aborted || response.destroyed) return;
+        if (!writer) {
+          const stream = new ReadableStream<UIMessageChunk>({ start(c) { writer = c; } });
           reply.hijack();
-          response.writeHead(200, {
-            'X-Request-Id': request.id,
-            'Content-Type': 'text/event-stream; charset=utf-8',
-            'Cache-Control': 'no-store, no-transform',
-            'X-Accel-Buffering': 'no',
-            Vary: 'Accept',
-          });
+          piping = pipeUIMessageStreamToResponse({
+            response, stream, headers: {
+              'X-Request-Id': request.id, 'Cache-Control': 'no-store, no-transform',
+              'X-Accel-Buffering': 'no', Vary: 'Accept',
+            },
+          }).catch(disconnect);
+          writer!.enqueue({ type: 'start', messageId: request.id });
         }
-        response.write(`data: ${JSON.stringify(event)}\n\n`);
+        if (event.type === 'connected') request.logGeneration?.('connected', metrics);
+        if (event.type === 'reply') {
+          if (!event.text.startsWith(text)) throw new AiStreamInterrupted('format');
+          if (event.text === text) return;
+          if (!text) writer!.enqueue({ type: 'text-start', id: 'reply' });
+          writer!.enqueue({ type: 'text-delta', id: 'reply', delta: event.text.slice(text.length) });
+          text = event.text;
+        } else if (event.type === 'error' || event.type === 'done') {
+          if (text) writer!.enqueue({ type: 'text-end', id: 'reply' });
+          writer!.enqueue(event.type === 'error' ? { type: 'error', errorText: event.code } :
+            { type: 'finish', finishReason: 'stop', messageMetadata: event });
+        } else {
+          const id = event.type === 'candidate' ? event.candidate.id :
+            event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
+          writer!.enqueue({ type: 'data-rinova', id, data: event });
+        }
       }
 
       try {
-        const result = await aiService.editRegion(
-          input,
-          controller.signal,
-          stream ? send : undefined,
-          metrics,
-        );
-        if (!stream) return result;
-        send({
-          type: 'done',
-          rejectedCount: 0,
-          mode: result.mode ?? 'edit',
-        });
+        const emit = streaming ? send : undefined;
+        const result = 'svg' in input ? await aiService.editRegion(input, signal, emit, metrics)
+          : await aiService.generateCandidates(input, signal, emit, metrics);
+        if (signal.aborted) return request.logGeneration?.('client_closed', metrics);
+        const incomplete = 'missingCount' in result && !!result.missingCount;
+        request.logGeneration?.(incomplete ? 'incomplete' : 'success', metrics);
+        if (!streaming) return result;
+        if (incomplete) send({ type: 'error', code: 'incomplete' });
+        else send({ type: 'done', mode: result.mode,
+          rejectedCount: 'rejectedCount' in result ? result.rejectedCount : 0 });
       } catch (error) {
-        if (controller.signal.aborted) return;
-        if (!stream || !response.headersSent) throw error;
-        const code =
-          error instanceof AiStreamInterrupted
-            ? error.reason
-            : error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION
-              ? 'region_violation'
-              : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID
-                ? 'invalid'
-                : 'provider';
+        if (signal.aborted) return request.logGeneration?.('client_closed', metrics);
+        const code = error instanceof AiStreamInterrupted ? error.reason
+          : error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION ? 'region_violation'
+          : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID ? 'invalid' : 'provider';
+        request.logGeneration?.(writer ? code : 'request_failed', metrics);
+        if (!writer) throw error;
         send({ type: 'error', code });
       } finally {
+        if (!signal.aborted) writer?.close();
+        await piping;
         response.off('close', disconnect);
-        if (response.headersSent && !response.destroyed) response.end();
       }
     });
   }

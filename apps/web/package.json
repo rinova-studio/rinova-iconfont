@@ -10,11 +10,14 @@
     "typecheck": "vue-tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/vue": "^3.0.353",
     "@rinova/shared": "workspace:*",
+    "ai": "^6.0.353",
     "pinia": "^4.1.0",
     "reka-ui": "^2.12.0",
     "vue": "3.5.47",
-    "vue-router": "^5.7.1"
+    "vue-router": "^5.7.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.1",

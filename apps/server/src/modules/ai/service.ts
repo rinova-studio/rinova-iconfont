@@ -1,5 +1,11 @@
+import { discussionOptions, publicReply } from './public-reply.js';
 import {
   ERROR_CODES,
+  countAnswer,
+  creationIntent,
+  editIntent,
+  isDiscussion,
+  quantityQuestion,
   AiFrameError,
   createUlid,
   suggestSlugFromFileName,
@@ -103,6 +109,11 @@ function createReasoningTracker(
         raw = (raw + delta).slice(0, MAX_REASONING_CHARS);
       }
       const cleaned = scrubSecretText(raw.replace(/\r\n/g, '\n'), apiKey).trimStart();
+      if (apiKey) {
+        for (let n = Math.min(raw.length, apiKey.length - 1); n > 0; n--) {
+          if (raw.endsWith(apiKey.slice(0, n))) return;
+        }
+      }
       if (!cleaned.trim() || cleaned === lastPublished) return;
       lastPublished = cleaned;
       emit?.({ type: 'reasoning', text: cleaned });
@@ -146,6 +157,7 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit', json = false) {
     '3. 当用户意图不明确（不确定是要闲聊咨询还是要立即画图/改图，或关键目标含糊不清）时，先用简短文字提问澄清，不要擅自动手。',
     '4. 只有当用户明确表达生成或修改图标的意图时（自然语言即可，包括对你上一轮询问给出肯定答复如“好”“可以”“按这个画/改”，无需固定口令；若本轮输入已是明确的图标描述或修改要求则直接执行，不必多余反问），才输出 SVG 执行生成或修改。',
     '5. 你只能执行“生成 24x24 SVG 图标”或“修改当前 24x24 SVG 图标”，绝不能执行任何其他任务（如代写文章/周报/邮件/故事/合同、编写代码/脚本/SQL、全文翻译，或声称执行保存草稿、删除图标、发布版本、管理项目/账号等平台操作）。遇到其他任务请求时，仅用一两句友好文字说明自己只能聊天或生成、修改图标。',
+    '仅在需要用户选择配色、风格等方向时返回 {"action":"reply","reply":"具体问题","options":["选项一","选项二"]}，提供 2 至 6 个简短选项。普通聊天不要附带选项。',
     '色彩、造型与透明背景规范：',
     '6. 新建图标：用户未要求彩色时默认使用单色（currentColor）；用户要求彩色/多色或指定部位颜色时，直接生成彩色/多色 SVG（优先使用明确的十六进制颜色如 #2563EB、#F97316，使各部位配色与要求一致；仅在明确要求渐变时使用 <defs> 内渐变）。绝不因多色而拒绝或强制改为单色。',
     '7. 修改图标（含单色直接改为多色）：按要求直接为指定部位上色或调整细节（若原单色图标多个部位在同一复合 <path> 中，可拆分为坐标一致的多个独立 <path> 分别赋色），严格保留用户未要求改变的轮廓、比例、线宽和内部镂空造型。',
@@ -212,11 +224,39 @@ export function createAiService(deps: AiServiceDeps): AiService {
             : refRow.originalSvg;
       }
 
-      const count = Math.min(4, Math.max(1, input.count ?? 1));
+      const intent = creationIntent(input.prompt, input.messages);
+      const answer = input.answer ? countAnswer(input.answer) : undefined;
+      const target = nonIconTask || input.chatOnly || isDiscussion(input.prompt) ? undefined :
+        answer ?? intent?.count ?? input.count;
+      if (!nonIconTask && !input.chatOnly && (intent || answer != null) &&
+          (!target || target < 1 || target > 4)) {
+        const question = quantityQuestion(target != null);
+        emit?.({ type: 'started' });
+        emit?.({ type: 'reply', text: question.reply });
+        emit?.({ type: 'decision', decision: question.decision });
+        return { ...question, mode: 'reply', candidates: [], requestedCount: 0, rejectedCount: 0,
+          rejectedReasons: [], usedReference: Boolean(referenceSvg) };
+      }
+      const seen = new Set<string>();
+      const retained = input.retained ?? [];
+      try {
+        for (const svg of retained) seen.add(computeGraphicHash(validateAndRepairAiSvg(svg, engine).svg));
+        if (seen.size !== retained.length || (retained.length && retained.length >= (target ?? 0))) throw new Error();
+      } catch {
+        throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '已保留的候选不符合本轮要求');
+      }
+      const count = (target ?? 0) - retained.length;
+      if (metrics) {
+        metrics.requested = count;
+        metrics.retained = retained.length;
+      }
       const userPromptParts = [
         `用户输入：${input.prompt}`,
-        `若判断本轮用户意图已明确需要生成图标，请按需求生成 ${count} 套构图不同、简洁清晰的 24x24 SVG 图标候选（支持单色或彩色，保持背景透明）；若本轮属于自由聊天、咨询讨论、意图尚不明确需先提问澄清，或请求执行图标以外的其他任务，请${chatFormat(stored.provider === 'ollama')}，不要生成图标。`,
+        count
+          ? `用户已确定本轮共 ${target} 枚。本次只生成 ${count} 枚构图不同的 24x24 SVG 图标候选。数量以本条确认为准，勿再询问。`
+          : '本次只允许聊天或澄清，禁止输出图形。若用户明确要求画图但数量不明，返回 {"action":"ask_count","reply":"想生成几枚图标？"}。普通交流不问数量。',
       ];
+      if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
       if (input.style) {
         userPromptParts.push(`风格偏好（仅在生成图标时参考）：${input.style}`);
       }
@@ -229,6 +269,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const request = {
         metrics,
         generationCount: count,
+        task: count ? 'generate' as const : 'chat' as const,
         provider: stored.provider,
         baseUrl: stored.baseUrl,
         model: stored.model,
@@ -255,6 +296,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
           if (redactSecretFromText(raw.svg, apiKey) !== raw.svg)
             throw new Error('候选包含敏感内容');
           const validated = validateAndRepairAiSvg(raw.svg, engine);
+          const hash = computeGraphicHash(validated.svg);
+          if (seen.has(hash)) throw new Error('候选重复');
+          if (!raw.name.trim() || !/<\/svg\s*>$/i.test(raw.svg)) throw new Error('候选不完整');
+          seen.add(hash);
           const name =
             !/^[\p{L}\p{N} ·_-]{1,40}$/u.test(raw.name) ||
             redactSecretFromText(raw.name, apiKey) !== raw.name
@@ -280,20 +325,22 @@ export function createAiService(deps: AiServiceDeps): AiService {
           if (metrics) metrics.rejected++;
           rejectedReasons.push('候选 SVG 校验未通过');
           emit?.({ type: 'rejected' });
-          return;
+          return false;
         }
         if (metrics) metrics.accepted++;
         candidates.push(candidate);
         emit?.({ type: 'candidate', candidate });
+        return true;
       }
 
-      let received = 0;
+      const preview = publicReply(apiKey, !count && !nonIconTask ? emit : undefined);
+      let rawText = '';
       let turn: ParsedAiTurn | undefined;
 
       try {
         signal.throwIfAborted();
         if (emit) {
-          emit({ type: 'started' });
+          emit({ type: 'started', target: target ?? 0 });
           const stream = candidateStream(
             count,
             (event) => {
@@ -302,6 +349,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
                 return;
               }
               if (event.type === 'concept') {
+                if (!count) return;
                 const safe = scrubSecretText(event.text, apiKey);
                 emit({ type: 'concept', text: safe === event.text ? event.text : '' });
               } else {
@@ -309,35 +357,45 @@ export function createAiService(deps: AiServiceDeps): AiService {
               }
             },
             accept,
-            { allowCandidates: !nonIconTask },
+            { allowCandidates: count > 0 },
           );
           await streamAiProvider(
             request,
             () => {
               emit({ type: 'connected' });
             },
-            stream.push,
+            delta => {
+              stream.push(delta);
+              if (!count) {
+                rawText += delta;
+                preview.push(delta);
+              }
+            },
             fetchFn,
             reasoningTracker.push,
           );
           signal.throwIfAborted();
           if (metrics) metrics.phase = 'parse';
-          received = stream.finish();
+          stream.finish();
           turn = stream.state();
         } else {
           const result = await callAiProvider(request, fetchFn);
           signal.throwIfAborted();
           if (result.reasoning) reasoningTracker.push(result.reasoning);
           if (metrics) metrics.phase = 'parse';
+          rawText = result.text;
           turn = parseAiTurnFromModelOutput(result.text);
           if (!nonIconTask && turn && turn.mode !== 'reply') {
-            const raw = turn.candidates.slice(0, count);
-            raw.forEach(accept);
-            received = raw.length;
+            for (const raw of turn.candidates) {
+              if (candidates.length === count) break;
+              accept(raw);
+            }
           }
         }
         if (!turn) throw new AiStreamInterrupted('format');
       } catch (error) {
+        if (error instanceof AiFrameError || (error instanceof AiStreamInterrupted &&
+            ['output_limit', 'interrupted'].includes(error.reason))) preview.interrupted();
         signal.throwIfAborted();
         if (error instanceof AiStreamInterrupted) throw error;
         if (error instanceof AiFrameError) throw new AiStreamInterrupted(error.reason);
@@ -349,15 +407,21 @@ export function createAiService(deps: AiServiceDeps): AiService {
       }
 
       const reasoning = reasoningTracker.value();
-      const publicReply = turn.reply ?? (!emit && turn.mode === 'generate' ? turn.concept : undefined);
-      const replyText = publicReply ? scrubSecretText(publicReply, apiKey) : undefined;
+      const finalReply = turn.reply ?? (!emit && turn.mode === 'generate' ? turn.concept : undefined);
+      const replyText = finalReply ? scrubSecretText(finalReply, apiKey) : undefined;
+      if (!count && !nonIconTask && turn.mode !== 'reply') throw new AiStreamInterrupted('format');
+      if (count && turn.mode === 'reply') throw new AiStreamInterrupted('incomplete');
       if (nonIconTask || turn.mode === 'reply') {
         const reply = nonIconTask && (turn.mode !== 'reply' || !isAcceptableRefusalReply(replyText))
           ? SAFE_SCOPE_REFUSAL
           : replyText;
         if (!reply) throw new AiStreamInterrupted('format');
+        const decision = !nonIconTask && !input.chatOnly && turn.askCount && !isDiscussion(input.prompt)
+          ? quantityQuestion(false).decision : discussionOptions(rawText, apiKey);
         emit?.({ type: 'reply', text: reply });
+        if (decision) emit?.({ type: 'decision', decision });
         return {
+          decision,
           mode: 'reply',
           reply,
           ...(reasoning ? { reasoning } : {}),
@@ -370,8 +434,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       }
 
       if (metrics) metrics.phase = 'validate';
-      const missingCount = Math.max(0, count - received);
-      const rejectedCount = rejectedReasons.length + missingCount;
+      const missingCount = count - candidates.length;
+      const rejectedCount = rejectedReasons.length;
 
       if (candidates.length === 0) {
         throw new AppError(
@@ -385,6 +449,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       if (replyText) emit?.({ type: 'reply', text: replyText });
       return {
         mode: 'generate',
+        missingCount,
         ...(replyText ? { reply: replyText } : {}),
         ...(reasoning ? { reasoning } : {}),
         candidates,
@@ -417,6 +482,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
       }
 
+      const chatOnly = input.chatOnly || nonIconTask || !editIntent(input.prompt, input.messages);
       const instructions = [
         `若用户输入是自由聊天、配色探讨、意图不明确需先提问澄清，或请求执行图标以外的其他任务，请${chatFormat(stored.provider === 'ollama')}，不要修改 SVG。`,
         '只有当用户明确要求修改或为当前图标上色时，才在当前 SVG 基础上按要求修改：支持直接将单色图标改为多色或调整配色，严格保留用户未要求改变的轮廓、比例、内部形状以及透明背景（保留 fill="none"，不要添加背景底板）。',
@@ -428,6 +494,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
           '修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。',
         );
       }
+      if (chatOnly) instructions.push('当前仅讨论，禁止修改图形、返回 SVG 或执行操作。');
       const userPrompt = [
         '当前画布上的 24x24 SVG 原稿如下：',
         baseValidated.svg,
@@ -439,6 +506,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const request = {
         metrics,
         generationCount: 1,
+        task: chatOnly ? 'chat' as const : 'edit' as const,
         provider: stored.provider,
         baseUrl: stored.baseUrl,
         model: stored.model,
@@ -463,6 +531,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const reasoningTracker = createReasoningTracker(apiKey, emitEditEvent, () =>
         emitEditEvent?.({ type: 'activity' }),
       );
+      const preview = publicReply(apiKey, chatOnly && !nonIconTask ? emit : undefined);
       let completionText = '';
 
       try {
@@ -477,6 +546,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
               emitEditEvent({ type: 'activity' });
               if (completionText.length + delta.length > 524288) throw new AiStreamInterrupted('format');
               completionText += delta;
+              preview.push(delta);
             },
             fetchFn,
             reasoningTracker.push,
@@ -487,6 +557,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
           completionText = res.text;
         }
       } catch (err) {
+        if (err instanceof AiFrameError || (err instanceof AiStreamInterrupted &&
+            ['output_limit', 'interrupted'].includes(err.reason))) preview.interrupted();
         signal.throwIfAborted();
         if (err instanceof AiStreamInterrupted) throw err;
         if (err instanceof AiFrameError && emit) throw new AiStreamInterrupted(err.reason);
@@ -516,9 +588,14 @@ export function createAiService(deps: AiServiceDeps): AiService {
         };
       }
 
+      if (!chatOnly && parsedTurn.mode === 'reply') {
+        throw new AppError(422, ERROR_CODES.AI_SVG_INVALID, '未收到完整修改，原稿已保留');
+      }
       if (parsedTurn.mode === 'reply' && parsedTurn.reply) {
         const safeReply = scrubSecretText(parsedTurn.reply, apiKey);
         emit?.({ type: 'reply', text: safeReply });
+        const decision = discussionOptions(completionText, apiKey);
+        if (decision) emit?.({ type: 'decision', decision });
         return {
           mode: 'reply',
           reply: safeReply,
@@ -529,9 +606,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
         };
       }
 
+      if (chatOnly || parsedTurn.mode !== 'edit') throw new AiStreamInterrupted('format');
       const parsedList = parsedTurn.candidates;
       const rawEditedSvg = parsedTurn.svg ?? parsedList[0]?.svg;
-      if (!rawEditedSvg) {
+      if (!rawEditedSvg || !/<\/svg\s*>$/i.test(rawEditedSvg)) {
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,

@@ -269,7 +269,10 @@ export const aiGenerateSchema = z.object({
     .min(1, '请输入对话内容或图标描述')
     .max(400, '图标描述不能超过 400 个字符'),
   style: z.string().trim().max(120, '风格说明不能超过 120 个字符').optional(),
-  count: z.coerce.number().int().min(1).max(4).default(1),
+  count: z.coerce.number().int().min(1).max(4).optional(),
+  answer: z.string().trim().min(1).max(400).optional(),
+  retained: z.array(z.string().min(1).max(65536)).max(3).optional(),
+  chatOnly: z.boolean().optional(),
   projectId: z.string().trim().min(1).optional(),
   referenceIconId: z.string().trim().min(1).optional(),
   messages: z.array(aiChatMessageSchema).max(16, '上下文对话轮次过多').optional(),
@@ -289,6 +292,8 @@ export interface AiCandidate {
 
 export interface AiGenerateResponse {
   mode?: 'generate' | 'reply';
+  decision?: import('./ai-intent.js').AiDecision;
+  missingCount?: number;
   reply?: string;
   reasoning?: string;
   candidates: AiCandidate[];
@@ -310,6 +315,7 @@ export const aiRegionSelectionSchema = z
 export type AiRegionSelection = z.infer<typeof aiRegionSelectionSchema>;
 
 export const aiEditRegionSchema = z.object({
+  chatOnly: z.boolean().optional(),
   modelKey: z.string().min(1).optional(),
   reasoningEffort: reasoningEffortSchema.optional(),
   svg: z.string().min(1, '请提供当前画板 SVG').max(200_000, 'SVG 内容过大'),

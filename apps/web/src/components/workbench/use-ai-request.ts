@@ -1,21 +1,28 @@
-import { computed, onScopeDispose, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type {
   AiChatMessage,
   AiChoice,
+  AiDecision,
+  AiGenerationError,
   AiGenerationEvent,
   AiRegionSelection,
   AiStatusResponse,
 } from '@rinova/shared';
-import { aiApi } from '../../api/ai';
-import { ApiError } from '../../api/client';
+import { countAnswer, creationIntent, editIntent } from '@rinova/shared';
+import { beginTrace, record, type Outcome } from '../../api/diagnostics';
+import { aiApi, createAiChat, generationErrors, messageText } from '../../api/ai';
+import { ApiError, failureKind } from '../../api/client';
 import { useAuthStore } from '../../stores/auth';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 
-type Request =
+export type AiRequest =
   | {
       kind: 'create';
-      count: number;
+      count?: number;
+      answer?: string;
+      retained?: string[];
+      chatOnly?: boolean;
       prompt: string;
       style?: string;
       projectId: string;
@@ -24,6 +31,7 @@ type Request =
     }
   | {
       kind: 'patch';
+      chatOnly?: boolean;
       prompt: string;
       selection?: AiRegionSelection;
       svg: string;
@@ -41,7 +49,20 @@ export function useAiRequest(
   const model = computed(() => models.value.find((m) => m.key === key.value));
   const effort = ref('');
   const account = computed(() => auth.user?.id ?? '');
-  const running = ref<Request['kind']>();
+  const chat = shallowRef<ReturnType<typeof createAiChat>>();
+  const pending = ref<AiRequest['kind']>();
+  // 状态复核在创建 SDK 请求前完成，流式阶段以 Chat 的状态为准。
+  const running = computed(() => {
+    const state = chat.value?.status;
+    return !state || state === 'submitted' || state === 'streaming' ? pending.value : undefined;
+  });
+  const decision = shallowRef<(AiDecision & { id: string; request: AiRequest })>();
+  const recovery = shallowRef<AiRequest>();
+  const progress = ref('');
+  const liveText = computed(() => messageText(chat.value?.lastMessage));
+  watch(liveText, text => {
+    if (active && chat.value?.status === 'streaming' && text) receive({ type: 'reply', text });
+  }, { flush: 'sync' });
   const message = ref(''),
     error = ref(''),
     elapsed = ref(0),
@@ -49,8 +70,7 @@ export function useAiRequest(
   let active: AbortController | undefined;
   let refresh: AbortController | undefined;
   let timer: number | undefined;
-  let count = 0,
-    rejected = 0;
+
   let explicit = false;
   function choose(value: string) {
     key.value = value;
@@ -96,23 +116,40 @@ export function useAiRequest(
   }
   function finish() {
     active = undefined;
-    running.value = undefined;
+    pending.value = undefined;
     window.clearInterval(timer);
   }
   function stop() {
     if (!active) return;
+    message.value = liveText.value && !progress.value ? '已停止，正文未完成。'
+      : pending.value === 'patch' ? '已停止请求，原图已保留。' : '已停止请求。';
+    void chat.value?.stop();
     active.abort();
-    message.value =
-      running.value === 'patch'
-        ? '已停止重绘，原图已保留。'
-        : count
-          ? '已停止生成，保留了 ' + count + ' 枚可用方案。'
-          : '已停止请求。';
     finish();
   }
-  async function submit(input: Request) {
+  function clearQuestion() {
+    decision.value = undefined;
+  }
+  function resetTurn() {
+    clearQuestion();
+    recovery.value = undefined;
+    progress.value = '';
+    error.value = message.value = '';
+    chat.value = undefined;
+  }
+  async function submit(input: AiRequest) {
     const previous = model.value;
     if (active || loading.value || !previous) return;
+    const question = input.kind === 'create' && input.retained ? undefined : decision.value;
+    const answer = countAnswer(input.prompt);
+    if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create' &&
+        answer !== undefined) {
+      input = { ...question.request, answer: input.prompt, count: undefined };
+    } else if (question?.kind === 'discussion' && (question.options.includes(input.prompt) ||
+        (!creationIntent(input.prompt) && !editIntent(input.prompt)))) {
+      input = { ...input, chatOnly: true };
+    }
+    clearQuestion();
     const token = (active = new AbortController());
     const { signal } = token;
     const started = performance.now();
@@ -120,110 +157,110 @@ export function useAiRequest(
     timer = window.setInterval(() => {
       if (active === token) elapsed.value = Math.floor((performance.now() - started) / 1000);
     }, 500);
-    running.value = input.kind;
-    count = rejected = 0;
-    error.value = '';
-    message.value = '';
+    chat.value = undefined;
+    pending.value = input.kind;
+    const trace = beginTrace();
+    const stage = input.kind === 'patch' ? 'ai.edit' : 'ai.generate';
+    const counts = { accepted: 0, rejected: 0 };
+    let outcome: Outcome = 'interrupted';
+    let proposal: Extract<AiGenerationEvent, { type: 'proposal' }> | undefined;
+    let options: AiDecision | undefined;
+    let reasoning = '';
+    const retained = input.kind === 'create' ? [...(input.retained ?? [])] : [];
+    let target = 0;
+    error.value = message.value = '';
+    if (input.kind === 'create' && !input.retained) resetTurn();
     const reasoningEffort = validEffort(effort.value);
+    const request = input;
+    function updateProgress() {
+      if (!target || request.kind !== 'create') return;
+      const missing = target - retained.length;
+      progress.value = `已完成 ${retained.length}/${target}，还缺 ${missing} 枚`;
+      recovery.value = missing ? { ...request, count: target, retained: [...retained] } : undefined;
+    }
     try {
       const next = await aiApi.getStatus(signal);
       if (active !== token) return;
       update(next, previous);
-      const params = {
-        modelKey: previous.key,
-        ...(reasoningEffort ? { reasoningEffort } : {}),
-        ...(input.messages && input.messages.length > 0 ? { messages: input.messages } : {}),
-      };
-      if (input.kind === 'patch') {
-        const edit = { svg: input.svg, prompt: input.prompt, ...params };
-        let streamedReasoning = '';
-        const handleEvent = (event: AiGenerationEvent) => {
-          if (active !== token) return;
-          if (event.type === 'reasoning') streamedReasoning = event.text;
-          receive(event);
-        };
-        const result = input.selection
-          ? await aiApi.editRegion({ ...edit, selection: input.selection }, signal, handleEvent)
-          : await aiApi.editIcon(edit, signal, handleEvent);
-        if (active !== token) return;
-        if ((result?.mode === 'reply' || result?.mode === undefined) && !result?.svg && result?.reply?.trim()) {
-          onReply?.(result.reply, result.reasoning ?? (streamedReasoning || undefined));
-          message.value = '';
-          return;
-        }
-        if (!result?.svg || typeof result.svg !== 'string') throw new Error('未收到可用的图形');
-        propose(result.svg, result.summary);
-        message.value = '';
-        return;
-      }
-      const { kind, messages: _messages, ...body } = input;
-      let streamedReply = '';
-      let streamedReasoning = '';
-      await aiApi.streamGeneration({ ...body, ...params }, signal, (event) => {
+      const { kind, messages, prompt, ...body } = input;
+      const natural = input.kind === 'create' && !input.chatOnly
+        ? (input.answer ? countAnswer(input.answer) : creationIntent(prompt, messages)?.count ?? input.count)
+        : undefined;
+      const count = natural && natural >= 1 && natural <= 4 ? natural : undefined;
+      const path = input.kind === 'patch' ? (input.selection ? '/api/ai/edit-region' : '/api/ai/edit-icon')
+        : count ? '/api/ai/generate' : '/api/ai/chat';
+      const session = createAiChat(path, messages ?? [], trace, event => {
         if (active !== token) return;
         switch (event.type) {
-          case 'reasoning':
-            streamedReasoning = event.text;
-            break;
-          case 'reply':
-            streamedReply = event.text;
+          case 'started':
+            if (event.target && (kind !== 'create' || event.target !== count)) throw new Error('format');
+            target = event.target ?? count ?? 0;
+            updateProgress();
+            record(stage, 'started', trace, counts);
             break;
           case 'candidate':
-            count++;
+            if (!target || retained.length >= target || retained.includes(event.candidate.svg)) return;
+            retained.push(event.candidate.svg);
+            counts.accepted++;
+            updateProgress();
             break;
-          case 'rejected':
-            rejected++;
+          case 'rejected': counts.rejected++; break;
+          case 'reasoning': reasoning = event.text; break;
+          case 'proposal':
+            if (kind !== 'patch' || proposal || input.chatOnly) throw new Error('format');
+            proposal = event;
             break;
-          case 'done': {
-            if (
-              (event.mode === 'reply' || event.mode === undefined) &&
-              !count && !rejected && !event.rejectedCount && streamedReply.trim()
-            ) {
-              message.value = '';
-              onReply?.(streamedReply, streamedReasoning || undefined);
-              break;
-            }
-            const missing = Math.max(0, event.rejectedCount - rejected);
-            message.value =
-              rejected || missing
-                ? [
-                    '已生成 ' + count + ' 枚',
-                    rejected ? rejected + ' 枚未通过校验' : '',
-                    missing ? missing + ' 枚未返回' : '',
-                  ]
-                    .filter(Boolean)
-                    .join('，')
-                : '';
-            break;
-          }
+          case 'decision': options = event.decision; break;
         }
         receive(event);
       });
+      const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
+        body: { ...body, modelKey: previous.key, ...(count ? { count } : {}),
+          ...(reasoningEffort ? { reasoningEffort } : {}) },
+      });
+      chat.value = session;
+      await sending;
+      if (active !== token) return;
+      if (session.error) throw session.error;
+      const last = session.lastMessage;
+      const done = last?.metadata;
+      const text = messageText(last);
+      if (done?.type !== 'done') throw new Error('interrupted');
+      if (done.mode === 'reply' && text.trim() && !proposal && !target && !counts.accepted && !counts.rejected) {
+        if (options) decision.value = { ...options, id: last!.id, request: input };
+        onReply?.(text, reasoning || undefined);
+      } else if (done.mode === 'edit' && kind === 'patch' && proposal?.svg && !input.chatOnly) {
+        propose(proposal.svg, proposal.summary);
+      } else if (done.mode !== 'generate' || kind !== 'create' || !target || target !== retained.length) {
+        throw new Error('format');
+      }
+      receive(done);
+      outcome = 'success';
     } catch (e) {
       if (active !== token) return;
-      message.value = count
-        ? '已保留 ' + count + ' 枚可用方案。'
-        : input.kind === 'patch'
-          ? '原图已保留。'
-          : '';
-      error.value = formatErrorMessage(e, '连接中断，请重试。');
-      if (
-        e instanceof ApiError &&
-        ['AI_DISABLED', 'AI_INVALID_CONFIG', 'AI_INVALID_REQUEST'].includes(e.code)
-      ) {
+      const code = e instanceof Error && Object.hasOwn(generationErrors, e.message)
+        ? e.message as AiGenerationError : 'interrupted';
+      outcome = e instanceof ApiError ? failureKind(e, signal) : code;
+      error.value = e instanceof ApiError || !chat.value ? formatErrorMessage(e)
+        : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
+        : generationErrors[code];
+      if (input.kind === 'patch') message.value = '原图已保留。';
+      if (liveText.value && !target) message.value = '正文未完成，无法可靠续接，可重新生成回复。';
+      if (question && !target && !liveText.value) decision.value = question;
+      if (e instanceof ApiError && ['AI_DISABLED', 'AI_INVALID_CONFIG', 'AI_INVALID_REQUEST'].includes(e.code)) {
         try {
           const next = await aiApi.getStatus(signal);
           if (active === token) update(next, previous);
-        } catch {
-          /* 保留原始操作的脱敏提示 */
-        }
+        } catch { /* 保留原始提示 */ }
       }
     } finally {
+      record(stage, signal.aborted ? 'cancelled' : outcome, trace, counts);
       if (active === token) finish();
     }
   }
   watch(account, () => {
     stop();
+    resetTurn();
     choose(status.value?.defaultKey ?? '');
   });
   function cancel() {
@@ -231,10 +268,12 @@ export function useAiRequest(
     refresh = undefined;
     loading.value = false;
     stop();
+    clearQuestion();
   }
 
   onScopeDispose(cancel);
   return {
+    chat, pending, decision, clearQuestion, recovery, progress, resetTurn,
     status,
     models,
     model,

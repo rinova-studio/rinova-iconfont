@@ -22,6 +22,7 @@ export interface Revision {
   working: Snapshot;
 }
 export interface ChatTurn {
+  incomplete?: boolean;
   id: string;
   kind: 'chat';
   prompt: string;
@@ -101,12 +102,12 @@ export function buildConversationMessages(
     list.push({ role: 'user', content: u }, { role: 'assistant', content: a });
   };
   for (const turn of preTurns) {
-    pushPair(turn.prompt, turn.reply);
+    if (!turn.incomplete) pushPair(turn.prompt, turn.reply);
   }
   if (subject) {
     for (const entry of subject.entries) {
       if (entry.kind === 'chat') {
-        pushPair(entry.prompt, entry.reply);
+        if (!entry.incomplete) pushPair(entry.prompt, entry.reply);
       } else {
         const rev = subject.versions[entry.versionId - 1];
         if (rev && rev.prompt) {

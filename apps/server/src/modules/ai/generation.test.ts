@@ -50,8 +50,8 @@ it('在下一枚到达前发布已净化候选，流式输出公开推理摘要�
       event => events.push(event));
     const send = (s: string) => writer.enqueue(new TextEncoder().encode(s));
     send('data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.encrypted","data":"hidden-secret-blob"}]}}]}\n\n');
-    send('data: {"choices":[{"delta":{"reasoning_content":"先理解需求，比较正面轮廓与留白方向"}}]}\n\n');
-    send('data: {"choices":[{"delta":{"reasoning_content":" sk-private-secret"}}]}\n\n');
+    send('data: {"choices":[{"delta":{"reasoning_summary":"先理解需求，比较正面轮廓与留白方向"}}]}\n\n');
+    send('data: {"choices":[{"delta":{"reasoning_summary":" sk-private-secret"}}]}\n\n');
     send(delta('{"concept":"我会用留白勾出虎纹。","candidates":['));
     for (const c of JSON.stringify(icon)) send(delta(c));
     await vi.waitFor(() => expect(events.some(e => e.type === 'candidate')).toBe(true));
@@ -109,7 +109,7 @@ it('流已开始后只发送安全错误终帧，普通 JSON 调用保持原响�
     const aiService = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit' });
     const result = { candidates: [], requestedCount: 1, rejectedCount: 1, rejectedReasons: [], usedReference: false };
     aiService.generateCandidates = async (input, _signal, emit) => {
-      expect(input.count).toBe(1);
+      expect(input.count).toBeUndefined();
       if (!emit) return result;
       emit({ type: 'started' });
       throw new Error('private');
@@ -118,7 +118,9 @@ it('流已开始后只发送安全错误终帧，普通 JSON 调用保持原响�
     const base = { url: '/api/ai/generate', method: 'POST' as const, payload: { prompt: '虎头' } };
     const res = await app.inject({ ...base, headers: { accept: 'text/event-stream' } });
     expect(res.headers['content-type']).toContain('text/event-stream');
-    expect(res.body).toBe('data: {"type":"started"}\n\ndata: {"type":"error","code":"provider"}\n\n');
+    expect(res.body).toContain('{"type":"error","errorText":"provider"}');
+    expect(res.body).not.toMatch(/private|"type":"finish"/);
+    expect(res.body.trim().endsWith('data: [DONE]')).toBe(true);
     expect((await app.inject(base)).json()).toEqual(result);
   } finally {
     await app.close();
@@ -185,9 +187,9 @@ function frame(part: object) {
 }
 
 it.each([
-  ['MiniMax-M4', 4, 16384], ['MiniMax-M4', 1, 4096],
-  ['MiniMax-M4', undefined, 4096], ['MiniMax-M4-other', 4, 4096], ['claude', 4, 4096],
-] as const)('按模型和四案生成用途限定上限 %s %s', async (model, generationCount, limit) => {
+  ['MiniMax-M4', 4, 16384], ['MiniMax-M4', 1, 10240],
+  ['MiniMax-M4', undefined, 9216], ['MiniMax-M4-other', 4, 10240], ['claude', 4, 10240],
+] as const)('按模型、任务和候选数规划上限 %s %s', async (model, generationCount, limit) => {
   const fetchFn: AiFetchFn = async (url, init) => {
     expect(url).toBe(minimax.baseUrl + '/v1/messages');
     const body = JSON.parse(String(init.body));
@@ -271,7 +273,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
       headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎', count: 4 },
     });
     expect(response.body).toContain('"type":"candidate"');
-    expect(response.body).toContain('"code":"output_limit"');
+    expect(response.body).toContain('"errorText":"output_limit"');
     expect(response.body).not.toContain('"type":"done"');
     const raw = readFileSync(join(dir, 'diagnostics/events.jsonl'), 'utf8');
     expect(raw).not.toMatch(/private|虎|svg|example.invalid|MiniMax/);
@@ -293,7 +295,7 @@ it.each([undefined, 'low', 'medium', 'high'] as const)('M4 流式与普通生成
   const input = { ...minimax, baseUrl: 'https://api.minimax.cn/anthropic', reasoningEffort: effort, metrics };
   const fetchFn: AiFetchFn = async (_, init) => {
     const body = JSON.parse(String(init.body));
-    expect(body.max_tokens).toBe(16384);
+    expect(body.max_tokens).toBe(effort ? { low: 9472, medium: 12544, high: 16640 }[effort] : 16384);
     expect(body).not.toHaveProperty('reasoning_effort');
     if (effort) expect(body.output_config).toEqual({ effort });
     else expect(body).not.toHaveProperty('output_config');
@@ -342,9 +344,9 @@ it('仅在明确拒绝本次推理参数时提示不兼容，不重发或泄漏�
   await expect(streamAiProvider(request, vi.fn(), vi.fn(), fetchFn)).rejects.toMatchObject({ reason: 'provider' });
 });
 
-it('省略数量时只生成一枚，显式数量限制为 1 到 4 的整数', () => {
+it('省略数量不默认生成，显式数量限制为 1 到 4 的整数', () => {
   const prompt = '山峰';
-  expect(aiGenerateSchema.parse({ prompt }).count).toBe(1);
+  expect(aiGenerateSchema.parse({ prompt }).count).toBeUndefined();
   for (const count of [1, 2, 3, 4]) expect(aiGenerateSchema.parse({ prompt, count }).count).toBe(count);
   for (const count of [0, 1.5, 5]) expect(aiGenerateSchema.safeParse({ prompt, count }).success).toBe(false);
 });
@@ -413,7 +415,7 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
       payload: { prompt: '今天吃什么好呢？' },
     });
     expect(chatRes.statusCode).toBe(200);
-    expect(chatRes.body).toContain('"type":"reply"');
+    expect(chatRes.body).toContain('"type":"text-delta"');
     expect(chatRes.body).toContain('中午可以试试清淡的汤面或轻食沙拉');
     expect(chatRes.body).toContain('"mode":"reply"');
     expect(chatRes.body).not.toContain('"type":"reasoning"');
@@ -437,7 +439,7 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
       url: '/api/ai/generate',
       headers: { accept: 'text/event-stream' },
       payload: {
-        prompt: '好',
+        prompt: '好', count: 1,
         messages: [
           { role: 'user', content: '太阳图标用什么颜色好？' },
           { role: 'assistant', content: '可以用暖橙圆心搭配明黄光芒，需要现在生成吗？' },
@@ -486,7 +488,7 @@ it('支持已有单色图标直接改为多色、流式编辑对话与画布多�
         }
         return new Response(
           frame({ type: 'content_block_start', content_block: { type: 'redacted_thinking', data: 'encrypted-hidden' } }) +
-            frame({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '先给出双色搭配建议并询问是否执行。' } }) +
+            frame({ type: 'content_block_delta', delta: { type: 'summary_text_delta', text: '先给出双色搭配建议并询问是否执行。' } }) +
             frame({ type: 'content_block_delta', delta: { type: 'signature_delta', signature: 'sig-secret' } }) +
             frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: replyPayload } }) +
             frame({ type: 'message_stop' }),
@@ -525,7 +527,7 @@ it('支持已有单色图标直接改为多色、流式编辑对话与画布多�
     );
     app.register(aiRoutes, { aiService: service });
 
-    // 1. 编辑态下先自由讨论配色：仅输出公开 thinking_delta，过滤 redacted_thinking 与 signature_delta，不改图
+    // 1. 编辑态下先自由讨论配色：仅输出公开 summary_text_delta，过滤 redacted_thinking 与 signature_delta，不改图
     const discussRes = await app.inject({
       method: 'POST',
       url: '/api/ai/edit-icon',

@@ -1,3 +1,9 @@
+import { generateText, streamText } from 'ai';
+import type {
+  LanguageModelV3, LanguageModelV3CallOptions, LanguageModelV3FinishReason,
+  LanguageModelV3StreamPart, LanguageModelV3Usage,
+} from '@ai-sdk/provider';
+import { planBudget } from './budget.js';
 import {
   ERROR_CODES,
   resolveChatEndpoint,
@@ -22,6 +28,7 @@ export interface AiCompletionRequest {
   userPrompt: string;
   messages?: AiChatMessage[];
   generationCount?: number;
+  task?: GenerationMetrics['task'];
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
   signal?: AbortSignal;
@@ -190,7 +197,7 @@ function extractSummaryItems(raw: unknown): string {
 }
 
 function extractOpenAiReasoningNode(node: Record<string, unknown> | undefined): string {
-  if (!node) return '';
+  if (!node || 'encrypted_content' in node || 'redacted_thinking' in node) return '';
   if (node.reasoning_summary !== undefined) {
     const summary = extractSummaryItems(node.reasoning_summary);
     if (summary) return summary;
@@ -199,38 +206,9 @@ function extractOpenAiReasoningNode(node: Record<string, unknown> | undefined): 
     const summary = extractSummaryItems(node.summary);
     if (summary) return summary;
   }
-  if (Array.isArray(node.reasoning_details)) {
-    const parts: string[] = [];
-    for (const entry of node.reasoning_details) {
-      if (!entry || typeof entry !== 'object') continue;
-      const detail = entry as Record<string, unknown>;
-      if (detail.type === 'reasoning.summary' && typeof detail.summary === 'string') {
-        parts.push(detail.summary);
-      } else if (detail.type === 'reasoning.text' && typeof detail.text === 'string') {
-        parts.push(detail.text);
-      }
-    }
-    if (parts.length > 0) return parts.join('');
-    // 若仅包含 encrypted 等不可公开条目，则不回退暴露任何隐藏数据
-    if (
-      node.reasoning_details.some(
-        (entry) =>
-          entry &&
-          typeof entry === 'object' &&
-          (entry as Record<string, unknown>).type === 'reasoning.encrypted',
-      ) &&
-      typeof node.reasoning_content !== 'string' &&
-      typeof node.reasoning !== 'string'
-    ) {
-      return '';
-    }
-  }
-  if (typeof node.reasoning_content === 'string') return node.reasoning_content;
-  if (typeof node.reasoning === 'string') return node.reasoning;
-  if (node.reasoning && typeof node.reasoning === 'object') {
-    return extractSummaryItems(node.reasoning);
-  }
-  return '';
+  if (!Array.isArray(node.reasoning_details)) return '';
+  return node.reasoning_details.filter(item => item?.type === 'reasoning.summary')
+    .map(item => extractSummaryItems(item)).join('');
 }
 
 export function extractPublicReasoningDelta(
@@ -239,7 +217,7 @@ export function extractPublicReasoningDelta(
 ): string {
   if (provider === 'ollama') {
     const message = part.message as Record<string, unknown> | undefined;
-    return typeof message?.thinking === 'string' ? message.thinking : '';
+    return extractSummaryItems(message?.reasoning_summary);
   }
   if (provider === 'anthropic') {
     if (part.type === 'content_block_start' && part.content_block && typeof part.content_block === 'object') {
@@ -248,7 +226,6 @@ export function extractPublicReasoningDelta(
       if (block.type === 'summary_text' && typeof block.text === 'string') return block.text;
       if (block.type === 'thinking') {
         if (typeof block.summary === 'string') return block.summary;
-        if (typeof block.thinking === 'string') return block.thinking;
       }
       return '';
     }
@@ -256,9 +233,7 @@ export function extractPublicReasoningDelta(
       const delta = part.delta as Record<string, unknown>;
       if (delta.type === 'signature_delta' || delta.type === 'redacted_thinking_delta') return '';
       if (delta.type === 'summary_text_delta' && typeof delta.text === 'string') return delta.text;
-      if (delta.type === 'thinking_delta' && typeof delta.thinking === 'string') {
-        return delta.thinking;
-      }
+      if (delta.type === 'thinking_delta') return extractSummaryItems(delta.summary);
     }
     return '';
   }
@@ -276,7 +251,7 @@ function extractPublicReasoningFromParsed(
 ): string {
   if (provider === 'ollama') {
     const message = parsed.message as Record<string, unknown> | undefined;
-    return typeof message?.thinking === 'string' ? message.thinking.trim() : '';
+    return extractSummaryItems(message?.reasoning_summary);
   }
   if (provider === 'anthropic') {
     const content = Array.isArray(parsed.content) ? parsed.content : [];
@@ -287,7 +262,6 @@ function extractPublicReasoningFromParsed(
       if (block.type === 'redacted_thinking') continue;
       if (block.type === 'thinking') {
         if (typeof block.summary === 'string' && block.summary) parts.push(block.summary);
-        else if (typeof block.thinking === 'string' && block.thinking) parts.push(block.thinking);
       } else if (block.type === 'summary_text' && typeof block.text === 'string' && block.text) {
         parts.push(block.text);
       }
@@ -299,7 +273,7 @@ function extractPublicReasoningFromParsed(
   return extractOpenAiReasoningNode(first?.message).trim();
 }
 
-function chatRequest(req: AiCompletionRequest, stream: boolean) {
+function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -313,8 +287,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     headers['anthropic-version'] = '2023-06-01';
     body = {
       model: req.model,
-      // M4 思考与正文共享额度。仅四案创作增加预算，连接检查和局部调整保持原值。
-      max_tokens: req.generationCount === 4 && /^MiniMax-M4$/i.test(req.model) ? 16384 : 4096,
+      max_tokens: limit,
       system: req.systemPrompt,
       messages: buildAnthropicMessages(req.messages, req.userPrompt),
     };
@@ -326,6 +299,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
       model: req.model,
       stream,
       format: 'json',
+      options: { num_predict: limit },
       messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   } else {
@@ -334,17 +308,12 @@ function chatRequest(req: AiCompletionRequest, stream: boolean) {
     }
     body = {
       model: req.model,
+      [req.provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: limit,
       messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   }
 
   Object.assign(body, effortParams(req));
-  if (req.metrics) {
-    req.metrics.phase = 'connect';
-    req.metrics.protocol = req.provider;
-    req.metrics.effort = req.reasoningEffort ?? 'default';
-    if (typeof body.max_tokens === 'number') req.metrics.budget = body.max_tokens;
-  }
   if (stream) body.stream = true;
   return { url, headers, body };
 }
@@ -357,91 +326,6 @@ function chatContent(content: unknown): string {
     .filter(block => (block?.type === 'text' || block?.type === 'output_text') && typeof block.text === 'string')
     .map(block => block.text)
     .join('');
-}
-
-export async function callAiProvider(
-  req: AiCompletionRequest,
-  fetchFn: AiFetchFn = fetch,
-): Promise<AiCompletionResult> {
-  const { url, headers, body } = chatRequest(req, false);
-  const controller = new AbortController();
-  const timer = req.signal
-    ? undefined
-    : setTimeout(() => controller.abort(), req.timeoutMs ?? 45_000);
-
-  try {
-    const response = await fetchFn(url, {
-      redirect: 'error',
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: req.signal ?? controller.signal,
-    });
-    if (req.metrics) req.metrics.upstreamStatus = response.status;
-    const rawText = await response.text();
-    if (!response.ok) {
-      if ([400, 422].includes(response.status)) checkEffortError(req, rawText);
-      const safeSnippet = redactSecretFromText(rawText.slice(0, 200), req.apiKey);
-      throw new Error(`上游 AI 服务返回 HTTP ${response.status}：${safeSnippet || '请求失败'}`);
-    }
-
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(rawText) as Record<string, unknown>;
-    } catch {
-      if (req.generationCount) throw new AiStreamInterrupted('format');
-      throw new Error('上游 AI 服务返回了非 JSON 响应');
-    }
-
-    if (parsed?.error != null || parsed?.type === 'error') {
-      checkEffortError(req, parsed);
-      throw new AiStreamInterrupted('provider');
-    }
-    if (req.generationCount) {
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new AiStreamInterrupted('format');
-      if (req.provider === 'ollama' && parsed.done === false) throw new AiStreamInterrupted();
-      const first = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
-      const usage = parsed.usage as { output_tokens?: unknown; completion_tokens?: unknown } | undefined;
-      checkStop(req, req.provider === 'anthropic' ? parsed.stop_reason
-        : req.provider === 'ollama' ? parsed.done_reason : first?.finish_reason,
-        usage?.output_tokens ?? usage?.completion_tokens ?? parsed.eval_count);
-    }
-
-    const reasoning = extractPublicReasoningFromParsed(req.provider, parsed) || undefined;
-
-    if (req.provider === 'anthropic') {
-      const content = Array.isArray(parsed.content) ? parsed.content : [];
-      const textParts = content
-        .filter((item): item is { type: string; text?: string } =>
-          item?.type === 'text' && typeof item.text === 'string',
-        )
-        .map((item) => item.text ?? '')
-        .join('')
-        .trim();
-      return { text: textParts, ...(reasoning ? { reasoning } : {}) };
-    }
-
-    if (req.provider === 'ollama') {
-      const message = parsed.message as { content?: unknown } | undefined;
-      const text = typeof message?.content === 'string' ? message.content : '';
-      return { text, ...(reasoning ? { reasoning } : {}) };
-    }
-
-    const choices = Array.isArray(parsed.choices) ? parsed.choices : [];
-    const first = choices[0] as { message?: { content?: unknown } } | undefined;
-    const text = chatContent(first?.message?.content);
-    return { text, ...(reasoning ? { reasoning } : {}) };
-  } catch (err) {
-    if (err instanceof AiStreamInterrupted) throw err;
-    if (req.generationCount && err instanceof TypeError) throw new AiStreamInterrupted();
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('AI 服务请求超时，请检查网络或模型响应速度');
-    }
-    const rawMsg = err instanceof Error ? err.message : '连接 AI 服务失败';
-    throw new Error(redactSecretFromText(rawMsg, req.apiKey));
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 function normalizeModelEntry(raw: unknown): AiModelOption | null {
@@ -545,6 +429,11 @@ export async function listAiProviderModels(
 }
 
 const failures = {
+  capability: '渠道不支持当前流式请求或输出参数，请核对模型能力',
+  context_limit: '上下文空间不足，请缩短对话或更换上下文更大的模型',
+  rate_limit: '模型服务限流，请稍后再试',
+  balance: '模型服务明确提示余额不足，请检查账户',
+  incomplete: '候选数量不足，已保留通过校验的结果',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   interrupted: '模型连接中断，请稍后重试',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
@@ -558,16 +447,212 @@ export class AiStreamInterrupted extends AppError {
   }
 }
 
-function checkStop(req: AiCompletionRequest, reason: unknown, tokens: unknown) {
-  if (req.metrics && typeof tokens === 'number' && Number.isSafeInteger(tokens) && tokens >= 0) {
-    req.metrics.outputTokens = tokens;
+function providerFailure(req: AiCompletionRequest, payload: unknown, status?: number): never {
+  let data = payload;
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch { /* 仅使用明确的错误说明 */ }
   }
-  if (reason == null || reason === '') return;
-  const stop = reason === 'length' || reason === 'max_tokens' || reason === 'stop' ||
-    reason === 'end_turn' || reason === 'stop_sequence' ? reason : 'other';
+  const detail = (data as { error?: unknown })?.error ?? data;
+  const error = detail as { code?: string; type?: string; message?: string; param?: string };
+  const message = typeof detail === 'string' ? detail :
+    [error?.code, error?.type, error?.message, error?.param].filter(s => typeof s === 'string').join(' ');
+  if (/insufficient[_ ](?:balance|credits?|funds)|credit balance is too low|余额不足|欠费/i.test(message)) {
+    throw new AiStreamInterrupted('balance');
+  }
+  if (/context[_ ](?:length[_ ]exceeded|window|limit)|maximum context length|上下文.{0,8}(?:不足|超)/i.test(message)) {
+    throw new AiStreamInterrupted('context_limit');
+  }
+  if (status === 429 || /rate[_ ]limit|限流/i.test(message)) throw new AiStreamInterrupted('rate_limit');
+  if (!status || [400, 422].includes(status)) checkEffortError(req, data);
+  if (/max_(?:completion_)?tokens.{0,60}(?:too (?:high|large)|exceed|at most|less than)|output[_ ]limit/i.test(message)) {
+    throw new AiStreamInterrupted('output_limit');
+  }
+  if (/\b(?:stream(?:ing)?|max_(?:completion_)?tokens|num_predict)\b/i.test(message) &&
+      /unsupported|not supported|does not support|unknown parameter|不支持/i.test(message)) {
+    throw new AiStreamInterrupted('capability');
+  }
+  throw new AiStreamInterrupted('provider');
+}
+
+function observe(req: AiCompletionRequest, usage: LanguageModelV3Usage, part: Record<string, any>) {
+  const data = part.usage ?? part.message?.usage;
+  function valid(n: unknown, previous?: number) {
+    return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : previous;
+  }
+  const input = usage.inputTokens;
+  const output = usage.outputTokens;
+  input.total = valid(data?.input_tokens ?? data?.prompt_tokens ?? part.prompt_eval_count, input.total);
+  output.total = valid(data?.output_tokens ?? data?.completion_tokens ?? part.eval_count, output.total);
+  output.reasoning = valid(data?.completion_tokens_details?.reasoning_tokens ??
+    data?.output_tokens_details?.reasoning_tokens, output.reasoning);
+  if (req.metrics) Object.assign(req.metrics, {
+    inputTokens: input.total, outputTokens: output.total, reasoningTokens: output.reasoning,
+  });
+  const raw = req.provider === 'ollama' ? part.done_reason : req.provider === 'anthropic'
+    ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason : part.choices?.[0]?.finish_reason;
+  if (!raw) return;
+  const stop = ['length', 'max_tokens', 'stop', 'end_turn', 'stop_sequence'].includes(raw) ? raw : 'other';
   if (req.metrics) req.metrics.stop = stop;
-  if (stop === 'length' || stop === 'max_tokens') throw new AiStreamInterrupted('output_limit');
-  if (stop === 'other') throw new AiStreamInterrupted('provider');
+  const unified = stop === 'length' || stop === 'max_tokens' ? 'length' : stop === 'other' ? 'other' : 'stop';
+  return { unified, raw: stop } as LanguageModelV3FinishReason;
+}
+
+function emptyUsage(): LanguageModelV3Usage {
+  return {
+    inputTokens: { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
+    outputTokens: { total: undefined, text: undefined, reasoning: undefined },
+  };
+}
+
+function parsePayload(req: AiCompletionRequest, raw: string) {
+  let part;
+  try { part = JSON.parse(raw); } catch { throw new AiStreamInterrupted('format'); }
+  if (!part || typeof part !== 'object' || Array.isArray(part)) throw new AiStreamInterrupted('format');
+  if (part.error != null || part.type === 'error') providerFailure(req, part);
+  return part;
+}
+
+// 原生 Ollama 使用 NDJSON。其余协议的服务端帧在此归一化，隐藏推理从不进入 Core。
+async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnType<AiFetchFn>>):
+  AsyncGenerator<LanguageModelV3StreamPart> {
+  const ollama = req.provider === 'ollama';
+  const anthropic = req.provider === 'anthropic';
+  const usage = emptyUsage();
+  let finishReason: LanguageModelV3FinishReason = { unified: 'stop', raw: undefined };
+  let complete = false;
+  let frames = 0;
+  let singleJson = false;
+  let summaryStarted = false;
+  let textStarted = false;
+  yield { type: 'stream-start', warnings: [] };
+  try {
+    for await (const frame of readAiFrames(response.body!, ollama, data => providerFailure(req, data))) {
+      req.signal?.throwIfAborted();
+      if (req.metrics) req.metrics.frames++;
+      if (!ollama && !anthropic && frame.trim() === '[DONE]') {
+        complete = true;
+        break;
+      }
+      const part = parsePayload(req, frame);
+      frames++;
+      const summary = extractPublicReasoningDelta(req.provider, part);
+      if (summary) {
+        if (!summaryStarted) yield { type: 'reasoning-start', id: 'summary' };
+        summaryStarted = true;
+        yield { type: 'reasoning-delta', id: 'summary', delta: summary };
+      }
+      let delta = '';
+      if (ollama) {
+        singleJson = part.done === undefined && typeof part.message?.content === 'string';
+        delta = chatContent(part.message?.content);
+      } else if (anthropic) {
+        if (part.type === 'content_block_start' && part.content_block?.type === 'text') {
+          delta = chatContent(part.content_block.text);
+        }
+        if (part.type === 'content_block_delta' && part.delta?.type === 'text_delta') {
+          delta = chatContent(part.delta.text);
+        }
+      } else delta = chatContent(part.choices?.[0]?.delta?.content);
+      if (delta) {
+        if (!textStarted) yield { type: 'text-start', id: 'body' };
+        textStarted = true;
+        yield { type: 'text-delta', id: 'body', delta };
+      }
+      finishReason = observe(req, usage, part) ?? finishReason;
+      if (finishReason.unified !== 'stop' || (ollama && part.done === true) ||
+          (anthropic && part.type === 'message_stop')) {
+        complete = true;
+        break;
+      }
+    }
+    if (!complete && !(ollama && frames === 1 && singleJson &&
+        response.headers?.get('content-type')?.includes('application/json'))) throw new AiStreamInterrupted();
+    if (summaryStarted) yield { type: 'reasoning-end', id: 'summary' };
+    if (textStarted) yield { type: 'text-end', id: 'body' };
+    yield { type: 'finish', finishReason, usage };
+  } catch (error) {
+    yield { type: 'error', error };
+  }
+}
+
+function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 {
+  async function post(options: LanguageModelV3CallOptions, stream: boolean) {
+    const turns = options.prompt.map(m => ({
+      role: m.role,
+      content: typeof m.content === 'string' ? m.content :
+        m.content.map(p => p.type === 'text' ? p.text : '').join(''),
+    }));
+    const { url, headers, body } = chatRequest({
+      ...req,
+      systemPrompt: turns.find(m => m.role === 'system')?.content ?? '',
+      messages: turns.slice(0, -1).filter((m): m is AiChatMessage => m.role === 'user' || m.role === 'assistant'),
+      userPrompt: turns.at(-1)!.content,
+    }, stream, options.maxOutputTokens!);
+    if (req.metrics) req.metrics.phase = 'connect';
+    options.abortSignal?.throwIfAborted();
+    const response = await fetchFn(url, {
+      redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
+    }).catch(() => {
+      options.abortSignal?.throwIfAborted();
+      throw new AiStreamInterrupted();
+    });
+    if (req.metrics) req.metrics.upstreamStatus = response.status;
+    if (!response.ok) providerFailure(req, await response.text().catch(() => ''), response.status);
+    return response;
+  }
+  return {
+    specificationVersion: 'v3', provider: req.provider, modelId: req.model, supportedUrls: {},
+    async doGenerate(options) {
+      const response = await post(options, false);
+      const part = parsePayload(req, await response.text());
+      if (req.provider === 'ollama' && part.done === false) throw new AiStreamInterrupted();
+      const usage = emptyUsage();
+      const finishReason = observe(req, usage, part) ?? { unified: 'stop' as const, raw: undefined };
+      const text = req.provider === 'anthropic' ? chatContent(part.content).trim()
+        : chatContent(req.provider === 'ollama' ? part.message?.content : part.choices?.[0]?.message?.content);
+      const summary = extractPublicReasoningFromParsed(req.provider, part);
+      return {
+        content: [...(summary ? [{ type: 'reasoning' as const, text: summary }] : []), { type: 'text', text }],
+        usage, finishReason, warnings: [],
+      };
+    },
+    async doStream(options) {
+      const response = await post(options, true);
+      if (!response.body) throw new AiStreamInterrupted();
+      if (req.metrics) req.metrics.phase = 'stream';
+      const parts = modelParts({ ...req, signal: options.abortSignal }, response);
+      return { stream: new ReadableStream({
+        async pull(controller) {
+          const part = await parts.next();
+          if (part.done) controller.close();
+          else controller.enqueue(part.value);
+        },
+        async cancel() { await parts.return(undefined); },
+      }) };
+    },
+  };
+}
+
+function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
+  const budget = planBudget(req);
+  if (budget.failure) throw new AiStreamInterrupted(budget.failure);
+  return {
+    model: channel(req, fetchFn), maxRetries: 0, maxOutputTokens: budget.maxOutputTokens,
+    abortSignal: req.signal ?? AbortSignal.timeout(req.timeoutMs ?? 45_000),
+    system: req.systemPrompt || undefined,
+    messages: [...(req.messages ?? []), { role: 'user' as const, content: req.userPrompt }],
+  };
+}
+
+function requireComplete(reason: string) {
+  if (reason === 'length') throw new AiStreamInterrupted('output_limit');
+  if (reason !== 'stop') throw new AiStreamInterrupted('provider');
+}
+
+export async function callAiProvider(req: AiCompletionRequest, fetchFn: AiFetchFn = fetch): Promise<AiCompletionResult> {
+  const result = await generateText(coreOptions(req, fetchFn));
+  requireComplete(result.finishReason);
+  return { text: result.text, ...(result.reasoningText ? { reasoning: result.reasoningText } : {}) };
 }
 
 export async function streamAiProvider(
@@ -577,78 +662,21 @@ export async function streamAiProvider(
   fetchFn: AiFetchFn = fetch,
   onReasoning?: (delta: string) => void,
 ): Promise<void> {
-  const { url, headers, body } = chatRequest(req, true);
-  const response = await fetchFn(url, {
-    redirect: 'error',
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal: req.signal,
-  }).catch(() => {
+  const start = performance.now();
+  const result = streamText({ ...coreOptions(req, fetchFn), onError: () => {} });
+  for await (const part of result.fullStream) {
     req.signal.throwIfAborted();
-    throw new AiStreamInterrupted();
-  });
-  if (req.metrics) req.metrics.upstreamStatus = response.status;
-  if (!response.ok || !response.body) {
-    if (req.reasoningEffort && [400, 422].includes(response.status)) {
-      checkEffortError(req, await response.text().catch(() => ''));
-    } else await response.body?.cancel().catch(() => {});
-    throw new AiStreamInterrupted(response.ok ? 'interrupted' : 'provider');
+    switch (part.type) {
+      case 'start-step': onConnected(); break;
+      case 'reasoning-delta': onReasoning?.(part.text); break;
+      case 'text-delta':
+        if (req.metrics) req.metrics.firstTextMs ??= Math.round(performance.now() - start);
+        onDelta(part.text);
+        break;
+      case 'error': throw part.error;
+      case 'finish': requireComplete(part.finishReason); return;
+    }
   }
-
   req.signal.throwIfAborted();
-  if (req.metrics) req.metrics.phase = 'stream';
-  onConnected();
-  const ollama = req.provider === 'ollama';
-  const anthropic = req.provider === 'anthropic';
-  let ollamaFrames = 0;
-  let singleJsonOllama = false;
-  for await (const frame of readAiFrames(response.body, ollama, data => checkEffortError(req, data))) {
-    req.signal.throwIfAborted();
-    if (req.metrics) req.metrics.frames++;
-    if (!ollama && !anthropic && frame.trim() === '[DONE]') return;
-    let part;
-    try {
-      part = JSON.parse(frame);
-    } catch {
-      throw new AiStreamInterrupted('format');
-    }
-    if (!part || typeof part !== 'object' || Array.isArray(part)) throw new AiStreamInterrupted('format');
-    if (part.error != null || part.type === 'error') {
-      checkEffortError(req, part);
-      throw new AiStreamInterrupted('provider');
-    }
-    if (onReasoning) {
-      const reasoningDelta = extractPublicReasoningDelta(
-        req.provider,
-        part as Record<string, unknown>,
-      );
-      if (reasoningDelta) onReasoning(reasoningDelta);
-    }
-    const choice = part.choices?.[0];
-    // 最后一帧可能同时含正文和终止原因。先交付完整候选，正文通道只读取答复文本。
-    if (ollama) {
-      ollamaFrames++;
-      singleJsonOllama = part.done === undefined && typeof part.message?.content === 'string';
-      onDelta(typeof part.message?.content === 'string' ? part.message.content : '');
-    } else if (anthropic) {
-      if (part.type === 'content_block_start' && part.content_block?.type === 'text' &&
-          typeof part.content_block.text === 'string' && part.content_block.text) {
-        onDelta(part.content_block.text);
-      }
-      if (part.type === 'content_block_delta') {
-        onDelta(part.delta?.type === 'text_delta' && typeof part.delta.text === 'string' ? part.delta.text : '');
-      }
-    } else if (choice?.delta) {
-      onDelta(chatContent(choice.delta.content));
-    }
-    checkStop(req, ollama ? part.done_reason : anthropic
-      ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason
-      : choice?.finish_reason, part.usage?.output_tokens ?? part.usage?.completion_tokens ?? part.eval_count);
-    if ((ollama && part.done === true) || (anthropic && part.type === 'message_stop')) return;
-  }
-  // 兼容明确返回普通 JSON 的本地服务。NDJSON 即使只收到一帧也必须有 done。
-  if (ollamaFrames === 1 && singleJsonOllama &&
-      response.headers?.get('content-type')?.includes('application/json')) return;
   throw new AiStreamInterrupted();
 }

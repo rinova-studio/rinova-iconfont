@@ -18,6 +18,13 @@ const glyphSource = readFileSync(new URL('./AiGlyph.vue', import.meta.url), 'utf
 const requestSource = readFileSync(new URL('./use-ai-request.ts', import.meta.url), 'utf8');
 
 describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
+  it('按问题显示可键盘操作的选项，移除独立数量栏与替换弹窗', () => {
+    expect(conversationSource).toContain('aria-label="回答当前问题"');
+    expect(conversationSource).toContain("emit('answer', decision.id, option)");
+    expect(workspaceSource).toContain('decision.value?.id !== id');
+    expect(workspaceSource + conversationSource).not.toMatch(/#quantity|name="quantity"|<RModal/);
+  });
+
   it('progressively renders reasoning summary only when returned by API and removes generic thinking/waiting filler text', () => {
     expect(conversationSource).toContain('v-if="turn.reasoning"');
     expect(conversationSource).toContain('v-if="entry.reasoning"');

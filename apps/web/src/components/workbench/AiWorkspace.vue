@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   DEFAULT_TRANSFORM,
+  creationIntent,
+  countAnswer,
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
@@ -20,7 +22,6 @@ import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
 import BrandPlateIllustration from '../base/BrandPlateIllustration.vue';
 import RCheckbox from '../base/RCheckbox.vue';
-import RModal from '../base/RModal.vue';
 import RSelect from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
 import AiModelPicker from '../AiModelPicker.vue';
@@ -53,7 +54,7 @@ import {
   type Snapshot,
   type Workspace,
 } from './ai-canvas';
-import { useAiRequest } from './use-ai-request';
+import { useAiRequest, type AiRequest } from './use-ai-request';
 
 const props = defineProps<{
   projectId: string;
@@ -99,7 +100,10 @@ const concept = ref(''),
   previous = ref(false);
 const items = ref<Workspace[]>([]);
 const index = ref(0);
-const quantity = ref(1);
+const recovering = ref(false);
+let savedBatch: { recovery?: AiRequest; progress: string } | undefined;
+let turnStart = 0;
+const partial = ref<ChatTurn>();
 const multi = ref(false);
 const chosen = ref<number[]>([]);
 const added = ref(new Set<string>());
@@ -157,15 +161,16 @@ const {
   choose,
   setEffort,
   submit,
+  pending: pendingRequest, decision, clearQuestion, recovery, progress, resetTurn,
   stop,
   cancel,
 } = useAiRequest(
   (event) => {
-    if (event.type === 'concept') concept.value = event.text;
+    if (event.type === 'concept' && !recovering.value) concept.value = event.text;
     if (event.type === 'reasoning') {
       liveReasoning.value = event.text;
       if (createdInTurn.value) {
-        for (const w of items.value) {
+        for (const w of items.value.slice(turnStart)) {
           if (w.versions[0]) w.versions[0].reasoning = event.text;
         }
       }
@@ -174,7 +179,7 @@ const {
     if (event.type === 'reply') {
       liveReply.value = event.text;
       if (createdInTurn.value) {
-        for (const w of items.value) {
+        for (const w of items.value.slice(turnStart)) {
           if (w.versions[0]) w.versions[0].reply = event.text;
         }
       }
@@ -190,9 +195,13 @@ const {
       return;
     }
     if (event.type !== 'candidate') return;
+    if (recovering.value && items.value.length && !previous.value) {
+      createdInTurn.value = true;
+    }
     if (!createdInTurn.value || previous.value || !items.value.length) {
       createdInTurn.value = true;
       if (previous.value) {
+        savedBatch = undefined;
         sessionTurns.value = [...pendingBatchTurns.value];
         pendingBatchTurns.value = [];
         batchConfirmed.value = false;
@@ -230,7 +239,10 @@ const {
   (replyText, reasoningText) => {
     const promptText = activePrompt.value || draft.value.trim();
     const finalReasoning = reasoningText || liveReasoning.value || undefined;
-    if (subject.value) {
+    if (partial.value && partial.value.prompt === promptText) {
+      Object.assign(partial.value, { reply: replyText, reasoning: finalReasoning, incomplete: false });
+      draft.value = '';
+    } else if (subject.value) {
       appendChatTurn(subject.value, {
         prompt: promptText,
         reasoning: finalReasoning,
@@ -254,8 +266,22 @@ const {
     createdInTurn.value = false;
   },
 );
-watch(running, (isRunning) => {
+watch(pendingRequest, (isRunning) => {
   if (!isRunning && !proposal.value) {
+    if (activePrompt.value && !createdInTurn.value && liveReply.value && !recovering.value) {
+      const entry: ChatTurn = {
+        id: 'partial-' + Date.now(), kind: 'chat', prompt: activePrompt.value,
+        reply: liveReply.value, reasoning: liveReasoning.value, incomplete: true,
+      };
+      if (partial.value?.prompt === entry.prompt) Object.assign(partial.value, entry);
+      else {
+        if (subject.value) subject.value.entries.push(entry);
+        else visiblePreTurns.value.push(entry);
+        partial.value = entry;
+      }
+    }
+    if (createdInTurn.value) description.value = '';
+    recovering.value = false;
     createdInTurn.value = false;
     activePrompt.value = '';
     liveReasoning.value = '';
@@ -267,6 +293,9 @@ const referenceOptions = computed(() => [
   ...props.icons.map((i) => ({ value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug })),
 ]);
 function initialize() {
+  resetTurn();
+  savedBatch = undefined;
+  partial.value = undefined;
   resetSelection();
   const i = props.icon;
   name.value = i?.displayName ?? '';
@@ -496,15 +525,25 @@ function restore(id: number) {
   select(index.value);
   showCanvas();
 }
+function returnToBatch() {
+  resetTurn();
+  progress.value = savedBatch?.progress ?? '';
+  recovery.value = savedBatch?.recovery;
+  savedBatch = undefined;
+  concept.value = retainedConcept.value;
+}
 function newBatch() {
   if (running.value || frozen.value || drag.value) return;
   if (!previous.value) {
-    quantity.value = 1;
+    savedBatch = { recovery: recovery.value, progress: progress.value };
+    resetTurn();
     retainedConcept.value = concept.value;
     concept.value = '';
     pendingBatchTurns.value = [];
     batchConfirmed.value = false;
-  } else concept.value = retainedConcept.value;
+  } else returnToBatch();
+  partial.value = undefined;
+  replacing.value = false;
   previous.value = !previous.value;
   if (previous.value) {
     mobileTab.value = 'talk';
@@ -548,10 +587,33 @@ watch(
   },
   { flush: 'sync', immediate: true },
 );
-function send(confirmed = false) {
+function answerQuestion(id: string, value: string) {
+  if (decision.value?.id !== id || running.value || frozen.value || loading.value || !model.value ||
+      !props.visible || props.manual || original.value || drag.value ||
+      !decision.value.options.includes(value)) return;
+  draft.value = value;
+  send();
+}
+function recover() {
+  const request = recovery.value;
+  if (!request || running.value || frozen.value || loading.value || !model.value ||
+      !props.visible || props.manual || region.value || drag.value || original.value) return;
+  turnStart = previous.value ? 0 : items.value.length;
+  recovering.value = true;
+  activePrompt.value = request.prompt;
+  liveReasoning.value = liveReply.value = '';
+  createdInTurn.value = false;
+  void submit(request);
+}
+function send(confirmed = false, replyOnly = false) {
   replacing.value = false;
   if (!canSend.value || drag.value || !props.visible || props.manual) return;
-  if (previous.value && !confirmed && !batchConfirmed.value) {
+  const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
+  const intent = creationIntent(draft.value, contextMessages);
+  const target = decision.value?.kind === 'count' ? countAnswer(draft.value) ?? intent?.count : intent?.count;
+  const discussionChoice = decision.value?.kind === 'discussion' &&
+    decision.value.options.includes(draft.value.trim());
+  if (previous.value && target && target <= 4 && !confirmed && !batchConfirmed.value && !discussionChoice) {
     replacing.value = true;
     return;
   }
@@ -559,8 +621,10 @@ function send(confirmed = false) {
     batchConfirmed.value = true;
   }
   saveError.value = '';
-  const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
   const promptText = draft.value.trim();
+  if (partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
+  if (partial.value) replyOnly = true;
+  turnStart = 0;
   activePrompt.value = promptText;
   liveReasoning.value = '';
   liveReply.value = '';
@@ -571,13 +635,14 @@ function send(confirmed = false) {
       svg: svg.value,
       selection: selection.value ? { ...selection.value } : undefined,
       prompt: promptText,
+      chatOnly: replyOnly || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
     });
   } else {
     concept.value = '';
     void submit({
       kind: 'create',
-      count: quantity.value,
+      chatOnly: replyOnly || undefined,
       projectId: props.projectId,
       prompt: promptText,
       style: style.value.trim() || undefined,
@@ -613,7 +678,12 @@ function decide(accept: boolean) {
 function select(i: number) {
   if (!items.value[i] || frozen.value || drag.value) return;
   if (previous.value && running.value) return;
-  if (previous.value) concept.value = retainedConcept.value;
+  if (i !== index.value || previous.value) {
+    if (previous.value) returnToBatch();
+    clearQuestion();
+    replacing.value = false;
+    partial.value = undefined;
+  }
   if (!running.value) message.value = error.value = '';
   previous.value = false;
   index.value = i;
@@ -828,7 +898,8 @@ function escape(e: KeyboardEvent) {
     return;
   }
   if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
-  if (drag.value) end();
+  if (replacing.value) replacing.value = false;
+  else if (drag.value) end();
   else if (compared.value) compareId.value = undefined;
   else if (focus.value) focus.value = false;
   else if (original.value) original.value = false;
@@ -1006,13 +1077,6 @@ async function save(action: 'save' | 'copy') {
         {{ previous ? '返回上批' : '新创作' }}
       </button>
     </div>
-    <RModal :open="replacing" title="开始新创作？" size="sm" @close="replacing = false">
-      <p>首枚新方案通过校验后，当前候选的对话、分支和手调将被替换。已加入的草稿会保留。</p>
-      <template #footer>
-        <button class="btn" @click="replacing = false">取消</button>
-        <button class="btn btn-blue" @click="send(true)">确认生成</button>
-      </template>
-    </RModal>
     <aside v-if="manual">
       <header><h2>手动微调</h2></header>
       <div class="form">
@@ -1108,6 +1172,8 @@ async function save(action: 'save' | 'copy') {
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
+      :decision="replacing || original || loading || !model ? undefined : decision"
+      @answer="answerQuestion"
       :active-prompt="activePrompt"
       :live-reasoning="liveReasoning"
       :live-reply="liveReply"
@@ -1221,17 +1287,27 @@ async function save(action: 'save' | 'copy') {
       </template>
       <template #feedback>
         <div class="feedback">
+          <div v-if="replacing" role="group" aria-label="确认替换上批方案">
+            <p>首枚新方案通过校验后，将替换上批对话、分支和手调。已加入的草稿会保留。</p>
+            <button class="btn" @click="replacing = false">取消</button>
+            <button class="btn btn-blue" :disabled="!canSend" @click="send(true)">确认生成</button>
+          </div>
+          <p v-if="progress" role="status">
+            {{ progress }}
+            <button v-if="recovery && !running" class="retry-btn"
+              :disabled="frozen || loading || !model || region || original" @click="recover">补齐缺项</button>
+          </p>
           <p v-if="message" role="status">{{ message }}</p>
           <div v-if="error" class="error-line" role="alert">
             <span>{{ error }}</span>
             <button
-              v-if="!running && !loading"
+              v-if="!running && !loading && (!recovery || (!!subject && canSend) || !model)"
               type="button"
               class="retry-btn"
-              @click="canSend ? send() : load()"
+              @click="canSend ? send(false, !!partial?.incomplete && partial.prompt === draft.trim()) : load()"
             >
               <AppIcon name="refresh" :size="13" />
-              <span>{{ model ? '重试' : '重新连接' }}</span>
+              <span>{{ model && canSend ? (partial?.incomplete ? '重新生成回复' : '重试') : '重新连接' }}</span>
             </button>
           </div>
         </div>
@@ -1249,13 +1325,6 @@ async function save(action: 'save' | 'copy') {
           <span>{{ readout }}</span>
           <button :disabled="!!running" @click="mode(false)">退出框选</button>
         </template>
-      </template>
-      <template #quantity>
-          <div v-if="!subject" class="quantity" role="group" aria-label="生成数量">
-            生成数量
-            <button v-for="n in 4" :key="n" :disabled="!!running || frozen"
-              :aria-pressed="quantity === n" @click="quantity = n">{{ n }}</button>
-          </div>
       </template>
       <template #options>
         <div class="picker">
@@ -1490,6 +1559,7 @@ async function save(action: 'save' | 'copy') {
         </button>
       </div>
       <div class="pick-tools summary" aria-live="polite">
+        <span v-if="progress && !previous" class="mobile-progress">{{ progress }}</span>
         <button v-if="items.length > 1" :aria-pressed="multi" :disabled="frozen" @click="toggleMultiMode">
           {{ !multi ? '多选' : '退出多选' }}
         </button>

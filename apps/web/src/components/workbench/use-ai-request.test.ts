@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { effectScope } from 'vue';
-import type { AiChoice, AiEditRegionResponse } from '@rinova/shared';
+import type { AiChoice } from '@rinova/shared';
 import { aiApi } from '../../api/ai';
 import { useAiRequest } from './use-ai-request';
 
@@ -17,7 +17,7 @@ const model: AiChoice = {
   reasoningEfforts: ['low', 'medium', 'high', 'off'],
 };
 const input = { kind: 'patch' as const, svg: '<svg/>', prompt: '加粗线条' };
-const response = { svg: '新版', summary: '已加粗', repaired: false };
+
 let scope: ReturnType<typeof effectScope>;
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -36,131 +36,145 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('停止后旧提案迟到不覆盖新一轮，默认不传参数，无框请求不传选区', async () => {
-  const propose = vi.fn();
-  const request = scope.run(() => useAiRequest(vi.fn(), propose))!;
+const create = { kind: 'create' as const, projectId: 'p', prompt: '帮我生成太阳图标' };
+const data = (event: object) => ({ type: 'data-rinova', data: event });
+const reply = (delta: string) => [
+  { type: 'text-start', id: 'reply' }, { type: 'text-delta', id: 'reply', delta },
+  { type: 'text-end', id: 'reply' },
+];
+const done = (mode: string) => ({
+  type: 'finish', finishReason: 'stop', messageMetadata: { type: 'done', mode, rejectedCount: 0 },
+});
+const fail = (errorText: string) => ({ type: 'error', errorText });
+function stream(...chunks: object[]) {
+  return new Response([{ type: 'start', messageId: 'unit' }, ...chunks]
+    .map(c => 'data: ' + JSON.stringify(c) + '\n\n').join('') + 'data: [DONE]\n\n', {
+    headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+  });
+}
+async function setup() {
+  const receive = vi.fn(), propose = vi.fn(), onReply = vi.fn();
+  const request = scope.run(() => useAiRequest(receive, propose, onReply))!;
   await request.load();
-  let finish!: (r: AiEditRegionResponse) => void;
-  let started!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    started = resolve;
-  });
-  const edit = vi
-    .spyOn(aiApi, 'editIcon')
-    .mockImplementationOnce(() => {
-      started();
-      return new Promise((resolve) => {
-        finish = resolve;
-      });
-    })
-    .mockResolvedValue(response);
-  const first = request.submit(input);
-  await ready;
-  request.stop();
-  expect(edit.mock.calls[0]![1]?.aborted).toBe(true);
-  expect(edit.mock.calls[0]![0]).toStrictEqual({
-    svg: input.svg,
-    prompt: input.prompt,
-    modelKey: 'key',
-  });
-  request.setEffort('off');
-  await request.submit({ ...input, svg: '当前副本' });
-  expect(edit.mock.calls[1]![0]).toMatchObject({ svg: '当前副本', reasoningEffort: 'off' });
-  finish({ ...response, svg: '旧版' });
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  vi.stubGlobal('fetch', fetch);
+  const body = (i: number) => JSON.parse(String(fetch.mock.calls[i]![1]!.body));
+  return { ...request, receive, propose, onReply, fetch, body };
+}
+const proposal = (svg: string) => data({ type: 'proposal', svg, summary: '加粗', repaired: false });
+const candidate = (id: string) => data({ type: 'candidate', candidate: { id, svg: id, suggestedSlug: id, name: id, repaired: false, pathLength: 10 } });
+const started = (target: number) => data({ type: 'started', target });
+
+it('停止后旧提案迟到不覆盖新一轮，无框请求不传选区，默认不传强度', async () => {
+  const r = await setup();
+  let resolve!: (r: Response) => void;
+  r.fetch.mockImplementationOnce(() => new Promise<Response>(done => { resolve = done; }))
+    .mockResolvedValueOnce(stream(proposal('新版'), done('edit')));
+  const first = r.submit(input);
+  await vi.waitFor(() => expect(r.fetch).toHaveBeenCalledOnce());
+  r.stop();
+  expect(r.fetch.mock.calls[0]![1]?.signal?.aborted).toBe(true);
+  expect(r.body(0)).toEqual({ svg: input.svg, prompt: input.prompt, modelKey: 'key' });
+  r.setEffort('off');
+  await r.submit({ ...input, svg: '当前副本' });
+  expect(r.body(1)).toMatchObject({ svg: '当前副本', reasoningEffort: 'off' });
+  resolve(stream(proposal('旧版'), done('edit')));
   await first;
-  expect(propose).toHaveBeenCalledTimes(1);
-  expect(propose).toHaveBeenCalledWith(response.svg, response.summary);
+  expect(r.propose).toHaveBeenCalledExactlyOnceWith('新版', '加粗');
 });
-it('框选失败不自动重发、不降级成无框续改', async () => {
-  const propose = vi.fn();
-  const request = scope.run(() => useAiRequest(vi.fn(), propose))!;
-  await request.load();
-  const globalEdit = vi.spyOn(aiApi, 'editIcon').mockResolvedValue(response);
-  const region = vi.spyOn(aiApi, 'editRegion').mockRejectedValue(new Error('选区越界'));
+
+it('框选失败或缺终帧不产生提案，不自动重发或切换接口', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(fail('region_violation'))).mockResolvedValueOnce(stream(proposal('未完成')));
   const selection = { x: 1, y: 2, width: 5, height: 7 };
-  await request.submit({ ...input, selection });
-  expect(region).toHaveBeenCalledTimes(1);
-  expect(region.mock.calls[0]![0].selection).toEqual(selection);
-  expect(globalEdit).not.toHaveBeenCalled();
-  expect(propose).not.toHaveBeenCalled();
-  expect(request.error.value).toBeTruthy();
+  await r.submit({ ...input, selection });
+  expect(r.fetch).toHaveBeenCalledOnce();
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/edit-region');
+  expect(r.body(0).selection).toEqual(selection);
+  expect(r.error.value).toContain('超出了选区');
+  await r.submit(input);
+  expect(r.propose).not.toHaveBeenCalled();
+  expect(r.error.value).toContain('连接中断');
 });
 
-it.each([1, 2, 3, 4])('生成按本轮数量 %i 请求，不覆盖成固定值', async count => {
-  const request = scope.run(() => useAiRequest(vi.fn(), vi.fn()))!;
-  const send = vi.spyOn(aiApi, 'streamGeneration').mockResolvedValue(undefined);
-  await request.load();
-  await request.submit({ kind: 'create', projectId: 'p', prompt: '山峰', count });
-  expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]![0]).toMatchObject({ count, projectId: 'p', prompt: '山峰' });
+it.each([1, 2, 3, 4])('自然语言指定 %i 枚时直接生成', async count => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(count),
+    ...Array.from({ length: count }, (_, i) => candidate(String(i))), done('generate')));
+  await r.submit({ ...create, prompt: '请生成' + count + '枚山峰' });
+  expect(r.fetch).toHaveBeenCalledOnce();
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/generate');
+  expect(r.body(0).count).toBe(count);
+  expect(r.recovery.value).toBeUndefined();
+  expect(r.error.value).toBe('');
 });
 
-it('自由聊天纯文字回复触发 onReply 且不伪造“正在思考”状态、不生成空提案', async () => {
-  const events: unknown[] = [];
-  const propose = vi.fn();
-  const onReply = vi.fn();
-  const request = scope.run(() => useAiRequest((e) => events.push(e), propose, onReply))!;
-  await request.load();
-
-  vi.spyOn(aiApi, 'streamGeneration').mockImplementationOnce(async (_input, _signal, receive) => {
-    expect(request.message.value).toBe('');
-    receive({ type: 'started' });
-    receive({ type: 'connected' });
-    receive({ type: 'activity' });
-    expect(request.message.value).toBe('');
-    receive({ type: 'reply', text: '今天天气不错！想聊点什么或者设计图标都可以。' });
-    receive({ type: 'done', rejectedCount: 0, mode: 'reply' });
-  });
-  await request.submit({ kind: 'create', projectId: 'p', prompt: '今天天气怎么样', count: 1 });
-  expect(onReply).toHaveBeenCalledWith('今天天气不错！想聊点什么或者设计图标都可以。', undefined);
-  expect(propose).not.toHaveBeenCalled();
-  expect(request.message.value).toBe('');
-
-  vi.spyOn(aiApi, 'editIcon').mockImplementationOnce(async (_input, _signal, receive) => {
-    receive?.({ type: 'reasoning', text: '用户正在讨论配色方向，暂不改动当前图标。' });
-    receive?.({ type: 'reply', text: '可以用蓝绿双色，需要我现在上色吗？' });
-    return {
-      mode: 'reply',
-      reply: '可以用蓝绿双色，需要我现在上色吗？',
-      reasoning: '用户正在讨论配色方向，暂不改动当前图标。',
-      svg: '',
-      summary: '可以用蓝绿双色，需要我现在上色吗？',
-      repaired: false,
-    };
-  });
-  await request.submit({
-    kind: 'patch',
-    svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>',
-    prompt: '这枚图标改什么颜色好看？',
-    messages: [{ role: 'user', content: '你好' }, { role: 'assistant', content: '你好！' }],
-  });
-  expect(onReply).toHaveBeenLastCalledWith(
-    '可以用蓝绿双色，需要我现在上色吗？',
-    '用户正在讨论配色方向，暂不改动当前图标。',
-  );
-  expect(propose).not.toHaveBeenCalled();
+it.each([['2 枚', 2], ['做三枚', 3]] as const)('选项与文字回答沿用原需求，只提交一次 %s', async (answer, count) => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(...reply('几枚？'),
+    data({ type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }),
+    done('reply'))).mockResolvedValueOnce(stream(started(count), candidate('1'), fail('output_limit')));
+  await r.submit(create);
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/chat');
+  expect(r.body(0)).not.toHaveProperty('count');
+  expect(r.decision.value?.options).toHaveLength(4);
+  await Promise.all([r.submit({ ...create, prompt: answer }), r.submit({ ...create, prompt: answer })]);
+  expect(r.fetch).toHaveBeenCalledTimes(2);
+  expect(r.body(1)).toMatchObject({ prompt: create.prompt, count, answer });
+  expect(r.decision.value).toBeUndefined();
+  expect(r.progress.value).toContain('1/' + count);
+  expect(r.recovery.value).toMatchObject({ retained: ['1'], count });
 });
 
-it('聊天只记录最终累计正文一次，断流时不把临时文字写入历史或覆盖画布', async () => {
-  const propose = vi.fn();
-  const onReply = vi.fn();
-  const request = scope.run(() => useAiRequest(vi.fn(), propose, onReply))!;
-  await request.load();
-  const chat = { kind: 'create' as const, projectId: 'p', prompt: '你好', count: 1 };
-  vi.spyOn(aiApi, 'streamGeneration')
-    .mockImplementationOnce(async (_, _signal, receive) => {
-      receive({ type: 'reply', text: '你好' });
-      receive({ type: 'reply', text: '你好，今天过得怎么样？' });
-      receive({ type: 'done', mode: 'reply', rejectedCount: 0 });
-    })
-    .mockImplementationOnce(async (_, _signal, receive) => {
-      receive({ type: 'reply', text: '半截' });
-      throw new Error('模型连接中断，请稍后重试');
-    });
-  await request.submit(chat);
-  await request.submit(chat);
-  expect(onReply).toHaveBeenCalledOnce();
-  expect(onReply).toHaveBeenCalledWith('你好，今天过得怎么样？', undefined);
-  expect(request.error.value).toContain('连接中断');
-  expect(propose).not.toHaveBeenCalled();
+it('配色讨论回复只用于聊天，停止并切换时丢弃旧问题', async () => {
+  const r = await setup();
+  const ask = () => stream(data({ type: 'reasoning', text: '公开摘要' }), ...reply('喜欢哪种？'),
+    data({ type: 'decision', decision: { kind: 'discussion', options: ['改成红色', '蓝色'] } }), done('reply'));
+  r.fetch.mockResolvedValueOnce(ask()).mockResolvedValueOnce(ask());
+  await r.submit({ ...input, prompt: '这四种风格有什么区别' });
+  expect(r.onReply).toHaveBeenCalledExactlyOnceWith('喜欢哪种？', '公开摘要');
+  await r.submit({ ...input, prompt: '改成红色' });
+  expect(r.body(1).chatOnly).toBe(true);
+  r.cancel();
+  expect(r.decision.value).toBeUndefined();
+  expect(r.propose).not.toHaveBeenCalled();
+});
+
+it('截断后通过原链路只补缺项，多次断流也保留既有顺序', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(4), candidate('a'), candidate('b'), fail('output_limit')))
+    .mockResolvedValueOnce(stream(started(4), candidate('a'), candidate('c'), fail('interrupted')))
+    .mockResolvedValueOnce(stream(started(4), candidate('d'), done('generate')));
+  await r.submit({ ...create, prompt: '生成四枚太阳' });
+  expect(r.progress.value).toContain('2/4');
+  await r.submit(r.recovery.value!);
+  expect(r.body(1).retained).toEqual(['a', 'b']);
+  await r.submit(r.recovery.value!);
+  expect(r.body(2).retained).toEqual(['a', 'b', 'c']);
+  expect(r.progress.value).toContain('4/4');
+  expect(r.recovery.value).toBeUndefined();
+  expect(r.error.value).toBe('');
+});
+
+it.each(['format', 'output_limit', 'rate_limit', 'balance', 'interrupted', 'context_limit', 'effort_incompatible', 'invalid'])(
+  '异常终帧 %s 保留已收到的正文，不记成功，不重试', async code => {
+    const r = await setup();
+    r.fetch.mockResolvedValueOnce(stream(...reply('可读部分'), fail(code)));
+    await r.submit({ ...create, prompt: '你好' });
+    expect(r.receive).toHaveBeenCalledWith({ type: 'reply', text: '可读部分' });
+    expect(r.onReply).not.toHaveBeenCalled();
+    expect(r.message.value).toContain('未完成');
+    expect(r.error.value).toBeTruthy();
+    expect(r.fetch).toHaveBeenCalledOnce();
+    expect(r.running.value).toBeUndefined();
+  },
+);
+
+it.each(['reply', 'generate', 'edit'])('缺少对应结果时拒绝 %s 终帧', async mode => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(done(mode)));
+  await r.submit(mode === 'edit' ? input : create);
+  expect(r.error.value).toContain('格式');
+  expect(r.onReply).not.toHaveBeenCalled();
+  expect(r.propose).not.toHaveBeenCalled();
 });

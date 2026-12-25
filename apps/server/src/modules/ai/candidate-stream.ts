@@ -13,7 +13,7 @@ export interface CandidateStreamOptions {
 export function candidateStream(
   count: number,
   emit: (event: AiGenerationEvent) => void,
-  accept: (raw: RawAiCandidate) => void,
+  accept: (raw: RawAiCandidate) => boolean | void,
   options: CandidateStreamOptions = {},
 ) {
   const allowCandidates = options.allowCandidates !== false;
@@ -26,6 +26,7 @@ export function candidateStream(
   let published = '';
   let receivingCandidates = false;
   let delivered = 0;
+  let inspected = 0;
   let boundaries = 0;
   let turn: ParsedAiTurn | undefined;
 
@@ -52,9 +53,10 @@ export function candidateStream(
 
   function publish(parsed: ParsedAiTurn) {
     if (!allowCandidates || parsed.mode === 'reply') return;
-    for (const raw of parsed.candidates.slice(delivered, count)) {
-      accept(raw);
-      delivered++;
+    for (const raw of parsed.candidates.slice(inspected, 32)) {
+      if (delivered >= count) break;
+      inspected++;
+      if (accept(raw) !== false) delivered++;
     }
   }
 
@@ -112,7 +114,7 @@ export function candidateStream(
         depth++;
       } else if (c === '}' || c === ']') {
         depth--;
-        if (receivingCandidates && c === '}' && depth === 2 && ++boundaries <= count) {
+        if (receivingCandidates && c === '}' && depth === 2 && delivered < count && ++boundaries <= 32) {
           const prefix = text.slice(0, i + 1).trimStart().replace(/^```(?:json)?\s*/i, '');
           const partial = parseAiTurnFromModelOutput(prefix + ']}');
           if (partial?.mode === 'generate') publish(partial);

@@ -786,7 +786,6 @@ button:disabled {
     font-size: 13px;
   }
 }
-.quantity,
 .pick-tools {
   display: flex;
   align-items: center;
@@ -794,9 +793,7 @@ button:disabled {
   gap: 6px;
   font-size: 12px;
 }
-.quantity { padding-bottom: 6px; }
 .pick-tools { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.quantity button,
 .pick-tools button:not(.btn) {
   display: inline-flex;
   align-items: center;
@@ -805,7 +802,6 @@ button:disabled {
   border-radius: 0;
   border: 1px solid var(--line);
 }
-.quantity button[aria-pressed=true],
 .pick-tools button[aria-pressed=true] {
   background: var(--accent-soft);
   color: var(--accent);
@@ -839,4 +835,9 @@ button:disabled {
   .pick-tools { padding: 6px; }
   .pick-tools .btn { width: 100%; justify-content: center; }
   .choices button { min-height: 100px; }
+}
+.mobile-progress { display: none; }
+@media (max-width: 760px) {
+  .mobile-progress { display: inline; }
+  .retry-btn { min-height: 40px; }
 }

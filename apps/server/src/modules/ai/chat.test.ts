@@ -64,7 +64,7 @@ it('Anthropic 上游普通聊天直接返回文本，生成与选区编辑仍要
   for (const path of ['generate', 'edit-region']) {
     const res = await send(path, true, '可以先聊聊。');
     expect(lastPrompt).toContain('直接返回给用户的纯文字正文');
-    expect(lastPrompt).not.toContain('"action":"reply"');
+    expect(lastPrompt).toContain('普通聊天不要附带选项');
     expect(lastPrompt).toContain(path === 'generate' ? '"action":"generate"' : '"action":"edit"');
     expect(res.body).toContain('"mode":"reply"');
     expect(res.body).not.toMatch(/"type":"(?:proposal|candidate)"/);
@@ -84,10 +84,12 @@ for (const path of ['generate', 'edit-icon']) {
     [JSON.stringify({ action: 'reply', reply: '很棒！'.repeat(800) }), '很棒！'.repeat(800)],
   ])(path + ' 公开聊天文本完整到达 JSON 和 SSE，空画布和编辑态均不出图 %#', async (text, reply) => {
     const res = await send(path, true, text);
-    const events = res.body.trim().split('\n\n').map(row => JSON.parse(row.slice(6)));
-    expect(events.at(-1)).toEqual({ type: 'done', mode: 'reply', rejectedCount: 0 });
-    expect(events.filter(e => e.type === 'reply').at(-1)?.text).toBe(reply);
-    expect(events.some(e => ['candidates', 'candidate', 'proposal', 'rejected'].includes(e.type))).toBe(false);
+    expect(res.headers['x-vercel-ai-ui-message-stream']).toBe('v1');
+    const events = res.body.trim().split('\n\n').slice(0, -1).map(row => JSON.parse(row.slice(6)));
+    expect(events.at(-1).type).toBe('finish');
+    expect(events.at(-1).messageMetadata).toEqual({ type: 'done', mode: 'reply', rejectedCount: 0 });
+    expect(events.filter(e => e.type === 'text-delta').map(e => e.delta).join('')).toBe(reply);
+    expect(events.some(e => ['candidates', 'candidate', 'proposal', 'rejected'].includes(e.data?.type))).toBe(false);
     const json = (await send(path, false, text)).json();
     expect(json).toMatchObject({ mode: 'reply', reply, ...(path === 'generate' ? { candidates: [] } : { svg: '' }) });
   });
@@ -112,7 +114,7 @@ for (const path of ['generate', 'edit-icon']) {
     '{"action":"reply","reply":"private<svg/>"}',
   ])(path + ' 异常或截断不回显片段、不伪造成功 %#', async text => {
     const res = await send(path, true, text);
-    expect(res.body).toContain('"code":"format"');
+    expect(res.body).toContain('"errorText":"format"');
     expect(res.body).not.toMatch(/private|"type":"(?:reply|done|candidate|proposal)"/);
     const json = await send(path, false, text);
     expect(json.statusCode).toBe(502);
@@ -123,10 +125,10 @@ for (const path of ['generate', 'edit-icon']) {
   it(path + ' 正文完整仍须检查上游终止原因与结束帧，不能把截断当成功', async () => {
     const text = '{"action":"reply","reply":"你好"}';
     const truncated = await send(path, true, text, 'max_tokens');
-    expect(truncated.body).toContain('"code":"output_limit"');
+    expect(truncated.body).toContain('"errorText":"output_limit"');
     expect(truncated.body).not.toContain('"type":"done"');
     const interrupted = await send(path, true, text, 'end_turn', false);
-    expect(interrupted.body).toContain('"code":"interrupted"');
+    expect(interrupted.body).toContain('"errorText":"interrupted"');
     expect(interrupted.body).not.toContain('"type":"done"');
     const json = await send(path, false, text, 'max_tokens');
     expect(json.statusCode).toBe(502);
