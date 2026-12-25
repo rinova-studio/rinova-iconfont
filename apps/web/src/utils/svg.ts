@@ -1,33 +1,335 @@
+const PAINT_SHAPE_TAGS = new Set([
+  'path',
+  'circle',
+  'ellipse',
+  'rect',
+  'line',
+  'polyline',
+  'polygon',
+]);
+
+const HIDDEN_DEF_TAGS = new Set([
+  'defs',
+  'clippath',
+  'mask',
+  'filter',
+  'lineargradient',
+  'radialgradient',
+  'pattern',
+]);
+
+interface StyleEntry {
+  name: string;
+  value: string;
+}
+
+type PaintKind = 'default' | 'painted' | 'none';
+
+interface PaintFrame {
+  tag: string;
+  fill: PaintKind;
+  stroke: 'none' | 'painted';
+  inHiddenDef: boolean;
+}
+
+function parseStyleEntries(style: string): StyleEntry[] {
+  const entries: StyleEntry[] = [];
+  for (const part of style.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) {
+      continue;
+    }
+    const name = part.slice(0, colon).trim();
+    const value = part.slice(colon + 1).trim();
+    if (name && value) {
+      entries.push({ name, value });
+    }
+  }
+  return entries;
+}
+
+function serializeStyleEntries(entries: readonly StyleEntry[]): string {
+  return entries.map((entry) => `${entry.name}:${entry.value}`).join(';');
+}
+
+function parseAlphaValue(raw: string): number | null {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.endsWith('%')) {
+    const num = Number.parseFloat(trimmed.slice(0, -1));
+    return Number.isFinite(num) ? num / 100 : null;
+  }
+  const num = Number.parseFloat(trimmed);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function isTransparentPaint(raw: string): boolean {
+  const value = raw.trim().toLowerCase();
+  if (!value || value === 'none' || value === 'transparent') {
+    return true;
+  }
+  if (/^#[0-9a-f]{3}0$/.test(value) || /^#[0-9a-f]{6}00$/.test(value)) {
+    return true;
+  }
+  const funcMatch = /^(rgba?|hsla?)\(\s*([^)]+)\)$/.exec(value);
+  if (funcMatch) {
+    const fn = funcMatch[1]!;
+    const body = funcMatch[2]!.trim();
+    const slashParts = body.split('/');
+    if (slashParts.length === 2) {
+      const alpha = parseAlphaValue(slashParts[1]!);
+      if (alpha !== null && alpha <= 0) {
+        return true;
+      }
+    } else if (fn === 'rgba' || fn === 'hsla') {
+      const commaParts = body.split(',').map((part) => part.trim()).filter(Boolean);
+      if (commaParts.length >= 4) {
+        const alpha = parseAlphaValue(commaParts[3]!);
+        if (alpha !== null && alpha <= 0) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isZeroOpacity(raw: string | null | undefined): boolean {
+  if (!raw) {
+    return false;
+  }
+  const alpha = parseAlphaValue(raw);
+  return alpha !== null && alpha <= 0;
+}
+
+function readAttr(attrs: string, name: string): string | null {
+  const pattern = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i');
+  const match = pattern.exec(attrs);
+  if (!match) {
+    return null;
+  }
+  return match[1] ?? match[2] ?? '';
+}
+
+function removeAttr(attrs: string, name: string): string {
+  const pattern = new RegExp(`\\s+${name}\\s*=\\s*(?:"[^"]*"|'[^']*')`, 'gi');
+  return attrs.replace(pattern, '');
+}
+
+function replaceAttr(
+  attrs: string,
+  name: string,
+  transform: (value: string) => string,
+): { attrs: string; found: boolean } {
+  let found = false;
+  const pattern = new RegExp(`(^|\\s)(${name})\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'gi');
+  const next = attrs.replace(
+    pattern,
+    (_full, prefix: string, attrName: string, dq?: string, sq?: string) => {
+      found = true;
+      const rawValue = dq ?? sq ?? '';
+      return `${prefix}${attrName}="${transform(rawValue)}"`;
+    },
+  );
+  return { attrs: next, found };
+}
+
+function escapeAttrValue(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+function promoteRootStylePaintAttrs(rawAttrs: string): { attrs: string; styleEntries: StyleEntry[] } {
+  const styleText = readAttr(rawAttrs, 'style');
+  const styleEntries = styleText ? parseStyleEntries(styleText) : [];
+  let attrs = removeAttr(rawAttrs, 'style');
+  const paintProps = ['fill', 'stroke', 'fill-rule', 'fill-opacity', 'stroke-opacity'];
+  for (const prop of paintProps) {
+    const entry = [...styleEntries].reverse().find((item) => item.name.toLowerCase() === prop);
+    if (entry && readAttr(attrs, prop) === null) {
+      attrs = `${attrs} ${prop}="${escapeAttrValue(entry.value)}"`;
+    }
+  }
+  return { attrs, styleEntries };
+}
+
 export function prepareSvgForPreview(svg: string, color?: string | null): string {
   const styleParts = ['width:100%', 'height:100%', 'display:block'];
   if (color) {
     styleParts.push(`color:${color}`);
   }
-  let output = svg.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
-    const attrs = rawAttrs.replace(/\sstyle="[^"]*"/i, '');
-    return `<svg${attrs} style="${styleParts.join(';')}">`;
-  });
-  output = output.replace(
-    /<(path|circle|ellipse|rect|line|polyline|polygon|g)\b([^>]*?)(\/?)>/gi,
-    (_match, tag: string, rawAttrs: string, selfClose: string) => {
-      let attrs = rawAttrs;
-      let hasFill = false;
-      let hasStroke = false;
-      attrs = attrs.replace(/\bfill="([^"]*)"/gi, (_attr, value: string) => {
-        hasFill = true;
-        return value.trim().toLowerCase() === 'none' ? 'fill="none"' : 'fill="currentColor"';
-      });
-      attrs = attrs.replace(/\bstroke="([^"]*)"/gi, (_attr, value: string) => {
-        hasStroke = true;
-        return value.trim().toLowerCase() === 'none' ? 'stroke="none"' : 'stroke="currentColor"';
-      });
-      if (!hasFill && !hasStroke) {
-        attrs = `${attrs} fill="currentColor"`;
+  const rootStyle = styleParts.join(';');
+
+  const stack: PaintFrame[] = [
+    {
+      tag: '__root__',
+      fill: 'default',
+      stroke: 'none',
+      inHiddenDef: false,
+    },
+  ];
+
+  const tagPattern = /<(\/?)([A-Za-z][A-Za-z0-9:_-]*)(\s[^>]*?)?(\/?)>/g;
+
+  return svg.replace(
+    tagPattern,
+    (
+      fullMatch: string,
+      closingSlash: string,
+      rawTag: string,
+      rawAttrs = '',
+      selfClosingSlash = '',
+    ) => {
+      const lowerTag = rawTag.toLowerCase();
+
+      if (closingSlash) {
+        for (let index = stack.length - 1; index > 0; index -= 1) {
+          if (stack[index]!.tag === lowerTag) {
+            stack.splice(index);
+            break;
+          }
+        }
+        return fullMatch;
       }
-      return `<${tag}${attrs}${selfClose}>`;
+
+      const parent = stack[stack.length - 1]!;
+      const selfClosing = selfClosingSlash === '/';
+      const inHiddenDef = parent.inHiddenDef || HIDDEN_DEF_TAGS.has(lowerTag);
+
+      if (inHiddenDef) {
+        if (!selfClosing) {
+          stack.push({
+            tag: lowerTag,
+            fill: parent.fill,
+            stroke: parent.stroke,
+            inHiddenDef: true,
+          });
+        }
+        return fullMatch;
+      }
+
+      let attrs = rawAttrs;
+      let styleEntries: StyleEntry[] = [];
+
+      if (lowerTag === 'svg') {
+        const promoted = promoteRootStylePaintAttrs(attrs);
+        attrs = promoted.attrs;
+      } else {
+        const rawStyle = readAttr(attrs, 'style');
+        if (rawStyle) {
+          styleEntries = parseStyleEntries(rawStyle);
+        }
+      }
+
+      const styleMap = new Map<string, string>();
+      for (const entry of styleEntries) {
+        styleMap.set(entry.name.toLowerCase(), entry.value);
+      }
+
+      const rawFill = styleMap.get('fill') ?? readAttr(attrs, 'fill');
+      const rawStroke = styleMap.get('stroke') ?? readAttr(attrs, 'stroke');
+      const rawFillOpacity = styleMap.get('fill-opacity') ?? readAttr(attrs, 'fill-opacity');
+      const rawStrokeOpacity = styleMap.get('stroke-opacity') ?? readAttr(attrs, 'stroke-opacity');
+      const rawOpacity = styleMap.get('opacity') ?? readAttr(attrs, 'opacity');
+
+      const opacityZero = isZeroOpacity(rawOpacity);
+      const fillExplicit = rawFill !== null;
+      const strokeExplicit = rawStroke !== null;
+
+      let nextFill: PaintKind = parent.fill;
+      if (fillExplicit) {
+        nextFill =
+          opacityZero || isZeroOpacity(rawFillOpacity) || isTransparentPaint(rawFill)
+            ? 'none'
+            : 'painted';
+      } else if (opacityZero || isZeroOpacity(rawFillOpacity)) {
+        nextFill = 'none';
+      }
+
+      let nextStroke: 'none' | 'painted' = parent.stroke;
+      if (strokeExplicit) {
+        nextStroke =
+          opacityZero || isZeroOpacity(rawStrokeOpacity) || isTransparentPaint(rawStroke)
+            ? 'none'
+            : 'painted';
+      } else if (opacityZero || isZeroOpacity(rawStrokeOpacity)) {
+        nextStroke = 'none';
+      }
+
+      const shouldNormalizeTag =
+        lowerTag === 'svg' || lowerTag === 'g' || PAINT_SHAPE_TAGS.has(lowerTag);
+
+      if (shouldNormalizeTag) {
+        const fillResult = replaceAttr(attrs, 'fill', (value) =>
+          opacityZero || isZeroOpacity(rawFillOpacity) || isTransparentPaint(value)
+            ? 'none'
+            : 'currentColor',
+        );
+        attrs = fillResult.attrs;
+
+        const strokeResult = replaceAttr(attrs, 'stroke', (value) =>
+          opacityZero || isZeroOpacity(rawStrokeOpacity) || isTransparentPaint(value)
+            ? 'none'
+            : 'currentColor',
+        );
+        attrs = strokeResult.attrs;
+
+        if (lowerTag !== 'svg' && styleEntries.length > 0) {
+          const rewritten = styleEntries.map((entry) => {
+            const prop = entry.name.toLowerCase();
+            if (prop === 'fill') {
+              return {
+                name: entry.name,
+                value:
+                  opacityZero || isZeroOpacity(rawFillOpacity) || isTransparentPaint(entry.value)
+                    ? 'none'
+                    : 'currentColor',
+              };
+            }
+            if (prop === 'stroke') {
+              return {
+                name: entry.name,
+                value:
+                  opacityZero ||
+                  isZeroOpacity(rawStrokeOpacity) ||
+                  isTransparentPaint(entry.value)
+                    ? 'none'
+                    : 'currentColor',
+              };
+            }
+            return entry;
+          });
+          attrs = replaceAttr(attrs, 'style', () => serializeStyleEntries(rewritten)).attrs;
+        }
+
+        if (
+          PAINT_SHAPE_TAGS.has(lowerTag) &&
+          !fillExplicit &&
+          !strokeExplicit &&
+          nextFill === 'default' &&
+          nextStroke === 'none'
+        ) {
+          attrs = `${attrs} fill="currentColor"`;
+        }
+      }
+
+      if (lowerTag === 'svg') {
+        attrs = `${attrs} style="${rootStyle}"`;
+      }
+
+      if (!selfClosing) {
+        stack.push({
+          tag: lowerTag,
+          fill: nextFill,
+          stroke: nextStroke,
+          inHiddenDef: false,
+        });
+      }
+
+      return `<${rawTag}${attrs}${selfClosingSlash}>`;
     },
   );
-  return output;
 }
 
 export function parseKeywordsInput(value: string): string[] {
@@ -50,7 +352,7 @@ export function prepareOriginalSvgForPreview(svg: string, color?: string | null)
     styleParts.push(`color:${color}`);
   }
   return svg.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
-    const attrs = rawAttrs.replace(/\sstyle="[^"]*"/i, '');
+    const { attrs } = promoteRootStylePaintAttrs(rawAttrs);
     return `<svg${attrs} style="${styleParts.join(';')}">`;
   });
 }

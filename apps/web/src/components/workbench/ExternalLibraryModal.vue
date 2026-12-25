@@ -21,8 +21,10 @@ import RModal from '../base/RModal.vue';
 import RSelect, { type SelectOption } from '../base/RSelect.vue';
 import SvgGlyph from '../SvgGlyph.vue';
 import { prepareExternal } from './external-import';
-import { catalogAction, unjoinedLibraries } from './iconify-catalog';
-import IconifyCatalog from './IconifyCatalog.vue';
+import {
+  partitionExternalLibraries,
+  resolveReliableLibraryOfficialUrl,
+} from './external-library-state';
 import { formatSourceReplicaStatus, pickSingleOrMulti } from './import-modals-state';
 import { origin, searchTerms, sourceCount } from './library-query';
 import StreamEnd from './StreamEnd.vue';
@@ -46,7 +48,6 @@ const emit = defineEmits<{
   close: [];
   imported: [count: number];
   groupsChanged: [];
-  openCustomLibrary: [];
 }>();
 
 const auth = useAuthStore();
@@ -61,12 +62,11 @@ const activeSourceId = ref('');
 const libraryFilter = ref('');
 const mobileRailExpanded = ref(false);
 
-// Catalog sub-view (within the same modal right pane)
-const catalogOpen = ref(false);
+// Unsynced online catalog listed in the lower section of the left rail (no sample preloading)
 const catalogItems = ref<AdminIconifyCatalogItem[]>([]);
 const catalogLoading = ref(false);
 const catalogError = ref('');
-const choosingPrefix = ref('');
+const addingPrefix = ref('');
 const catalogTotals = ref(new Map<string, number>());
 
 // Icon search & pagination
@@ -77,6 +77,7 @@ const searchError = ref('');
 const cursors = ref<Array<{ term: string; start: number; previous?: string }>>([]);
 const seenKeys = new Set<string>();
 let searchToken = 0;
+let catalogToken = 0;
 let queryTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Selection (default single-select; explicit multi-select)
@@ -102,15 +103,24 @@ const activeSource = computed<IconSourceItem | null>(
   () => sources.value.find((s) => s.id === activeSourceId.value) ?? null,
 );
 
-const filteredSources = computed(() => {
-  const q = libraryFilter.value.trim().toLowerCase();
-  if (!q) {
-    return sources.value;
+const catalogByPrefix = computed(() => {
+  const map = new Map<string, AdminIconifyCatalogItem>();
+  for (const item of catalogItems.value) {
+    map.set(item.prefix.toLowerCase(), item);
   }
-  return sources.value.filter(
-    (s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
-  );
+  return map;
 });
+
+const partitionedLibraries = computed(() =>
+  partitionExternalLibraries(sources.value, catalogItems.value, libraryFilter.value),
+);
+
+const filteredSyncedSources = computed(() => partitionedLibraries.value.syncedSources);
+const filteredUnsyncedCatalog = computed(() => partitionedLibraries.value.unsyncedCatalog);
+
+const activeSourceOfficialUrl = computed<string | null>(() =>
+  resolveReliableLibraryOfficialUrl(activeSource.value, catalogByPrefix.value),
+);
 
 const groupOptions = computed<SelectOption[]>(() => [
   { value: '', label: '未分组' },
@@ -164,14 +174,17 @@ function clearSelection(): void {
 
 function resetModalState(): void {
   searchToken += 1;
+  catalogToken += 1;
   if (queryTimer) {
     clearTimeout(queryTimer);
     queryTimer = undefined;
   }
   libraryFilter.value = '';
   mobileRailExpanded.value = false;
-  catalogOpen.value = false;
+  catalogItems.value = [];
   catalogError.value = '';
+  catalogLoading.value = false;
+  addingPrefix.value = '';
   iconQuery.value = '';
   icons.value = [];
   cursors.value = [];
@@ -188,6 +201,39 @@ function resetModalState(): void {
   newGroupName.value = '';
   newGroupError.value = '';
   commitError.value = '';
+}
+
+async function loadUnsyncedCatalog(): Promise<void> {
+  if (offlineMode.value) {
+    catalogItems.value = [];
+    catalogError.value = '';
+    catalogLoading.value = false;
+    return;
+  }
+  const token = ++catalogToken;
+  catalogLoading.value = true;
+  catalogError.value = '';
+  try {
+    const { items } = await sourcesApi.listCatalog('');
+    if (token !== catalogToken) {
+      return;
+    }
+    catalogItems.value = items;
+    catalogTotals.value = new Map(
+      items.flatMap((item) =>
+        item.sourceId && item.total > 0 ? [[item.sourceId, item.total] as const] : [],
+      ),
+    );
+  } catch (error) {
+    if (token !== catalogToken) {
+      return;
+    }
+    catalogError.value = formatErrorMessage(error, '加载未同步在线图库失败');
+  } finally {
+    if (token === catalogToken) {
+      catalogLoading.value = false;
+    }
+  }
 }
 
 async function loadSourcesAndOpenFirst(): Promise<void> {
@@ -209,26 +255,16 @@ async function loadSourcesAndOpenFirst(): Promise<void> {
     if (preferred) {
       startIconSearch(true);
     }
-    if (!res.offlineMode && enabled.some((s) => s.kind === 'iconify' && s.iconCount === 0)) {
-      void fetchCatalogTotalsQuietly();
+    if (!res.offlineMode) {
+      void loadUnsyncedCatalog();
+    } else {
+      catalogItems.value = [];
+      catalogError.value = '';
     }
   } catch (error) {
-    sourcesError.value = formatErrorMessage(error, '加载已启用图库失败');
+    sourcesError.value = formatErrorMessage(error, '加载已同步图库失败');
   } finally {
     sourcesLoading.value = false;
-  }
-}
-
-async function fetchCatalogTotalsQuietly(): Promise<void> {
-  try {
-    const { items } = await sourcesApi.listCatalog('');
-    catalogTotals.value = new Map(
-      items.flatMap((item) =>
-        item.sourceId && item.total > 0 ? [[item.sourceId, item.total] as const] : [],
-      ),
-    );
-  } catch {
-    // 忽略目录统计拉取异常，不影响主浏览流程
   }
 }
 
@@ -240,6 +276,7 @@ watch(
       void loadSourcesAndOpenFirst();
     } else {
       searchToken += 1;
+      catalogToken += 1;
       clearPollTimers();
     }
   },
@@ -255,11 +292,10 @@ watch(
 );
 
 function selectSource(sourceId: string): void {
-  if (sourceId === activeSourceId.value && !catalogOpen.value) {
+  if (sourceId === activeSourceId.value) {
     mobileRailExpanded.value = false;
     return;
   }
-  catalogOpen.value = false;
   mobileRailExpanded.value = false;
   activeSourceId.value = sourceId;
   iconQuery.value = '';
@@ -344,7 +380,6 @@ async function loadMoreIcons(token = searchToken): Promise<void> {
     if (token !== searchToken) {
       return;
     }
-    // 保留失败游标供手动重试，不自动连续重试
     cursors.value.unshift(cursor);
     searchError.value = formatErrorMessage(error, '加载图库图标失败，请稍后重试');
     if (error instanceof ApiError && error.code === 'ALL_SELECTED_SOURCES_DISABLED') {
@@ -424,62 +459,44 @@ function toggleSelectAllVisible(): void {
   pickedByKey.value = nextMap;
 }
 
-async function openCatalog(): Promise<void> {
-  if (offlineMode.value) {
+async function handleAddCatalogLibrary(item: AdminIconifyCatalogItem): Promise<void> {
+  if (addingPrefix.value || offlineMode.value || !item.canEnable) {
     return;
   }
-  catalogOpen.value = true;
-  mobileRailExpanded.value = false;
-  catalogLoading.value = true;
+  addingPrefix.value = item.prefix;
   catalogError.value = '';
   try {
-    const { items } = await sourcesApi.listCatalog('');
-    catalogTotals.value = new Map(
-      items.flatMap((item) =>
-        item.sourceId && item.total > 0 ? [[item.sourceId, item.total] as const] : [],
-      ),
+    const { source } = await sourcesApi.enableIconify(item.prefix);
+    if (item.total > 0) {
+      const nextTotals = new Map(catalogTotals.value);
+      nextTotals.set(source.id, item.total);
+      catalogTotals.value = nextTotals;
+    }
+    catalogItems.value = catalogItems.value.map((entry) =>
+      entry.prefix === item.prefix
+        ? { ...entry, sourceId: source.id, enabled: true }
+        : entry,
     );
-    catalogItems.value = unjoinedLibraries(items);
-  } catch (error) {
-    catalogError.value = formatErrorMessage(error, '加载在线图库目录失败');
-  } finally {
-    catalogLoading.value = false;
-  }
-}
-
-async function handleChooseCatalogItem(
-  item: AdminIconifyCatalogItem,
-  query = '',
-): Promise<void> {
-  const action = catalogAction(item);
-  if (choosingPrefix.value || offlineMode.value || action === 'unavailable') {
-    return;
-  }
-  choosingPrefix.value = item.prefix;
-  catalogError.value = '';
-  try {
-    let id = item.sourceId;
-    if (action === 'enable') {
-      const { source } = await sourcesApi.enableIconify(item.prefix);
-      id = source.id;
-      if (item.total > 0) {
-        catalogTotals.value.set(id, item.total);
+    try {
+      const res = await sourcesApi.listMine();
+      sources.value = res.sources.filter((s) => s.enabled);
+    } catch {
+      if (!sources.value.some((s) => s.id === source.id)) {
+        sources.value = [...sources.value, source];
       }
-      toast.show(`已启用图库「${source.name}」`);
     }
-    const res = await sourcesApi.listMine();
-    sources.value = res.sources.filter((s) => s.enabled);
-    if (id && sources.value.some((s) => s.id === id)) {
-      catalogOpen.value = false;
-      activeSourceId.value = id;
-      iconQuery.value = query;
-      clearSelection();
-      startIconSearch(true);
-    }
+    toast.show(`已添加图库「${source.name}」`, 'ok');
+    mobileRailExpanded.value = false;
+    activeSourceId.value = source.id;
+    iconQuery.value = '';
+    multiSelect.value = false;
+    clearSelection();
+    commitError.value = '';
+    startIconSearch(true);
   } catch (error) {
-    catalogError.value = formatErrorMessage(error, '启用图库失败');
+    catalogError.value = formatErrorMessage(error, `添加图库「${item.name}」失败`);
   } finally {
-    choosingPrefix.value = '';
+    addingPrefix.value = '';
   }
 }
 
@@ -600,12 +617,6 @@ async function commitSelected(): Promise<void> {
     commitError.value = '目标项目已归档，无法写入图标';
     return;
   }
-  if (
-    targetGroupId.value &&
-    !props.groups.some((g) => g.id === targetGroupId.value)
-  ) {
-    // 若刚刚新建了分组但父列表尚未刷新完成，允许直接使用刚返回的 ID；否则校验有效分组
-  }
   const selectedItems = pickedKeys.value
     .map((key) => pickedByKey.value.get(key))
     .filter((item): item is SourceIconItem => item !== undefined && !isJoined(item));
@@ -674,9 +685,15 @@ async function commitSelected(): Promise<void> {
 </script>
 
 <template>
-  <RModal :open="open" title="外部图库" size="xl" @close="!committing && emit('close')">
+  <RModal
+    :open="open"
+    title="外部图库"
+    size="xl"
+    body-scroll="none"
+    @close="!committing && emit('close')"
+  >
     <div class="ext-shell" :inert="committing">
-      <!-- Left Rail: Library Search & Selection (collapsible on mobile <=760px) -->
+      <!-- Left Rail: Shared library-name search + Synced group above Unsynced online group -->
       <aside class="source-rail" :class="{ expanded: mobileRailExpanded }">
         <button
           type="button"
@@ -694,149 +711,178 @@ async function commitSelected(): Promise<void> {
         </button>
 
         <div class="source-rail-body">
-          <div class="search-box">
+          <div class="search-box source-rail-search">
             <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
             <input
               v-model="libraryFilter"
               type="search"
               class="input"
-              aria-label="搜索图标库"
-              placeholder="搜索图标库"
+              aria-label="按图库名称搜索"
+              placeholder="搜索图库名称"
+              data-testid="ext-library-search"
             />
-          </div>
-
-          <div v-if="sourcesLoading && sources.length === 0" class="rail-note">
-            正在读取可用图标库…
-          </div>
-          <div v-else-if="sourcesError" class="form-error" role="alert">
-            <span>{{ sourcesError }}</span>
-            <button type="button" class="btn btn-xs" @click="loadSourcesAndOpenFirst">
-              重试
+            <button
+              v-if="libraryFilter"
+              type="button"
+              class="search-box-clear"
+              aria-label="清空图库搜索"
+              @click="libraryFilter = ''"
+            >
+              <AppIcon name="close" :size="12" />
             </button>
           </div>
-          <div v-else-if="filteredSources.length === 0" class="rail-note">
-            {{ sources.length === 0 ? '当前暂无已启用图库' : '没有匹配的图标库' }}
-          </div>
 
-          <div v-else class="source-list">
-            <div
-              v-for="src in filteredSources"
-              :key="src.id"
-              class="source-row"
-              :class="{ active: !catalogOpen && src.id === activeSourceId }"
+          <div class="source-rail-scroll" data-testid="ext-library-rail-scroll">
+            <!-- Group 1: Synced / Joined Libraries -->
+            <section class="rail-group" data-testid="ext-synced-group" aria-label="已同步图库">
+              <div class="rail-group-head">
+                <span>已同步图库</span>
+                <small class="mono">{{ filteredSyncedSources.length }}</small>
+              </div>
+
+              <div v-if="sourcesLoading && sources.length === 0" class="rail-note">
+                正在读取已同步图库…
+              </div>
+              <div v-else-if="sourcesError" class="form-error rail-inline-error" role="alert">
+                <span>{{ sourcesError }}</span>
+                <button type="button" class="btn btn-xs" @click="loadSourcesAndOpenFirst">
+                  重试
+                </button>
+              </div>
+              <div v-else-if="filteredSyncedSources.length === 0" class="rail-note">
+                {{ sources.length === 0 ? '暂无已同步图库' : '无匹配的已同步图库' }}
+              </div>
+              <div v-else class="source-list">
+                <div
+                  v-for="src in filteredSyncedSources"
+                  :key="src.id"
+                  class="source-row"
+                  :class="{ active: src.id === activeSourceId }"
+                  :data-source-id="src.id"
+                >
+                  <button
+                    type="button"
+                    class="source-pick"
+                    :aria-pressed="src.id === activeSourceId"
+                    @click="selectSource(src.id)"
+                  >
+                    <strong>{{ src.name }}</strong>
+                    <small>
+                      {{ displayCount(src) }} ·
+                      {{ formatSourceReplicaStatus(src, isSourceSyncing(src), offlineMode) }}
+                    </small>
+                  </button>
+
+                  <button
+                    v-if="auth.isAdmin && src.kind === 'iconify'"
+                    type="button"
+                    class="btn btn-xs source-sync-btn"
+                    :disabled="offlineMode || isSourceSyncing(src)"
+                    :title="offlineMode ? '离线模式下无法联网同步' : '同步服务器副本'"
+                    @click="triggerAdminSync(src)"
+                  >
+                    {{
+                      isSourceSyncing(src)
+                        ? '同步中'
+                        : src.localSynced && src.activeSnapshotVer > 0
+                          ? '同步'
+                          : '同步副本'
+                    }}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Group 2: Unsynced Online Libraries (name + add button only, zero sample preloading) -->
+            <section
+              class="rail-group"
+              data-testid="ext-unsynced-group"
+              aria-label="未同步在线图库"
             >
-              <button
-                type="button"
-                class="source-pick"
-                :aria-pressed="!catalogOpen && src.id === activeSourceId"
-                @click="selectSource(src.id)"
-              >
-                <strong>{{ src.name }}</strong>
-                <small>
-                  {{ displayCount(src) }} ·
-                  {{ formatSourceReplicaStatus(src, isSourceSyncing(src), offlineMode) }}
-                </small>
-              </button>
+              <div class="rail-group-head">
+                <span>未同步在线图库</span>
+                <small v-if="!offlineMode" class="mono">{{ filteredUnsyncedCatalog.length }}</small>
+              </div>
 
-              <button
-                v-if="auth.isAdmin && src.kind === 'iconify'"
-                type="button"
-                class="btn btn-xs source-sync-btn"
-                :disabled="offlineMode || isSourceSyncing(src)"
-                :title="offlineMode ? '离线模式下无法联网同步' : '同步服务器副本'"
-                @click="triggerAdminSync(src)"
-              >
+              <div v-if="offlineMode" class="rail-note">
+                离线模式下不可浏览未同步在线图库
+              </div>
+              <div v-else-if="catalogLoading && catalogItems.length === 0" class="rail-note">
+                正在读取在线图库目录…
+              </div>
+              <div v-else-if="catalogError" class="form-error rail-inline-error" role="alert">
+                <span>{{ catalogError }}</span>
+                <button type="button" class="btn btn-xs" @click="loadUnsyncedCatalog">
+                  重试
+                </button>
+              </div>
+              <div v-else-if="filteredUnsyncedCatalog.length === 0" class="rail-note">
                 {{
-                  isSourceSyncing(src)
-                    ? '同步中'
-                    : src.localSynced && src.activeSnapshotVer > 0
-                      ? '同步'
-                      : '同步副本'
+                  libraryFilter.trim()
+                    ? '无匹配的未同步在线图库'
+                    : '所有在线目录图库均已添加'
                 }}
-              </button>
-            </div>
-          </div>
-
-          <div class="rail-foot">
-            <button
-              v-if="!offlineMode"
-              type="button"
-              class="btn btn-sm"
-              :class="{ 'btn-selected': catalogOpen }"
-              @click="catalogOpen ? (catalogOpen = false) : openCatalog()"
-            >
-              <AppIcon name="book" :size="13" />
-              <span>{{ catalogOpen ? '返回已启用图库' : '新增在线图库' }}</span>
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              @click="emit('openCustomLibrary')"
-            >
-              <AppIcon name="archive" :size="13" />
-              <span>自定义图库</span>
-            </button>
+              </div>
+              <div v-else class="source-list">
+                <div
+                  v-for="item in filteredUnsyncedCatalog"
+                  :key="item.prefix"
+                  class="unsynced-row"
+                  :data-catalog-prefix="item.prefix"
+                >
+                  <span class="unsynced-name" :title="item.name">{{ item.name }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-xs unsynced-add-btn"
+                    :disabled="Boolean(addingPrefix) || !item.canEnable"
+                    :title="item.canEnable ? `添加 ${item.name}` : '元信息不完整，暂不可添加'"
+                    :aria-label="`添加 ${item.name}`"
+                    data-testid="ext-add-library-btn"
+                    @click="handleAddCatalogLibrary(item)"
+                  >
+                    {{ addingPrefix === item.prefix ? '添加中…' : '添加' }}
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       </aside>
 
-      <!-- Right Pane: Online Catalog OR Active Library Icon Grid -->
-      <section class="source-main">
-        <template v-if="catalogOpen">
-          <div class="source-head">
-            <div>
-              <strong>Iconify 在线图库目录</strong>
-              <small class="field-hint">可先预览图库样张，确认点击「启用并选择」后加入团队可用来源</small>
-            </div>
-            <button type="button" class="btn btn-sm" @click="catalogOpen = false">
-              返回选图
-            </button>
-          </div>
-
-          <div v-if="catalogError" class="form-error" role="alert">
-            <span>{{ catalogError }}</span>
-            <button type="button" class="btn btn-xs" @click="openCatalog">重试</button>
-          </div>
-          <div v-else-if="catalogLoading" class="ext-empty" role="status">
-            正在加载在线图库目录…
-          </div>
-          <div v-else-if="catalogItems.length === 0" class="ext-empty">
-            所有目录图库均已添加。
-          </div>
-          <div v-else class="catalog-wrap">
-            <IconifyCatalog
-              :items="catalogItems"
-              :choosing="choosingPrefix"
-              @choose="handleChooseCatalogItem"
-            />
-          </div>
-        </template>
-
-        <template v-else-if="!activeSource">
+      <!-- Right Pane: Active Library Header (with official link) + Fixed Search Toolbar + Scrollable Icon Grid -->
+      <section class="source-main" data-testid="ext-source-main">
+        <template v-if="!activeSource">
           <div class="ext-empty">
-            <strong>暂无可用的已启用图标库</strong>
+            <strong>暂无选中的已同步图标库</strong>
             <p class="field-hint">
               {{
                 offlineMode
-                  ? '当前处于离线模式，可通过「自定义图库」导入本地 JSON 或 SVG ZIP。'
-                  : '可点击左侧「新增在线图库」启用 Iconify 图库，或导入自定义图库。'
+                  ? '当前处于离线模式，暂无可用的已同步图标库。'
+                  : '请从左侧选择已同步图库，或在未同步在线图库中直接点击「添加」。'
               }}
             </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
-              <button v-if="!offlineMode" type="button" class="btn btn-blue" @click="openCatalog">
-                新增在线图库
-              </button>
-              <button type="button" class="btn" @click="emit('openCustomLibrary')">
-                自定义图库
-              </button>
-            </div>
           </div>
         </template>
 
         <template v-else>
           <div class="source-head">
             <div class="source-title">
-              <strong>{{ activeSource.name }}</strong>
+              <div class="source-title-row">
+                <strong data-testid="ext-source-title">{{ activeSource.name }}</strong>
+                <a
+                  v-if="activeSourceOfficialUrl"
+                  :href="activeSourceOfficialUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="source-official-link"
+                  :aria-label="`访问 ${activeSource.name} 官方页面`"
+                  :title="activeSourceOfficialUrl"
+                  data-testid="ext-source-official-link"
+                >
+                  <span>官方页面</span>
+                  <AppIcon name="external" :size="12" />
+                </a>
+              </div>
               <small class="mono">
                 {{ displayCount(activeSource) }} · {{ activeSource.license || '开源许可' }} ·
                 {{
@@ -865,7 +911,7 @@ async function commitSelected(): Promise<void> {
             </span>
           </div>
 
-          <div class="source-tools">
+          <div class="source-tools" data-testid="ext-source-tools">
             <div class="search-box source-search">
               <span class="search-box-icon"><AppIcon name="search" :size="14" /></span>
               <input
@@ -874,7 +920,7 @@ async function commitSelected(): Promise<void> {
                 class="input"
                 maxlength="100"
                 aria-label="搜索图标"
-                placeholder="搜索当前图库图标（支持中英文）"
+                placeholder="找图标（支持中英文）"
                 data-testid="ext-icon-search"
                 @input="onQueryInput"
               />
@@ -912,7 +958,7 @@ async function commitSelected(): Promise<void> {
             </button>
           </div>
 
-          <div v-if="searchError" class="form-error" role="alert">
+          <div v-if="searchError" class="form-error source-search-error" role="alert">
             <span>{{ searchError }}</span>
             <button
               type="button"
@@ -924,8 +970,8 @@ async function commitSelected(): Promise<void> {
             </button>
           </div>
 
-          <div class="source-grid-scroll">
-            <div v-if="icons.length > 0" class="ext-icon-grid">
+          <div class="source-grid-scroll" data-testid="ext-icon-scroll">
+            <div v-if="icons.length > 0" class="ext-icon-grid" data-testid="ext-icon-grid">
               <button
                 v-for="item in icons"
                 :key="iconResultKey(item)"
@@ -952,7 +998,7 @@ async function commitSelected(): Promise<void> {
                   />
                 </span>
                 <small v-if="isJoined(item)" class="ext-badge">已加入</small>
-                <SvgGlyph :svg="item.svg" :size="28" />
+                <SvgGlyph :svg="item.svg" :size="28" preserve-color />
                 <span class="ext-tile-name">{{ item.iconName }}</span>
               </button>
             </div>
@@ -983,12 +1029,12 @@ async function commitSelected(): Promise<void> {
       </section>
     </div>
 
-    <div v-if="newGroupError || commitError" class="form-error" role="alert">
+    <div v-if="newGroupError || commitError" class="form-error ext-bottom-error" role="alert">
       {{ newGroupError || commitError }}
     </div>
 
     <template #footer>
-      <div class="ext-footer">
+      <div class="ext-footer" data-testid="ext-footer">
         <span class="ext-foot-meta">
           目标：<strong>{{ project.name }}</strong> · 已选
           <strong class="mono">{{ pickedKeys.length }}</strong> 枚
@@ -996,60 +1042,68 @@ async function commitSelected(): Promise<void> {
 
         <div class="ext-foot-actions">
           <template v-if="creatingGroup">
-            <input
-              v-model="newGroupName"
-              type="text"
-              class="input ext-group-input"
-              maxlength="32"
-              placeholder="新分组名称"
-              aria-label="新分组名称"
-              data-testid="ext-new-group-input"
-              @keydown.enter.prevent="createInlineGroup"
-            />
-            <RButton
-              size="sm"
-              :disabled="newGroupBusy"
-              @click="creatingGroup = false; newGroupError = ''"
-            >
-              取消
-            </RButton>
-            <RButton
-              size="sm"
-              variant="primary"
-              :disabled="newGroupBusy"
-              @click="createInlineGroup"
-            >
-              {{ newGroupBusy ? '创建中…' : '创建并选中' }}
-            </RButton>
+            <div class="ext-group-controls is-creating">
+              <input
+                v-model="newGroupName"
+                type="text"
+                class="input ext-group-input"
+                maxlength="32"
+                placeholder="新分组名称"
+                aria-label="新分组名称"
+                data-testid="ext-new-group-input"
+                @keydown.enter.prevent="createInlineGroup"
+              />
+              <RButton
+                size="sm"
+                :disabled="newGroupBusy"
+                @click="creatingGroup = false; newGroupError = ''"
+              >
+                取消
+              </RButton>
+              <RButton
+                size="sm"
+                variant="primary"
+                :disabled="newGroupBusy"
+                @click="createInlineGroup"
+              >
+                {{ newGroupBusy ? '创建中…' : '创建并选中' }}
+              </RButton>
+            </div>
           </template>
 
           <template v-else>
-            <button
-              type="button"
-              class="btn btn-icon"
-              title="新建分组"
-              aria-label="新建分组"
-              :disabled="committing || project.status !== 'active'"
-              @click="openNewGroupInput"
-            >
-              <AppIcon name="plus" :size="15" />
-            </button>
-            <RSelect
-              v-model="targetGroupId"
-              :options="groupOptions"
-              aria-label="目标分组"
-              class="ext-group-select"
-              :disabled="committing || project.status !== 'active'"
-            />
-            <RButton :disabled="committing" @click="emit('close')">取消</RButton>
-            <RButton
-              variant="primary"
-              :disabled="committing || pickedKeys.length === 0 || project.status !== 'active'"
-              data-testid="ext-commit-btn"
-              @click="commitSelected"
-            >
-              {{ committing ? '加入中…' : '加入当前项目' }}
-            </RButton>
+            <div class="ext-group-controls" data-testid="ext-group-controls">
+              <RSelect
+                v-model="targetGroupId"
+                :options="groupOptions"
+                aria-label="目标分组"
+                class="ext-group-select"
+                :disabled="committing || project.status !== 'active'"
+              />
+              <button
+                type="button"
+                class="btn ext-new-group-btn"
+                title="新建分组"
+                data-testid="ext-new-group-btn"
+                :disabled="committing || project.status !== 'active'"
+                @click="openNewGroupInput"
+              >
+                <AppIcon name="plus" :size="14" />
+                <span>新建</span>
+              </button>
+            </div>
+
+            <div class="ext-submit-controls" data-testid="ext-submit-controls">
+              <RButton :disabled="committing" @click="emit('close')">取消</RButton>
+              <RButton
+                variant="primary"
+                :disabled="committing || pickedKeys.length === 0 || project.status !== 'active'"
+                data-testid="ext-commit-btn"
+                @click="commitSelected"
+              >
+                {{ committing ? '加入中…' : '加入当前项目' }}
+              </RButton>
+            </div>
           </template>
         </div>
       </div>
@@ -1059,12 +1113,13 @@ async function commitSelected(): Promise<void> {
 
 <style scoped>
 .ext-shell {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
-  min-height: min(62dvh, 560px);
-  max-height: min(68dvh, 620px);
+  grid-template-columns: 296px minmax(0, 1fr);
   border: 1px solid var(--line);
   background: var(--bg);
+  overflow: hidden;
 }
 
 .source-rail {
@@ -1072,6 +1127,7 @@ async function commitSelected(): Promise<void> {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
   background: var(--bg-subtle);
 }
 
@@ -1086,12 +1142,46 @@ async function commitSelected(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow: hidden;
 }
 
-.source-list {
+.source-rail-search {
+  flex-shrink: 0;
+}
+
+.source-rail-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rail-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.rail-group-head small {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.source-list {
   border: 1px solid var(--line);
   background: var(--bg);
   display: flex;
@@ -1117,11 +1207,11 @@ async function commitSelected(): Promise<void> {
 .source-pick {
   flex: 1;
   min-width: 0;
-  padding: 10px 10px;
+  padding: 9px 10px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 2px;
   text-align: left;
   color: var(--ink);
 }
@@ -1152,40 +1242,67 @@ async function commitSelected(): Promise<void> {
   flex-shrink: 0;
 }
 
+.unsynced-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px 7px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.unsynced-row:last-child {
+  border-bottom: 0;
+}
+
+.unsynced-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unsynced-add-btn {
+  flex-shrink: 0;
+}
+
 .rail-note {
-  padding: 18px 8px;
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
   text-align: center;
   font-size: 12px;
   color: var(--ink-2);
 }
 
-.rail-foot {
+.rail-inline-error {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.rail-foot .btn {
-  flex: 1;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .source-main {
+  --ext-pane-pad: 16px;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--bg);
 }
 
 .source-head {
-  padding: 12px 14px;
+  flex-shrink: 0;
+  padding: 12px var(--ext-pane-pad);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .source-title {
@@ -1195,8 +1312,33 @@ async function commitSelected(): Promise<void> {
   min-width: 0;
 }
 
+.source-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .source-title strong {
   font-size: 14px;
+  color: var(--ink);
+}
+
+.source-official-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+  padding: 1px 4px;
+}
+
+.source-official-link:hover {
+  text-decoration: underline;
+  background: var(--soft);
 }
 
 .source-title small {
@@ -1205,7 +1347,8 @@ async function commitSelected(): Promise<void> {
 }
 
 .ext-warn {
-  padding: 8px 14px;
+  flex-shrink: 0;
+  padding: 8px var(--ext-pane-pad);
   border-bottom: 1px solid var(--line);
   background: var(--amber-soft);
   color: var(--ink);
@@ -1213,7 +1356,8 @@ async function commitSelected(): Promise<void> {
 }
 
 .source-tools {
-  padding: 10px 14px;
+  flex-shrink: 0;
+  padding: 10px var(--ext-pane-pad);
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -1226,6 +1370,15 @@ async function commitSelected(): Promise<void> {
   min-width: 170px;
 }
 
+.source-search-error {
+  flex-shrink: 0;
+  margin: 10px var(--ext-pane-pad) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .btn-selected {
   background: var(--soft);
   border-color: var(--accent);
@@ -1233,17 +1386,18 @@ async function commitSelected(): Promise<void> {
   font-weight: 600;
 }
 
-.source-grid-scroll,
-.catalog-wrap {
+.source-grid-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 12px var(--ext-pane-pad) 16px;
 }
 
 .ext-icon-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
 
@@ -1333,6 +1487,10 @@ async function commitSelected(): Promise<void> {
   color: var(--ink-2);
 }
 
+.ext-bottom-error {
+  flex-shrink: 0;
+}
+
 .ext-footer {
   width: 100%;
   display: flex;
@@ -1345,31 +1503,60 @@ async function commitSelected(): Promise<void> {
 .ext-foot-meta {
   font-size: 12.5px;
   color: var(--ink-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ext-foot-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   margin-left: auto;
+  min-width: 0;
+}
+
+.ext-group-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.ext-submit-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .ext-group-select {
-  width: 156px;
+  width: 152px;
   flex-shrink: 0;
+}
+
+.ext-new-group-btn {
+  flex-shrink: 0;
+  padding: 0 11px;
 }
 
 .ext-group-input {
   width: 156px;
 }
 
+@media (max-width: 900px) {
+  .ext-foot-actions {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 760px) {
   .ext-shell {
     display: flex;
     flex-direction: column;
-    min-height: 58dvh;
-    max-height: 70dvh;
   }
 
   .source-rail {
@@ -1390,23 +1577,43 @@ async function commitSelected(): Promise<void> {
     display: none;
   }
 
-  .source-rail.expanded .source-list {
-    max-height: 196px;
+  .source-rail.expanded .source-rail-body {
+    max-height: 248px;
   }
 
   .source-main {
+    --ext-pane-pad: 12px;
     flex: 1;
+  }
+
+  .ext-foot-meta {
+    width: 100%;
   }
 
   .ext-foot-actions {
     width: 100%;
     margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .ext-group-controls {
+    width: 100%;
+  }
+
+  .ext-group-controls.is-creating {
+    flex-wrap: wrap;
   }
 
   .ext-group-select,
   .ext-group-input {
     flex: 1;
+    width: auto;
     min-width: 120px;
+  }
+
+  .ext-submit-controls {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>

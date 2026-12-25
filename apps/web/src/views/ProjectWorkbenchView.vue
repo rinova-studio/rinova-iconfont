@@ -837,9 +837,16 @@ async function saveInspectorPatch(patch: InspectorDraftPatch): Promise<boolean> 
       latest = updated.icon;
     }
     icons.value = icons.value.map((item) => (item.id === latest.id ? latest : item));
+    if (project.value && (metaChanged || transformChanged)) {
+      project.value = {
+        ...project.value,
+        draftRevision: project.value.draftRevision + 1,
+        draftStatus: project.value.releaseCount > 0 ? 'changed' : project.value.draftStatus,
+      };
+    }
     saveState.value = 'saved';
     inspectorDirty.value = false;
-    toast.show(`已保存「${latest.displayName}」`);
+    toast.show(`已保存「${latest.displayName || latest.slug}」`);
     return true;
   } catch (error) {
     saveState.value = 'error';
@@ -1774,7 +1781,6 @@ onBeforeUnmount(() => {
       @close="closeAddModal"
       @imported="onModalImported"
       @groups-changed="loadIcons"
-      @open-custom-library="activeAddModal = 'custom'"
     />
 
     <CrossProjectImportModal

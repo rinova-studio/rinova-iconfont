@@ -9,10 +9,12 @@ const props = withDefaults(
     title: string;
     size?: 'xs' | 'sm' | 'lg' | 'xl';
     closable?: boolean;
+    bodyScroll?: 'auto' | 'none';
   }>(),
   {
     size: 'lg',
     closable: true,
+    bodyScroll: 'auto',
   },
 );
 
@@ -74,7 +76,7 @@ onBeforeUnmount(() => {
             <AppIcon name="close" :size="17" />
           </button>
         </header>
-        <div class="modal-body">
+        <div class="modal-body" :class="{ 'modal-body-locked': bodyScroll === 'none' }">
           <slot />
         </div>
         <footer v-if="$slots.footer" class="modal-foot">
@@ -92,5 +94,18 @@ onBeforeUnmount(() => {
   min-height: var(--ctrl-h);
   padding: 0;
   flex-shrink: 0;
+}
+
+.modal-body-locked {
+  overflow: hidden;
+  min-height: 0;
+  padding: 14px 18px;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .modal-body-locked {
+    padding: 10px 12px;
+  }
 }
 </style>
