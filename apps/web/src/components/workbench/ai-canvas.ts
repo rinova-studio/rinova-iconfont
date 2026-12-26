@@ -1,4 +1,6 @@
 import {
+  AI_REPLY_MESSAGE_MAX,
+  AI_USER_MESSAGE_MAX,
   DEFAULT_TRANSFORM,
   composeTransformMatrix,
   isIdentityMatrix,
@@ -143,26 +145,34 @@ export function composeMessage(draft: string, supplied?: string) {
   if (!prompt || source.length > 400) return;
   return { prompt, remaining: draft.trim() === prompt ? '' : draft };
 }
+// 没说完或过长的回复要注明，避免模型把断开的地方当成原话的结尾。
+function contextReply(text: string, incomplete?: boolean) {
+  if (!incomplete && text.length <= AI_REPLY_MESSAGE_MAX) return text;
+  const note = incomplete ? '\n\n（这条回复中途停止，没有说完）' : '\n\n（后文较长，已省略）';
+  return text.slice(0, AI_REPLY_MESSAGE_MAX - note.length).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + note;
+}
+// 已中断的轮次同样进入上下文，用户看得到的内容模型也应知道。重新生成时跳过正在重写的那一轮，避免同一问题出现两次。
 export function buildConversationMessages(
   preTurns: readonly ChatTurn[],
   subject?: Workspace,
   maxMessages = 16,
+  rewriting?: string,
 ): AiChatMessage[] {
   const list: AiChatMessage[] = [];
-  const pushPair = (userText: string, assistantText: string) => {
-    const u = userText.trim().slice(0, 2000);
-    const a = assistantText.trim().slice(0, 2000);
+  const pushPair = (userText: string, assistantText: string, incomplete?: boolean) => {
+    const u = userText.trim().slice(0, AI_USER_MESSAGE_MAX);
+    const a = assistantText.trim();
     if (!u || !a) return;
-    list.push({ role: 'user', content: u }, { role: 'assistant', content: a });
+    list.push({ role: 'user', content: u }, { role: 'assistant', content: contextReply(a, incomplete) });
   };
-  for (const turn of preTurns) {
-    if (!turn.incomplete) pushPair(turn.prompt, turn.reply);
-  }
+  const pushTurn = (turn: ChatTurn) => {
+    if (turn.id !== rewriting) pushPair(turn.prompt, turn.reply, turn.incomplete);
+  };
+  for (const turn of preTurns) pushTurn(turn);
   if (subject) {
     for (const entry of subject.entries) {
-      if (entry.kind === 'chat') {
-        if (!entry.incomplete) pushPair(entry.prompt, entry.reply);
-      } else {
+      if (entry.kind === 'chat') pushTurn(entry);
+      else {
         const rev = subject.versions[entry.versionId - 1];
         if (rev && rev.prompt) {
           pushPair(rev.prompt, rev.reply || rev.summary);

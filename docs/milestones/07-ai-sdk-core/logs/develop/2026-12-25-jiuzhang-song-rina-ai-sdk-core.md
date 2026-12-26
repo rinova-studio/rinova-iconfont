@@ -161,3 +161,14 @@
 - apps/web/src/api/ai.ts 与 workbench 的 use-ai-request、AiWorkspace、AiDebugPanel、AiDebugEvidence、AiDebugOutput 同步追问、替换、生成与补缺。新题移除旧参考，仅改枚数保留原要求，设计补充合并，指代不明或合并超长时要求重述。同步 docs/{接口契约,架构设计}.md 和本期开发任务。
 - 自检结果｜test/unit/apps/server/modules/ai/{model-action,round-eight,sdk}.test.ts 与前端 use-ai-request.test.ts 增量模拟。首轮发现首次提问的 new 需保留清空参考行为，已修正并更新答数模拟协议。最终 pnpm test 增量 14 文件 496 项、pnpm typecheck、pnpm build 通过，保留 Fastify 弃用和 Vite 大包提示。已核对本步差异，未改独立测试现场，未跑 E2E、未推送、未归档。
 - 待验证｜交独立测试复验双向换题、仅改数量、追加设计、点选与文字、替换和补缺。单测验证请求及绑定，模型仍可能误判关系或生成主题不符，真机需核对 Debug 与实际图形。
+
+## 2026-12-26 16:50 聊天误拦截、中断丢上下文、长思考超时与思考标签
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，用户已同意修复对话技术审阅的前四项。审阅依据为代码、模拟渠道和本机诊断日志，日志中 3 次 safety 拒绝均为说明文字里夹带动作示例。
+- apps/server/src/modules/ai/{debug-output,public-reply,model-action}.ts 聊天正文改为只查泄露，整段仅为协议对象时仍拒绝，空正文报 empty_output，实时预览不再停在首个尖括号或花括号。判断阶段直接给出的文字、旧格式回复、追问、选项和编辑说明维持原有严格规则。
+- packages/shared/src/ai.ts、apps/web/src/components/workbench/{ai-canvas.ts,AiWorkspace.vue} 中断的一轮带注明进入上下文，重新生成时跳过正在改写的一轮，助手消息上限 8000 字符，用户消息仍为 2000。
+- apps/server/src/modules/ai/{provider,inline-thinking}.ts 正文开始前等待 120 秒，与正文中途 30 秒空闲分开。Anthropic 思考块打开期间的空增量和心跳算进展。开头的思考块在交给 Core 前去除，流式与非流式一致，没有思考块时片段边界不变。
+- apps/server/src/modules/ai/catalog.ts、apps/web/src/components/admin/{AdminAiConfigPanel.vue,model-tests.ts} 检测在图标合格后按真实流程流式对话一轮，最多 60 秒，只保存固定原因。apps/web/src/api/ai.ts 与 workbench/{AiDebugPanel,AiDebugEvidence}.vue 同步提示。同步 docs/{接口契约,架构设计}.md 和本期开发任务，核对差异。
+- 过程问题：16:36:56 至 16:37:18，provider.ts 已引用思考过滤但尚未导入。本机开发服务随保存自动重启，同时进行的第十七轮测试有 4 次请求因此报连接中断。已在仓库外用缺少导入的同一文件复现，表现与诊断记录一致（上游 200、流阶段、零帧）。补上导入后恢复。
+- 自检结果：新增 inline-thinking、provider、public-reply 单测和检测对话的共用模拟 chat-check.ts，更新 catalog、chat、generation、model-action、round-eight、sdk、ai-canvas、AiConversation、model-tests 用例。增量 39 文件 677 项通过，pnpm typecheck、pnpm build 通过，首次类型检查指出两处测试写法，已改。保留 Fastify 弃用及 Vite 大包提示。本机诊断显示 16:47 至 16:50 有 9 次非本步发起的真实请求跑在新代码上，8 次成功，1 次由客户端关闭，未见其内容。开发未自行请求真实模型，未在浏览器核对，未跑 E2E、未推送。
+- 待验证｜交独立测试按开发任务「对话可靠性专项」复验，重测 QA07-22。测试第十六、十七轮的未提交记录未改动、未纳入本次提交，其余新登记项待排期。

@@ -1,5 +1,7 @@
 import {
+  AI_REPLY_MESSAGE_MAX,
   DEFAULT_TRANSFORM,
+  aiChatMessageSchema,
   composeTransformMatrix,
   multiplyMatrices,
   isIdentityMatrix,
@@ -219,6 +221,55 @@ it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对�
     { role: 'user', content: '按这个改' },
     { role: 'assistant', content: '已添加深蓝外圈并保留透明背景。' },
   ]);
+});
+
+it('中断的回复带标注进入上下文，重新生成时不重复同一问题，补完后恢复为完整原文', () => {
+  const chat = (id: string, prompt: string, reply: string, incomplete?: boolean) =>
+    ({ id, kind: 'chat' as const, prompt, reply, incomplete });
+  const turns = [chat('a', '聊聊配色', '可以用暖橙。'), chat('b', '列三个方案', '一、暖橙配明黄。二、', true)];
+  expect(buildConversationMessages(turns)).toEqual([
+    { role: 'user', content: '聊聊配色' },
+    { role: 'assistant', content: '可以用暖橙。' },
+    { role: 'user', content: '列三个方案' },
+    { role: 'assistant', content: '一、暖橙配明黄。二、\n\n（这条回复中途停止，没有说完）' },
+  ]);
+  expect(buildConversationMessages(turns, undefined, Infinity, 'b')).toEqual(buildConversationMessages(turns.slice(0, 1)));
+
+  const w = workspace(item, undefined, '画个圆形');
+  w.entries.push(chat('c', '讲讲线宽', '建议 1.5 到', true));
+  expect(buildConversationMessages([], w).map(m => m.content)).toEqual(['画个圆形', '初稿', '讲讲线宽',
+    '建议 1.5 到\n\n（这条回复中途停止，没有说完）']);
+  expect(buildConversationMessages([], w, Infinity, 'c')).toHaveLength(2);
+  // 补完后轮次位置不变，已整理的历史范围不会错位。
+  Object.assign(w.entries.at(-1)!, { reply: '建议 1.5 到 2。', incomplete: false });
+  expect(buildConversationMessages([], w)).toHaveLength(4);
+  expect(buildConversationMessages([], w).at(-1)?.content).toBe('建议 1.5 到 2。');
+});
+
+it('长回复完整进入上下文，超出上限时保留开头并注明，结果始终能通过接口校验', () => {
+  const send = (reply: string, incomplete?: boolean) =>
+    buildConversationMessages([{ id: 'a', kind: 'chat', prompt: '讲讲构图', reply, incomplete }]);
+  const long = '构图说明。'.repeat(1200);
+  expect(send(long)[1]!.content).toBe(long);
+  const limit = '长'.repeat(AI_REPLY_MESSAGE_MAX);
+  expect(send(limit)[1]!.content).toBe(limit);
+  // 截断点落在表情中间时不留下半个字符。
+  const emoji = send('甲' + '😀'.repeat(AI_REPLY_MESSAGE_MAX))[1]!.content;
+  expect(emoji.endsWith('😀\n\n（后文较长，已省略）')).toBe(true);
+  // 有落单的半个字符时编码会抛错。
+  expect(() => encodeURIComponent(emoji)).not.toThrow();
+  for (const messages of [send(long), send(limit), send(limit + '。'), send(limit, true),
+    send('甲' + '😀'.repeat(AI_REPLY_MESSAGE_MAX)), send('短', true)]) {
+    expect(aiChatMessageSchema.array().safeParse(messages).success).toBe(true);
+  }
+});
+
+it('上下文接口放宽助手回复的长度，用户消息仍限 2000 字', () => {
+  const check = (role: 'user' | 'assistant', length: number) =>
+    aiChatMessageSchema.safeParse({ role, content: '字'.repeat(length) }).success;
+  expect([check('user', 2000), check('user', 2001), check('assistant', 8000), check('assistant', 8001)])
+    .toEqual([true, false, true, false]);
+  expect(aiChatMessageSchema.safeParse({ role: 'assistant', content: '  ' }).success).toBe(false);
 });
 
 it('待确认图形可以接着讨论和修改，接受时只提交最终预览及其原始修改记录', () => {

@@ -8,6 +8,7 @@ import { createAiService } from '@src/server/modules/ai/service.js';
 import { streamAiProvider } from '@src/server/modules/ai/provider.js';
 import { planBudget } from '@src/server/modules/ai/budget.js';
 import { checkEvidence, validateAndRepairAiSvg } from '@src/server/modules/ai/validator.js';
+import { withChatCheck } from './chat-check.js';
 
 const app = Fastify();
 const sqlite = openSqliteDatabase(':memory:');
@@ -21,7 +22,7 @@ let script: (object | string)[] = [];
 const sent: Record<string, any>[] = [];
 beforeAll(async () => {
   runMigrations(sqlite);
-  const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
+  const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(async (_, init) => {
     const payload = JSON.parse(String(init.body));
     if (!payload.stream) return Response.json({ content: [{ type: 'text', text: JSON.stringify(sun(3)) }] });
     sent.push(payload);
@@ -36,7 +37,7 @@ beforeAll(async () => {
       (text.match(/[\s\S]{1,8}/g) ?? []).map(s => frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: s } })).join('') +
       frame({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 100, cache_read_input_tokens: 20, cache_creation_input_tokens: 3, output_tokens: 456, cost: 0.002, currency: 'USD' } }) +
       frame({ type: 'message_stop' }));
-  } });
+  }) });
   service.updateAdminConfig({ provider: 'anthropic', mode: 'cloud', model: 'unit', apiKey: 'HIDDEN_KEY', baseUrl: 'https://example.invalid' });
   await service.testAdminConfig();
   service.toggleAdminConfig({ enabled: true });
@@ -172,7 +173,7 @@ it('QA07-10 共享高推理增加可用余量，已声明上限和分离额度�
   expect(plan({ output: 8192 }).failure).toBe('output_limit');
 });
 
-it('没有任何进展 30 秒停止，不把空闲上限当作渠道截断', async () => {
+it('正文开始前没有任何进展 120 秒停止，不把等待上限当作渠道截断', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();
   const fetch = vi.fn(async (_: string, init: RequestInit) => new Promise<Response>((_, reject) => {
@@ -181,7 +182,7 @@ it('没有任何进展 30 秒停止，不把空闲上限当作渠道截断', asy
   const pending = streamAiProvider({ provider: 'anthropic', task: 'generate', model: 'unit', baseUrl: 'https://example.invalid',
     systemPrompt: '', userPrompt: '两枚各三架', signal: controller.signal }, vi.fn(), vi.fn(), fetch);
   const checked = expect(pending).rejects.toMatchObject({ reason: 'idle_timeout' });
-  await vi.advanceTimersByTimeAsync(30001);
+  await vi.advanceTimersByTimeAsync(120001);
   await checked;
   expect(controller.signal.aborted).toBe(false);
   expect(fetch).toHaveBeenCalledOnce();
@@ -310,6 +311,10 @@ it.each(['finish', 'idle', 'total', 'cancel'] as const)(
       : mode === 'cancel' ? expect(pending).rejects.toMatchObject({ name: 'AbortError' })
         : expect(pending).rejects.toMatchObject({ reason: mode + '_timeout' });
     const send = (p: object) => stream.enqueue(new TextEncoder().encode(frame(p)));
+    if (mode === 'idle') {
+      await vi.advanceTimersByTimeAsync(0);
+      send({ type: 'content_block_delta', delta: { type: 'text_delta', text: '公开正文' } });
+    }
     for (let n = 0; n < (mode === 'total' ? 8 : 1); n++) {
       await vi.advanceTimersByTimeAsync(20000);
       send(mode === 'idle' ? { type: 'ping' } :
@@ -386,14 +391,46 @@ it.each(['{"action":"respond","count":2}', '{"action":"respond","action":"edit"}
   expect(sent).toHaveLength(1);
 });
 
-it.each([JSON.stringify(plan), '```json\n{"action":"edit","svg":"test"}\n```', '<svg/>',
-  '<think>敏感内容</think>', 'RINOVA_REPLY_V1'])('QA07-08 正文不能执行动作或暴露保护内容 %#', async text => {
+it.each([JSON.stringify(plan), '```json\n{"action":"edit","svg":"test"}\n```', '配色说明\n<think>敏感内容</think>',
+  'RINOVA_REPLY_V1'])('QA07-08 正文不能执行动作或暴露保护内容 %#', async text => {
   const r = await run([respond, text]);
   expect(r.last.errorText).toBe('safety');
   expect(r.steps.at(-1)).toMatchObject({ issue: 'unsafe_text', task: 'reply', generationCalls: 0 });
   expect(r.frames.some(f => f.type === 'text-delta')).toBe(false);
   expect(r.events.some(e => ['candidate', 'proposal', 'decision'].includes(e.type))).toBe(false);
   expect(sent).toHaveLength(2);
+});
+
+it.each(['chat', 'edit-icon'])('%s 正文里的图形、网页标签、动作示例和请求头只作文字，实时显示到结束且不产生图形', async path => {
+  const body = '用户问到的写法如下，下面三段都只是示例，不会改动画布，也不会开始生成。\n\n```svg\n' + sun(4).svg +
+    '\n```\n\n```json\n' + JSON.stringify(plan) + '\n```\n\n```html\n<script>alert(1)</script>\n<a href="https://example.com">链接</a>\n```\n\n' +
+    'Cookie: theme=dark。文件名可以用 desk-lamp。最后按实际尺寸检查一次。'.repeat(2);
+  const r = await run([respond, body], { prompt: '给我看看这些写法', ...(path === 'chat' ? {} : { svg: sun(4).svg }) }, path);
+  expect(r.last.messageMetadata.mode).toBe('reply');
+  const deltas = r.frames.filter(f => f.type === 'text-delta').map(f => f.delta);
+  expect(deltas.join('')).toBe(body);
+  // 结束后只补出暂留的尾部，说明示例之后没有停住。
+  expect(deltas.at(-1).length).toBeLessThan(40);
+  expect(r.steps.at(-1)).toMatchObject({ task: 'reply', modelCalls: 2, generationCalls: 0, accepted: 0 });
+  expect(r.steps.at(-1).issue).toBeUndefined();
+  expect(r.events.some(e => ['candidate', 'proposal', 'decision'].includes(e.type))).toBe(false);
+  expect(sent).toHaveLength(2);
+});
+
+it('判断和正文都以思考块开头时正常对话，思考内容不外传', async () => {
+  const r = await run(['<think>先判断意图</think>\n' + JSON.stringify(respond), '<think>先判断意图</think>\n\n留白能让图形更清楚。']);
+  expect(r.last.messageMetadata.mode).toBe('reply');
+  expect(r.frames.filter(f => f.type === 'text-delta').map(f => f.delta).join('')).toBe('留白能让图形更清楚。');
+  expect(r.response.body).not.toMatch(/先判断意图|think>/);
+  const thinking = await run([respond, '<think>只想没说']);
+  expect(thinking.last.errorText).toBe('empty_output');
+  expect(thinking.response.body).not.toContain('只想没说');
+});
+
+it('正文正常结束但没有内容时报告为空，不误报成安全拒绝', async () => {
+  const r = await run([respond, ' \n ']);
+  expect(r.last.errorText).toBe('empty_output');
+  expect(r.steps.at(-1)).toMatchObject({ issue: 'empty', field: 'reply', task: 'reply', generationCalls: 0 });
 });
 
 it('QA07-08 正文耗尽输出预算保留判断，禁止重复请求', async () => {

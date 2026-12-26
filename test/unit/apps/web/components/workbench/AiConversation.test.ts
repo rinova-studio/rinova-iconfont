@@ -48,7 +48,7 @@ describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
     expect(conversationSource).toContain("v-if=\"entry.kind === 'chat'\"");
     expect(conversationSource).toContain('data-testid="ai-live-turn"');
     expect(workspaceSource).toContain('draft.value.trim().length >= 1');
-    expect(workspaceSource).toContain('recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity), requestContext)');
+    expect(workspaceSource).toContain('recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity, partial.value?.id), requestContext)');
     expect(conversationSource).toContain('aria-label="查看上下文用量和摘要"');
     expect(conversationSource).toContain('contextMemory.pins');
     expect(workspaceSource).toContain('appendChatTurn(subject.value');

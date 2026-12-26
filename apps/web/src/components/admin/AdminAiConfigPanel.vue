@@ -12,7 +12,7 @@ import {
 } from '@rinova/shared';
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { modelTests } from './model-tests';
+import { modelTests, testSummary } from './model-tests';
 import { aiApi } from '../../api/ai';
 import { ApiError } from '../../api/client';
 import { formatErrorMessage } from '../../utils/error-messages';
@@ -380,7 +380,7 @@ function toggle(m: AiManagedModel) {
           <button class="btn btn-blue" :disabled="busy" @click="open('model')">＋ 添加模型</button>
         </header>
         <p v-if="!current.models.length">
-          添加模型后，点击「测试连接」检测连通性和图标合规性。检测将请求该模型。
+          添加模型后，点击「测试连接」检测连通性、图标合规性和对话。检测会多次请求该模型。
         </p>
         <div v-else class="row labels">
           <span>显示名 / 模型 ID</span><span>默认推理强度</span><span>启用</span
@@ -397,8 +397,8 @@ function toggle(m: AiManagedModel) {
               </span>
               <span v-else-if="m.lastTestStatus === 'untested'">待测试</span>
               <span v-else :class="m.lastTestStatus === 'passed' ? 'good' : 'failed'">
-                <strong>{{ m.lastTestStatus === 'passed' ? '连接成功' : m.lastTestMessage?.startsWith('已连接') ? '连接成功，图标校验失败' : '连接失败' }}</strong>
-                <template v-if="m.lastTestMessage && !m.lastTestMessage.startsWith('已连接')"> · {{ m.lastTestMessage.replace(/^连接(成功|失败)，/, '') }}</template>
+                <strong>{{ testSummary(m).label }}</strong>
+                <template v-if="testSummary(m).detail"> · {{ testSummary(m).detail }}</template>
               </span>
             </small>
           </div>
@@ -632,7 +632,7 @@ function toggle(m: AiManagedModel) {
               v-model="form.initial"
               :options="effortOptions()"
           /></label>
-          <p class="full-row-field">未知能力仅支持默认。添加后须通过连接及 SVG 合规检测才能启用。</p>
+          <p class="full-row-field">未知能力仅支持默认。添加后须通过连接、SVG 合规和对话检测才能启用。</p>
         </template>
         <div v-if="error" class="form-error full-row-field" role="alert">{{ error }}</div>
       </form>

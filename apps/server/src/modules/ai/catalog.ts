@@ -1,8 +1,10 @@
 import { initStrokeOutline } from '@rinova/svg-engine';
 import {
+  AI_CHAT_TEST_FAILED,
   AI_ENDPOINT_PRESETS,
   ERROR_CODES,
   availableModels,
+  conversationPrompt,
   createUlid,
   type AiCatalog,
   type AiChange,
@@ -19,8 +21,11 @@ import { systemSettings } from '../../db/schema.js';
 import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
+import { actionPrompt, resolveAction } from './model-action.js';
 import { contextSpec } from './model-specs.js';
-import { callAiProvider, listAiProviderModels } from './provider.js';
+import {
+  AiStreamInterrupted, callAiProvider, listAiProviderModels, type AiCompletionRequest,
+} from './provider.js';
 import type { AiServiceDeps } from './service.js';
 import { parseCandidatesFromModelOutput, validateAndRepairAiSvg } from './validator.js';
 
@@ -209,18 +214,41 @@ export function createCatalog(
       models: prev?.models ?? [],
     };
   }
+  // 图形检测是一次非流式请求，发现不了对话阶段的问题。这里按工作台的真实流程再聊一轮，只留下结论。
+  async function chatProblem(
+    target: Pick<AiCompletionRequest, 'provider' | 'baseUrl' | 'model' | 'apiKey'>,
+  ) {
+    const question = '用一句话说说图标留白的作用。';
+    const signal = AbortSignal.timeout(60_000);
+    try {
+      const { action } = await resolveAction(
+        {
+          ...target,
+          task: 'chat',
+          signal,
+          metrics: { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 },
+          systemPrompt: actionPrompt(false),
+          userPrompt: conversationPrompt(question),
+        },
+        'create', fetchFn, () => {}, () => {}, question,
+      );
+      return action === 'reply' ? undefined : '模型把普通问题当成了出图要求';
+    } catch (error) {
+      if (signal.aborted) return '60 秒内没有完成回答';
+      // 失败说明后半句是写给聊天用户的处理建议，检测结果只取原因。
+      return (error instanceof AiStreamInterrupted ? error : new AiStreamInterrupted()).message.split('，请')[0];
+    }
+  }
   async function test(c: Connection, m: AiManagedModel): Promise<AiTestResult> {
     const apiKey = plain(c);
     if (!apiKey && c.mode !== 'local') invalid('请先保存密钥');
+    const target = { provider: c.provider, baseUrl: c.baseUrl, model: m.model, apiKey };
     let connected = false,
       sampleSvg: string | undefined;
     try {
       const res = await callAiProvider(
         {
-          provider: c.provider,
-          baseUrl: c.baseUrl,
-          model: m.model,
-          apiKey,
+          ...target,
           systemPrompt,
           userPrompt: '返回一个极简加号单色 24×24 SVG，按约定 candidates JSON 输出。',
           timeoutMs: 30000,
@@ -234,12 +262,15 @@ export function createCatalog(
     } catch {
       /* 供应商正文与解析异常均不持久化 */
     }
-    const ok = !!sampleSvg;
+    const problem = sampleSvg ? await chatProblem(target) : undefined;
+    const ok = !!sampleSvg && !problem;
     const message = ok
-      ? '连接成功，图标已通过合规校验'
-      : connected
-        ? '已连接，返回的图标未通过校验'
-        : '连接失败，请检查地址、密钥和模型';
+      ? '连接成功，图标和对话均已通过检测'
+      : problem
+        ? AI_CHAT_TEST_FAILED + problem
+        : connected
+          ? '已连接，返回的图标未通过校验'
+          : '连接失败，请检查地址、密钥和模型';
     const testedAt = Date.now();
     Object.assign(m, {
       lastTestedAt: testedAt,
@@ -247,7 +278,10 @@ export function createCatalog(
       lastTestMessage: message,
     });
     if (!ok) m.enabled = false;
-    return { connected, svgCompliant: ok, ok, message, sampleSvg, testedAt };
+    return {
+      connected, svgCompliant: !!sampleSvg, ...(sampleSvg ? { chatCompliant: !problem } : {}),
+      ok, message, sampleSvg, testedAt,
+    };
   }
   function requireLegacy(state: State) {
     if (!state.legacy) conflict();

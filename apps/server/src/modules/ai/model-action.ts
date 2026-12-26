@@ -4,7 +4,7 @@ import { redactSecretFromText } from './crypto.js';
 import type { GenerationMetrics } from '../../diagnostics.js';
 import { isPlainArticle, recoverPublicReply, formatFailure, knownField, markdownBody, parseObject } from './output-format.js';
 import { protectedText } from './debug-output.js';
-import { publicReply } from './public-reply.js';
+import { displayText, publicReply, replyViolation } from './public-reply.js';
 import { publicText, publicTextViolation } from './validator.js';
 import {
   AiStreamInterrupted, callAiProvider, streamAiProvider, type AiCompletionRequest, type AiFetchFn,
@@ -259,7 +259,7 @@ export async function resolveAction(
   }
   switch (action.action) {
     case 'respond': {
-      // 第一段必须完整、严格通过动作校验。第二段永不回到动作解析或重判分支。
+      // 第一段必须完整、严格通过动作校验。第二段永不回到动作解析或重判分支，正文里的图形和 JSON 只当文字。
       metrics?.report?.('decision');
       signal.throwIfAborted();
       const body = await readTurn({ ...request, task: 'reply', systemPrompt: replyPrompt }, fetchFn, emit, reasoning);
@@ -268,11 +268,17 @@ export async function resolveAction(
         metrics.encoding = 'text';
         metrics.inspect?.input('text', 0, body.length);
       }
-      if (protectedText(body, apiKey, replyPrompt)) {
-        if (metrics) Object.assign(metrics, { issue: 'unsafe_text', field: 'reply', evidence: 'private' });
+      const evidence = replyViolation(body, apiKey, replyPrompt);
+      if (evidence) {
+        if (metrics) Object.assign(metrics, { issue: 'unsafe_text', field: 'reply', evidence });
         throw new AiStreamInterrupted('safety');
       }
-      return { action: 'reply', reply: safe(body) };
+      const reply = displayText(body, apiKey);
+      if (!reply) {
+        if (metrics) Object.assign(metrics, { issue: 'empty', field: 'reply' });
+        throw new AiStreamInterrupted('empty_output');
+      }
+      return { action: 'reply', reply };
     }
     case 'unsupported':
       return { action: 'reply', reply: '这里可以自由聊天、讨论设计，仅支持生成或修改 SVG 图标，无法直接交付其他作品或执行平台操作。' };

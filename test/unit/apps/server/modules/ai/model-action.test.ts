@@ -4,6 +4,7 @@ import { createOrm, openSqliteDatabase } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import type { GenerationMetrics } from '@src/server/diagnostics.js';
+import { withChatCheck } from './chat-check.js';
 
 // 模拟渠道返回指定动作，只验证上下文、动作校验与调用边界。语义准确率留给真实渠道复验。
 const sqlite = openSqliteDatabase(':memory:');
@@ -11,7 +12,7 @@ const icon = (r: number) => ({ name: '圆形', svg: '<svg viewBox="0 0 24 24"><c
 let plan: AiAction | string;
 let verification: object | string | undefined;
 const requests: AiChatMessage[][] = [];
-const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
+const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(async (_, init) => {
   const { messages } = JSON.parse(String(init.body));
   requests.push(messages);
   const content = messages[0].content.startsWith('RINOVA_SCOPE_V1')
@@ -24,7 +25,7 @@ const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit'
     ? typeof plan === 'string' ? plan : JSON.stringify(plan)
     : JSON.stringify({ action: 'generate', candidates: [2, 3, 4, 5].map(icon) });
   return Response.json({ choices: [{ message: { content } }] });
-} });
+}) });
 
 beforeAll(async () => {
   runMigrations(sqlite);

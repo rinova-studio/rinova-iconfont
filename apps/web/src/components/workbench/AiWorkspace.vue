@@ -658,12 +658,12 @@ function send(supplied?: string, choice?: number, retry = false) {
   const outgoing = composeMessage(draft.value, supplied);
   if (!outgoing) return;
   const promptText = outgoing.prompt;
-  requestContext = conversationContext.value;
-  const contextMessages = recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity), requestContext);
-  const memory = requestContext.memory;
-  saveError.value = '';
   if (!retry || partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
   const replyOnly = !!partial.value;
+  requestContext = conversationContext.value;
+  const contextMessages = recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity, partial.value?.id), requestContext);
+  const memory = requestContext.memory;
+  saveError.value = '';
   turnStart = 0;
   activePrompt.value = promptText;
   failedPrompt.value = '';

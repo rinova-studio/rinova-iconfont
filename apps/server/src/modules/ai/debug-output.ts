@@ -19,14 +19,28 @@ function syntaxReason(message: string): Syntax {
   return 'token';
 }
 
+const protocolMark = /RINOVA_(?:ACTION|REPLY|SCOPE|TOPIC|VERIFY|RECHECK|ICONS|SUMMARY)_V1/i;
+// 系统指令只比对较长的整行。短句和格式示例可能正常出现在回答里。
+function quotesSystem(text: string, system: string) {
+  return system.split('\n').some(line => line.length >= 24 && !line.startsWith('{') && text.includes(line));
+}
+
 // 正文必须整段原样传送或整段拒绝。合并后再检查跨分片和 JSON 转义的敏感标记。
 export function protectedText(raw: string, key: string | null | undefined, system: string) {
   const decoded = raw.replace(/\\u([\da-f]{4})|\\(["\\/nrt])/gi, (_, hex, char) =>
     hex ? String.fromCharCode(parseInt(hex, 16)) : char === 'n' || char === 'r' || char === 't' ? ' ' : char);
   return [raw, decoded].some(text =>
     (key?.trim() && text.includes(key.trim())) || redactSecretFromText(text) !== text ||
-    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|REPLY|SCOPE|TOPIC|VERIFY|RECHECK|ICONS|SUMMARY)_V1/i.test(text) ||
-    system.split('\n').some(line => line.length >= 24 && !line.startsWith('{') && text.includes(line)));
+    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:/i.test(text) ||
+    protocolMark.test(text) || quotesSystem(text, system));
+}
+
+// 聊天正文只当文字显示，不解析也不执行。图形、网页标签、JSON 和请求头都可以正常讨论，
+// 这里只拦平台密钥、系统指令和思考内容。
+export function leakedText(text: string, key: string | null | undefined, system: string) {
+  return (!!key?.trim() && text.includes(key.trim())) ||
+    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking)\b|["'](?:thinking|reasoning_content|redacted_thinking|encrypted_content)["']\s*:/i.test(text) ||
+    protocolMark.test(text) || quotesSystem(text, system);
 }
 
 // 只绑定一次 HTTP 请求。只消费 Core 的公开 text-delta，不读取渠道原始事件或推理字段。

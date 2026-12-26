@@ -13,6 +13,7 @@ import { AiStreamInterrupted, callAiProvider, streamAiProvider, type AiFetchFn }
 import { candidateStream } from '@src/server/modules/ai/candidate-stream.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
+import { withChatCheck } from './chat-check.js';
 
 const request = {
   provider: 'openai' as const,
@@ -38,7 +39,7 @@ it('在下一枚到达前发布已净化候选，流式输出公开推理摘要�
       if (input.stream) return new Response(stream);
       return Response.json({ choices: [{ message: { content: JSON.stringify(icon) } }] });
     };
-    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(fetchFn) });
     service.updateAdminConfig({
       provider: 'openai', mode: 'cloud', model: 'model', apiKey: 'sk-private-secret',
       baseUrl: request.baseUrl,
@@ -259,7 +260,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
         usage: { output_tokens: 16384 }, detail: 'private' });
       return new Response(stream);
     };
-    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(fetchFn) });
     service.updateAdminConfig({
       provider: 'anthropic', mode: 'cloud', model: minimax.model, apiKey: 'sk-private-secret',
       baseUrl: minimax.baseUrl,
@@ -421,7 +422,7 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
           'data: [DONE]\n\n',
       );
     };
-    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(fetchFn) });
     service.updateAdminConfig({
       provider: 'openai',
       mode: 'cloud',
@@ -541,7 +542,7 @@ it('支持已有单色图标直接改为多色、流式编辑对话与画布多�
       );
     };
 
-    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn });
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(fetchFn) });
     service.updateAdminConfig({
       provider: 'anthropic',
       mode: 'cloud',

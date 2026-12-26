@@ -7,6 +7,7 @@ import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import { callAiProvider, streamAiProvider, extractPublicReasoningDelta, type AiCompletionRequest } from '@src/server/modules/ai/provider.js';
 import { planBudget } from '@src/server/modules/ai/budget.js';
+import { withChatCheck } from './chat-check.js';
 
 const base = {
   baseUrl: 'https://example.invalid', provider: 'openai-compatible' as const, model: 'unit',
@@ -86,7 +87,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     let reviewFrames: string | undefined;
     let action: object | undefined;
     let output = '';
-    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
+    const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: withChatCheck(async (_, init) => {
       const payload = JSON.parse(String(init.body));
       if (!payload.stream) return Response.json({ choices: [{ message: { content: body([2]) } }] });
       if (payload.messages[0].content.startsWith('RINOVA_SCOPE_V1')) {
@@ -102,7 +103,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       }
       calls.push(payload);
       return new Response(output);
-    } });
+    }) });
     service.updateAdminConfig({ ...base, mode: 'cloud', apiKey: 'private-key' });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });

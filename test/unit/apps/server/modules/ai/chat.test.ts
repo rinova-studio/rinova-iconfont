@@ -5,6 +5,7 @@ import { runMigrations } from '@src/server/db/migrate.js';
 import { AppError, errorBody } from '@src/server/errors.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
+import { withChatCheck } from './chat-check.js';
 
 const app = Fastify();
 const sqlite = openSqliteDatabase(':memory:');
@@ -20,7 +21,7 @@ beforeAll(async () => {
   runMigrations(sqlite);
   const aiService = createAiService({
     sqlite, orm: createOrm(sqlite), secret: 'unit',
-    fetchFn: async (_, init) => {
+    fetchFn: withChatCheck(async (_, init) => {
       const { stream, system, messages } = JSON.parse(String(init.body));
       lastMessages = messages;
       lastPrompt = system + messages.at(-1).content;
@@ -34,7 +35,7 @@ beforeAll(async () => {
         frame({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 90 } }) +
         (ended ? frame({ type: 'message_stop' }) : ''),
       );
-    },
+    }),
   });
   aiService.updateAdminConfig({
     provider: 'anthropic', mode: 'cloud', model: 'unit', apiKey: 'mock-secret-key',
@@ -304,11 +305,21 @@ it('只向显式开启原文的当前请求返回正文，关闭或仅开启旧�
   expect(cut.parts.at(-1).errorText).toBe('output_limit');
 });
 
-it.each(['mock-secret-key', 'mock-\\u0073ecret-key', '<think>隐藏</think>', '{"reasoning_content":"隐藏"}',
+it.each(['mock-secret-key', 'mock-\\u0073ecret-key', '正文<think>隐藏</think>', '{"reasoning_content":"隐藏"}',
   'Authorization: Bearer private-value', 'RINOVA_ACTION_V1'])('受保护内容跨片段时不传任何原文 %#', async value => {
   const { parts } = await inspectTurn(value, { debugOutput: true });
   const item = parts.find(p => p.data?.type === 'debug-output');
   expect(item.data.output).toEqual({ state: 'protected', task: 'chat', call: 1 });
+});
+
+it('开头的思考块不进入 Debug 原文，其余内容照常解析', async () => {
+  const body = '{"action":"reply","reply":"可以先聊聊。"}';
+  const { parts } = await inspectTurn('<think>隐藏</think>\n' + body, { debugOutput: true });
+  const result = parts.find(p => p.data?.type === 'debug-output').data.output;
+  expect(result.chunks.join('')).toBe(body);
+  expect(result.input).toEqual({ kind: 'json', start: 0, end: body.length });
+  expect(JSON.stringify(parts)).not.toMatch(/隐藏|think/);
+  expect(parts.at(-1).messageMetadata.mode).toBe('reply');
 });
 
 it('危险 SVG 仅在 Debug 原文内以文本保留，不生成候选', async () => {

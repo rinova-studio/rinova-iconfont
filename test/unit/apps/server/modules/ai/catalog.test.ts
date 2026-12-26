@@ -6,6 +6,7 @@ import { systemSettings } from '@src/server/db/schema.js';
 import { encryptSecret } from '@src/server/modules/ai/crypto.js';
 import type { AiFetchFn } from '@src/server/modules/ai/provider.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
+import { withChatCheck } from './chat-check.js';
 
 const secret = 'test-session';
 const baseUrl = 'https://api.openai.com/v1';
@@ -18,7 +19,7 @@ const edit = { prompt: '加大圆圈', svg: original, selection };
 const answer = (svg: string) =>
   Response.json({ choices: [{ message: { content: JSON.stringify({ action: 'edit', svg }) } }] });
 let db: SqliteDatabase;
-function setup(fetchFn: AiFetchFn = async () => answer(changed), enabled = true) {
+function setup(fetchFn: AiFetchFn = async () => answer(changed), enabled = true, wrap = withChatCheck) {
   db = openSqliteDatabase(':memory:');
   runMigrations(db);
   const orm = createOrm(db);
@@ -34,7 +35,7 @@ function setup(fetchFn: AiFetchFn = async () => answer(changed), enabled = true)
     updatedAt: 6,
   });
   orm.insert(systemSettings).values({ key: 'ai_config', valueJson, updatedAt: 6 }).run();
-  const service = createAiService({ orm, sqlite: db, secret, fetchFn });
+  const service = createAiService({ orm, sqlite: db, secret, fetchFn: wrap(fetchFn) });
   const change = (input: AiChange) => service.mutate(service.getCatalog().revision, input);
   return { service, change, orm, valueJson };
 }
@@ -141,13 +142,68 @@ it('地址变更不能带出原密钥，迟到检测不能覆盖新配置', asyn
   expect(service.getPublicStatus().enabled).toBe(false);
 });
 it('已连接但返回危险内容不允许启用', async () => {
-  const { service, change } = setup(async () => answer('<svg><script/></svg>'));
+  const fetchFn = vi.fn<AiFetchFn>(async () => answer('<svg><script/></svg>'));
+  const { service, change } = setup(fetchFn, true, fn => fn);
   const result = await change({ action: 'test', key: 'legacy' });
   expect(result.connections[0]!.models[0]).toMatchObject({
     lastTestStatus: 'failed',
+    lastTestMessage: '已连接，返回的图标未通过校验',
     enabled: false,
   });
   expect(service.getPublicStatus().models).toHaveLength(0);
+  // 图标不合格时不再请求对话。
+  expect(fetchFn).toHaveBeenCalledOnce();
+});
+const stream = (text: string) =>
+  new Response('data: ' + JSON.stringify({ choices: [{ delta: { content: text } }] }) + '\n\ndata: [DONE]\n\n');
+function channel(...replies: (() => Response)[]) {
+  return vi.fn<AiFetchFn>(async (_, init) =>
+    JSON.parse(String(init.body)).stream ? replies.shift()!() : answer(changed));
+}
+it.each([
+  ['普通渠道', '{"action":"respond"}', '留白让图形更清楚。'],
+  ['思考写在正文里', '<think>先判断</think>{"action":"respond"}', '<think>再想想</think>\n留白让图形更清楚。'],
+])('检测在图标合格后按工作台流程流式聊一轮，只保存结论 %s', async (_, decision, reply) => {
+  const fetchFn = channel(() => stream(decision), () => stream(reply));
+  const { service, orm } = setup(fetchFn, true, fn => fn);
+  const { config, result } = await service.testAdminConfig();
+  expect(result).toMatchObject({ ok: true, connected: true, svgCompliant: true, chatCompliant: true });
+  expect(config).toMatchObject({ lastTestStatus: 'passed', lastTestMessage: '连接成功，图标和对话均已通过检测' });
+  const [, chat, body] = fetchFn.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+  expect(fetchFn).toHaveBeenCalledTimes(3);
+  expect(chat).toMatchObject({ model, stream: true });
+  expect(chat.messages[0].content).toContain('RINOVA_ACTION_V1');
+  expect(body).toMatchObject({ model, stream: true });
+  expect(body.messages[0].content).toContain('RINOVA_REPLY_V1');
+  expect(JSON.stringify([result, orm.select().from(systemSettings).all()])).not.toMatch(/留白|先判断|再想想/);
+});
+it.each<[string, (() => Response)[]]>([
+  ['模型回复格式不完整或无法解析', [() => stream('好的，我来想想')]],
+  ['回复包含密钥、系统指令、思考过程或动作数据等不能显示的内容',
+    [() => stream('{"action":"respond"}'), () => stream('{"action":"respond"}')]],
+  ['模型已结束，但未返回可显示的正文', [() => stream('{"action":"respond"}'), () => stream(' ')]],
+  ['渠道不支持当前流式请求或输出参数',
+    [() => Response.json({ error: 'stream is not supported by private-host' }, { status: 400 })]],
+  ['模型连接中断', [() => { throw new Error('private-host refused'); }]],
+])('图标合格但对话不可用时停用模型并说明原因 %s', async (reason, replies) => {
+  const { service, orm } = setup(channel(...replies), true, fn => fn);
+  const { config, result } = await service.testAdminConfig();
+  expect(result).toMatchObject({ ok: false, connected: true, svgCompliant: true, chatCompliant: false });
+  expect(config).toMatchObject({ lastTestStatus: 'failed', lastTestMessage: '对话检测未通过，' + reason });
+  expect(service.getPublicStatus().models).toHaveLength(0);
+  expect(JSON.stringify([result, orm.select().from(systemSettings).all()])).not.toContain('private-host');
+});
+it('对话检测最多等 60 秒', async () => {
+  const native = AbortSignal.timeout.bind(AbortSignal);
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+    .mockImplementation(ms => ms === 60_000 ? AbortSignal.abort(new DOMException('到时', 'TimeoutError')) : native(ms));
+  try {
+    const { service } = setup(channel(() => stream('{"action":"respond"}')), true, fn => fn);
+    const { result } = await service.testAdminConfig();
+    expect(result).toMatchObject({ ok: false, chatCompliant: false, message: '对话检测未通过，60 秒内没有完成回答' });
+  } finally {
+    timeout.mockRestore();
+  }
 });
 it('重绘中止信号贯通，运行中的请求固定提交时的身份', async () => {
   const controller = new AbortController();

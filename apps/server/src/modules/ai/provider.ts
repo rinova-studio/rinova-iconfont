@@ -19,6 +19,7 @@ import {
 import type { GenerationMetrics } from '../../diagnostics.js';
 import { AppError } from '../../errors.js';
 import { redactSecretFromText } from './crypto.js';
+import { thinkingFilter, withoutThinking } from './inline-thinking.js';
 
 export interface AiCompletionRequest {
   provider: AiProvider;
@@ -423,10 +424,10 @@ export async function listAiProviderModels(
 }
 
 const failures = {
-  empty_output: '候选生成已结束，但未收到公开正文。可手动补齐缺项。',
+  empty_output: '模型已结束，但未返回可显示的正文，请重试或手动补齐缺项。',
   candidate_action: '候选生成返回了错误的动作，已拒绝该结果。可手动补齐缺项。',
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
-  safety: '正文包含受限标记或不安全内容，请改用纯文字描述。',
+  safety: '回复包含密钥、系统指令、思考过程或动作数据等不能显示的内容，请重试或换个问法。',
   idle_timeout: '模型长时间没有有效进展，已停止等待。',
   total_timeout: '本次调用已达到总等待上限，已停止。',
   first_text_timeout: '等待候选正文超时，可手动按缺项补齐。',
@@ -545,6 +546,20 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   let singleJson = false;
   let summaryStarted = false;
   let textStarted = false;
+  let thinking = false;
+  const filter = thinkingFilter();
+  function* publish(pieces: string[]): Generator<LanguageModelV3StreamPart> {
+    for (const delta of pieces) {
+      if (!delta) continue;
+      if (req.metrics) {
+        req.metrics.publicFrames = (req.metrics.publicFrames ?? 0) + 1;
+        req.metrics.publicChars = (req.metrics.publicChars ?? 0) + delta.length;
+      }
+      if (!textStarted) yield { type: 'text-start', id: 'body' };
+      textStarted = true;
+      yield { type: 'text-delta', id: 'body', delta };
+    }
+  }
   yield { type: 'stream-start', warnings: [] };
   try {
     for await (const frame of readAiFrames(response.body!, ollama, data => providerFailure(req, data))) {
@@ -577,25 +592,24 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
           delta = chatContent(part.delta.text);
         }
       } else delta = chatContent(part.choices?.[0]?.delta?.content);
-      // 仅观察非空增量是否存在。私有推理不进入 Core、日志或工作台。
+      if (anthropic) {
+        const kind = part.type === 'content_block_start' ? part.content_block?.type : part.delta?.type;
+        if (typeof kind === 'string') thinking = kind.includes('thinking') || kind === 'signature_delta';
+        else if (part.type === 'content_block_stop') thinking = false;
+      }
+      // 仅观察增量是否存在。私有推理不进入 Core、日志或工作台。
+      // Anthropic 默认不返回思考文字，思考块打开期间只有空增量和心跳，按官方说明都算仍在进行。
       const advanced = (v: unknown) => typeof v === 'string' && v.length > 0;
       const choice = part.choices?.[0]?.delta;
-      const internal = anthropic ? part.delta?.type === 'thinking_delta' && advanced(part.delta.thinking)
+      const internal = anthropic ? thinking
         : ollama ? advanced(part.message?.thinking)
         : advanced(choice?.reasoning_content) || advanced(choice?.reasoning);
+      const progressed = delta || summary || internal;
       const previousTokens = usage.outputTokens.total ?? 0;
-      if (delta || summary || internal) req.onProgress?.();
-      if (delta) {
-        if (req.metrics) {
-          req.metrics.publicFrames = (req.metrics.publicFrames ?? 0) + 1;
-          req.metrics.publicChars = (req.metrics.publicChars ?? 0) + delta.length;
-        }
-        if (!textStarted) yield { type: 'text-start', id: 'body' };
-        textStarted = true;
-        yield { type: 'text-delta', id: 'body', delta };
-      }
+      if (progressed) req.onProgress?.();
+      yield* publish(filter.push(delta));
       finishReason = observe(req, usage, counters, part) ?? finishReason;
-      if (!delta && !summary && !internal && (usage.outputTokens.total ?? 0) > previousTokens) req.onProgress?.();
+      if (!progressed && (usage.outputTokens.total ?? 0) > previousTokens) req.onProgress?.();
       if (finishReason.unified !== 'stop' || (ollama && part.done === true) ||
           (anthropic && part.type === 'message_stop')) {
         complete = true;
@@ -605,6 +619,7 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
     if (!complete && !(ollama && frames === 1 && singleJson &&
         response.headers?.get('content-type')?.includes('application/json'))) throw new AiStreamInterrupted();
     if (req.metrics) req.metrics.terminal = true;
+    yield* publish(filter.finish());
     if (summaryStarted) yield { type: 'reasoning-end', id: 'summary' };
     if (textStarted) yield { type: 'text-end', id: 'body' };
     yield { type: 'finish', finishReason, usage };
@@ -662,8 +677,8 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       if (req.provider === 'ollama' && part.done === false) throw new AiStreamInterrupted();
       const usage = emptyUsage();
       const finishReason = observe(req, usage, inputUsage(req.provider), part) ?? { unified: 'stop' as const, raw: undefined };
-      const text = req.provider === 'anthropic' ? chatContent(part.content).trim()
-        : chatContent(req.provider === 'ollama' ? part.message?.content : part.choices?.[0]?.message?.content);
+      const text = withoutThinking(req.provider === 'anthropic' ? chatContent(part.content).trim()
+        : chatContent(req.provider === 'ollama' ? part.message?.content : part.choices?.[0]?.message?.content));
       const summary = extractPublicReasoningFromParsed(req.provider, part);
       return {
         content: [...(summary ? [{ type: 'reasoning' as const, text: summary }] : []), { type: 'text', text }],
@@ -739,8 +754,12 @@ export async function streamAiProvider(
 ): Promise<void> {
   const start = performance.now();
   const deadline = new AbortController();
-  const idleLimit = req.task === 'summary' ? 15000 : 30000;
-  const totalLimit = req.task === 'summary' ? 30000 : 180000;
+  const summary = req.task === 'summary';
+  // 正文开始前模型可能在加载或思考，不少渠道此时不发任何内容，要比正文中途停顿等得更久。
+  const firstTextLimit = summary ? 15000 : 120000;
+  const idleLimit = summary ? 15000 : 30000;
+  const totalLimit = summary ? 30000 : 180000;
+  let writing = false;
   let lastProgress = start;
   let lastNotice = start;
   let timer: ReturnType<typeof setTimeout>;
@@ -748,7 +767,7 @@ export async function streamAiProvider(
     if (!deadline.signal.aborted) deadline.abort(reason);
   }
   function checkIdle() {
-    const left = idleLimit - (performance.now() - lastProgress);
+    const left = (writing ? idleLimit : firstTextLimit) - (performance.now() - lastProgress);
     if (left <= 0) expire('idle');
     else timer = setTimeout(checkIdle, Math.ceil(left));
   }
@@ -765,8 +784,8 @@ export async function streamAiProvider(
     }
   }
   const options = coreOptions({ ...req, onProgress }, fetchFn);
-  if (req.metrics) Object.assign(req.metrics, { callStart: start, idleLimit, totalLimit, progressCount: 0 });
-  timer = setTimeout(checkIdle, idleLimit);
+  if (req.metrics) Object.assign(req.metrics, { callStart: start, firstTextLimit, idleLimit, totalLimit, progressCount: 0 });
+  timer = setTimeout(checkIdle, firstTextLimit);
   const hard = setTimeout(() => expire('total'), totalLimit);
   try {
     const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, deadline.signal]), onError: () => {} });
@@ -776,6 +795,11 @@ export async function streamAiProvider(
         case 'start-step': onConnected(); break;
         case 'reasoning-delta': onReasoning?.(part.text); break;
         case 'text-delta':
+          if (!writing) {
+            writing = true;
+            clearTimeout(timer);
+            timer = setTimeout(checkIdle, idleLimit);
+          }
           req.metrics?.inspect?.push(part.text);
           if (req.metrics && req.metrics.firstTextMs === undefined) {
             req.metrics.firstTextMs = Math.round(performance.now() - start);
@@ -796,7 +820,7 @@ export async function streamAiProvider(
     reportUsage(req);
     if (deadline.signal.aborted && !req.signal.aborted) {
       const total = deadline.signal.reason === 'total';
-      if (req.metrics) req.metrics.limitSource = total ? 'total' : 'idle';
+      if (req.metrics) req.metrics.limitSource = total ? 'total' : writing ? 'idle' : 'first_text';
       throw new AiStreamInterrupted(total ? 'total_timeout' : 'idle_timeout');
     }
   }

@@ -229,9 +229,13 @@ export interface AiConfigSummary {
   updatedAt: number | null;
 }
 
+// 检测说明的固定开头，后台据此区分没连上、图标不合格和对话不可用。
+export const AI_CHAT_TEST_FAILED = '对话检测未通过，';
 export interface AiTestResult {
   connected: boolean;
   svgCompliant: boolean;
+  // 图标合格后才检测对话，未检测时省略。
+  chatCompliant?: boolean;
   ok: boolean;
   message: string;
   sampleSvg?: string;
@@ -252,13 +256,18 @@ export interface AiStatusResponse {
   model: string;
 }
 
+// 助手回复可能是长文，单独放宽。用户原话会原样保留到摘要中，仍沿用较短的上限。
+export const AI_USER_MESSAGE_MAX = 2000;
+export const AI_REPLY_MESSAGE_MAX = 8000;
 export const aiChatMessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
   content: z
     .string()
     .trim()
     .min(1, '对话内容不能为空')
-    .max(2000, '单条对话内容不能超过 2000 个字符'),
+    .max(AI_REPLY_MESSAGE_MAX, '单条对话内容不能超过 8000 个字符'),
+}).refine(m => m.role === 'assistant' || m.content.length <= AI_USER_MESSAGE_MAX, {
+  path: ['content'], message: '单条用户消息不能超过 2000 个字符',
 });
 export type AiChatMessage = z.infer<typeof aiChatMessageSchema>;
 

@@ -20,9 +20,9 @@ const recoveries = {
   reply_tail: '仅合并尾随纯正文',
 };
 const limits = {
-  idle: '有效进展空闲超时', total: '本次模型调用达到总等待上限',
+  idle: '正文中途空闲超时', total: '本次模型调用达到总等待上限',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
-  finish: '渠道结束原因指示输出耗尽', first_text: '候选首段等待超时',
+  finish: '渠道结束原因指示输出耗尽', first_text: '正文开始前等待超时',
 };
 const evidence: Record<NonNullable<AiDebugStep['evidence']>, string> = {
   trailing: '完整对象之后还有内容', mixed_candidates: '判断中夹带候选', markup: '受限图形或网页标记',
