@@ -68,7 +68,9 @@ it('紧凑单位、剩余舍入和低占用比例不会掩盖实际使用', () =
   expect(remainingLabel(1046676, 1048576)).toBe('1M − 1.9K');
   expect(remainingLabel(512000, 512000)).toBe('512K');
   expect(remainingLabel(511999, 512000)).toBe('512K − 1');
-  expect(usageLabel(0.0018)).toBe('已用不足 1%');
-  expect(usageLabel(0.01)).toBe('约 1% 已用');
-  expect(usageLabel(undefined)).toBe('占比未知');
+  expect(usageLabel(0)).toBe('预计已用 0%');
+  expect(usageLabel(0.0018)).toBe('预计已用不足 1%');
+  expect(usageLabel(0.01)).toBe('预计已用 1%');
+  expect(usageLabel(1.01)).toBe('预计已用 101%');
+  expect(usageLabel(undefined)).toBe('预计已用占比未知');
 });

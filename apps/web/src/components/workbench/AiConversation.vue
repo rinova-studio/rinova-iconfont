@@ -238,12 +238,12 @@ const capacityTitle = computed(() => {
   const source = ref ? ['models.dev', ref.provider, ref.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考',
     ref.updated, ref.version, '标称容量，渠道实际上限未知'].filter(Boolean).join(' · ')
     : meter.value.total ? '部署配置' : '容量未知';
-  return '估算已用 ' + exact(meter.value.used) + ' / ' + exact(meter.value.total) + ' · ' + source;
+  return '预计已用 ' + exact(meter.value.used) + ' / ' + exact(meter.value.total) + ' · ' + source;
 });
 const breakdown = computed(() => [
   { name: '指令与工具', value: meter.value.instructions },
   { name: '对话', value: meter.value.conversation },
-  { name: '剩余', value: meter.value.remaining },
+  { name: '预计剩余', value: meter.value.remaining },
 ]);
 </script>
 <template>
@@ -523,7 +523,7 @@ const breakdown = computed(() => [
                     </template>
                   </div>
                   <div v-for="row in breakdown" :key="row.name" class="legend">
-                    <i aria-hidden="true" />{{ row.name }}<span :title="exact(row.value)">{{ row.name === '剩余' ? remainingLabel(row.value, meter.total) : tokenLabel(row.value) }}</span>
+                    <i aria-hidden="true" />{{ row.name }}<span :title="exact(row.value)">{{ row.name === '预计剩余' ? remainingLabel(row.value, meter.total) : tokenLabel(row.value) }}</span>
                   </div>
                   <footer v-if="contextMemory?.summary || contextMemory?.pins.length">
                     <details>

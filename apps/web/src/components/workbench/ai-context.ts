@@ -72,9 +72,9 @@ export function remainingLabel(remaining?: number, total?: number) {
 }
 
 export function usageLabel(ratio?: number) {
-  if (ratio == null) return '占比未知';
-  if (ratio > 0 && ratio < .01) return '已用不足 1%';
-  return '约 ' + Math.round(100 * ratio) + '% 已用';
+  if (ratio == null) return '预计已用占比未知';
+  if (ratio > 0 && ratio < .01) return '预计已用不足 1%';
+  return '预计已用 ' + Math.round(100 * ratio) + '%';
 }
 
 // 缓存占比的分母为同一次调用的输入总数，不能用上下文窗口或估算值。

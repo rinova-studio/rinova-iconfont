@@ -124,6 +124,9 @@ it('用量环和选择器同排，未知容量保留细实线，会话估算叠�
   expect(conversationSource.indexOf('<slot name="options"')).toBeLessThan(conversationSource.indexOf('class="send stopping"'));
   expect(controls).toContain('stroke-dasharray="100"');
   expect(conversationSource).toContain('渠道实际上限未知');
+  expect(conversationSource).toContain("return '预计已用 ' + exact(meter.value.used)");
+  expect(conversationSource).toContain("{ name: '预计剩余', value: meter.value.remaining }");
+  expect(controls).toContain("row.name === '预计剩余' ? remainingLabel(row.value, meter.total)");
   expect(conversationSource).toContain('部署配置');
   expect(workspaceSource).toContain(':context-reference="model?.contextReference"');
   const css = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/ai-workspace.css', import.meta.url), 'utf8');
