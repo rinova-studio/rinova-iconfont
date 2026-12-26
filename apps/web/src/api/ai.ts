@@ -52,7 +52,7 @@ const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('debug-check'), check: aiSvgCheckSchema }).strict(),
   z.object({ type: z.literal('debug-output'), output: aiDebugOutputSchema }).strict(),
   z.object({ type: z.literal('debug'), step: aiDebugStepSchema }).strict(),
-  z.object({ type: z.literal('started'), historyTurns: z.number().int().min(0).max(8).optional(), target: z.number().int().min(0).max(4).optional() }),
+  z.object({ type: z.literal('started'), context: z.literal('new').optional(), historyTurns: z.number().int().min(0).max(8).optional(), target: z.number().int().min(0).max(4).optional() }),
   z.object({ type: z.literal('connected') }),
   z.object({ type: z.literal('activity') }),
   z.object({ type: z.literal('candidates') }),

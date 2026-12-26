@@ -48,7 +48,7 @@ const metrics = (): GenerationMetrics => ({
 });
 
 const agreed = (count: number) => ({ count, quantity: 'explicit_candidates' as const, currentUserConfirmed: true });
-const confirmed = (count: number): AiAction => ({ action: 'generate', ...agreed(count) });
+const confirmed = (count: number): Extract<AiAction, { action: 'generate' }> => ({ action: 'generate', ...agreed(count) });
 
 async function run(input: AiGenerateInput, action: AiAction | string, review?: object | string) {
   verification = review ?? (typeof action === 'object' && action.action === 'generate' && action.count
@@ -117,7 +117,7 @@ it.each([
 });
 
 it.each(['做三枚', '3', '3 枚', '就给我画三枚吧', '那就三枚，谢谢'])('文字答复保留原题 %s', async answer => {
-  const { stats } = await run({ prompt: '按推荐画，不加文字。', answer, messages: history }, confirmed(3));
+  const { stats } = await run({ prompt: '按推荐画，不加文字。', answer, messages: history }, { ...confirmed(3), context: 'continue' });
   expect(stats).toMatchObject({ generationCalls: 1, modelCalls: 3, requested: 3 });
 });
 
@@ -232,7 +232,7 @@ it.each([
       expect(result.decision?.options).toEqual(['1 枚', '2 枚', '3 枚', '4 枚']);
       expect(stats).toMatchObject({ issue: 'count_disagreement', field: 'quantity', generationCalls: 0, requested: 0 });
     }
-    const { stats } = await run({ prompt, messages, answer: '一枚就好。' }, confirmed(1), agreed(1));
+    const { stats } = await run({ prompt, messages, answer: '一枚就好。' }, { ...confirmed(1), context: 'continue' }, agreed(1));
     expect(stats).toMatchObject({ modelCalls: 3, generationCalls: 1, accepted: 1 });
   }
 });

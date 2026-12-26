@@ -176,7 +176,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, noCache: m.noCache,
             budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
             reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,
-            quantity: m.quantity, count: m.count, firstIssue: m.firstIssue, issue: m.issue, field: m.field, position: m.position, index: m.index,
+            topicReview: m.topicReview, topic: m.topic, quantity: m.quantity, count: m.count, firstIssue: m.firstIssue, issue: m.issue, field: m.field, position: m.position, index: m.index,
           });
           if (!step.success) return;
           if (writer) send({ type: 'debug', step: step.data });

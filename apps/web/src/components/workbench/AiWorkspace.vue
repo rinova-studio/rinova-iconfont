@@ -1211,7 +1211,7 @@ async function save(action: 'save' | 'copy') {
       :context-estimate="contextEstimate"
       :context-limit="model?.contextLimit"
       :context-reference="model?.contextReference"
-      :pending-reference="decision?.kind === 'count' && decision.historyTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"
+      :pending-reference="decision?.kind === 'count' && decision.request.kind === 'create' && decision.request.boundTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"
       :pending-topic="decision?.kind === 'count' ? decision.request.prompt : undefined"
       :decision="original || loading || !model ? undefined : decision"
       @answer="answerQuestion"

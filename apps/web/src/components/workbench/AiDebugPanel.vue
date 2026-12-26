@@ -67,7 +67,7 @@ function outcome(row: AiRequestLog) {
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>
         <p class="mono">{{ current.id }}</p>
-        <p>摘要 {{ calls('summary') }} · 判断 {{ calls('chat', 'edit', 'recheck') }} · 能力复核 {{ calls('scope') }} · 正文 {{ calls('reply') }} · 数量复核 {{ calls('verify') }} · 生成 {{ last?.generationCalls ?? '—' }}
+        <p>摘要 {{ calls('summary') }} · 判断 {{ calls('chat', 'edit', 'recheck') }} · 主题复核 {{ calls('topic') }} · 能力复核 {{ calls('scope') }} · 正文 {{ calls('reply') }} · 数量复核 {{ calls('verify') }} · 生成 {{ last?.generationCalls ?? '—' }}
           <template v-if="last?.task === 'edit'"> · {{ last.action === 'edit' ? (current.outcome === 'success' ? '提案通过' : '提案未确认通过') : '画布对话' }}</template>
           <template v-else> · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</template></p>
         <p v-if="last?.issue" class="issue">
@@ -83,8 +83,11 @@ function outcome(row: AiRequestLog) {
               <template v-if="step.phase === 'summary'"> · {{ step.compression }} {{ step.summaryFailure }} · 至第 {{ step.through }} 轮</template>
               <template v-if="step.phase === 'result' && step.encoding"> · {{ step.encoding }}</template>
               <template v-if="step.phase === 'request'"> · {{ step.task }} · 预算 {{ step.budget ?? '—' }}</template>
+              <template v-if="step.phase === 'request' && step.task === 'topic' && step.topicReview">
+                · {{ step.topicReview === 'missing' ? '缺少主题关系' : '主题关系与分类或引用冲突' }}</template>
               <template v-if="step.phase === 'headers'"> · {{ step.upstreamStatus }}</template>
-              <template v-if="step.phase === 'decision'"> · {{ step.task === 'verify' ? '数量复核' : step.action }} · {{ step.encoding }}
+              <template v-if="step.phase === 'decision'"> · {{ step.task === 'verify' ? '数量复核' : step.task === 'topic' ? '主题复核' : step.action }} · {{ step.encoding }}
+                <template v-if="step.topic"> · {{ ({ new: '新主题', continue: '仅改枚数', refine: '补充设计', unclear: '主题不明' })[step.topic] }}</template>
                 <template v-if="step.quantity"> · {{ step.quantity }} {{ step.count }}</template></template>
               <template v-if="step.phase === 'parse' || step.phase === 'result'">
                 · {{ step.stop ?? '—' }} · 本次 {{ step.task }} 入 {{ step.inputTokens ?? '—' }} / 出 {{ step.outputTokens ?? '—' }}

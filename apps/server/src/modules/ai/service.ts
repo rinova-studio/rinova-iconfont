@@ -230,9 +230,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         messages: input.messages,
         reasoningEffort: input.reasoningEffort,
       };
-      const userPromptParts = input.answer
-        ? ['当前创作主题：' + input.prompt, '最新用户消息：' + input.answer]
-        : ['用户输入：' + input.prompt];
+      const userPromptParts: string[] = [];
       if (input.style) userPromptParts.push('风格偏好（仅在生成图标时参考）：' + input.style);
       if (referenceSvg) userPromptParts.push('风格参考图标（仅参考线宽、圆角、比例与视觉重心）：\n' + referenceSvg);
       const reasoningTracker = createReasoningTracker(apiKey, emit);
@@ -245,6 +243,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
       let target: number;
       let historyTurns = input.boundTurns;
+      let topic: 'new' | undefined;
       if (input.command) {
         if (!input.count || !Number.isInteger(input.count) || input.count < 1 || input.count > 4 || input.chatOnly) {
           throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '确认数量无效');
@@ -255,16 +254,17 @@ export function createAiService(deps: AiServiceDeps): AiService {
           ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly),
           userPrompt: conversationPrompt(input.prompt, input.answer),
         }, fetchFn, emit);
-        const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
+        const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined ? input.prompt : undefined);
         metrics?.report?.('decision');
         if (action.action === 'reply') return respond(action);
         if (action.action !== 'generate') throw new AiStreamInterrupted('format');
         target = action.count;
+        topic = action.context;
         historyTurns = action.historyTurns ?? historyTurns;
       }
       if (input.replacePending) {
         if (input.command) emit?.({ type: 'started', target: 0 });
-        return respond(replacementQuestion(target, historyTurns));
+        return respond(replacementQuestion(target, historyTurns, topic));
       }
 
       signal.throwIfAborted();
@@ -290,6 +290,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
         throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '已保留的候选不符合本轮要求');
       }
       // 候选模型仅接收一条业务输入，不续写聊天协议。未标注的长历史只取上一轮。
+      if (input.answer && topic !== 'new') userPromptParts.unshift('当前创作主题：' + input.prompt, '最新用户消息：' + input.answer);
+      else userPromptParts.unshift('用户输入：' + (input.answer ?? input.prompt));
       const history = input.messages ?? [];
       const turns = historyTurns ?? (history.length > 4 ? 1 : 2);
       const references = turns ? history.slice(-2 * turns) : [];
@@ -299,7 +301,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       metrics.target = target;
       if (metrics) metrics.retained = retained.length;
       userPromptParts.push(
-        '用户已确定本轮共 ' + target + ' 枚。本次只生成 ' + count + ' 枚构图不同的 24x24 SVG 图标候选。',
+        '用户已确定本轮共 ' + target + ' 枚，覆盖之前的候选数量或范围。本次只生成 ' + count + ' 枚构图不同的 24x24 SVG 图标候选。',
       );
       if (input.repairRules?.length) userPromptParts.push('上次未通过的规则：' + input.repairRules.join(', '));
       if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
@@ -307,7 +309,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         ...context, messages: undefined, task: 'generate' as const, generationCount: count,
         onRequest() {
           if (metrics) metrics.requested = count;
-          emit?.({ type: 'started', target, ...(historyTurns != null ? { historyTurns } : {}) });
+          emit?.({ type: 'started', target, ...(topic ? { context: topic } : {}), ...(historyTurns != null ? { historyTurns } : {}) });
         },
         systemPrompt: [buildIconPrompt('create'),
           ...(input.command === 'recover' ? ['已完成的方案只用于去重。逐项检查上次拒收规则，只补缺项，保留主题与全部设计限制。'] : []),

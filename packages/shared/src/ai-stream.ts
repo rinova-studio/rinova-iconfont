@@ -31,7 +31,7 @@ export type AiGenerationEvent =
   | { type: 'debug-check'; check: import('./ai-debug.js').AiSvgCheck }
   | { type: 'rechecking' }
   | { type: 'debug'; step: import('./ai-debug.js').AiDebugStep }
-  | { type: 'started'; target?: number; historyTurns?: number }
+  | { type: 'started'; context?: 'new'; target?: number; historyTurns?: number }
   | { type: 'decision'; decision: import('./ai-intent.js').AiDecision }
   | { type: 'connected' }
   | { type: 'activity' }

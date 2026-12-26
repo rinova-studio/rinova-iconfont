@@ -52,7 +52,7 @@ async function run(outputs: (object | string)[], extra: object = {}, path = 'cha
   sent.length = 0;
   const response = await app.inject({ method: 'POST', url: '/api/ai/' + path, headers: { accept: 'text/event-stream' },
     payload: { prompt: task, debug: true, debugOutput: true, reasoningEffort: 'high', ...extra } });
-  expect(response.body).not.toMatch(/HIDDEN_KEY|PRIVATE_TRACE|RINOVA_(ACTION|VERIFY|RECHECK|SUMMARY|ICONS)_V1|example.invalid/);
+  expect(response.body).not.toMatch(/HIDDEN_KEY|PRIVATE_TRACE|RINOVA_(ACTION|TOPIC|VERIFY|RECHECK|SUMMARY|ICONS)_V1|example.invalid/);
   const frames = response.statusCode === 200 ? response.body.trim().split('\n\n').slice(0, -1).map(s => JSON.parse(s.slice(6))) : [];
   const events = frames.filter(p => p.data).map(p => p.data);
   const data = (key: string) => events.filter(e => e.type === 'debug-' + key).map(e => e[key]);
@@ -63,7 +63,7 @@ const old = { name: '星星', svg: sun(9).svg };
 const mixed = [{ ...plan, candidates: [old, old] }, JSON.stringify(plan) + '\n\n已生成星星 <svg/>'];
 
 it.each(mixed.map(value => [value]))('QA07-08 首次异常单列，重判和复核后只接收独立候选 %#', async value => {
-  const r = await run([value!, plan, verify, icons], { answer: '两枚。' });
+  const r = await run([value!, { ...plan, context: 'continue' }, verify, icons], { answer: '两枚。' });
   expect(r.requests.map(m => m.task)).toEqual(['chat', 'recheck', 'verify', 'generate']);
   expect(r.outputs).toHaveLength(4);
   expect(r.events.filter(e => e.type === 'rechecking')).toHaveLength(1);
@@ -90,14 +90,14 @@ it('重判再次混入输出即终止，相反结论不执行，不沿用原判�
   const ask = await run([mixed[1]!, { action: 'ask_count', context: 'new' }], { answer: task });
   expect(ask.events.find(e => e.type === 'decision').decision).toMatchObject({ kind: 'count', context: 'new' });
   expect(ask.steps.at(-1).generationCalls).toBe(0);
-  const conflict = await run([mixed[0]!, plan, { ...verify, count: 3 }], { answer: '两枚' });
+  const conflict = await run([mixed[0]!, { ...plan, context: 'continue' }, { ...verify, count: 3 }], { answer: '两枚' });
   expect(conflict.steps.at(-1)).toMatchObject({ issue: 'count_disagreement', generationCalls: 0 });
 });
 
 it('QA07-09 只含 action 和 quantity 的换题仍指向最新要求，并显示实际渠道合并后的上下文', async () => {
-  const r = await run([{ action: 'ask_count', quantity: 'dimensions' }], { prompt: '生成五枚星星图标', answer: task,
+  const r = await run([{ action: 'ask_count', quantity: 'dimensions' }, { context: 'new' }], { prompt: '生成五枚星星图标', answer: task,
     messages: [{ role: 'user', content: '旧一' }, { role: 'user', content: '旧二' }] });
-  expect(r.events.find(e => e.type === 'decision').decision.context).toBe('latest');
+  expect(r.events.find(e => e.type === 'decision').decision.context).toBe('new');
   expect(r.requests[0].messages).toEqual(sent[0]!.messages);
   expect(r.requests[0].messages[0].content).toContain('旧一\n\n旧二');
   expect(r.requests[0].messages[0].content).toContain(task);
@@ -139,7 +139,7 @@ it('额度不足时保留流前诊断与 HTTP 错误，绝不发请求', async (
 });
 
 it('QA07-10 渠道 max_tokens 无公开输出，区分实际用量和请求上限，推理量保持未知', async () => {
-  const r = await run([plan, verify, 'limit-without-text'], {
+  const r = await run([{ ...plan, context: 'refine' }, verify, 'limit-without-text'], {
     prompt: '请画两架飞机同框的图标', answer: '两枚图标，每枚各三架飞机。',
   });
   expect(r.last.errorText).toBe('output_limit');
@@ -343,7 +343,7 @@ it('摘要失败时原话保护也排除受保护字段，标记不完整', asyn
 });
 
 it('答数不二次压缩绑定历史，独立主题不携带早期摘要', async () => {
-  const answer = await run([one, reviewOne, icons], { answer: '一枚', boundTurns: 0,
+  const answer = await run([{ ...one, context: 'continue' }, reviewOne, icons], { answer: '一枚', boundTurns: 0,
     memory: { ...memory, through: 1, summary: '被替换的旧话题' } });
   expect(answer.requests.map(m => m.task)).toEqual(['chat', 'verify', 'generate']);
   expect(JSON.stringify(sent)).not.toContain('被替换的旧话题');
@@ -461,4 +461,69 @@ it('普通文章只在首次判断时只读交付，不替代复核、重判、�
   const summary = await run([article, respond, '正常回答。'], { messages: history, memory });
   expect(summary.steps.find(s => s.phase === 'summary')).toMatchObject({ compression: 'fallback', issue: 'not_object' });
   expect(summary.steps.at(-1).recovery).toBeUndefined();
+});
+
+const changeTopic = {
+  prompt: '生成三种配色的太阳图标。', answer: '生成五枚星星图标',
+  messages: [{ role: 'user', content: '旧参考' }, { role: 'assistant', content: '太阳建议' }],
+  memory: { through: 1, pins: [], summary: '旧摘要' },
+};
+
+it('QA07-09 超限不覆盖换题，缺失标记单独复核，保留原始判断和数量错误', async () => {
+  const r = await run([{ ...plan, count: 5, historyTurns: 0 }, { context: 'new' }], changeTopic);
+  expect(r.requests.map(m => m.task)).toEqual(['chat', 'topic']);
+  expect(r.requests[1].messages).toEqual([{ role: 'user', content: JSON.stringify({
+    pendingRequest: changeTopic.prompt, latestUserMessage: changeTopic.answer,
+  }) }]);
+  expect(r.events.find(e => e.type === 'decision').decision).toMatchObject({ kind: 'count', context: 'new', historyTurns: 0 });
+  expect(r.steps.at(-1)).toMatchObject({ issue: 'count_range', topic: 'new', topicReview: 'missing', modelCalls: 2, generationCalls: 0 });
+  expect(r.outputs).toHaveLength(2);
+});
+
+it.each([
+  [{ ...plan, count: 5, context: 'new' }],
+  [{ ...plan, currentUserConfirmed: false, context: 'new' }],
+  [{ action: 'ask_count', quantity: 'ambiguous', context: 'new' }],
+  [{ ...plan, context: 'new' }, { ...verify, count: 3 }],
+])('QA07-09 追问所有分支统一保留新主题 %#', async (...outputs) => {
+  const r = await run(outputs, changeTopic);
+  expect(r.events.find(e => e.type === 'decision').decision).toMatchObject({ kind: 'count', context: 'new', historyTurns: 0 });
+  expect(r.steps.at(-1)).toMatchObject({ modelCalls: outputs.length, generationCalls: 0 });
+});
+
+it('QA07-09 仅改数字不从引用轮数推断换题，复核不明确或越权不发按钮和候选', async () => {
+  const only = await run([{ ...plan, count: 5, context: 'continue', historyTurns: 0 }, { context: 'continue' }],
+    { ...changeTopic, answer: '只改为五枚' });
+  expect(only.events.find(e => e.type === 'decision').decision.context).toBe('continue');
+  for (const context of ['unclear', 'invalid']) {
+    const r = await run([{ ...plan, historyTurns: 0, context: 'continue' },
+      context === 'invalid' ? { context: 'new', ...plan } : { context }], { ...changeTopic, answer: '改成两枚' });
+    expect(r.requests.map(m => m.task)).toEqual(['chat', 'topic']);
+    expect(r.events.some(e => e.type === 'decision')).toBe(false);
+    expect(r.last.errorText).toBe(context === 'invalid' ? 'format' : undefined);
+  }
+});
+
+it('QA07-09 文字换题直接出图和替换确认均只绑定新题，重判加主题复核最多五次', async () => {
+  const input = { ...changeTopic, answer: '改画两枚星星' };
+  const r = await run([mixed[0]!, plan, { context: 'new' }, verify, icons], input);
+  expect(r.requests.map(m => m.task)).toEqual(['chat', 'recheck', 'topic', 'verify', 'generate']);
+  expect(r.steps.at(-1)).toMatchObject({ modelCalls: 5, generationCalls: 1, topic: 'new', firstIssue: 'schema' });
+  expect(r.events).toContainEqual({ type: 'started', target: 2, context: 'new', historyTurns: 0 });
+  const actual = JSON.stringify(sent[4]!.messages);
+  expect(actual).toContain(input.answer);
+  expect(actual).not.toMatch(/太阳|旧参考|旧摘要/);
+  const replace = await run([{ ...plan, context: 'new' }, verify], { ...input, replacePending: true });
+  expect(replace.events.find(e => e.type === 'decision').decision).toMatchObject({ kind: 'replace', count: 2, context: 'new', historyTurns: 0 });
+  expect(replace.requests.map(m => m.task)).toEqual(['chat', 'verify']);
+});
+
+it('QA07-09 追加设计要求保留原题，合并超长时请用户重述，不截断设计或授权生成', async () => {
+  const action = { action: 'ask_count', quantity: 'dimensions', context: 'continue' };
+  const r = await run([action, { context: 'refine' }], { ...changeTopic, answer: '改成 24px' });
+  expect(r.steps.at(-1)).toMatchObject({ topicReview: 'conflict', topic: 'refine', generationCalls: 0 });
+  expect(r.events.find(e => e.type === 'decision').decision.context).toBe('refine');
+  const long = await run([{ ...action, context: 'refine' }], { prompt: '甲'.repeat(398), answer: '乙丙' });
+  expect(long.events.some(e => e.type === 'decision')).toBe(false);
+  expect(long.steps.at(-1)).toMatchObject({ modelCalls: 1, generationCalls: 0 });
 });

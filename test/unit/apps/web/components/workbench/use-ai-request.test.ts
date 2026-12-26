@@ -582,3 +582,57 @@ it('摘要和用量为瞬时数据，答数和恢复沿用整理后上下文，�
   expect(r.body(2)).toMatchObject({ command: 'recover', memory: next, messages: messages.slice(8), retained: ['A'] });
   expect(r.progress.value).toContain('2/2');
 });
+
+const pendingSun = {
+  ...create, prompt: '生成三种配色的太阳图标。',
+  memory: { through: 1, pins: [], summary: '太阳摘要' },
+  messages: [{ role: 'user' as const, content: '太阳原稿' }, { role: 'assistant' as const, content: '太阳参考' }],
+};
+const pendingCount = (context?: string, historyTurns?: number) => stream(started(0), ...reply('这次几枚？'),
+  data({ type: 'decision', decision: { kind: 'count', context, historyTurns, options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply'));
+
+it.each(['new', 'continue', 'refine'])('QA07-09 范围再超限，待画标题、按钮及补缺共用主题 %s', async mode => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(pendingCount(undefined, 1)).mockResolvedValueOnce(pendingCount('continue'))
+    .mockResolvedValueOnce(pendingCount(mode, mode === 'new' ? 0 : undefined))
+    .mockResolvedValueOnce(stream(started(2), candidate('A'), fail('output_limit')))
+    .mockResolvedValueOnce(stream(started(2), candidate('B'), done('generate')));
+  await r.submit(pendingSun);
+  await r.submit({ ...create, prompt: '两至四枚吧。' });
+  expect(r.decision.value?.request).toMatchObject({ ...pendingSun, boundTurns: 1 });
+  const prompt = mode === 'new' ? '生成五枚星星图标' : mode === 'refine' ? '改为五枚，线宽 2px' : '改成五枚吧';
+  await r.submit({ ...create, prompt });
+  const expected = mode === 'new' ? prompt : mode === 'refine' ? pendingSun.prompt + '\n' + prompt : pendingSun.prompt;
+  expect(r.decision.value?.request.prompt).toBe(expected);
+  await r.submit({ ...pendingSun, prompt: '2 枚' }, 1);
+  await r.submit(r.recovery.value!);
+  for (const index of [3, 4]) {
+    const body = r.body(index);
+    expect(body).toMatchObject({ prompt: expected, command: index === 3 ? 'choose-count' : 'recover', count: 2,
+      boundTurns: mode === 'new' ? 0 : 1 });
+    expect(body).not.toHaveProperty('answer');
+    if (mode === 'new') expect(JSON.stringify(body)).not.toContain('太阳');
+    else expect(body).toMatchObject({ memory: pendingSun.memory, messages: pendingSun.messages });
+  }
+});
+
+it.each([true, false])('QA07-09 文字直接换题后确认替换和补缺不回退到旧题 replace=%s', async replacePending => {
+  const r = await setup();
+  const prompt = '改画两枚星星';
+  r.fetch.mockResolvedValueOnce(pendingCount(undefined, 1));
+  if (replacePending) r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('确认？'),
+    data({ type: 'decision', decision: { kind: 'replace', context: 'new', historyTurns: 0, count: 2, options: ['确认生成', '取消'] } }), done('reply')));
+  r.fetch.mockResolvedValueOnce(stream(data({ type: 'started', target: 2, context: 'new', historyTurns: 0 }), candidate('A'), fail('output_limit')))
+    .mockResolvedValueOnce(stream(started(2), candidate('B'), done('generate')));
+  await r.submit({ ...pendingSun, replacePending });
+  await r.submit({ ...create, prompt });
+  if (replacePending) {
+    await r.submit({ ...create, prompt: '确认生成' }, 0);
+    expect(r.body(2)).toMatchObject({ command: 'replace', count: 2, prompt });
+    expect(JSON.stringify(r.body(2))).not.toContain('太阳');
+  }
+  await r.submit(r.recovery.value!);
+  const body = r.body(replacePending ? 3 : 2);
+  expect(body).toMatchObject({ command: 'recover', count: 2, retained: ['A'], prompt });
+  expect(JSON.stringify(body)).not.toContain('太阳');
+});

@@ -13,7 +13,7 @@ const calls = computed(() => props.row.requests.map(request => {
 const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
-const tasks = { scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const tasks = { topic: '待画主题复核', scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
 const recoveries = {
   plain_reply: '判断直接返回文章，整段校验后仅交付文字',
   reply_lines: '仅规范正文换行',

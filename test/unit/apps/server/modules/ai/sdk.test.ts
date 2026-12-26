@@ -149,7 +149,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(partial.session.error?.message).toBe('output_limit');
     expect(JSON.stringify(partial.session.lastMessage)).toContain('一段公开正文');
     output = text(body([2, 3]).slice(0, -2) + ',{"name":"断') + frame({ choices: [{ finish_reason: 'length' }] });
-    action = { action: 'generate', ...quantity(4) };
+    action = { action: 'generate', ...quantity(4), context: 'continue' };
     const first = await send(prompt, { answer: '做四枚' });
     expect(decisions.at(-1)!.messages.at(-1)!.content).toContain('做四枚');
     expect(first.session.error?.message).toBe('output_limit');
@@ -233,7 +233,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     } });
     expect(calls).toHaveLength(before);
     output = text(body([4])) + end;
-    action = { action: 'generate', ...quantity(1) };
+    action = { action: 'generate', context: 'continue', ...quantity(1) };
     reviewed = 1;
     const house = await send(approved, { answer: '一枚就好。' }, 'chat', history);
     expect(calls).toHaveLength(before + 1);
@@ -247,13 +247,14 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     for (const params of [{}, { answer: '2 到 3 枚' }, { answer: '５枚' }, { answer: '0 枚' }]) {
       action = params.answer === '0 枚' ? { action: 'generate', ...quantity(0) } :
         params.answer === '５枚' ? { action: 'generate', ...quantity(5) } : { action: 'ask_count' };
+      if (params.answer) action = { ...action, context: 'continue' };
       const waiting = await send(abbreviated, params, 'chat', history);
-      expect(waiting.events).toContainEqual(options);
+      expect(waiting.events).toContainEqual(params.answer ? { ...options, decision: { ...options.decision, context: 'continue' } } : options);
       if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 枚');
     }
     expect(calls).toHaveLength(before + 1);
     for (const answer of ['1 枚', '一枚就好。']) {
-      action = { action: 'generate', ...quantity(1) };
+      action = { action: 'generate', context: 'continue', ...quantity(1) };
       const n = decisions.length;
       const clicked = answer === '1 枚';
       const confirmed = await send(abbreviated, clicked ? { command: 'choose-count', count: 1 } : { answer },
@@ -270,7 +271,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     action = { action: 'reply', reply: '你好！' };
     expect((await send('你好', {}, 'chat', history)).events).not.toContainEqual(options);
     output = text(body([4])) + end;
-    action = { action: 'generate', ...quantity(1) };
+    action = { action: 'generate', context: 'continue', ...quantity(1) };
     const resumed = await send('就这样', { answer: '一枚就好。' }, 'chat', history);
     expect(resumed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
 

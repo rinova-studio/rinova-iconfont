@@ -262,6 +262,15 @@ export function useAiRequest(
     function bindHistory(value: AiRequest, turns: number | undefined): AiRequest {
       return turns == null ? value : { ...value, ...(value.kind === 'create' ? { boundTurns: turns } : {}), messages: turns ? value.messages?.slice(-2 * turns) : undefined };
     }
+    function bindTopic(value: AiRequest, context?: 'new' | 'latest' | 'continue' | 'refine'): AiRequest {
+      if (value.kind !== 'create' || !value.answer) return value;
+      if (context === 'new') {
+        return { ...value, prompt: value.answer, answer: undefined, messages: undefined, memory: undefined, boundTurns: 0 };
+      }
+      if (context === 'latest') return { ...value, prompt: value.answer, answer: undefined, boundTurns: undefined };
+      const prompt = context === 'refine' ? value.prompt + '\n' + value.answer : value.prompt;
+      return { ...value, prompt, answer: undefined };
+    }
     function updateProgress() {
       if (!target || request.kind !== 'create') return;
       const missing = target - retained.length;
@@ -321,7 +330,7 @@ export function useAiRequest(
             if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
                 (request.command && request.count !== event.target)))) throw new Error('format');
             target = event.target ?? 0;
-            if (target) request = bindHistory(request, event.historyTurns);
+            if (target) request = bindHistory(event.context === 'new' ? bindTopic(request, 'new') : request, event.historyTurns);
             phase.value = target ? '正在生成候选' : '正在理解请求';
             updateProgress();
             record(stage, 'started', trace, counts);
@@ -375,12 +384,8 @@ export function useAiRequest(
         if (options) {
           // 再次出现数量问题时冻结这一次的主题。原始历史只作上下文，不将旧答复当成新主题的数量。
           let bound = request;
-          if (options.kind === 'count' && request.kind === 'create' && request.answer) {
-            if (options.context === 'new' || options.context === 'latest') {
-              bound = { ...request, prompt: request.answer, answer: undefined, boundTurns: undefined,
-                messages: options.context === 'new' ? undefined : request.messages };
-            } else bound = { ...request, answer: undefined };
-          }
+          if (options.kind === 'count') bound = bindTopic(request, options.context);
+          if (options.kind === 'replace' && options.context === 'new') bound = bindTopic(request, 'new');
           if (options.kind !== 'discussion') bound = bindHistory(bound, options.historyTurns);
           decision.value = { ...options, id: last!.id, request: bound };
         }

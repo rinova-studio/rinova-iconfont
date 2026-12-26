@@ -153,3 +153,11 @@
 - packages/shared/src/ai-debug.ts、apps/web/src/components/workbench/{AiDebugEvidence,AiDebugOutput}.vue 同步 firstIssue、plain_reply 与整段证据。同步 docs/{接口契约,架构设计}.md 和本期开发任务，核对差异及引用。
 - 自检结果：test/unit/apps/server/modules/ai/{chat,generation,model-action,round-eight,sdk}.test.ts 覆盖模拟同长度文章、原生 SDK、断流、安全拒绝、混合动作、复核与摘要隔离、日志脱敏和多数字。首轮旧用例将普通问句与畸形对象同判失败，拆分为只读交付且无数量授权，以及畸形字段拒绝。最终 pnpm test 增量 14 文件 483 项、pnpm typecheck、pnpm build 通过，保留 Fastify 弃用及 Vite 大包提示。未跑 E2E、未推送、未归档，独立测试现场未改。
 - 待验证｜交独立测试复验两种标点、画布和多数字。原文只在临时面板，本次仅模拟结构和长度。只读恢复要等终帧，结构不明确仍可能失败，模型可能继续多问或配色分配不符，未做真机验收。
+
+## 2026-12-26 12:47 QA07-09 反向换题与超限追问
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 授权针对第十四轮继续修复。核对专项矩阵、报告和诊断，#17–19、#25–27 均由太阳经范围改五枚星星，generate 遇 count_range 直接发无主题选项，客户端丢弃最新答复。#28 点 2 枚后实际请求太阳，测试已停止，未断言图形。
+- apps/server/src/modules/ai/{model-action,service,budget,routes,debug-output}.ts、diagnostics.ts 与 packages/shared/src/ai-{intent,stream,debug,context}.ts 在数量分支前判断关系。缺失或冲突才独立复核一次，仅比较两条要求，严格限定关系，无执行权限。Debug 增加原因和结果，保留原始判断、数量及首次异常。主题复核与摘要互斥，最多五次调用，出图至多一次。
+- apps/web/src/api/ai.ts 与 workbench 的 use-ai-request、AiWorkspace、AiDebugPanel、AiDebugEvidence、AiDebugOutput 同步追问、替换、生成与补缺。新题移除旧参考，仅改枚数保留原要求，设计补充合并，指代不明或合并超长时要求重述。同步 docs/{接口契约,架构设计}.md 和本期开发任务。
+- 自检结果｜test/unit/apps/server/modules/ai/{model-action,round-eight,sdk}.test.ts 与前端 use-ai-request.test.ts 增量模拟。首轮发现首次提问的 new 需保留清空参考行为，已修正并更新答数模拟协议。最终 pnpm test 增量 14 文件 496 项、pnpm typecheck、pnpm build 通过，保留 Fastify 弃用和 Vite 大包提示。已核对本步差异，未改独立测试现场，未跑 E2E、未推送、未归档。
+- 待验证｜交独立测试复验双向换题、仅改数量、追加设计、点选与文字、替换和补缺。单测验证请求及绑定，模型仍可能误判关系或生成主题不符，真机需核对 Debug 与实际图形。
