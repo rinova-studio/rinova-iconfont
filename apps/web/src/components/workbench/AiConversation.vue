@@ -153,9 +153,10 @@ const field = ref<HTMLTextAreaElement>(),
   latest = ref<HTMLButtonElement>();
 const reading = ref(false);
 const scroll = conversationScroll();
+const started = computed(() => !!props.subject || props.preTurns.length > 0 || showLiveTurn.value);
 function layout(latestRequested = false) {
   const el = flow.value;
-  reading.value = scroll.update(el, latestRequested);
+  reading.value = scroll.update(el, latestRequested, started.value);
   if (!reading.value && document.activeElement === latest.value) el?.focus({ preventScroll: true });
 }
 function toEnd() {

@@ -257,9 +257,15 @@ export function conversationScroll() {
   return {
     interact() { interacting = true; },
     endInteraction() { interacting = false; },
-    update(el?: ConversationViewport, latest = false) {
-      if (latest) reading = interacting = false;
+    // 还没有对话时只有引导和设置，follow 为 false，保持从头显示。
+    update(el?: ConversationViewport, latest = false, follow = true) {
+      if (latest || !follow) reading = interacting = false;
       if (!el?.clientHeight) return reading;
+      if (!follow) {
+        if (latest) el.scrollTop = 0;
+        top = el.scrollTop;
+        return false;
+      }
       if (atLatest(el)) reading = false;
       else if (interacting && el.scrollTop < top) reading = true;
       if (!reading && !atLatest(el)) el.scrollTop = el.scrollHeight - el.clientHeight;

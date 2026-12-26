@@ -440,7 +440,7 @@ const failures = {
   incomplete: '候选数量不足，已保留通过校验的结果',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   interrupted: '模型连接中断，请稍后重试',
-  output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
+  output_limit: '模型已达到输出上限，请降低推理强度、简化描述或更换模型后重试',
   format: '模型回复格式不完整或无法解析，请重试',
   provider: '模型返回错误，请检查配置或稍后重试',
 };

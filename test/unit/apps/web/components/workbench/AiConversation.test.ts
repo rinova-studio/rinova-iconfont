@@ -128,6 +128,7 @@ it('上下文在输入区上方内联展开，只留五项信息，压缩与超�
   expect(dockSource).toContain('v-if="compressed"');
   expect(dockSource).toContain('部分历史对话已压缩');
   expect(dockSource).toContain('v-if="blocked"');
+  expect(dockSource).toContain('发送前已拦截，未降档或删减需求');
   expect(dockSource).not.toMatch(/关注|空间紧张|<details|summary|预算推演|pins/);
   expect(dockSource).toContain('渠道实际上限未知');
   expect(dockSource).toContain('部署配置');

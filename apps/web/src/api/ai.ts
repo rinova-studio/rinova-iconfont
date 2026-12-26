@@ -34,7 +34,7 @@ export const generationErrors: Record<AiGenerationError, string> = {
   context_limit: '上下文超出模型容量，本次未能完成。可换用容量更大的模型、降低推理强度，或开始新创作。',
   incomplete: '候选不足，已通过校验的方案仍可使用。',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
-  output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
+  output_limit: '模型已达到输出上限，请降低推理强度、简化描述或更换模型后重试',
   format: '模型回复格式不完整或无法解析，请重试',
   interrupted: '模型连接中断，请稍后重试',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',

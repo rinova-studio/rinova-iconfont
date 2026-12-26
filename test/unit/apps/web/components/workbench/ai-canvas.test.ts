@@ -130,6 +130,24 @@ it('长对话发送后跟随新消息、进度和选项，布局重置或迟到�
   }
 });
 
+it('还没有对话时从头显示引导，展开面板压缩高度也不滚到底部', () => {
+  const scroll = conversationScroll();
+  const flow = { clientHeight: 400, scrollHeight: 380, scrollTop: 0 };
+  scroll.update(flow, false, false);
+  flow.clientHeight = 210;
+  expect(scroll.update(flow, false, false)).toBe(false);
+  expect(flow.scrollTop).toBe(0);
+  // 从长对话回到空会话时也从头开始，用户自己滚动后保持原位。
+  flow.scrollTop = 170;
+  scroll.update(flow, true, false);
+  expect(flow.scrollTop).toBe(0);
+  flow.scrollTop = 60;
+  expect(scroll.update(flow, false, false)).toBe(false);
+  expect(flow.scrollTop).toBe(60);
+  scroll.update(flow, true);
+  expect(atLatest(flow)).toBe(true);
+});
+
 it('主动回看时流式内容和完成状态不抢位置，回到底部或再次发送后恢复跟随', () => {
   const scroll = conversationScroll();
   const flow = { clientHeight: 400, scrollHeight: 2300, scrollTop: 1900 };

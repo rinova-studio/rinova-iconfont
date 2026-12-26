@@ -149,6 +149,12 @@ it('思考、正文和再次思考按发生顺序各占一条，正文合起来�
   expect(r.events.some(e => e.type === 'reasoning')).toBe(false);
 });
 
+it('公开说明里的密钥和凭据与工具记录一样写成 ***', async () => {
+  const r = await run([[text({ action: 'respond' })],
+    [explain('检出令牌 Bearer abcdefgh12345678 和 sk-abcdefgh12345678，以及 HIDDEN_KEY。'), text('已忽略。')]], { prompt: '看看配置' });
+  expect(r.items.at(-1)).toMatchObject({ kind: 'thinking', state: 'done', text: '检出令牌 Bearer *** 和 ***，以及 ***。' });
+});
+
 it('代码块中途插入思考时不拆开正文', async () => {
   const code = '示例如下，可以直接复制到页面里使用：\n```html\n<svg viewBox="0 0 24 24">';
   const r = await run([[text({ action: 'respond' })], [text(code), hidden, text('</svg>\n```')]], { prompt: '给个例子' });

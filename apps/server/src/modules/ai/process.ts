@@ -81,7 +81,7 @@ export function createProcessLog(publish: (item: AiProcess) => void) {
       const title = task && thoughts[task];
       if (!title) return;
       const entry = open({ kind: 'thinking', title });
-      const summary = publicReasoning(apiKey, text => entry.update({ text }));
+      const summary = publicReasoning(apiKey, text => entry.update({ text: mask(text, apiKey, MAX_REASONING_CHARS) }));
       return { explain: summary.push, end: () => entry.end('done') };
     },
     tool(name: AiTool, input: AiProcessDetail, apiKey: string | null | undefined, title = tools[name]) {

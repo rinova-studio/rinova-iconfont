@@ -95,8 +95,10 @@ const rows = computed(() => {
             </div>
           </div>
           <p v-if="compressed" class="compressed">部分历史对话已压缩</p>
-          <p v-if="blocked" class="blocked" role="status">预计需要 {{ tokenLabel(meter.need) }}，超出模型容量 {{ tokenLabel(meter.total) }}，尚未发送。可换用容量更大的模型{{
-            restartable ? '、降低推理强度，或开始新创作。' : '，或降低推理强度。' }}</p>
+          <p v-if="blocked" class="blocked" role="status">
+            <span>预计需要 {{ tokenLabel(meter.need) }}，超出容量 {{ tokenLabel(meter.total) }}，发送前已拦截，未降档或删减需求。</span>
+            <span>可换用容量更大的模型{{ restartable ? '、降低推理强度，或开始新创作。' : '，或降低推理强度。' }}</span>
+          </p>
         </div>
       </div>
     </div>
@@ -171,6 +173,8 @@ const rows = computed(() => {
 .swatch.free:not(.spill) { background: var(--bg-well); }
 .compressed, .blocked { margin: 0; padding: 6px 8px; border: 1px solid var(--line); background: var(--bg-subtle); font-size: 11.5px; line-height: 1.45; color: var(--ink-2); }
 .blocked { border-color: var(--danger); background: var(--danger-soft); color: var(--ink); }
+/* 原因和做法各占一行。窄屏放不下时均匀折行，不留单字。 */
+.blocked span { display: block; text-wrap: balance; }
 @media (max-width: 760px) {
   .dock-trigger { padding-inline: 12px; }
   .dock-content { padding-inline: 12px; }

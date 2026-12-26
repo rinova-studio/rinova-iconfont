@@ -173,6 +173,21 @@ it('QA07-10 共享高推理增加可用余量，已声明上限和分离额度�
   expect(plan({ output: 8192 }).failure).toBe('output_limit');
 });
 
+it('高推理的聊天正文和修改同样多留输出余量，预检要求和其他档位不变', () => {
+  const plan = (task: 'chat' | 'reply' | 'edit', effort: 'medium' | 'high', entry = {}) => planBudget({ provider: 'anthropic', task,
+    model: 'unit', baseUrl: '', systemPrompt: '', userPrompt: '讲讲设计思路', reasoningEffort: effort }, JSON.stringify({ 'anthropic:unit': entry }));
+  for (const [task, reserve] of [['reply', 9984], ['edit', 10496]] as const) {
+    expect(plan(task, 'high')).toMatchObject({ maxOutputTokens: 16384, reserve });
+    expect(plan(task, 'high', { output: 12000 }).maxOutputTokens).toBe(12000);
+    // 容量只够最低要求时照常发送，不因余量被拦下。
+    const tight = plan(task, 'high', { context: reserve + 100 });
+    expect(tight.failure).toBeUndefined();
+    expect(tight.maxOutputTokens).toBe(reserve + 100 - tight.estimatedInput);
+  }
+  expect(plan('chat', 'high').maxOutputTokens).toBe(9984);
+  expect(plan('reply', 'medium').maxOutputTokens).toBe(5888);
+});
+
 it('正文开始前没有任何进展 120 秒停止，不把等待上限当作渠道截断', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();

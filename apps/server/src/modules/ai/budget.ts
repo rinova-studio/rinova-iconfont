@@ -36,8 +36,8 @@ export function planBudget(req: AiCompletionRequest, config = process.env.RINOVA
   const expected = body + (shared ? reasoning : 0);
   const room = limits?.context === undefined ? Infinity :
     limits.context - estimatedInput - (shared ? 0 : reasoning);
-  // 高推理与正文共用额度时，在已知限制内给短批次额外余量，不抬高通过预检的最低要求。
-  const preferred = task === 'generate' && effort === 'high' && shared && limits?.reasoning === undefined
+  // 高推理与正文共用额度时，思考可能用完全部额度而没有正文。出图、回复和修改在已知限制内多留余量，不抬高通过预检的最低要求。
+  const preferred = ['generate', 'reply', 'edit'].includes(task) && effort === 'high' && shared && limits?.reasoning === undefined
     ? 16384 : task === 'scope' || task === 'topic' ? expected : task === 'summary' ? 768 : 4096;
   const maxOutputTokens = Math.min(Math.max(preferred, expected), limits?.output ?? Infinity, room);
   const failure = room < expected ? 'context_limit' : maxOutputTokens < expected ? 'output_limit' : undefined;
