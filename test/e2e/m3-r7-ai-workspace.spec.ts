@@ -1,17 +1,7 @@
-import { createServer, type Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { draw, ICONS, line, startAiMock, type AiMock } from './ai-mock.js';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
-
-const ICONS = [
-  ['方框', 'M4 4h16v16H4z'],
-  ['圆环', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z'],
-  ['三角', 'M12 3 21 20H3z'],
-  ['菱形', 'M12 2 22 12 12 22 2 12z'],
-].map(([name, d]) => ({
-  name,
-  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d + '" fill="currentColor"/></svg>',
-}));
 
 async function login(page: Page): Promise<void> {
   const statusRes = await page.request.get('/api/auth/status');
@@ -41,69 +31,26 @@ type Catalog = {
 
 test.describe.configure({ mode: 'default' });
 
-let mock: Server;
-let mockBase = '';
-let upstreamClosedEarly = 0;
+let mock: AiMock;
 let projectId = '';
 
 test.beforeAll(async () => {
-  mock = createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/api/tags') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ models: [{ name: 'r7-a' }, { name: 'r7-b' }] }));
-      return;
+  mock = await startAiMock(({ stage, text }, res) => {
+    if (stage === 'action' && text.includes('四枚')) return draw(4);
+    if (stage !== 'icons') return;
+    if (text.includes('停止测试')) {
+      res.write(line(JSON.stringify({ concept: '先给出第一枚。', candidates: [ICONS[0]] }).slice(0, -2)));
+      return null;
     }
-    if (req.method === 'POST' && req.url === '/api/chat') {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', () => {
-        const body = JSON.parse(raw || '{}') as { stream?: boolean; messages?: Array<{ content?: string }> };
-        const prompt = (body.messages ?? []).map((m) => m.content ?? '').join('\n');
-        const payload = JSON.stringify({ concept: '用简洁几何概括主题。', candidates: ICONS });
-        if (!body.stream) {
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ message: { content: JSON.stringify({ candidates: [ICONS[0]] }) } }));
-          return;
-        }
-        res.writeHead(200, { 'content-type': 'application/x-ndjson' });
-        const line = (content: string, done = false) =>
-          JSON.stringify({ message: { content }, done }) + '\n';
-        if (prompt.includes('停止测试')) {
-          const first = JSON.stringify({ concept: '先给出第一枚。', candidates: [ICONS[0]] }).slice(0, -2);
-          res.write(line(first));
-          const timer = setTimeout(() => {
-            res.write(line('', true));
-            res.end();
-          }, 20000);
-          res.on('close', () => {
-            if (!res.writableEnded) upstreamClosedEarly += 1;
-            clearTimeout(timer);
-          });
-          return;
-        }
-        if (prompt.includes('危险测试')) {
-          const bad = { name: '危险', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><script>alert(1)<\/script><path d="M4 4h16v16H4z"/></svg>' };
-          res.write(line(JSON.stringify({ concept: '混入不合格图形。', candidates: [ICONS[0], bad, ICONS[1]] })));
-          res.end(line('', true));
-          return;
-        }
-        res.write(line(payload));
-        res.end(line('', true));
-      });
-      return;
+    if (text.includes('危险测试')) {
+      const bad = { name: '危险', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><script>alert(1)<\/script><path d="M4 4h16v16H4z"/></svg>' };
+      return { concept: '混入不合格图形。', candidates: [ICONS[0], bad, ICONS[1]] };
     }
-    res.writeHead(404);
-    res.end('missing');
+    return { concept: '用简洁几何概括主题。', candidates: ICONS };
   });
-  await new Promise<void>((resolve) => mock.listen(0, '127.0.0.1', resolve));
-  const addr = mock.address();
-  if (!addr || typeof addr === 'string') throw new Error('mock 未监听');
-  mockBase = 'http://127.0.0.1:' + addr.port;
 });
 
-test.afterAll(async () => {
-  await new Promise<void>((resolve) => mock.close(() => resolve()));
-});
+test.afterAll(() => mock.close());
 
 async function catalog(page: Page): Promise<Catalog> {
   const res = await page.request.get('/api/admin/ai-config/catalog');
@@ -152,7 +99,7 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
     name: 'R7 本地模拟',
     mode: 'local',
     provider: 'ollama',
-    baseUrl: mockBase,
+    baseUrl: mock.url,
   });
   expect(added.status(), await added.text()).toBe(200);
   const conn = ((await added.json()) as Catalog).connections.find((c) => c.name === 'R7 本地模拟');
@@ -163,7 +110,7 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
     name: 'r7 本地模拟',
     mode: 'local',
     provider: 'ollama',
-    baseUrl: mockBase,
+    baseUrl: mock.url,
   });
   expect(dupName.status()).toBe(400);
 
@@ -204,7 +151,7 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
   const status = await page.request.get('/api/ai/status');
   expect(status.status()).toBe(200);
   const statusText = await status.text();
-  expect(statusText).not.toContain(mockBase);
+  expect(statusText).not.toContain(mock.url);
   expect(statusText).not.toMatch(/apiKey|encrypted/i);
   const statusBody = JSON.parse(statusText) as { enabled: boolean; defaultKey: string | null; models: Array<{ displayName: string }> };
   expect(statusBody.enabled).toBe(true);
@@ -212,7 +159,7 @@ test('M3-R7-01: 多模型目录权限、默认约束、修订冲突与成员摘�
 
   const memberStatus = await member.get('/api/ai/status');
   expect(memberStatus.status()).toBe(200);
-  expect(await memberStatus.text()).not.toContain(mockBase);
+  expect(await memberStatus.text()).not.toContain(mock.url);
   await member.dispose();
 
   const project = await page.request.post('/api/projects', { data: { name: 'R7 AI 工作区', slug: 'r7-ai', description: '第 7 轮' } });
@@ -227,11 +174,19 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
   const creator = page.locator('.studio');
   await expect(creator).toBeVisible();
   await expect(creator.locator('select, input[type="checkbox"], input[type="radio"], input[type="range"]')).toHaveCount(0);
-
-  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByLabel('图标描述').fill('一组简洁几何图标');
-  await creator.getByRole('button', { name: /生成图标/ }).click();
   const choices = creator.getByRole('group', { name: '选择图标方案' });
+  const send = async (text: string) => {
+    await creator.getByLabel('图标描述').fill(text);
+    await creator.getByRole('button', { name: '发送', exact: true }).click();
+  };
+  // 已有候选时另起一批，要先在对话里确认替换。
+  const restart = async (text: string) => {
+    await creator.getByRole('button', { name: '新创作', exact: true }).click();
+    await send(text);
+    await creator.getByRole('group', { name: '回答当前问题' }).getByRole('button', { name: '确认生成' }).click();
+  };
+
+  await send('生成四枚简洁几何图标');
   await expect(choices.getByRole('button')).toHaveCount(4);
   await expect(creator).toContainText('用简洁几何概括主题');
   await expect(creator.locator('script')).toHaveCount(0);
@@ -242,31 +197,20 @@ test('M3-R7-02: 流式四案、危险候选不进 DOM、主动停止后可立即
   await addDraftBtn.click();
   await expect(choices.getByRole('button').nth(1)).toContainText('已加入');
 
-  await creator.getByRole('button', { name: '新创作', exact: true }).click();
-  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByLabel('图标描述').fill('危险测试 图标');
-  await creator.getByRole('button', { name: /生成图标/ }).click();
-  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
-  await expect(creator).toContainText(/未通过校验|不合格/);
+  await restart('生成四枚危险测试图标');
+  // 拒收的一枚不计入完成数，也不进入页面。
+  await expect(creator).toContainText('已完成 2/4，还缺 2 枚');
+  await expect(choices.getByRole('button')).toHaveCount(2);
   await expect(creator.locator('script')).toHaveCount(0);
   expect(await creator.innerHTML()).not.toContain('alert(1)');
 
-  await creator.getByRole('button', { name: '新创作', exact: true }).click();
-  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByLabel('图标描述').fill('停止测试 图标');
-  await creator.getByRole('button', { name: /生成图标/ }).click();
-  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
-  const stop = creator.getByRole('button', { name: /停止/ }).first();
-  await expect(stop).toBeVisible();
-  await stop.click();
+  await restart('生成四枚停止测试图标');
+  await expect(choices.getByRole('button')).toHaveCount(1);
+  await creator.getByRole('button', { name: /停止/ }).first().click();
   await expect(creator).toContainText(/已停止/);
-  await expect.poll(() => upstreamClosedEarly).toBeGreaterThan(0);
+  await expect.poll(() => mock.aborted).toBe(1);
 
-  await creator.getByRole('button', { name: '新创作', exact: true }).click();
-  await creator.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '4', exact: true }).click();
-  await creator.getByLabel('图标描述').fill('停止后立即重试');
-  await creator.getByRole('button', { name: /生成图标/ }).click();
-  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
+  await restart('停止后重新生成四枚图标');
   await expect(choices.getByRole('button')).toHaveCount(4);
 });
 

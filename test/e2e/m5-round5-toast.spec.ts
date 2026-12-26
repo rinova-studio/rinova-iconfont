@@ -232,7 +232,7 @@ test('R5-01 全站 Toast 固定右下角且动态避让底部工具栏（普通�
   await expect(page.getByTestId('wb-creator-back-btn')).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/\bai-studio-active\b/);
   await page.getByLabel('图标描述').fill('测试提示');
-  await page.getByRole('button', { name: '生成图标' }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
   // Real toast appears in AI studio (e.g. failure notice if mock offline or completion toast if online)
   await page.waitForTimeout(1500);
   const hasToast = await page.locator('.toast-stack .toast').first().isVisible().catch(() => false);

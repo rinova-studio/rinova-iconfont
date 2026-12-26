@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { expect, test, type Page } from '@playwright/test';
+import { enableAiMock, startAiMock } from './ai-mock.js';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
 
@@ -616,91 +616,43 @@ test('R3-15 首开、滚动、重开不预加载，按需预览故障恢复',asy
   await expect(page.locator('.source-search-error')).toHaveCount(0);
   expect(calls).toEqual(['kit35','kit35']);
 });
-const ICONS = [
-  ['方框', 'M4 4h16v16H4z'],
-  ['圆环', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z'],
-  ['三角', 'M12 3 21 20H3z'],
-  ['菱形', 'M12 2 22 12 12 22 2 12z'],
-].map(([name, d]) => ({
-  name,
-  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d + '" fill="currentColor"/></svg>',
-}));
-async function catalog(page: Page) {
-  const res = await page.request.get('/api/admin/ai-config/catalog');
-  expect(res.status()).toBe(200);
-  return (await res.json()) as {
-    revision: number;
-    connections: Array<{ id: string; name: string; models: Array<{ key: string }> }>;
-  };
-}
-
-async function mutate(page: Page, change: Record<string, unknown>) {
-  const current = await catalog(page);
-  const res = await page.request.post('/api/admin/ai-config/catalog', {
-    data: { revision: current.revision, change },
-  });
-  expect(res.status(), await res.text()).toBe(200);
-  return (await res.json()) as Awaited<ReturnType<typeof catalog>>;
-}
-
-
 for(const width of [1512,390]){
   test('R3-11 整卡、数量、历史和统一深浅 '+width,async({page})=>{
     test.setTimeout(40000);
     const name='model'+width+run;
-    let upstreamCalls=0;
-    let stopStarted=false;
-    let stopClosed=false;
-    const mock=createServer((req,res)=>{
-      let raw='';
-      req.on('data',chunk=>raw+=chunk);
-      req.on('end',()=>{
-        if(req.url==='/api/tags') return res.end(JSON.stringify({models:[{name}]}));
-        upstreamCalls++;
-        if(raw.includes('停止检查')){
-          stopStarted=true;
-          res.on('close',()=>{stopClosed=true;});
-          return;
-        }
-        const body=JSON.parse(raw||'{}');
-        const count=Number(raw.match(/生成 (\d) 套/)?.[1]??1);
-        const content=JSON.stringify({concept:'测试方案',candidates:raw.includes('修改边角')?[ICONS[2]]:ICONS.slice(0,count),summary:'已修改',svg:shape(10)});
-        res.writeHead(200,{'content-type':body.stream?'application/x-ndjson':'application/json'});
-        res.end(JSON.stringify({message:{content},done:true})+'\n');
-      });
+    // 没给枚数的要求都先追问，「停止检查」一直不返回。
+    const mock=await startAiMock(({stage,text})=>{
+      if(text==='停止检查') return null;
+      if(stage!=='action') return;
+      if(text.includes('修改边角')) return {action:'edit',summary:'已修改',svg:shape(10)};
+      if(/默认数量|几何图形/.test(text)) return {action:'ask_count',quantity:'unspecified'};
     });
-    await new Promise<void>(resolve=>mock.listen(0,'127.0.0.1',resolve));
     try{
-      const address=mock.address();
-      if(!address||typeof address==='string') throw Error('模拟服务未启动');
-      const config=await mutate(page,{action:'connection',name,mode:'local',provider:'ollama',baseUrl:'http://127.0.0.1:'+address.port});
-      const connectionId=config.connections.find(c=>c.name===name)!.id;
-      const added=await mutate(page,{action:'add',connectionId,model:name,displayName:name,initial:null});
-      const key=added.connections.find(c=>c.id===connectionId)!.models[0]!.key;
-      await mutate(page,{action:'test',key});
-      await mutate(page,{action:'enable',key,enabled:true,makeDefault:true});
-      await mutate(page,{action:'service',enabled:true});
-      const result=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'默认数量'}});
+      const key=await enableAiMock(page,mock,name);
+      const generate=(data:object)=>page.request.post('/api/ai/generate',{data:{modelKey:key,...data}});
+      const result=await generate({prompt:'默认数量'});
       expect(result.status(),await result.text()).toBe(200);
-      const generated=await result.json();
-      expect(generated.requestedCount).toBe(1);
-      expect(generated.candidates).toHaveLength(1);
+      const asked=await result.json();
+      expect(asked).toMatchObject({mode:'reply',requestedCount:0,candidates:[]});
+      expect(asked.decision.options).toEqual(['1 枚','2 枚','3 枚','4 枚']);
+      expect(mock.stages()).toBe('action');
       if(width===1512){
-        const before=upstreamCalls;
         for(const count of [0,-1,1.5,5,'invalid']){
-          const denied=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'数量边界',count}});
+          const denied=await generate({prompt:'数量边界',command:'choose-count',count});
           expect(denied.status()).toBe(400);
           expect((await denied.json()).error.code).toBe('VALIDATION_ERROR');
         }
-        expect(upstreamCalls).toBe(before);
+        expect(mock.stages()).toBe('action');
         for(const count of [1,2,3,4]){
-          const explicit=await page.request.post('/api/ai/generate',{data:{modelKey:key,prompt:'显式数量',count}});
+          const explicit=await generate({prompt:'显式数量',command:'choose-count',count});
           expect(explicit.status()).toBe(200);
           const batch=await explicit.json();
           expect(batch.requestedCount).toBe(count);
           expect(batch.candidates).toHaveLength(count);
         }
+        expect(mock.stages()).toBe('action icons icons icons icons');
       }
+      mock.calls.length=0;
       const project=await createProjectViaApi(page,name,name);
       await page.setViewportSize({width,height:width===390?844:982});
       await page.goto('/workbench/'+project.id+'/draft');
@@ -717,23 +669,25 @@ for(const width of [1512,390]){
       const selected=page.locator('.choices button[aria-pressed=true]');
       const submit=page.locator('.pick-tools .btn-blue');
       const description=page.getByLabel('图标描述',{exact:true});
+      const send=page.getByLabel('发送',{exact:true});
+      const options=page.getByRole('group',{name:'回答当前问题'}).getByRole('button');
       await description.fill('停止检查');
-      await page.getByLabel('生成图标',{exact:true}).click();
-      await expect.poll(()=>stopStarted).toBe(true);
+      await send.click();
+      await expect.poll(()=>mock.stages()).toBe('action');
       await page.locator('.composer .stopping').click();
-      await expect.poll(()=>stopClosed).toBe(true);
+      await expect.poll(()=>mock.aborted).toBe(1);
       await expect(description).toHaveValue('停止检查');
       await expect(cards).toHaveCount(0);
       for(const n of [1,2,3,4]){
         if(n>1) await page.getByRole('button',{name:'新创作',exact:true}).first().click();
-        const numbers=page.locator('.quantity button');
-        await expect(numbers).toHaveCount(4);
-        await expect(numbers.first()).toHaveAttribute('aria-pressed','true');
-        await numbers.nth(n-1).click();
-        await page.getByLabel('图标描述',{exact:true}).fill('几何图形'+n);
-        const sent=page.waitForRequest(r=>r.url().includes('/api/ai/generate'));
-        await page.getByLabel('生成图标',{exact:true}).click();
-        if(n>1) await page.getByText('确认生成').click();
+        await description.fill('几何图形'+n);
+        await send.click();
+        await expect(options).toHaveText(['1 枚','2 枚','3 枚','4 枚']);
+        // 首批选好枚数直接出图，之后每批还要确认替换。
+        const command=n>1?'replace':'choose-count';
+        const sent=page.waitForRequest(r=>r.url().endsWith('/api/ai/generate')&&r.postDataJSON().command===command);
+        await options.nth(n-1).click();
+        if(n>1) await options.filter({hasText:'确认生成'}).click();
         expect((await sent).postDataJSON().count).toBe(n);
         await expect(cards).toHaveCount(n);
         await expect(cards.last()).toBeEnabled();
@@ -744,6 +698,7 @@ for(const width of [1512,390]){
         await expect(selected).toHaveCount(0);
         await expect(submit).toBeDisabled();
       }
+      expect(mock.drawn()).toEqual([1,2,3,4]);
       await expect(page.getByText(/核对清单/)).toHaveCount(0);
       for(const card of await cards.all()){
         await card.click();
@@ -775,7 +730,7 @@ for(const width of [1512,390]){
       await prompt.fill('修改边角');
       await prompt.press('2');
       await expect(cards.first()).toHaveClass(/current/);
-      await page.getByLabel('发送修改').click();
+      await send.click();
       const accept=page.getByText('接受修改',{exact:true}).first();
       await accept.click();
       if(width===390)await page.getByTestId('ai-tab-talk').click();
@@ -823,7 +778,6 @@ for(const width of [1512,390]){
       await expect.poll(count).toBe(3);
       await expect(selected).toHaveCount(0);
     }finally{
-      mock.closeAllConnections();
       mock.close();
     }
   });

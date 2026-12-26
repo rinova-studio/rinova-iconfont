@@ -1,17 +1,7 @@
-import { createServer, type Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { draw, enableAiMock, ICONS, line, startAiMock, type AiMock } from './ai-mock.js';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
-
-const ICONS = [
-  ['方框', 'M4 4h16v16H4z'],
-  ['圆环', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z'],
-  ['三角', 'M12 3 21 20H3z'],
-  ['菱形', 'M12 2 22 12 12 22 2 12z'],
-].map(([name, d]) => ({
-  name,
-  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d + '" fill="currentColor"/></svg>',
-}));
 
 async function login(page: Page): Promise<void> {
   const statusRes = await page.request.get('/api/auth/status');
@@ -32,96 +22,51 @@ async function login(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/home$/);
 }
 
-type Catalog = {
-  revision: number;
-  enabled: boolean;
-  defaultKey: string | null;
-  connections: Array<{ id: string; name: string; models: Array<{ key: string; model: string; displayName: string; enabled: boolean; lastTestStatus: string }> }>;
+// 模型对每句话的判断。这里只核对平台怎样执行判断结果，真实模型能否判断正确另行验收。
+const decisions: Record<string, object> = {
+  '帮我生成太阳图标': { action: 'ask_count', quantity: 'unspecified' },
+  '生成24像素的太阳图标': { action: 'ask_count', quantity: 'dimensions' },
+  '做三枚': draw(3, 'continue'),
+  '生成两枚太阳图标': draw(2),
+  '生成3枚太阳图标': draw(3),
+  '生成4枚太阳图标': draw(4),
+  '生成四枚太阳图标': draw(4),
+  '生成5枚太阳图标': draw(5),
+  '帮我生成三种配色的四枚太阳图标': draw(4),
+  '这四种风格有什么区别': { action: 'clarify', reply: '风格不同。选哪种配色？', options: ['蓝绿', '红橙'] },
+  '把图标改成红色': { action: 'edit', svg: ICONS[0]!.svg.replace('currentColor', '#ff0000'), summary: '已改红' },
 };
-async function catalog(page: Page): Promise<Catalog> {
-  const res = await page.request.get('/api/admin/ai-config/catalog');
-  expect(res.status()).toBe(200);
-  return (await res.json()) as Catalog;
-}
+// 正文够长才会边收边显示，太短的要等整段校验完。
+const HALF = '蓝绿清爽，红橙热烈。工具类图标先定一个主色，再用同一色系的深浅区分层次，需要强调的部位才换成对比色。放到小尺寸时还要看颜色';
 
-async function mutate(page: Page, change: Record<string, unknown>) {
-  const current = await catalog(page);
-  return page.request.post('/api/admin/ai-config/catalog', {
-    data: { revision: current.revision, change },
-  });
-}
-
-let mock: Server;
-const counts: number[] = [];
-const upstreamBodies: string[] = [];
-let scenario = '';
-let aborted = false;
+let mock: AiMock;
 
 test.beforeEach(async ({ page }, info) => {
-  counts.length = 0;
-  scenario = info.title;
-  aborted = false;
-  mock = createServer(async (req, res) => {
-    let raw = '';
-    for await (const chunk of req) raw += chunk;
-    const body = JSON.parse(raw);
-    upstreamBodies.push(raw);
-    if (!body.stream) {
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ message: { content: JSON.stringify({ candidates: ICONS.slice(0, 1) }) } }));
-      return;
+  mock = await startAiMock(({ stage, text }, res) => {
+    if (stage === 'action') return decisions[text];
+    if (stage === 'reply') {
+      if (text !== '如何配色？') return '配色已了解';
+      res.write(line(HALF));
+      return null;
     }
-    const n = Number(raw.match(/本次只生成 (\d) 枚/)?.[1] ?? 0);
-    counts.push(n);
-    res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
-    const line = (content: string, done = false) => JSON.stringify({ message: { content }, done }) + '\n';
-    if (scenario.includes('停止') && counts.length === 1) {
-      res.on('close', () => { aborted = true; });
-      res.write(line('{"action":"reply","reply":"正在讨论'));
-      return;
-    }
-    if (scenario.includes('断流') && counts.length === 1) {
+    if (stage === 'icons' && info.title.includes('断流')) {
+      const round = mock.drawn().length;
+      if (round > 1) return { candidates: round === 2 ? [ICONS[0], ICONS[2]] : [ICONS[3]] };
       res.end(line(JSON.stringify({ candidates: ICONS.slice(0, 2) }).slice(0, -2) + ',{"name":"残'));
-      return;
+      return null;
     }
-    const candidates = scenario.includes('断流') ?
-      (counts.length === 2 ? [ICONS[0], ICONS[2]] : [ICONS[3]]) : ICONS.slice(0, n);
-    if (scenario.includes('编辑') && !n) {
-      const svg = ICONS[0]!.svg.replace('currentColor', '#ff0000');
-      res.end(line(JSON.stringify({ action: 'edit', svg, summary: '已改红' })) + line('', true));
-      return;
-    }
-    const result = n ? { candidates } : counts.length === 1 ?
-      { action: 'reply', reply: '风格不同。选哪种配色？', options: ['蓝绿', '红橙'] } :
-      { action: 'reply', reply: '配色已了解' };
-    res.end(line(JSON.stringify(result)) + line('', true));
   });
-  await new Promise<void>(resolve => mock.listen(0, '127.0.0.1', resolve));
-  const addr = mock.address();
-  if (!addr || typeof addr === 'string') throw Error('监听失败');
   await login(page);
-  const name = 'qa' + addr.port + Date.now();
-  async function change(data: Record<string, unknown>) {
-    const res = await mutate(page, data);
-    expect(res.status(), await res.text()).toBe(200);
-    return (await res.json() as Catalog).connections.find(c => c.name === name)!;
-  }
-  const conn = await change({ action: 'connection', name, mode: 'local', provider: 'ollama', baseUrl: 'http://127.0.0.1:' + addr.port });
-  const key = (await change({ action: 'add', connectionId: conn.id, model: 'qa', displayName: name, initial: null })).models[0]!.key;
-  await change({ action: 'test', key });
-  await change({ action: 'enable', key, enabled: true, makeDefault: true });
-  await change({ action: 'default', key });
-  await change({ action: 'service', enabled: true });
-  // 排除管理端模型检测，后续统计包含非流式的所有模型请求。
-  upstreamBodies.length = 0;
+  const name = 'qa' + Date.now();
+  await enableAiMock(page, mock, name);
   const project = await page.request.post('/api/projects', { data: { name, slug: name, description: name } });
-  if (scenario.includes('手机')) await page.setViewportSize({ width: 390, height: 844 });
+  if (info.title.includes('手机')) await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/workbench/' + (await project.json()).project.id + '/draft');
   await page.getByTestId('wb-ai-create-btn').click();
   await expect(page.getByLabel('生成数量')).toHaveCount(0);
 });
 
-test.afterEach(() => { mock.closeAllConnections(); mock.close(); });
+test.afterEach(() => mock.close());
 
 async function send(page: Page, text: string) {
   const input = page.locator('textarea:visible').first();
@@ -131,18 +76,26 @@ async function send(page: Page, text: string) {
 const options = (page: Page) => page.getByRole('group', { name: '回答当前问题' }).getByRole('button');
 const choices = (page: Page) => page.getByRole('group', { name: '选择图标方案' }).getByRole('button');
 
-for (const [label, n] of [['点选', 2], ['手机文字', 3], ['明确三枚', 3], ['明确四枚', 4], ['超限', 5]] as const) {
+// 末列是上游依次收到的全部调用。等待回答时只判断过一次，点选直接出图，文字答数和明确枚数都要先复核。
+for (const [label, n, calls] of [
+  ['点选', 2, 'action icons'],
+  ['手机文字', 3, 'action action verify icons'],
+  ['明确三枚', 3, 'action verify icons'],
+  ['明确四枚', 4, 'action verify icons'],
+  ['超限', 5, 'action'],
+] as const) {
   test(label, async ({ page }) => {
     await send(page, label.includes('明确') || n === 5 ? '生成' + n + '枚太阳图标' : '帮我生成太阳图标');
     if (!label.includes('明确')) {
       await expect(options(page)).toHaveText(['1 枚', '2 枚', '3 枚', '4 枚']);
-      expect(counts).toEqual([]);
+      expect(mock.stages()).toBe('action');
       if (n === 5) return await expect(page.getByText(/每轮最多生成/)).toBeVisible();
       if (n === 2) await options(page).nth(1).press('Enter');
       else await send(page, '做三枚');
     }
     await expect(choices(page)).toHaveCount(n);
-    expect(counts).toEqual([n]);
+    expect(mock.stages()).toBe(calls);
+    expect(mock.drawn()).toEqual([n]);
   });
 }
 
@@ -154,13 +107,13 @@ for (const label of ['桌面聊天', '手机聊天']) {
     else await send(page, '蓝绿');
     await expect(page.getByText('配色已了解')).toBeVisible();
     await expect(options(page)).toHaveCount(0);
-    expect(counts).toEqual([0, 0]);
+    expect(mock.stages()).toBe('action action reply');
   });
 }
 
 for (const device of ['桌面', '手机']) test(device + '断流保留去重补缺', async ({ page }) => {
   async function checkSelection(n: number) {
-    await expect(choices(page).locator('b')).toHaveText(ICONS.slice(0, n).map(icon => icon.name!));
+    await expect(choices(page).locator('b')).toHaveText(ICONS.slice(0, n).map(icon => icon.name + ' · V1'));
     await expect(choices(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(choices(page).nth(1)).toContainText('当前画布');
   }
@@ -176,16 +129,21 @@ for (const device of ['桌面', '手机']) test(device + '断流保留去重补�
   }
   await expect(choices(page)).toHaveCount(4);
   await checkSelection(4);
-  expect(counts).toEqual([4, 2, 1]);
+  expect(mock.drawn()).toEqual([4, 2, 1]);
 });
 
 test('停止再发', async ({ page }) => {
   await send(page, '如何配色？');
-  await expect.poll(() => counts.length).toBe(1);
+  await expect(page.getByText('工具类图标先定一个主色')).toBeVisible();
   await page.getByRole('button', { name: /停止/ }).first().click();
-  await expect.poll(() => aborted).toBe(true);
+  await expect.poll(() => mock.aborted).toBe(1);
+  await expect(page.getByText('（未完成）')).toBeVisible();
   await send(page, '蓝色如何？');
   await expect(page.getByText('配色已了解')).toBeVisible();
+  // 停在半句的回答也要带给模型，并注明没有说完。
+  expect(mock.stages()).toBe('action reply action reply');
+  expect(mock.calls[2]!.raw).toContain('工具类图标先定一个主色');
+  expect(mock.calls[2]!.raw).toContain('没有说完');
 });
 
 test('尺寸不作为数量', async ({ page }) => {
@@ -193,21 +151,20 @@ test('尺寸不作为数量', async ({ page }) => {
   await send(page, prompt);
   await expect(options(page)).toHaveText(['1 枚', '2 枚', '3 枚', '4 枚']);
   await expect(page.getByText(/每轮最多生成/)).toHaveCount(0);
-  expect(counts).toEqual([]);
-  expect(upstreamBodies).toHaveLength(0);
+  expect(mock.stages()).toBe('action');
   await options(page).nth(1).click();
   await expect(choices(page)).toHaveCount(2);
-  expect(counts).toEqual([2]);
-  expect(upstreamBodies).toEqual([expect.stringContaining(prompt)]);
+  expect(mock.stages()).toBe('action icons');
+  expect(mock.calls[1]).toMatchObject({ count: 2, text: prompt });
 });
 
 test('配色数量不覆盖明确枚数', async ({ page }) => {
   const prompt = '帮我生成三种配色的四枚太阳图标';
   await send(page, prompt);
-  await expect.poll(() => counts.slice()).toEqual([4]);
   await expect(choices(page)).toHaveCount(4);
   await expect(options(page)).toHaveCount(0);
-  expect(upstreamBodies).toEqual([expect.stringContaining(prompt)]);
+  expect(mock.stages()).toBe('action verify icons');
+  expect(mock.calls[2]).toMatchObject({ count: 4, text: prompt });
 });
 
 test('编辑对比放弃再接受', async ({ page }) => {
@@ -221,4 +178,38 @@ test('编辑对比放弃再接受', async ({ page }) => {
     await expect(page.getByTestId('ai-region-compare')).toHaveCount(0);
     await expect(page.getByTestId('ai-canvas').locator('path[fill="#ff0000" i]')).toHaveCount(action === '接受修改' ? 1 : 0);
   }
+});
+
+// 模拟上游的地址不在模型目录里，只有和原厂同名的模型能查到总量，用来核对已知与未知之间的切换。
+for (const device of ['桌面', '手机']) test(device + '切换模型时用量一起更新', async ({ page }) => {
+  const known = 'm4' + Date.now();
+  await enableAiMock(page, mock, known, 'MiniMax-M4');
+  await page.reload();
+  await page.getByTestId('wb-ai-create-btn').click();
+  const trigger = page.getByTestId('ai-context-trigger');
+  const panel = page.getByTestId('ai-context-panel');
+  async function expectUsage(used: string, total: string, left: string | RegExp) {
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const kpis = panel.locator('.kpis div');
+    await expect(kpis.nth(0)).toContainText('预计已用');
+    await expect(kpis.nth(0)).toContainText(used);
+    await expect(kpis.nth(1)).toContainText('总容量');
+    await expect(kpis.nth(1)).toContainText(total);
+    await expect(kpis.nth(2)).toContainText('预计剩余');
+    await expect(kpis.nth(2)).toContainText(left);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+  }
+  async function pick(name: string | RegExp) {
+    await page.getByRole('combobox', { name: '选择模型' }).click();
+    await page.getByRole('option', { name }).last().click();
+  }
+  await expectUsage('不足 1%', '1M', /98\d\.\dK/);
+  await pick(/^qa/);
+  await expectUsage('占比未知', '未知', '未知');
+  await pick(known);
+  await expectUsage('不足 1%', '1M', /98\d\.\dK/);
 });

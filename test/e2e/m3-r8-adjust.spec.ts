@@ -1,5 +1,5 @@
-import { createServer, type Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { enableAiMock, startAiMock, type AiMock } from './ai-mock.js';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
 
@@ -32,62 +32,17 @@ async function login(page: Page): Promise<void> {
 
 test.describe.configure({ mode: 'default' });
 
-let mock: Server;
-let mockBase = '';
+let mock: AiMock;
 let projectId = '';
 let iconId = '';
-const efforts: Array<string | undefined> = [];
 
 test.beforeAll(async () => {
-  mock = createServer((req, res) => {
-    if (req.method === 'GET' && req.url === '/api/tags') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ models: [{ name: 'r8-local' }] }));
-      return;
-    }
-    if (req.method === 'POST' && req.url === '/api/chat') {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', () => {
-        const body = JSON.parse(raw || '{}') as { messages?: Array<{ content?: string }>; reasoning_effort?: string };
-        efforts.push(body.reasoning_effort);
-        const prompt = (body.messages ?? []).map((m) => m.content ?? '').join('\n');
-        const svg = prompt.includes('越界测试') ? OUTSIDE_SVG : EDITED_SVG;
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ message: { content: JSON.stringify({ summary: '左侧方块改为圆形', svg }) } }));
-      });
-      return;
-    }
-    res.writeHead(404);
-    res.end('missing');
-  });
-  await new Promise<void>((resolve) => mock.listen(0, '127.0.0.1', resolve));
-  const addr = mock.address();
-  if (!addr || typeof addr === 'string') throw new Error('mock 未监听');
-  mockBase = 'http://127.0.0.1:' + addr.port;
+  const edits: Record<string, string> = { '把左侧方块改成圆形': EDITED_SVG, '越界测试 改动右侧': OUTSIDE_SVG };
+  mock = await startAiMock(({ stage, text }) => stage === 'action' && edits[text]
+    ? { action: 'edit', summary: '左侧方块改为圆形', svg: edits[text] } : undefined);
 });
 
-test.afterAll(async () => {
-  await new Promise<void>((resolve) => mock.close(() => resolve()));
-});
-
-async function catalog(page: Page) {
-  const res = await page.request.get('/api/admin/ai-config/catalog');
-  expect(res.status()).toBe(200);
-  return (await res.json()) as {
-    revision: number;
-    connections: Array<{ id: string; name: string; models: Array<{ key: string }> }>;
-  };
-}
-
-async function mutate(page: Page, change: Record<string, unknown>) {
-  const current = await catalog(page);
-  const res = await page.request.post('/api/admin/ai-config/catalog', {
-    data: { revision: current.revision, change },
-  });
-  expect(res.status(), await res.text()).toBe(200);
-  return (await res.json()) as Awaited<ReturnType<typeof catalog>>;
-}
+test.afterAll(() => mock.close());
 
 async function selectLeftRegion(page: Page) {
   const canvas = page.getByLabel('图标画布，方向键微调');
@@ -104,26 +59,7 @@ async function selectLeftRegion(page: Page) {
 
 test('M3-R8-01: 已有图标局部调整的框选提案、放弃、接受、撤销与保存冲突', async ({ page }) => {
   await login(page);
-  const added = await mutate(page, {
-    action: 'connection',
-    name: 'R8 本地模拟',
-    mode: 'local',
-    provider: 'ollama',
-    baseUrl: mockBase,
-  });
-  const conn = added.connections.find((c) => c.name === 'R8 本地模拟');
-  expect(conn).toBeTruthy();
-  const withModel = await mutate(page, {
-    action: 'add',
-    connectionId: conn!.id,
-    model: 'r8-local',
-    displayName: 'R8 局部模型',
-    initial: null,
-  });
-  const model = withModel.connections.find((c) => c.id === conn!.id)!.models[0]!;
-  await mutate(page, { action: 'test', key: model.key });
-  await mutate(page, { action: 'enable', key: model.key, enabled: true, makeDefault: true });
-  await mutate(page, { action: 'service', enabled: true });
+  await enableAiMock(page, mock, 'R8 局部模型');
 
   const project = await page.request.post('/api/projects', {
     data: { name: 'R8 局部调整库', slug: 'r8-adjust', description: '第 8 轮' },
@@ -146,12 +82,12 @@ test('M3-R8-01: 已有图标局部调整的框选提案、放弃、接受、撤�
     await page.getByRole('option', { name: 'R8 局部模型' }).click();
     await expect(picker).toContainText('R8 局部模型');
   } else {
-    await expect(page.getByText('R8 局部模型')).toBeVisible();
+    await expect(page.locator('.picker .single')).toHaveText('R8 局部模型');
   }
 
   await selectLeftRegion(page);
   await page.getByPlaceholder('描述选区内要修改的内容').fill('把左侧方块改成圆形');
-  await page.getByRole('button', { name: '重绘选区' }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
   await expect(page.getByRole('button', { name: '接受修改' }).first()).toBeVisible();
   await expect(page.getByTestId('ai-region-compare')).toBeVisible();
 
@@ -163,13 +99,13 @@ test('M3-R8-01: 已有图标局部调整的框选提案、放弃、接受、撤�
 
   await selectLeftRegion(page);
   await page.getByPlaceholder('描述选区内要修改的内容').fill('越界测试 改动右侧');
-  await page.getByRole('button', { name: '重绘选区' }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(/超出了选区|原图已保留/);
   await expect(page.getByRole('button', { name: '接受修改' })).toHaveCount(0);
 
   await selectLeftRegion(page);
   await page.getByPlaceholder('描述选区内要修改的内容').fill('把左侧方块改成圆形');
-  await page.getByRole('button', { name: '重绘选区' }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
   await expect(page.getByRole('button', { name: '接受修改' }).first()).toBeVisible();
   await page.getByRole('button', { name: '接受修改' }).first().click();
   await expect(page.getByRole('button', { name: '接受修改' })).toHaveCount(0);

@@ -2,6 +2,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
+import { draw, enableAiMock, line, startAiMock, type AiMock } from './ai-mock.js';
 
 const ADMIN = { username: 'admin', displayName: '管理员', password: 'secret123' };
 
@@ -37,7 +38,13 @@ async function createProjectViaApi(
   return body.project;
 }
 
+let mock: AiMock | undefined;
+
 test.beforeEach(async ({ page }) => ensureAdminLoggedIn(page));
+test.afterEach(() => {
+  mock?.close();
+  mock = undefined;
+});
 
 async function draft(page: Page) {
   const p = await createProjectViaApi(page, '六期验收', 'qa-' + Date.now());
@@ -167,54 +174,32 @@ async function mockStatus(page: Page) {
 }
 
 test('08/09 模拟公开摘要和聊天，07 多色候选', async ({ page }) => {
-  await mockStatus(page);
-  let calls = 0;
   const svg =
     '<svg viewBox="0 0 24 24"><path fill="#ff0000" d="M1 1h8v8H1z"/><path fill="#0000ff" d="M12 12h8v8h-8z"/></svg>';
-  await page.route('**/api/ai/generate', (r) => {
-    const events =
-      ++calls === 1
-        ? [
-            { type: 'reasoning', text: '本轮只讨论天气' },
-            { type: 'reply', text: '晴天适合散步' },
-          ]
-        : [
-            { type: 'concept', text: '双色方形' },
-            {
-              type: 'candidate',
-              candidate: {
-                id: 'qa',
-                name: '双色方形',
-                svg,
-                suggestedSlug: 'qa-square',
-                pathLength: 40,
-                repaired: false,
-              },
-            },
-          ];
-    return r.fulfill({
-      contentType: 'text/event-stream',
-      body: [
-        { type: 'started' },
-        ...events,
-        { type: 'done', mode: calls === 1 ? 'reply' : 'generate', rejectedCount: 0 },
-      ]
-        .map((e) => 'data: ' + JSON.stringify(e) + '\n\n')
-        .join(''),
-    });
+  mock = await startAiMock(({ stage, text }, res) => {
+    if (stage === 'action' && text.includes('一枚')) return draw(1);
+    if (stage === 'icons') return { candidates: [{ name: '双色方形', svg }] };
+    if (stage === 'reply') {
+      res.write(line({ reasoning_summary: '本轮只讨论天气' }));
+      return '晴天适合散步';
+    }
   });
+  await enableAiMock(page, mock, 'm6-chat' + Date.now());
   await draft(page);
   await page.getByTestId('wb-ai-create-btn').click();
   const field = page.locator('textarea:visible').first();
   await field.fill('晴天适合做什么？');
   await field.press('Enter');
   await expect(page.getByTestId('ai-chat-turn')).toContainText('晴天适合散步');
-  await expect(page.getByTestId('ai-reasoning-summary')).toContainText('本轮只讨论天气');
-  await field.fill('生成红蓝双色方形图标');
+  const thinking = page.getByTestId('ai-process-thinking').last();
+  await expect(thinking.locator('button')).toHaveAttribute('aria-expanded', 'false');
+  await thinking.locator('button').click();
+  await expect(thinking).toContainText('本轮只讨论天气');
+  await field.fill('生成一枚红蓝双色方形图标');
   await field.press('Enter');
   await expect(page.locator('svg path[fill="#ff0000" i]').first()).toBeAttached();
   await expect(page.locator('svg path[fill="#0000ff" i]').first()).toBeAttached();
-  expect(calls).toBe(2);
+  expect(mock.stages()).toBe('action reply action verify icons');
 });
 
 test('10 登录点按并发和减少动态效果', async ({ page, context }) => {
@@ -431,7 +416,6 @@ test('04/11 普通成员权限和版本已读持久化', async ({ page, browser 
 });
 
 test('07 单色改双色，模拟提案、真实保存并检查画布和草稿', async ({ page }) => {
-  await mockStatus(page);
   const id = await draft(page);
   const mono = '<svg viewBox="0 0 24 24"><path d="M1 1h8v8H1z"/><path d="M12 12h8v8h-8z"/></svg>';
   const svg = mono.replace('<path d', '<path fill="#ff0000" d').replace('<path d', '<path fill="#0000ff" d');
@@ -439,26 +423,17 @@ test('07 单色改双色，模拟提案、真实保存并检查画布和草稿',
     data: { slug: 'qa-mono', displayName: '双块', svg: mono, keywords: [] },
   });
   expect(response.status()).toBe(201);
+  mock = await startAiMock(({ stage, text }) => stage === 'action' && text.includes('左上改红')
+    ? { action: 'edit', svg, summary: '保留轮廓，改红蓝双色' } : undefined);
+  await enableAiMock(page, mock, 'm6-edit' + Date.now());
   await page.reload();
-  await page.route('**/api/ai/edit-icon', (r) =>
-    r.fulfill({
-      contentType: 'text/event-stream',
-      body: [
-        { type: 'started' },
-        { type: 'proposal', svg, summary: '保留轮廓，改红蓝双色', repaired: false },
-        { type: 'done', mode: 'edit', rejectedCount: 0 },
-      ]
-        .map((e) => 'data: ' + JSON.stringify(e) + '\n\n')
-        .join(''),
-    }),
-  );
   await page.locator('.specimen-stage').click();
   await page.getByTestId('inspector-ai-adjust-btn').click();
   const field = page.locator('textarea:visible').first();
   await field.fill('保留形状，左上改红、右下改蓝');
   await field.press('Enter');
   await page.locator('button:visible').filter({ hasText: '接受修改' }).first().click();
-  await expect(page.getByTestId('ai-reasoning-summary')).toHaveCount(0);
+  await expect(page.getByTestId('ai-process-thinking')).toHaveCount(0);
   await expect(page.getByTestId('ai-canvas').locator('[fill="#ff0000" i]').first()).toBeAttached();
   await page.getByText('保存到草稿', { exact: true }).click();
   await expect(page.getByText('已保存到草稿', { exact: true }).first()).toBeVisible();

@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
 import { mkdirSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { clearAiCatalog, draw, ICONS, line, startAiMock, type AiMock } from './ai-mock.js';
 
 const SHOTS_DIR =
   process.env.M5_SHOTS_DIR ??
@@ -132,17 +132,9 @@ function parseIcoSizes(buf: Buffer): Array<{ width: number; height: number }> {
   return sizes;
 }
 
-const SIMPLE_ICONS = [
-  ['火箭', 'M12 2c3 3 4 7 4 11l-4 4-4-4c0-4 1-8 4-11z'],
-  ['星标', 'M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z'],
-].map(([name, d]) => ({
-  name,
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${d}" fill="currentColor"/></svg>`,
-}));
-
-let aiMock: Server;
-let aiMockBase = '';
-let stopRequestedEarly = 0;
+let aiMock: AiMock;
+// 为 false 时模型只会画图，答不了对话。
+let canChat = false;
 
 let pubProjectId = '';
 let draftProjectId = '';
@@ -216,65 +208,18 @@ async function checkNoHorizontalOverflow(page: Page, label: string): Promise<voi
 test.describe.configure({ mode: 'default' });
 
 test.beforeAll(async () => {
-  aiMock = createServer((req, res) => {
-    console.log('[AI-MOCK]', req.method, req.url);
-    if (req.method === 'GET' && req.url === '/api/tags') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ models: [{ name: 'm5-icon-model' }] }));
-      return;
+  aiMock = await startAiMock(({ stage, text }, res) => {
+    if (!canChat) return { candidates: ICONS.slice(0, 1) };
+    if (stage === 'action' && text.includes('两枚')) return draw(2);
+    if (stage === 'action' && text.includes('一枚')) return draw(1);
+    if (stage === 'icons' && text.includes('中断停止')) {
+      res.write(line('{"candidates":['));
+      return null;
     }
-    if (req.method === 'POST' && req.url === '/api/chat') {
-      let raw = '';
-      req.on('data', (c) => (raw += c));
-      req.on('end', () => {
-        console.log('[AI-MOCK] body:', raw.slice(0, 260));
-        const body = JSON.parse(raw || '{}') as { stream?: boolean; messages?: Array<{ content?: string }> };
-        const prompt = (body.messages ?? []).map((m) => m.content ?? '').join('\n');
-        if (!body.stream) {
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ message: { content: JSON.stringify({ candidates: [SIMPLE_ICONS[0]] }) } }));
-          return;
-        }
-        if (prompt.includes('触发失败')) {
-          // NOTE: header not yet sent
-          res.destroy();
-          return;
-        }
-        res.writeHead(200, { 'content-type': 'application/x-ndjson' });
-        const line = (content: string, done = false) =>
-          JSON.stringify({ message: { content }, done }) + '\n';
-
-        if (prompt.includes('中断停止')) {
-          res.write(line(JSON.stringify({ concept: '先返回第一枚', candidates: [SIMPLE_ICONS[0]] }).slice(0, -2)));
-          const timer = setTimeout(() => {
-            res.write(line('', true));
-            res.end();
-          }, 15_000);
-          res.on('close', () => {
-            if (!res.writableEnded) stopRequestedEarly += 1;
-            clearTimeout(timer);
-          });
-          return;
-        }
-        const countMatch = prompt.match(/生成\s*2|画两枚/);
-        const candidates = countMatch ? SIMPLE_ICONS : [SIMPLE_ICONS[0]!];
-        res.write(line(JSON.stringify({ concept: '简洁几何线条构思。', candidates })));
-        res.end(line('', true));
-      });
-      return;
-    }
-    res.writeHead(404);
-    res.end();
   });
-  await new Promise<void>((resolve) => aiMock.listen(0, '127.0.0.1', resolve));
-  const addr = aiMock.address();
-  if (!addr || typeof addr === 'string') throw new Error('AI mock failed');
-  aiMockBase = `http://127.0.0.1:${addr.port}`;
 });
 
-test.afterAll(async () => {
-  await new Promise<void>((resolve) => aiMock?.close(() => resolve()));
-});
+test.afterAll(() => aiMock.close());
 
 test('M5-01 初始化、登录点阵字标、favicon 与主题联动', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -764,6 +709,7 @@ test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginAs(page, ADMIN.username, ADMIN.password);
   if (!pubProjectId || !draftProjectId) await seedExamples(page);
+  await clearAiCatalog(page);
   await page.goto('/admin?tab=ai');
   await expect(page.getByTestId('admin-ai-config')).toBeVisible();
 
@@ -783,7 +729,7 @@ test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) =
   await dialog.getByLabel('名称').fill('本地测试Ollama');
   await dialog.getByLabel('接口类型').click();
   await page.getByRole('option', { name: /Ollama/ }).click();
-  await dialog.getByLabel(/Base URL/).fill(aiMockBase);
+  await dialog.getByLabel(/Base URL/).fill(aiMock.url);
   await dialog.getByTestId('ai-dialog-submit-btn').click();
   await expect(dialog).toBeHidden();
 
@@ -795,20 +741,40 @@ test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) =
   await modelDialog.getByLabel(/显示名称/).fill('M5 测试模型');
   await modelDialog.getByTestId('ai-dialog-submit-btn').click();
   await expect(modelDialog).toBeHidden();
+  // 只会画图、答不了对话的模型不能启用，并写明原因。
+  const enableButton = page.getByRole('button', { name: '启用并设为默认' });
   await page.getByRole('button', { name: '测试连接' }).click();
-  await expect(page.getByText('连接成功')).toBeVisible({ timeout: 10000 });
-  await page.getByRole('button', { name: '启用并设为默认' }).click();
+  await expect(page.getByText('连接成功，对话检测失败')).toBeVisible();
+  await expect(enableButton).toBeDisabled();
+  canChat = true;
+  await page.getByRole('button', { name: '测试连接' }).click();
+  await expect(page.getByText('连接成功', { exact: true })).toBeVisible();
+  await enableButton.click();
   await page.getByRole('switch', { name: '全局服务' }).click();
   await expect(page.getByRole('switch', { name: '全局服务' })).toHaveAttribute('aria-checked', 'true');
 
   // Navigate to workbench draft, set context, launch full-page AI Studio
   await page.goto(`/workbench/${draftProjectId}/draft`);
   await page.getByTestId('wb-search-input').fill('secret');
+  // AI 已启用时，「添加图标」菜单应在四个导入来源之后出现「AI 创作」，返回时焦点回到「添加图标」。
+  await page.getByTestId('wb-add-icon-btn').click();
+  const enabledMenuItems = page.locator('[role="menuitem"]');
+  await expect(enabledMenuItems).toHaveCount(5);
+  expect((await enabledMenuItems.allTextContents()).map((s) => s.trim())).toEqual([
+    '导入 SVG',
+    '外部图库',
+    '从其他项目导入',
+    '自定义图库',
+    'AI 创作',
+  ]);
+  await enabledMenuItems.nth(4).click();
+  await expect(page.getByTestId('wb-creator-back-btn')).toBeVisible();
+  await page.getByTestId('wb-creator-back-btn').click();
+  await expect(page.getByTestId('wb-add-icon-btn')).toBeFocused();
   await page.getByTestId('wb-ai-create-btn').click();
   await expect(page.getByTestId('wb-creator-back-btn')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0); // full page, NOT modal
 
-  // Default 1 candidate
   await page.screenshot({ path: shot('19-ai-studio-slate-1440.png') });
 
   // Switch theme to terracotta dark inside AI studio
@@ -820,9 +786,8 @@ test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) =
   await page.screenshot({ path: shot('20-ai-studio-terracotta-dark-1440.png') });
 
   // Generate 2 candidates
-  await page.getByRole('group', { name: '生成数量' }).getByRole('button', { name: '2', exact: true }).click();
   await page.getByLabel('图标描述').fill('画两枚火箭图标');
-  await page.getByRole('button', { name: '生成图标' }).click();
+  await page.getByRole('button', { name: '发送', exact: true }).click();
   await expect(page.locator('.choices button').first()).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.choices button')).toHaveCount(2);
 
@@ -849,18 +814,20 @@ test('M5-05 平台 AI 配置与独立整页 AI 多轮创作', async ({ page }) =
 
   // Test error & stop
   await page.getByRole('button', { name: '新创作' }).click();
-  await page.getByLabel('图标描述').fill('中断停止测试');
-  await page.getByRole('button', { name: '生成图标' }).click();
-  await page.getByRole('dialog', { name: '开始新创作？' }).getByRole('button', { name: '确认生成' }).click();
-  await expect(page.getByRole('button', { name: /停止/ })).toBeVisible({ timeout: 5000 });
-  await page.getByRole('button', { name: /停止/ }).click();
-  await expect.poll(() => stopRequestedEarly).toBeGreaterThanOrEqual(0);
+  await page.getByLabel('图标描述').fill('画一枚中断停止测试图标');
+  await page.getByRole('button', { name: '发送', exact: true }).click();
+  await page.getByRole('button', { name: '确认生成' }).click();
+  await expect.poll(() => aiMock.drawn()).toEqual([2, 1]);
+  await page.getByRole('button', { name: /停止/ }).first().click();
+  await expect.poll(() => aiMock.aborted).toBe(1);
 
   // Reset theme & return to draft, verifying search context restored
   await page.keyboard.press('Shift+D');
   await page.keyboard.press('1');
   await page.getByTestId('wb-creator-back-btn').click();
-  await page.getByRole('dialog', { name: '保留本次修改？' }).getByRole('button', { name: '放弃修改' }).click();
+  const leaveDialog = page.getByRole('dialog', { name: '确定离开 AI 创作？' });
+  await expect(leaveDialog.getByRole('button', { name: '继续创作' })).toBeVisible();
+  await leaveDialog.getByRole('button', { name: '放弃并离开' }).click();
   await expect(page.getByTestId('wb-search-input')).toHaveValue('secret');
 });
 
