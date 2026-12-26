@@ -1,6 +1,7 @@
-import { prepareContext, background } from './context.js';
+import { prepareContext } from './context.js';
 import { actionPrompt, resolveAction } from './model-action.js';
 import {
+  background, modelHistory, canvasPrompt, conversationPrompt, estimateMessage,
   ERROR_CODES,
   replacementQuestion,
   type AiDecision,
@@ -48,12 +49,6 @@ import {
 
 import { createCatalog } from './catalog.js';
 import { computeGraphicHash, initStrokeOutline } from '@rinova/svg-engine';
-
-// 对话和编辑共用公开历史，避免裸 Markdown 被当作上游输出范例。
-function modelHistory(messages: AiGenerateInput['messages']) {
-  return messages?.map(m => m.role === 'assistant'
-    ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
-}
 
 export interface AiService {
   getCatalog(): AiCatalog;
@@ -159,11 +154,41 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
 
 const TEST_ICON_SYSTEM_PROMPT = buildIconPrompt('test');
 
+function canvasInstructions(jsonOnly: boolean, region: boolean, chatOnly = false) {
+  const instructions = chatOnly ? ['当前仅讨论，不修改画布。'] : [
+    '只有当用户明确要求修改或为当前图标上色时，才在当前 SVG 基础上按要求修改：支持直接将单色图标改为多色或调整配色，严格保留用户未要求改变的轮廓、比例、内部形状以及透明背景（保留 fill="none"，不要添加背景底板）。',
+  ];
+  if (region) {
+    instructions.push('修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。');
+  }
+  return actionPrompt(true, chatOnly, jsonOnly) + '\n' + instructions.join('\n') + (chatOnly ? '' : '\n' + buildIconPrompt('edit'));
+}
+
+// 只公开正常对话各模式的估算量，系统指令始终留在服务端。
+function instructionTokens(jsonOnly: boolean) {
+  return {
+    create: estimateMessage(actionPrompt(false, false, jsonOnly)),
+    discussion: estimateMessage(actionPrompt(false, true, jsonOnly)),
+    canvas: estimateMessage(canvasInstructions(jsonOnly, false)),
+    region: estimateMessage(canvasInstructions(jsonOnly, true)),
+    canvasDiscussion: estimateMessage(canvasInstructions(jsonOnly, false, true)),
+    regionDiscussion: estimateMessage(canvasInstructions(jsonOnly, true, true)),
+  };
+}
+
 export function createAiService(deps: AiServiceDeps): AiService {
   const { orm, fetchFn } = deps;
   const catalog = createCatalog(deps, TEST_ICON_SYSTEM_PROMPT);
   return {
     ...catalog,
+    getPublicStatus() {
+      const status = catalog.getPublicStatus();
+      const standard = instructionTokens(false);
+      const jsonOnly = instructionTokens(true);
+      return { ...status, models: status.models?.map(m => ({
+        ...m, instructionTokens: m.provider === 'ollama' ? jsonOnly : standard,
+      })) };
+    },
     async generateCandidates(
       input: AiGenerateInput,
       signal = new AbortController().signal,
@@ -228,8 +253,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       } else {
         const decisionRequest = await prepareContext(input, {
           ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly, stored.provider === 'ollama'),
-          userPrompt: JSON.stringify({ pendingRequest: input.answer ? input.prompt : undefined,
-            latestUserMessage: input.answer ?? input.prompt, answeringCountQuestion: input.answer !== undefined }),
+          userPrompt: conversationPrompt(input.prompt, input.answer),
         }, fetchFn, emit);
         const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
         metrics?.report?.('decision');
@@ -468,19 +492,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         );
       }
 
-      const instructions = input.chatOnly ? ['当前仅讨论，不修改画布。'] : [
-        '只有当用户明确要求修改或为当前图标上色时，才在当前 SVG 基础上按要求修改：支持直接将单色图标改为多色或调整配色，严格保留用户未要求改变的轮廓、比例、内部形状以及透明背景（保留 fill="none"，不要添加背景底板）。',
-      ];
-      if ('selection' in input) {
-        instructions.push('修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。');
-      }
-      const userPrompt = [
-        '当前画布上的 24x24 SVG 原稿如下：',
-        baseValidated.svg,
-        ...('selection' in input ? ['用户框选了局部区域：' + JSON.stringify(input.selection)] : []),
-        `用户输入：${input.prompt}`,
-      ].join('\n\n');
-
+      const userPrompt = canvasPrompt(baseValidated.svg, input.prompt, 'selection' in input ? input.selection : undefined);
       const request = {
         metrics,
         task: input.chatOnly ? 'chat' as const : 'edit' as const,
@@ -491,7 +503,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         messages: modelHistory(input.messages),
         signal,
         reasoningEffort: input.reasoningEffort,
-        systemPrompt: actionPrompt(true, input.chatOnly, stored.provider === 'ollama') + '\n' + instructions.join('\n') + (input.chatOnly ? '' : '\n' + buildIconPrompt('edit')),
+        systemPrompt: canvasInstructions(stored.provider === 'ollama', 'selection' in input, !!input.chatOnly),
         userPrompt,
       };
 

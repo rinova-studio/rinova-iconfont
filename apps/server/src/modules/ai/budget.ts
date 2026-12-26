@@ -1,3 +1,4 @@
+import { estimateMessage } from '@rinova/shared';
 import { z } from 'zod';
 import type { AiCompletionRequest } from './provider.js';
 
@@ -19,7 +20,7 @@ export function planBudget(req: AiCompletionRequest, config = process.env.RINOVA
   const limits = modelLimits(req, config);
   const task = req.task ?? (req.generationCount ? 'generate' : 'test');
   const messages = [req.systemPrompt, ...(req.messages ?? []).map(m => m.content), req.userPrompt];
-  const estimatedInput = messages.reduce((n, s) => n + 6 + Math.ceil(Buffer.byteLength(s) / 2), 0);
+  const estimatedInput = messages.reduce((n, s) => n + estimateMessage(s), 0);
   // 估算正文、结构收尾和推理分别占用的空间，保持模型配置可覆盖。
   const body = task === 'generate' ? 2048 * (req.generationCount ?? 1)
     : task === 'edit' ? Math.max(2048, Math.ceil(Buffer.byteLength(req.userPrompt) / 2))

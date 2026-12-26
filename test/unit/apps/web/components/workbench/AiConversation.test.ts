@@ -105,12 +105,17 @@ it('按 UTF-16 对齐围栏和 CRLF 换行后的行列，分片边界定位下�
   expect(estimated.error).toMatchObject({ estimated: true, raw: { offset: invalid.lastIndexOf('o') } });
 });
 
-it('用量环和选择器同排，未知容量保留细实线，仅真实输入叠加单段弧，详情区分参考与配置', () => {
+it('用量环和选择器同排，未知容量保留细实线，会话估算叠加单段弧，详情区分参考与配置', () => {
   const controls = conversationSource.split('<div class="options">')[1]!.split('<slot name="options"')[0]!;
   expect(controls).toContain('class="context-ring"');
   expect(controls).toContain('上下文容量未知');
   expect(controls.match(/<circle[^>]+\/>/g)?.[0]).not.toContain('dash');
-  expect(controls).toContain('meter.measured && meter.ratio != null');
+  expect(controls).toContain('meter.ratio != null');
+  expect(controls).toContain('class="context-info" side="top"');
+  expect(controls).toContain('PopoverPortal');
+  expect(controls).not.toContain('cacheLabel');
+  expect(workspaceSource).not.toContain('requestContext.usage');
+  expect(conversationSource.indexOf('<slot name="options"')).toBeLessThan(conversationSource.indexOf('class="send stopping"'));
   expect(controls).toContain('stroke-dasharray="100"');
   expect(conversationSource).toContain('渠道实际上限未知');
   expect(conversationSource).toContain('部署配置');

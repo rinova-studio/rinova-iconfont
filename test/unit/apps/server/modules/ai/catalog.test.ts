@@ -57,6 +57,10 @@ it('读取旧记录不写库，保留关闭态与密文，成员看不到端点'
   await change({ action: 'enable', key: 'legacy', enabled: true, makeDefault: true });
   expect(service.getPublicStatus().enabled).toBe(false);
   await change({ action: 'service', enabled: true });
+  const counts = service.getPublicStatus().models?.[0]?.instructionTokens!;
+  expect(counts.create).toBeGreaterThan(0);
+  expect(counts.region).toBeGreaterThan(counts.canvas);
+  expect(Object.values(counts).every(Number.isInteger)).toBe(true);
   expect(service.getPublicStatus().models?.[0]?.contextReference).toMatchObject({ provider: 'openai', match: 'endpoint' });
   expect(JSON.stringify(service.getPublicStatus())).not.toMatch(/https|apiKey|sk-original/i);
   expect(JSON.stringify(service.getCatalog())).not.toMatch(/sk-original|encryptedApiKey/);

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { AiChoice, AiMemory, AiUsage } from '@rinova/shared';
-import { cacheLabel, contextMeter } from './ai-context';
+import { PopoverRoot, PopoverContent, PopoverPortal, PopoverTrigger } from 'reka-ui';
+import type { AiChoice, AiMemory } from '@rinova/shared';
+import { tokenLabel, contextMeter, type estimateContext } from './ai-context';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
@@ -22,7 +23,7 @@ const props = withDefaults(
     subjectName?: string;
     preTurns?: ChatTurn[];
     contextMemory?: AiMemory;
-    contextUsage?: AiUsage;
+    contextEstimate?: ReturnType<typeof estimateContext>;
     contextLimit?: number;
     contextReference?: AiChoice['contextReference'];
     pendingTopic?: string;
@@ -222,9 +223,14 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('scroll', viewport);
 });
 const contextOpen = ref(false);
-const reference = computed(() => props.contextUsage?.capacity || props.contextLimit ? undefined : props.contextReference);
-const meter = computed(() => contextMeter(props.contextUsage, props.contextLimit ?? reference.value?.context));
-const taskNames = { chat: '对话判断', edit: '画布', recheck: '重新判断', verify: '数量复核', generate: '候选生成', summary: '摘要' };
+const hintsOpen = ref(false);
+const reference = computed(() => props.contextLimit ? undefined : props.contextReference);
+const meter = computed(() => contextMeter(props.contextEstimate, props.contextLimit ?? reference.value?.context));
+const breakdown = computed(() => [
+  { name: '指令与工具', value: meter.value.instructions },
+  { name: '对话', value: meter.value.conversation },
+  { name: '剩余', value: meter.value.remaining },
+]);
 </script>
 <template>
   <aside class="talk">
@@ -451,36 +457,6 @@ const taskNames = { chat: '对话判断', edit: '画布', recheck: '重新判断
     </div>
     <slot name="diagnostics" />
     <div class="composer" ref="composer">
-      <div class="hints">
-        <slot name="hints">
-          <button
-            v-for="s in suggestions"
-            :key="s"
-            :disabled="busy || blocked || !!comparing || draft.length + s.length >= 400"
-            @click="suggest(s)"
-          >
-            ＋ {{ s }}
-          </button>
-        </slot>
-      </div>
-      <section v-if="contextOpen" class="context-info" aria-label="本轮上下文">
-        <b>上下文 · {{ contextUsage ? taskNames[contextUsage.task] + '，调用 ' + contextUsage.call : '还未调用' }}</b>
-        <p>已用输入 {{ meter.used ?? '未知' }} {{ meter.measured ? '（渠道上报）' : meter.used != null ? '（估算）' : '' }}
-          / 总容量 {{ meter.total ?? '未知' }} token{{ reference ? '（标称）' : meter.total ? '（部署配置）' : '' }}</p>
-        <p v-if="reference">models.dev · {{ reference.provider }} · {{ reference.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考' }}
-          · 记录更新 {{ reference.updated ?? '未知' }} · 快照 {{ reference.version }}。渠道实际上限未知。</p>
-        <p>{{ cacheLabel(contextUsage, contextUsage?.input) }}</p>
-        <p>回复预留 {{ meter.reserve ?? '未知' }} · 预计余量 {{ meter.remaining ?? '未知' }}</p>
-        <p>已报输出 {{ contextUsage?.output ?? '未知' }}{{ contextUsage && !contextUsage.terminal ? '（非终态）' : '' }}。仅显示最近一次模型调用。预留含推理预算，余量按发送前口径计算。</p>
-        <template v-if="contextMemory?.through">
-          <b>早期对话 · 第 1–{{ contextMemory.through }} 轮</b>
-          <p v-if="contextMemory.limited">部分历史未能完整概括，原始聊天仍可回看。</p>
-          <p v-if="contextMemory.fallback">本次摘要失败，已尽量保留用户原话。</p>
-          <p v-if="contextMemory.summary">{{ contextMemory.summary }}</p>
-          <p v-for="pin in contextMemory.pins" :key="pin.turn">第 {{ pin.turn }} 轮原话 · {{ pin.text }}</p>
-        </template>
-        <p v-else>尚未压缩历史。</p>
-      </section>
       <div class="write">
         <textarea
           ref="field"
@@ -491,44 +467,96 @@ const taskNames = { chat: '对话判断', edit: '画布', recheck: '重新判断
           :readonly="blocked || !!comparing"
           @keydown="keydown"
         />
-        <button v-if="busy" class="send stopping" :aria-label="stopLabel" @click="emit('stop')">
-          <span aria-hidden="true">■ {{ elapsed }}s</span> 停止
-        </button>
-        <button
-          v-else
-          class="send"
-          :aria-label="sendLabel"
-          :title="sendLabel + ' · Enter 发送，Shift + Enter 换行'"
-          :disabled="!canSend"
-          @click="emit('send')"
-        >
-          <svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div v-if="$slots.hints" class="hints"><slot name="hints" /></div>
+        <div class="options">
+          <PopoverRoot v-if="!$slots.hints" v-model:open="hintsOpen">
+            <PopoverTrigger class="quick" aria-label="快捷建议" title="快捷建议">＋</PopoverTrigger>
+            <PopoverPortal>
+              <PopoverContent class="suggestions" side="top" align="start" :collision-padding="10" :side-offset="6"
+                aria-label="快捷建议" @close-auto-focus.prevent>
+                <button v-for="s in suggestions" :key="s"
+                  :disabled="busy || blocked || !!comparing || draft.length + s.length >= 400"
+                  @click="hintsOpen = false; suggest(s)">{{ s }}</button>
+              </PopoverContent>
+            </PopoverPortal>
+          </PopoverRoot>
+          <PopoverRoot v-model:open="contextOpen">
+            <PopoverTrigger as-child>
+              <button class="context-ring" type="button" aria-label="查看上下文用量和摘要"
+                :title="meter.total == null ? '上下文容量未知，查看详情' : '上下文用量和摘要'" :data-tone="meter.tone">
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke-width="3">
+                  <circle cx="12" cy="12" r="9.5" stroke="var(--line-strong)" />
+                  <circle v-if="meter.ratio != null && meter.ratio > 0" class="context-arc" cx="12" cy="12" r="9.5"
+                    stroke="currentColor" stroke-linecap="round" transform="rotate(-90 12 12)" pathLength="100"
+                    stroke-dasharray="100" :stroke-dashoffset="100 * (1 - Math.min(1, meter.ratio))" />
+                </svg>
+              </button>
+            </PopoverTrigger>
+            <PopoverPortal>
+              <PopoverContent class="context-info" side="top" :side-offset="8" :collision-padding="10"
+                aria-label="上下文窗口">
+                <b>上下文窗口</b>
+                <div class="usage-line">
+                  <strong>{{ meter.ratio == null ? '占比未知' : '约 ' + Math.round(100 * meter.ratio) + '% 已用' }}</strong>
+                  <span>{{ meter.used == null ? '未知' : '约 ' + tokenLabel(meter.used) }} / {{ tokenLabel(meter.total) }} tokens</span>
+                </div>
+                <div class="segments" aria-hidden="true">
+                  <template v-if="meter.ratio != null">
+                    <i v-for="row in breakdown" :key="row.name" :style="{ flexGrow: row.value }" />
+                  </template>
+                </div>
+                <div v-for="row in breakdown" :key="row.name" class="legend">
+                  <i aria-hidden="true" />{{ row.name }}<span>{{ tokenLabel(row.value) }}</span>
+                </div>
+                <footer>
+                  <p>按下次正常对话估算，含已保留的回复，不含草稿。当前未挂载工具。</p>
+                  <p v-if="reference">标称容量来自 models.dev · {{ reference.provider }} · {{ reference.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考' }}
+                    · 记录更新 {{ reference.updated ?? '未知' }} · 快照 {{ reference.version }}。渠道实际上限未知。</p>
+                  <p v-else>{{ meter.total ? '容量来自部署配置。' : '未提供上下文容量。' }}</p>
+                  <p v-if="meter.instructions == null">指令用量未知。</p>
+                  <p v-if="meter.ratio != null && meter.ratio > 1">估算已超出容量。</p>
+                  <details v-if="contextMemory?.through">
+                    <summary>查看压缩摘要</summary>
+                    <template v-if="contextMemory?.through">
+                      <b>早期对话 · 第 1–{{ contextMemory.through }} 轮</b>
+                      <p v-if="contextMemory.limited">部分历史未能完整概括，原始聊天仍可回看。</p>
+                      <p v-if="contextMemory.fallback">本次摘要失败，已尽量保留用户原话。</p>
+                      <p v-if="contextMemory.summary">{{ contextMemory.summary }}</p>
+                      <p v-for="pin in contextMemory.pins" :key="pin.turn">第 {{ pin.turn }} 轮原话 · {{ pin.text }}</p>
+                    </template>
+                  </details>
+                  <p v-else>尚未压缩历史。</p>
+                </footer>
+              </PopoverContent>
+            </PopoverPortal>
+          </PopoverRoot>
+          <slot name="options" />
+          <button v-if="busy" class="send stopping" :aria-label="stopLabel" @click="emit('stop')">
+            <span aria-hidden="true">■ {{ elapsed }}s</span> 停止
+          </button>
+          <button
+            v-else
+            class="send"
+            :aria-label="sendLabel"
+            :title="sendLabel + ' · Enter 发送，Shift + Enter 换行'"
+            :disabled="!canSend"
+            @click="emit('send')"
           >
-            <path d="M12 20V4M5 11l7-7 7 7" />
-          </svg>
-        </button>
-      </div>
-      <div class="options">
-        <button class="context-ring" type="button" aria-label="查看上下文用量和摘要"
-          :aria-expanded="contextOpen" :title="meter.total == null ? '上下文容量未知，查看详情' : '上下文用量和摘要'"
-          @click="contextOpen = !contextOpen">
-          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke-width="1.75">
-            <circle cx="12" cy="12" r="9.5" stroke="var(--line-strong)" />
-            <circle v-if="meter.measured && meter.ratio != null && meter.ratio > 0" class="context-arc" cx="12" cy="12" r="9.5"
-              stroke="currentColor" stroke-linecap="round" transform="rotate(-90 12 12)" pathLength="100"
-              stroke-dasharray="100" :stroke-dashoffset="100 * (1 - meter.ratio)" />
-          </svg>
-        </button>
-        <slot name="options" />
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20V4M5 11l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </aside>
@@ -761,73 +789,64 @@ article {
   min-height: 26px;
   flex-wrap: wrap;
 }
-.hints button {
-  padding: 4px 10px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--line);
-  border-radius: 0;
+.hints { padding: 0 10px 5px; }
+.hints :slotted(button) { color: var(--accent); }
+.context-ring, .quick {
+  flex: 0 0 28px; height: 32px; padding: 0; color: var(--ink-2);
+  display: grid; place-items: center; border-radius: 9px;
 }
-.context-ring { flex: 0 0 30px; height: 32px; padding: 0; color: var(--accent); display: grid; place-items: center; }
+.quick { font-size: 21px; }
+.context-ring { margin-left: auto; }
+.context-ring[data-tone=normal] { color: var(--accent); }
+.context-ring[data-tone=yellow] { color: #d4a420; }
+.context-ring[data-tone=warning] { color: #d77770; }
 .context-arc { transition: stroke-dashoffset 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .context-arc { transition: none; } }
-.context-ring[aria-expanded=true] { background: var(--bg-subtle); }
-.context-info { max-height: min(180px, 22dvh); overflow: auto; overscroll-behavior: contain;
-  color: var(--ink-2); background: var(--bg-subtle); padding: 8px 10px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+:is(.context-ring,.quick):is(:hover,[aria-expanded=true]), .suggestions button:hover { background: var(--bg-subtle); }
+.context-info, .suggestions {
+  z-index: 140; max-height: min(70dvh, var(--reka-popover-content-available-height));
+  overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  box-shadow: 0 8px 30px rgba(var(--shadow-rgb), .16);
+  font-size: 13px; line-height: 1.6; overflow-wrap: anywhere;
+}
+.suggestions { display: grid; padding: 5px; }
+.suggestions button { padding: 8px 12px; text-align: left; border-radius: 9px; }
+.context-info { width: min(322px, 100vw - 24px); font-variant-numeric: tabular-nums; }
+.context-info b, .usage-line span, .context-info footer { color: var(--ink-2); }
+.usage-line, .legend, .segments { display: flex; align-items: center; gap: 8px; }
+.usage-line { margin: 10px 0 7px; flex-wrap: wrap; }
+.usage-line span, .legend span { margin-left: auto; }
+.segments { height: 6px; gap: 0; border-radius: 6px; overflow: hidden; margin-bottom: 8px; background: var(--bg-subtle); }
+.segments i { height: 100%; flex-basis: 0; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+.segments i:first-child, .legend:nth-of-type(3) i { background: var(--ink-2); }
+.segments i:nth-child(2), .legend:nth-of-type(4) i { background: color-mix(in srgb, var(--ink-2) 55%, var(--bg)); }
+.legend:nth-of-type(5) i { border: 1px solid var(--line-strong); }
+.context-info footer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 12px; }
 .context-info p { margin: 3px 0; white-space: pre-wrap; }
-.write textarea { min-width: 0; }
-.write {
-  position: relative;
-  display: flex;
-  margin: 9px 0;
-}
+.context-info summary { cursor: pointer; color: var(--accent); }
+.write { border: 1px solid var(--line-strong); border-radius: 18px; background: var(--bg); }
+.write:focus-within { border-color: var(--accent); }
 textarea {
-  width: 100%;
-  height: 76px;
-  padding: 10px 50px 9px 11px;
-  border: 1px solid var(--line-strong);
-  border-radius: 0;
-  background: var(--bg);
-  color: var(--ink);
-  resize: none;
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.55;
-}
-textarea:focus {
-  border-color: var(--accent);
-}
-textarea:read-only {
-  padding-right: 100px;
+  outline: none; display: block; width: 100%; min-width: 0; height: 76px; padding: 11px 13px 6px;
+  border: 0; border-radius: 18px; background: transparent; color: var(--ink);
+  resize: none; font: inherit; font-size: 14px; line-height: 1.55;
 }
 .send {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  min-width: 32px;
-  height: 32px;
-  background: var(--accent);
-  color: var(--button);
-  border-radius: 0;
-  font-weight: 600;
+  flex: none; display: grid; place-items: center; min-width: 32px; height: 32px;
+  background: var(--accent); color: var(--button); border-radius: 20px; font-weight: 600;
 }
-.stopping {
-  display: flex;
-  gap: 6px;
-  padding-inline: 8px;
-  font-size: 12px;
-}
-.options {
-  container: ai-options / inline-size;
-  gap: 6px;
-  min-width: 0;
+.stopping { display: flex; gap: 5px; padding-inline: 8px; font-size: 12px; white-space: nowrap; }
+.options { container: ai-options / inline-size; gap: 3px; min-width: 0; padding: 3px 7px 7px; }
+@container ai-options (max-width: 320px) {
+  .stopping span { display: none; }
+  .context-ring, .quick { flex-basis: 24px; }
 }
 button:disabled {
   opacity: 0.48;
 }
 button:focus-visible,
-textarea:focus-visible,
 .flow:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -841,9 +860,6 @@ textarea:focus-visible,
   }
   .composer {
     padding: 9px 13px;
-  }
-  .write {
-    margin: 7px 0;
   }
   textarea {
     height: 58px;
@@ -886,21 +902,12 @@ textarea:focus-visible,
     padding: 8px 12px;
     font-size: 14px;
   }
-  .write {
-    margin: 6px 0;
-  }
   textarea {
     height: 44px;
     min-height: 44px;
-    padding: 10px 46px 8px 10px;
+    padding: 10px 12px 8px;
     font-size: 16px;
     line-height: 1.4;
-  }
-  .send {
-    right: 6px;
-    bottom: 6px;
-    min-width: 32px;
-    height: 32px;
   }
 }
 @media (max-width: 360px) {

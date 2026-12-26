@@ -388,6 +388,7 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
 }
 
 export interface AiChoice {
+  instructionTokens?: Record<'create' | 'canvas' | 'region' | 'discussion' | 'canvasDiscussion' | 'regionDiscussion', number>;
   contextLimit?: number;
   contextReference?: {
     provider: string; context: number; output?: number; updated?: string;

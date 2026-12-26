@@ -114,3 +114,11 @@
 - 改动 apps/server/src/diagnostics.ts 与 modules/ai/{budget,catalog,context,debug-output,input-usage,model-action,model-specs,output-format,provider,routes,service}.ts、model-specs.json，scripts/{models.dev.LICENSE,update-model-specs.mjs}，packages/shared/src/{ai,ai-context,ai-debug,ai-intent,ai-stream,index}.ts，apps/web/src/api/ai.ts 与 components/workbench/{AiConversation.vue,AiWorkspace.vue,AiDebugEvidence.vue,AiDebugOutput.vue,AiDebugPanel.vue,ai-context.ts,ai-workspace.css,use-ai-request.ts}。同步 docs/{架构设计,接口契约}.md 与本期开发任务，核对文档和许可链接。
 - 单测改动 test/unit/apps/server/modules/ai/{catalog,chat,model-specs,round-eight,sdk}.test.ts 及 test/unit/apps/web/components/workbench/{AiConversation,ai-context,use-ai-request}.test.ts。修正状态接口可选模型数组的测试类型。pnpm test 增量 20 文件 467 项通过，含服务端 AI、共享意图、Web API、工作台、SVG 工具、首页和项目工作台。pnpm typecheck 和 pnpm build 通过。保留 Fastify 弃用和 Vite 主包体积提示（1424.93 kB，gzip 494.94 kB）。未请求真实模型、未做浏览器或真机验收，未跑 E2E、未推送、未归档。
 - 待验证｜开发自检通过，尚未验收｜渠道实际窗口、缓存字段、真实首答成功率、摘要完整性与小屏显示尚需复验｜独立测试按 J1–J3 及本轮开发任务核对长对话、缓存计数、换题与隔离，分别记录首答、恢复和最终交付。
+
+## 2026-12-26 11:49 输入区及当前会话窗口
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已指定两张参考、布局、交互与计量口径。保留独立测试未提交记录和设计整理现场。
+- apps/server/src/modules/ai/{service,context,budget}.ts、packages/shared/src/{ai,ai-context}.ts、docs/接口契约.md 共用发送编码和估算。仅下发各模式指令估算数，每消息按 UTF-8 字节除二向上取整加 6。按当前分支下次正常输入前的历史与画布计算，包含完整回复、压缩背景和空输入包装。无工具。未预测未来压缩和服务端 SVG 修复，不扣预留或缓存。单次数据仍见 Debug。
+- apps/web/src/components/workbench/{AiWorkspace.vue,AiConversation.vue,ai-context.ts,ai-workspace.css} 共用圆角容器，快捷建议折入左侧加号，特殊操作保留。右侧连续环、模型、强度与发送停止同排。Reka 浮窗优先上方，保留来源、未知和摘要。
+- 自检结果：首次类型检查指出旧单次口径用例，更新 test/unit/apps/web/components/workbench/{ai-context,AiConversation}.test.ts 和 test/unit/apps/server/modules/ai/catalog.test.ts 后 pnpm test 增量 8 文件 243 项通过，含 70% 和 90% 两侧，pnpm typecheck、pnpm build 通过，Vite 大包提示保留。核对差异及契约。未跑 E2E、未推送。
+- 待验证｜独立测试后续核对 K4、明暗与窄屏、浮窗点外和 Esc、停止与软键盘、跨分支摘要及真实模型。Jove 另授权下一步独立修复 QA07-08。

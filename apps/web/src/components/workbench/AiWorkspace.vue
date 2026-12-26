@@ -7,7 +7,7 @@ import {
   type SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { contextStore, recentMessages, type ConversationContext } from './ai-context';
+import { estimateContext, contextStore, recentMessages, type ConversationContext } from './ai-context';
 import AiDebugPanel from './AiDebugPanel.vue';
 import { useRouter } from 'vue-router';
 import { availableSlug, exitCandidateMulti, pickCandidate } from './ai-selection';
@@ -173,13 +173,6 @@ const {
 } = useAiRequest(
   (event) => {
     if (event.type === 'memory' && requestContext) requestContext.memory = event.memory;
-    if (event.type === 'usage' && requestContext) {
-      requestContext.usage = event.usage;
-      requestContext.modelKey = model.value?.key;
-      if (createdInTurn.value) for (const item of items.value.slice(turnStart)) {
-        Object.assign(contextFor(item), { usage: event.usage, modelKey: requestContext.modelKey });
-      }
-    }
     if (event.type === 'concept' && !recovering.value) concept.value = event.text;
     if (event.type === 'reasoning') {
       liveReasoning.value = event.text;
@@ -647,6 +640,19 @@ function recover() {
   requestContext = conversationContext.value;
   void submit(request);
 }
+function canvasState() {
+  return {
+    view: { version: version.value, pending: !!proposal.value,
+      description: (versionFeature(subject.value!) ?? subject.value!.versions[version.value - 1]?.summary ?? '').slice(0, 400),
+      preview: proposal.value?.changes.join(' · ').slice(-400) },
+    svg: proposal.value?.svg ?? svg.value,
+    selection: selection.value ? { ...selection.value } : undefined,
+  };
+}
+const contextEstimate = computed(() => estimateContext(
+  buildConversationMessages(visiblePreTurns.value, subject.value, Infinity),
+  conversationContext.value.memory, model.value?.instructionTokens, subject.value ? canvasState() : undefined,
+));
 function send(supplied?: string, choice?: number, retry = false) {
   if (!sendReady.value || drag.value || !props.visible || props.manual) return;
   const outgoing = composeMessage(draft.value, supplied);
@@ -668,11 +674,7 @@ function send(supplied?: string, choice?: number, retry = false) {
   if (subject.value) {
     void submit({
       kind: 'patch', memory,
-      view: { version: version.value, pending: !!proposal.value,
-        description: (versionFeature(subject.value) ?? subject.value.versions[version.value - 1]?.summary ?? '').slice(0, 400),
-        preview: proposal.value?.changes.join(' · ').slice(-400) },
-      svg: proposal.value?.svg ?? svg.value,
-      selection: selection.value ? { ...selection.value } : undefined,
+      ...canvasState(),
       prompt: promptText,
       chatOnly: replyOnly || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
@@ -1206,7 +1208,7 @@ async function save(action: 'save' | 'copy') {
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
       :context-memory="conversationContext.memory"
-      :context-usage="conversationContext.modelKey === model?.key ? conversationContext.usage : undefined"
+      :context-estimate="contextEstimate"
       :context-limit="model?.contextLimit"
       :context-reference="model?.contextReference"
       :pending-reference="decision?.kind === 'count' && decision.historyTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"

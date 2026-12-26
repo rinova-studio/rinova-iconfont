@@ -1,10 +1,9 @@
 import { reactive } from 'vue';
-import type { AiChatMessage, AiMemory, AiUsage } from '@rinova/shared';
+import { background, canvasPrompt, conversationPrompt, estimateMessage, modelHistory,
+  type AiChatMessage, type AiMemory, type AiUsage, type AiChoice, type AiRegionSelection, type AiView } from '@rinova/shared';
 
 export interface ConversationContext {
   memory: AiMemory;
-  usage?: AiUsage;
-  modelKey?: string;
 }
 
 // 以实际批次或画布对象隔离。同批分支只继承创建时的上下文快照。
@@ -35,13 +34,30 @@ export function recentMessages(history: AiChatMessage[], ctx: ConversationContex
   return history.slice(ctx.memory.through * 2);
 }
 
-export function contextMeter(usage?: AiUsage, capacity?: number) {
-  const total = usage?.capacity ?? capacity;
-  const used = usage?.input ?? usage?.estimatedInput;
-  const reserve = usage?.reserve;
-  const remaining = total != null && used != null && reserve != null ? Math.max(0, total - used - reserve) : undefined;
-  const ratio = total && used != null ? Math.min(1, used / total) : undefined;
-  return { total, used, reserve, remaining, ratio, measured: usage?.input != null };
+export function estimateContext(history: AiChatMessage[], memory: AiMemory, tokens?: AiChoice['instructionTokens'],
+  canvas?: { svg: string; view: AiView; selection?: AiRegionSelection }) {
+  // 在副本上模拟发送时的滑窗，不提前推进会话的摘要范围。
+  const snapshot = { memory };
+  const messages = modelHistory(recentMessages(history, snapshot))!;
+  const mode = canvas ? canvas.selection ? 'region' : 'canvas' : 'create';
+  const prompt = canvas ? canvasPrompt(canvas.svg, '', canvas.selection) : conversationPrompt('');
+  const conversation = messages.reduce((sum, m) => sum + estimateMessage(m.content),
+    estimateMessage(background(snapshot.memory, canvas?.view) + prompt));
+  return { instructions: tokens?.[mode], conversation };
+}
+
+export function contextMeter(estimate?: ReturnType<typeof estimateContext>, total?: number) {
+  const instructions = estimate?.instructions;
+  const conversation = estimate?.conversation;
+  const used = instructions != null && conversation != null ? instructions + conversation : undefined;
+  const remaining = total && used != null ? Math.max(0, total - used) : undefined;
+  const ratio = total && used != null ? used / total : undefined;
+  const tone = ratio == null ? 'unknown' : ratio >= .9 ? 'warning' : ratio >= .7 ? 'yellow' : 'normal';
+  return { instructions, conversation, total, used, remaining, ratio, tone };
+}
+
+export function tokenLabel(value?: number) {
+  return value == null ? '未知' : value < 1000 ? String(value) : Number((value / 1000).toFixed(1)) + 'K';
 }
 
 // 缓存占比的分母为同一次调用的输入总数，不能用上下文窗口或估算值。

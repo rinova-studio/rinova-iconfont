@@ -210,11 +210,10 @@ p {
 }
 .picker {
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
   max-width: 58%;
-  margin-inline-end: auto;
 }
-@container ai-options (max-width: 325px) {
+@container ai-options (max-width: 430px) {
   .effort-label { display: none; }
   .picker { max-width: none; }
 }
@@ -235,11 +234,20 @@ p {
   height: var(--ctrl-h);
   min-height: var(--ctrl-h);
 }
+.picker :deep(.single),
 .picker :deep(.r-select-trigger),
 .effort :deep(.r-select-trigger) {
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding-inline: 7px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  padding-inline: 4px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.effort :deep(.r-select-trigger) { color: var(--ink-2); }
+@container ai-options (max-width: 350px) {
+  .effort :deep(.r-select-root), .effort :deep(.r-select-trigger) { width: 56px; }
+  .picker :deep(.r-select-trigger) { gap: 2px; }
 }
 .heading b,
 .choices b,
