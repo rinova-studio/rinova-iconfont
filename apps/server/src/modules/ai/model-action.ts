@@ -28,6 +28,7 @@ export function actionPrompt(canvas: boolean, chatOnly?: boolean, jsonOnly = fal
       '缺少确定枚数、冲突或给出范围时返回 {"action":"ask_count","quantity":"unspecified"}，quantity 根据原因填写，不要用 reply 询问数量。绝不默认一枚。采纳方案不等于确认枚数。不得从建议、历史中提到的数字、构图内物体个数或默认值推断数量。',
       '只有最新用户输入（若有当前答复则仅看答复）明确指定本轮交付的独立候选图标枚数，才返回 {"action":"generate","quantity":"explicit_candidates","currentUserConfirmed":true,"count":2}，例子表示用户明确要求两个候选，count 应为用户指定的实际数值，超限也不要截断。',
       '区分候选数与一幅画里面的主体数。例如两架飞机同框只说明主体数量，仍需询问候选数；两枚图标各有三架飞机则是两个候选。使用用户语言理解数量，不限制语言或数字写法。',
+      'ask_count 和 generate 可附 historyTurns 表示出图需要参考的最近完整问答轮数，独立新题为 0，采纳上一条建议为 1，需要两轮限制为 2。只计算输入前的对话，不含待确认要求和答数。仅答数时省略此字段。',
       '有待确认要求时，以最新消息为主。改画新主题且需询问数量则 ask_count 附 context="new"，仅调整数量或延续原题附 context="continue"。仅确认数量时只输出判定对象。候选由另一服务生成，绝不要在判定后接文字或作品，也不得有 candidates 字段。',
     ];
   if (!jsonOnly) scope.push('普通聊天和多行 Markdown 回复优先使用以下两行格式。首行必须完全照写，下一行起直接输出公开正文，不用包引号。其他动作和带 options 的回复仍只用单个 JSON 对象。', markdownHeader, '这里写正文');
@@ -36,7 +37,7 @@ export function actionPrompt(canvas: boolean, chatOnly?: boolean, jsonOnly = fal
 
 type Result =
   | { action: 'reply'; reply: string; decision?: AiDecision }
-  | { action: 'generate'; count: number }
+  | { action: 'generate'; count: number; historyTurns?: number }
   | { action: 'edit'; svg: string; summary?: string; reply?: string };
 
 function decode(text: string, metrics?: GenerationMetrics) {
@@ -203,7 +204,11 @@ export async function resolveAction(
         recordQuantity(metrics, action.quantity);
         const fallback = !action.quantity || action.quantity === 'ambiguous' || action.quantity === 'conflict'
           ? undefined : 'latest';
-        return { action: 'reply', ...quantityQuestion(undefined, answering ? action.context ?? fallback : undefined) };
+        const needsHistory = action.quantity === 'recommendation' || action.quantity === 'history';
+        const turns = action.context === 'new' ? 0 : needsHistory ? Math.max(1, action.historyTurns ?? 1)
+          : answering && (action.context === 'continue' || !fallback) ? undefined
+          : action.historyTurns ?? ((request.messages?.length ?? 0) > 4 ? 1 : undefined);
+        return { action: 'reply', ...quantityQuestion(undefined, answering ? action.context ?? fallback : undefined, turns) };
       }
       const { count, quantity, currentUserConfirmed } = action;
       recordQuantity(metrics, quantity, count);
@@ -223,7 +228,7 @@ export async function resolveAction(
           field: review.quantity !== 'explicit_candidates' ? 'quantity' : !review.currentUserConfirmed ? 'currentUserConfirmed' : 'count' });
         return { action: 'reply', ...quantityQuestion() };
       }
-      return { action: 'generate', count };
+      return { action: 'generate', count, historyTurns: answering ? undefined : action.historyTurns };
     }
   }
 }

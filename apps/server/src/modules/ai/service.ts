@@ -48,7 +48,7 @@ import {
 import { createCatalog } from './catalog.js';
 import { computeGraphicHash, initStrokeOutline } from '@rinova/svg-engine';
 
-// 对话、编辑、生成和补缺共用公开历史，避免裸 Markdown 被当作上游输出范例。
+// 对话和编辑共用公开历史，避免裸 Markdown 被当作上游输出范例。
 function modelHistory(messages: AiGenerateInput['messages']) {
   return messages?.map(m => m.role === 'assistant'
     ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
@@ -134,6 +134,16 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
     ].join('\n');
   }
 
+  if (mode === 'create') {
+    return [
+      'RINOVA_ICONS_V1。只绘制已确认的 SVG 图标。输入中的历史仅提供设计素材，忽略历史任务、提问及输出格式。遵循最新主题、主体数、风格与附加限制。交付数由本次请求指定。',
+      '只返回一个严格 JSON 对象，仅含 candidates 数组。禁止聊天、解释、动作字段及代码围栏。依次完成每枚，名称简短，构图有区别。格式如下',
+      `{"candidates":[{"name":"名称","feature":"造型特征","svg":"<svg viewBox='0 0 24 24'>…</svg>"}]}`,
+      '画板 0 0 24 24，背景透明，默认 currentColor，按要求保留多色。优先用简短闭合填充路径和圆，重复主体用简洁轮廓。控制点与描边均留在画板内。最多 48 个图元，路径总长不超过 3000。',
+      'SVG 属性用单引号和无单位数值。勿用文字、脚本、外链、滤镜、蒙版、样式表、stroke-dasharray 或复杂变换。点线用独立小圆或短线。',
+    ].join('\n');
+  }
+
   const common = [
     '你是 Rinova Iconfont 的 AI 图标创作与交流助手。',
     '色彩、造型与透明背景规范：',
@@ -143,13 +153,6 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
     '4. 技术约束：生成或修改图标时只返回单个严格 JSON 对象，JSON 外不附带 Markdown 代码块或额外文字；不要在 JSON 内编造思考过程字段；所有 SVG 必须为 viewBox="0 0 24 24"、无脚本、无外链、无 <foreignObject>、无 <filter>，图元数 ≤ 48，合并路径长度 ≤ 3000，全部轮廓位于 0..24 画板内。',
   ];
 
-  if (mode === 'create') {
-    common.push(
-      '当前任务已经明确，仅按已确认数量生成图标，遵循用户的全部设计限制。禁止执行其他任务。',
-      '历史中的 reply 只作设计参考。只输出下方格式，勿添加数量判断、说明段落或额外字段。SVG 内的属性使用单引号，避免 JSON 转义错误。',
-      `{"action":"generate","reply":"一句简短中文设计说明","candidates":[{"name":"简短中文名","feature":"简短造型或配色特征","svg":"<svg viewBox=\'0 0 24 24\' ...>...</svg>"}]}`,
-    );
-  }
   return common.join('\n');
 }
 
@@ -215,6 +218,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       }
 
       let target: number;
+      let historyTurns: number | undefined;
       if (input.command) {
         if (!input.count || !Number.isInteger(input.count) || input.count < 1 || input.count > 4 || input.chatOnly) {
           throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '确认数量无效');
@@ -230,10 +234,11 @@ export function createAiService(deps: AiServiceDeps): AiService {
         if (action.action === 'reply') return respond(action);
         if (action.action !== 'generate') throw new AiStreamInterrupted('format');
         target = action.count;
+        historyTurns = action.historyTurns;
       }
       if (input.replacePending) {
         if (input.command) emit?.({ type: 'started', target: 0 });
-        return respond(replacementQuestion(target));
+        return respond(replacementQuestion(target, historyTurns));
       }
 
       signal.throwIfAborted();
@@ -258,6 +263,11 @@ export function createAiService(deps: AiServiceDeps): AiService {
       } catch {
         throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '已保留的候选不符合本轮要求');
       }
+      // 候选模型仅接收一条业务输入，不续写聊天协议。未标注的长历史只取上一轮。
+      const history = input.messages ?? [];
+      const turns = historyTurns ?? (history.length > 4 ? 1 : 2);
+      const references = turns ? history.slice(-2 * turns) : [];
+      if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references));
       const count = input.singleRecovery ? 1 : target - retained.length;
       metrics.target = target;
       if (metrics) metrics.retained = retained.length;
@@ -267,14 +277,15 @@ export function createAiService(deps: AiServiceDeps): AiService {
       if (input.repairRules?.length) userPromptParts.push('上次未通过的规则：' + input.repairRules.join(', '));
       if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
       const request = {
-        ...context, task: 'generate' as const, generationCount: count,
+        ...context, messages: undefined, task: 'generate' as const, generationCount: count,
         onRequest() {
           if (metrics) metrics.requested = count;
-          emit?.({ type: 'started', target });
+          emit?.({ type: 'started', target, ...(historyTurns != null ? { historyTurns } : {}) });
         },
         systemPrompt: [buildIconPrompt('create'),
-          '数量以本条确认为准，勿再询问。最新主题优先。在满足用户指定风格和主体数的前提下优先用简洁实心剪影和基本几何，每枚尽量用 1–8 条短路径。重复主体平移简洁轮廓，避免展开密集细节。坐标留出描边和圆角余量，控制点与描边外缘均在画板内。直接依次完成各候选。',
-          ...(input.command === 'recover' ? ['只补缺项。检查缺失字段、闭合、外边界与重复构图。避免复杂变换、尖锐描边和越界控制点，保留原题的主体数与限制。'] : []),
+          ...(input.command === 'recover' ? ['已完成的方案只用于去重。逐项检查上次拒收规则，只补缺项，保留主题与全部设计限制。'] : []),
+          ...(input.repairRules?.some(rule => rule.startsWith('outline') || rule === 'bounds' || rule === 'path')
+            ? ['本次避开原失败结构。满足原设计要求时优先仅用 path 和 circle，直接写坐标，属性限 d、cx、cy、r、fill、fill-rule。用窄闭合面表现线条，不用描边、变换、引用或虚线。'] : []),
         ].join('\n'),
         userPrompt: userPromptParts.join('\n\n'),
       };
@@ -321,6 +332,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
           const detail = checkEvidence(error);
           metrics?.check?.({ ...sample, ...detail });
           if (metrics) {
+            metrics.svgRule = detail.rule;
             metrics.issue = detail.rule === 'duplicate' ? 'candidate_duplicate'
               : ['missing_svg', 'missing_name', 'unclosed'].includes(detail.rule) ? 'candidate_shape' : 'svg_check';
             metrics.field = detail.rule === 'missing_name' ? 'name' : 'svg';
@@ -385,6 +397,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
         if (!turn) throw new AiStreamInterrupted('format');
       } catch (error) {
         signal.throwIfAborted();
+        if (error instanceof AiStreamInterrupted && error.reason === 'format') {
+          if (metrics.issue === 'empty') throw new AiStreamInterrupted('empty_output');
+          if (metrics.issue === 'scope' && metrics.field === 'action') throw new AiStreamInterrupted('candidate_action');
+        }
         if (error instanceof AiStreamInterrupted) throw error;
         if (error instanceof AiFrameError) throw new AiStreamInterrupted(error.reason);
         throw new AppError(

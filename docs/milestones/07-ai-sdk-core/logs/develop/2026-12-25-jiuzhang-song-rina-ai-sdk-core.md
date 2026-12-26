@@ -92,3 +92,13 @@
 - 改动范围为 packages/shared/src/{ai,ai-debug,ai-intent,ai-stream}.ts，apps/server/src/diagnostics.ts 和 modules/ai/{budget,debug-output,model-action,output-format,provider,routes,service,validator}.ts，apps/web/src/api/ai.ts 及 components/workbench 下 use-ai-request.ts、AiConversation、AiWorkspace、AiDebugPanel、AiDebugOutput、AiDebugEvidence。同步 docs/{接口契约,架构设计}.md 和本期开发任务，核对工作台消息流、模型预算链接。
 - 单测改动 test/unit/apps/server/modules/ai/{chat,generation,round-eight}.test.ts 及 test/unit/apps/web/components/workbench/use-ai-request.test.ts。pnpm test 增量 18 文件 425 项通过，覆盖服务端 AI、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。pnpm typecheck、pnpm build 通过，保留 Fastify 弃用和 Vite 主包体积提示（1413.34 kB，gzip 490.61 kB）。未跑 E2E、浏览器或真机，未请求真实模型，未推送。
 - 待验证｜第八轮开发自检通过，未验收｜真实渠道输出、语义准确率、首段时限、图形质量和跨会话隔离需独立复验，旧总调用计数口径待协调｜测试角色在当前 Edge 原渠道高推理复验 H1–H5，独立记录首次异常、恢复、候选请求与实际交付。
+
+## 2026-12-26 10:57 第九轮 QA07-11 夜航纸飞机交付
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已明确按第九轮报告修复交付、诊断与恢复。核对未提交报告、I1–I4 和服务端诊断的时间、用量、阶段与计数字段。未修改独立测试文件、Edge 作品、配置和无关改动。
+- #29 服务端 3127 ms，685 帧，候选 end_turn、输入 2271、输出 466、empty/root。报告确认公开输出 0 片。#30 候选在 25005 ms 首段超时，5928 帧，未见终止原因，0 为当时上报值。#31 生成阶段收到 reply 带候选，scope/action。三次估算输入分别为 4910、4991、4991。旧出图链路重复提供整段历史中的 reply 动作，混入无关讨论和编辑协议。可证输入污染，无法证明渠道空正文、真实耗时或推理消耗的具体成因。
+- 将出图和补缺改为单条业务消息，独立候选协议。判断阶段仍读完整工作台上下文，historyTurns 只控制最近 0–2 轮设计参考，未标注时长历史默认留一轮。工作台显示绑定参考，换题、文字确认、补缺和替换沿用对应快照。预算按实际模型输入规划，未延长 25 秒或增加自动调用。新增 empty_output、candidate_action、refused，记录调用帧、可识别公开文本帧与长度、终止状态、最近用量，保留原始异常和后续人工补齐的独立记录。多枚零成果空正文或动作错误允许手动逐枚补齐。
+- 旧 outline 汇总了严格校验、路径解析、描边及空图。#33 与短会话 #44 仅能证实汇总规则，不能追溯具体图元。引擎改用类型化错误，白名单投影规则、元素序号、属性、路径偏移或变换后线宽，不输出底层异常。保留安全检查、有效图形和去重，补缺带回规则并约束为更简洁的几何。模拟虚线、坏路径、未知属性与外链分别验证，注入描边错误验证线宽。
+- 改动 packages/shared/src/{ai-intent,ai-stream,ai-debug}.ts、packages/svg-engine/src/{index,stroke-outline}.ts、apps/server/src/diagnostics.ts 与 modules/ai/{debug-output,model-action,provider,routes,service,validator}.ts、apps/web/src/api/ai.ts 与 components/workbench/{use-ai-request.ts,AiConversation.vue,AiWorkspace.vue,AiDebugEvidence.vue,AiDebugPanel.vue}。同步 docs/{架构设计,接口契约}.md 和本期开发任务，核对工作台消息流链接。
+- 更新 test/unit/apps/server/modules/ai/{chat,model-action,sdk}.test.ts、test/unit/apps/web/components/workbench/use-ai-request.test.ts、test/unit/packages/svg-engine/stroke-outline.test.ts。pnpm test 增量 21 文件 476 项通过，含服务端 AI、共享意图、SVG 净化与轮廓、字体编译、Web API、工作台、SVG 工具、首页和项目工作台。首次类型检查发现 findLast 超出现有目标，已改为兼容查询。pnpm typecheck 和 pnpm build 最终通过。保留 Fastify 弃用和 Vite 主包体积提示（1416.36 kB，gzip 491.74 kB）。未跑 E2E、真实模型或真机，未推送、未归档。
+- 待验证｜QA07-11 开发自检通过，尚未验收｜模型选择引用可能遗漏更早限制，真实首段和首答有效率未知，旧 outline 无法归因｜独立测试按 I3 长短会话对比，确认输入无无关任务，核对推荐构图、首答与手动补缺、逐项证据和已有成果，回归 I1、I2、I4 及 QA07-08。

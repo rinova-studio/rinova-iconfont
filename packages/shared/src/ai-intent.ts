@@ -1,32 +1,33 @@
 import { z } from 'zod';
 
 const labels = z.array(z.string().trim().min(1).max(32)).min(2).max(6);
+const historyTurns = z.number().int().min(0).max(2).optional();
 const counts = ['1 枚', '2 枚', '3 枚', '4 枚'] as const;
 const replace = ['确认生成', '取消'] as const;
 
 export const aiDecisionSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('count'), context: z.enum(['new', 'latest', 'continue']).optional(), options: z.tuple([
+  z.object({ kind: z.literal('count'), historyTurns, context: z.enum(['new', 'latest', 'continue']).optional(), options: z.tuple([
     z.literal(counts[0]), z.literal(counts[1]), z.literal(counts[2]), z.literal(counts[3]),
   ]) }),
   z.object({ kind: z.literal('discussion'), options: labels }),
-  z.object({ kind: z.literal('replace'), count: z.number().int().min(1).max(4),
+  z.object({ kind: z.literal('replace'), historyTurns, count: z.number().int().min(1).max(4),
     options: z.tuple([z.literal(replace[0]), z.literal(replace[1])]) }),
 ]);
 export type AiDecision = z.infer<typeof aiDecisionSchema>;
 
-export function quantityQuestion(count?: number | null, context?: 'new' | 'latest' | 'continue'): { reply: string; decision: AiDecision } {
+export function quantityQuestion(count?: number | null, context?: 'new' | 'latest' | 'continue', historyTurns?: number): { reply: string; decision: AiDecision } {
   return {
     reply: count == null ? '这次想生成几枚图标？'
       : count > 4 ? '每轮最多生成 4 枚，请调整数量。这次想生成几枚图标？'
       : '请选 1–4 枚，或直接回复一个数量。',
-    decision: { kind: 'count', ...(context ? { context } : {}), options: [...counts] },
+    decision: { kind: 'count', ...(historyTurns != null ? { historyTurns } : {}), ...(context ? { context } : {}), options: [...counts] },
   };
 }
 
-export function replacementQuestion(count: number): { reply: string; decision: AiDecision } {
+export function replacementQuestion(count: number, historyTurns?: number): { reply: string; decision: AiDecision } {
   return {
     reply: '确认生成 ' + count + ' 枚？首枚新方案通过校验后，将替换上批对话、分支和手调。已加入的草稿会保留。',
-    decision: { kind: 'replace', count, options: [...replace] },
+    decision: { kind: 'replace', count, ...(historyTurns != null ? { historyTurns } : {}), options: [...replace] },
   };
 }
 
@@ -45,8 +46,8 @@ export const aiActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('reply'), ...discussion }).strict(),
   z.object({ action: z.literal('clarify'), ...discussion }).strict(),
   z.object({ action: z.literal('unsupported'), reply: reply.optional() }).strict(),
-  z.object({ action: z.literal('ask_count'), context: z.enum(['new', 'continue']).optional(), quantity: aiQuantitySchema.optional(), reply: reply.optional() }).strict(),
-  aiCountReviewSchema.partial().extend({ action: z.literal('generate') }).strict(),
+  z.object({ action: z.literal('ask_count'), historyTurns, context: z.enum(['new', 'continue']).optional(), quantity: aiQuantitySchema.optional(), reply: reply.optional() }).strict(),
+  aiCountReviewSchema.partial().extend({ action: z.literal('generate'), historyTurns }).strict(),
   z.object({ action: z.literal('edit'), svg: z.string().trim().min(1).max(65536),
     reply: reply.optional(), summary: reply.optional() }).strict(),
 ]);

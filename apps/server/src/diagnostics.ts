@@ -27,7 +27,12 @@ export interface GenerationMetrics {
   phase: 'prepare' | 'connect' | 'stream' | 'parse' | 'validate';
   protocol?: AiProvider;
   effort?: ReasoningEffort | 'default';
-  stop?: 'stop' | 'end_turn' | 'stop_sequence' | 'length' | 'max_tokens' | 'other';
+  stop?: AiDebugStep['stop'];
+  callFrames?: number;
+  publicFrames?: number;
+  publicChars?: number;
+  terminal?: boolean;
+  svgRule?: import('@rinova/shared').SvgRule;
   budget?: number;
   task?: 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
   estimatedInput?: number;
@@ -97,7 +102,8 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
       write({
         time: new Date().toISOString(), requestId: request.id, stage, result,
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
-        stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
+        callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars,
+        terminal: m.terminal, svgRule: m.svgRule, stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
         firstIssue: m.firstIssue, firstEvidence: m.firstEvidence, textOffset: m.textOffset,
         limitSource: m.limitSource, evidence: m.evidence, issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,
         modelCalls: m.modelCalls, generationCalls: m.generationCalls,

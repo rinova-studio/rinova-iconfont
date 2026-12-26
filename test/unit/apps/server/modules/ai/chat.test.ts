@@ -319,3 +319,87 @@ it('危险 SVG 仅在 Debug 原文内以文本保留，不生成候选', async (
   expect(parts.at(-1).errorText).toBe('invalid');
   expect(parts.some(p => p.data?.type === 'candidate')).toBe(false);
 });
+
+const flight = {
+  command: 'recover', count: 2, retained: [], prompt: '按推荐画，不加文字。', answer: '两枚。', debugOutput: true,
+  messages: ['山湖照片', '视频', '计算器', '请推荐夜航纸飞机图标的简洁构图，限20字。'].flatMap((content, i) => [
+    { role: 'user', content }, { role: 'assistant', content: i === 3 ? '斜向上，右侧三颗星点。' : '无关讨论。' },
+  ]),
+};
+const plane = { name: '夜航', svg: '<svg viewBox="0 0 24 24"><path d="M2 12L18 3L10 18L8 13Z"/><circle cx="19" cy="11" r="1"/></svg>' };
+
+it('QA07-11 生成和补缺只取相关素材，不复用旧动作协议或不相关讨论', async () => {
+  for (const options of [{ ...flight, command: 'choose-count', retained: undefined }, flight]) {
+    const r = await inspectTurn(JSON.stringify({ candidates: [plane, { name: '圆形', svg }] }), options);
+    expect(r.parts.at(-1).messageMetadata.mode).toBe('generate');
+    expect(lastMessages).toHaveLength(1);
+    expect(lastPrompt).toContain('RINOVA_ICONS_V1');
+    expect(lastPrompt).not.toMatch(/山湖照片|计算器|视频|无关讨论|"action"|RINOVA_ACTION_V1/);
+    const request = r.parts.find(p => p.data?.type === 'debug-request').data.request;
+    expect(request.messages).toEqual(lastMessages);
+    expect(JSON.stringify(r.parts)).not.toContain('RINOVA_ICONS_V1');
+    for (const fragment of ['夜航纸飞机', '斜向上，右侧三颗星点', '不加文字', '本次只生成 2 枚']) {
+      expect(request.messages[0].content).toContain(fragment);
+    }
+    expect(r.steps.at(-1)).toMatchObject({ generationCalls: 1, modelCalls: 1, accepted: 2 });
+  }
+});
+
+it('QA07-11 正常结束无公开正文、拒绝和动作错位分别记录，不计入候选或重发', async () => {
+  const empty = await inspectTurn('', flight);
+  expect(empty.parts.at(-1).errorText).toBe('empty_output');
+  expect(empty.steps.at(-1)).toMatchObject({ issue: 'empty', field: 'root', publicFrames: 0,
+    publicChars: 0, terminal: true, stop: 'end_turn', outputTokens: 90, callFrames: 5, modelCalls: 1, accepted: 0 });
+  expect(empty.parts.find(p => p.data?.type === 'debug-output').data.output.chunks).toEqual([]);
+  expect(JSON.stringify(empty.parts)).not.toContain('HIDDEN_TRACE');
+  const wrong = await inspectTurn(JSON.stringify({ action: 'reply', candidates: [plane] }), flight);
+  expect(wrong.parts.at(-1).errorText).toBe('candidate_action');
+  expect(wrong.steps.at(-1)).toMatchObject({ action: 'reply', issue: 'scope', field: 'action', terminal: true,
+    accepted: 0, modelCalls: 1, generationCalls: 1 });
+  expect(wrong.parts.some(p => p.data?.type === 'candidate')).toBe(false);
+  const refused = await inspectTurn('', flight, true, 'refusal');
+  expect(refused.parts.at(-1).errorText).toBe('refused');
+  expect(refused.steps.at(-1)).toMatchObject({ stop: 'refusal', accepted: 0, modelCalls: 1 });
+  const cut = await inspectTurn('', flight, true, 'max_tokens');
+  expect(cut.parts.at(-1).errorText).toBe('output_limit');
+});
+
+it('QA07-11 夜航虚线属性、错误路径和不安全引用不再统称描边失败，补缺仅追加新图', async () => {
+  const invalid = (shape: string) => ({ name: '夜航', svg: '<svg viewBox="0 0 24 24">' + shape + '</svg>' });
+  const r = await inspectTurn(JSON.stringify({ candidates: [
+    invalid('<path d="M2 3L9 7" stroke="blue" stroke-dasharray="1 2"/>'),
+    invalid('<path d="M2 3L"/>'),
+    invalid('<path d="M2 3L9 7" some-private-token="123"/>'),
+    invalid('<path d="M2 3L9 7" fill="url(https://example.invalid)"/>'), plane,
+  ] }), flight);
+  const checks = r.parts.filter(p => p.data?.type === 'debug-check').map(p => p.data.check);
+  expect(checks.map(c => c.rule)).toEqual(['outline_attribute', 'outline_path', 'outline_attribute', 'UNSAFE_SVG_CONTENT', 'accepted']);
+  expect(checks[0]).toMatchObject({ element: 1, tag: 'path', attribute: 'stroke-dasharray', index: 0 });
+  expect(checks[1]).toMatchObject({ element: 1, tag: 'path', attribute: 'd', pathOffset: 5 });
+  expect(checks[2].attribute).toBe('other');
+  expect(JSON.stringify(checks)).not.toContain('private-token');
+  expect(r.parts.at(-1).errorText).toBe('incomplete');
+  const first = r.parts.find(p => p.data?.type === 'candidate').data.candidate.svg;
+  const recovered = await inspectTurn(JSON.stringify({ candidates: [plane, { name: '星点', svg }] }), {
+    ...flight, retained: [first], repairRules: ['outline_attribute', 'outline_path'],
+  });
+  expect(lastPrompt).toContain('仅用 path 和 circle');
+  expect(lastMessages[0]!.content).toContain(first);
+  expect(recovered.parts.filter(p => p.data?.type === 'debug-check').map(p => p.data.check.rule))
+    .toEqual(['accepted', 'duplicate', 'accepted']);
+  expect(recovered.parts.filter(p => p.data?.type === 'candidate')).toHaveLength(1);
+  expect(recovered.parts.at(-1).messageMetadata.mode).toBe('generate');
+});
+
+it('QA07-11 判断结合完整对话，推荐保留一轮、新题清空，引用范围不能越权', async () => {
+  const input = { messages: flight.messages, prompt: flight.prompt };
+  const ask = async (action: object) => {
+    const r = await inspectTurn(JSON.stringify({ action: 'ask_count', ...action }), input);
+    expect(lastMessages[0]!.content).toBe('山湖照片');
+    expect(r.steps.at(-1).generationCalls).toBe(0);
+    return r.parts.find(p => p.data?.type === 'decision')?.data.decision;
+  };
+  expect(await ask({ quantity: 'recommendation', historyTurns: 0 })).toMatchObject({ historyTurns: 1 });
+  expect(await ask({ context: 'new', historyTurns: 2 })).toMatchObject({ historyTurns: 0 });
+  expect(await ask({ historyTurns: 3 })).toBeUndefined();
+});

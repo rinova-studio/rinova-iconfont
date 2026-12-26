@@ -150,3 +150,25 @@ describe('outlineStrokes', () => {
     ).toThrow();
   });
 });
+
+it.each([
+  ['<clipPath id="x"/>', 'outline_element', undefined],
+  ['<circle r="1px"/>', 'outline_dimension', 'r'],
+  ['<path transform="scale(1 2)" d="M1 2L4 5"/>', 'outline_transform', 'transform'],
+  ['<path style="stroke-dasharray:1 2" d="M1 2L4 5"/>', 'outline_style', 'style'],
+  ['<path fill="url(https://example.invalid)" d="M1 2L4 5"/>', 'outline_reference', 'fill'],
+] as const)('严格轮廓校验定位到嵌套元素，不归为描边失败 %s', async (shape, rule, attribute) => {
+  const engine = await initStrokeOutline();
+  expect(() => outlineWithEngine('<svg viewBox="0 0 24 24"><g>' + shape + '</g></svg>', engine, true))
+    .toThrow(expect.objectContaining({ rule, element: 2, attribute }));
+});
+
+it('仅实际描边错误标为 outline_stroke，提供变换后线宽，不携带引擎异常正文', async () => {
+  const engine = await initStrokeOutline();
+  const broken = Object.create(engine) as typeof engine;
+  broken.buildOutline = () => { throw new Error('PRIVATE'); };
+  const line = '<svg viewBox="0 0 24 24"><path d="M2 2L5 5" stroke="black" transform="scale(2)" stroke-width="1.5"/></svg>';
+  expect(() => outlineWithEngine(line, broken, true)).toThrow(expect.objectContaining({
+    rule: 'outline_stroke', tag: 'path', element: 1, actual: 3, message: '描边转轮廓失败',
+  }));
+});

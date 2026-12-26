@@ -16,9 +16,10 @@ export const aiDebugStepSchema = z.object({
   limitSource: z.enum(['context_plan', 'output_plan', 'provider', 'finish', 'first_text']).optional(),
   textOffset: n.optional(),
   evidence: z.enum(['trailing', 'mixed_candidates', 'markup', 'private', 'embedded', 'empty']).optional(),
+  callFrames: n.optional(), publicFrames: n.optional(), publicChars: n.optional(), terminal: z.boolean().optional(),
   frames: n, upstreamStatus: n.optional(), budget: n.optional(),
   inputTokens: n.optional(), outputTokens: n.optional(), reasoningTokens: n.optional(),
-  stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'other']).optional(),
+  stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'refusal', 'content_filter', 'other']).optional(),
   action: z.enum(['reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
   quantity: aiQuantitySchema.optional(), count: n.max(4).optional(),
   encoding: z.enum(['json', 'fenced_json', 'markdown']).optional(),
@@ -61,13 +62,21 @@ export const svgRuleSchema = z.enum([
   'accepted', 'missing_svg', 'missing_name', 'unclosed', 'secret', 'bytes', 'unsafe',
   'SVG_PARSE_ERROR', 'MULTIPLE_SVGS_NOT_ALLOWED', 'UNSAFE_SVG_CONTENT', 'EMPTY_SVG_CANVAS',
   'viewbox', 'empty_geometry', 'primitives', 'path_length', 'outline', 'path',
+  'outline_element', 'outline_attribute', 'outline_style', 'outline_reference', 'outline_dimension',
+  'outline_transform', 'outline_path', 'outline_stroke', 'outline_empty',
   'bounds', 'non_finite', 'empty_outline', 'duplicate', 'unchanged', 'region', 'unknown',
 ]);
+export const svgElementSchema = z.enum(['svg', 'g', 'path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect',
+  'use', 'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'filter', 'other']);
+export const svgAttributeSchema = z.enum(['stroke-dasharray', 'stroke-dashoffset', 'stroke-width', 'vector-effect',
+  'stroke', 'fill', 'class', 'style', 'transform', 'd', 'x', 'y', 'cx', 'cy', 'rx', 'ry', 'r', 'width', 'height',
+  'x1', 'x2', 'y1', 'y2', 'clip-rule', 'clip-path', 'filter', 'mask', 'href', 'xlink:href', 'other']);
 export const aiSvgCheckSchema = z.object({
   call: n, index: n, source: z.enum(['candidate', 'canvas', 'edit', 'retained']),
   rule: svgRuleSchema, repaired: z.boolean().optional(),
   actual: z.union([z.number(), z.array(z.number()).max(4)]).optional(),
   min: z.number().optional(), max: z.number().optional(),
+  tag: svgElementSchema.optional(), attribute: svgAttributeSchema.optional(), element: n.optional(), pathOffset: n.optional(),
   offset: n.optional(), path: n.optional(), point: n.optional(), axis: z.enum(['x', 'y']).optional(),
 }).strict();
 export type AiSvgCheck = z.infer<typeof aiSvgCheckSchema>;

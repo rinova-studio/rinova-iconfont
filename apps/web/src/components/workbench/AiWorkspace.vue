@@ -1185,6 +1185,7 @@ async function save(action: 'save' | 'copy') {
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
+      :pending-reference="decision?.kind === 'count' && decision.historyTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"
       :pending-topic="decision?.kind === 'count' ? decision.request.prompt : undefined"
       :decision="original || loading || !model ? undefined : decision"
       @answer="answerQuestion"

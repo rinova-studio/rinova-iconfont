@@ -2,6 +2,9 @@ import type { AiCandidate } from './ai.js';
 
 export type AiGenerationError =
   | 'safety'
+  | 'empty_output'
+  | 'candidate_action'
+  | 'refused'
   | 'first_text_timeout'
   | 'capability'
   | 'context_limit'
@@ -22,7 +25,7 @@ export type AiGenerationEvent =
   | { type: 'debug-check'; check: import('./ai-debug.js').AiSvgCheck }
   | { type: 'rechecking' }
   | { type: 'debug'; step: import('./ai-debug.js').AiDebugStep }
-  | { type: 'started'; target?: number }
+  | { type: 'started'; target?: number; historyTurns?: number }
   | { type: 'decision'; decision: import('./ai-intent.js').AiDecision }
   | { type: 'connected' }
   | { type: 'activity' }

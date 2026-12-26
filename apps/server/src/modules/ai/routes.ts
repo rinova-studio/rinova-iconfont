@@ -164,6 +164,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             firstTextLimit: m.firstTextLimit, limitSource: m.limitSource, evidence: m.evidence, textOffset: m.textOffset, target: m.target,
             duration: m.callStart === undefined ? undefined : Math.round(performance.now() - m.callStart),
             modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,
+            callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars, terminal: m.terminal,
             accepted: m.accepted, rejected: m.rejected, frames: m.frames, upstreamStatus: m.upstreamStatus,
             budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
             reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,

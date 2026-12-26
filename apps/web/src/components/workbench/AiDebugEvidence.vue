@@ -27,7 +27,12 @@ const rules: Record<SvgRule, string> = {
   SVG_PARSE_ERROR: 'XML 或根节点无效', MULTIPLE_SVGS_NOT_ALLOWED: '多个 SVG 根节点',
   UNSAFE_SVG_CONTENT: '净化器拒绝不安全元素、属性或引用', EMPTY_SVG_CANVAS: '画布为空或缺少有效尺寸',
   viewbox: '画板必须为 0 0 24 24', empty_geometry: '无有效图元', primitives: '图元数量超限',
-  path_length: '合并路径字符数超限', outline: '描边轮廓展开失败', path: '轮廓路径无效',
+  path_length: '合并路径字符数超限', outline: '轮廓处理异常，原因未知',
+  outline_element: '严格校验不支持该元素', outline_attribute: '属性未允许或值含反斜杠',
+  outline_style: '样式含不支持的声明或引用', outline_reference: '不允许的图形引用',
+  outline_dimension: '要求有限数值或允许的渐变百分比', outline_transform: '非等比变换或斜切未展开',
+  outline_path: '原始图元路径解析失败', outline_stroke: '描边展开失败，实际值为变换后线宽',
+  outline_empty: '可见轮廓数为零', path: '轮廓路径无效',
   bounds: '展开后端点或控制点越界', non_finite: '坐标非有限数', empty_outline: '没有有效轮廓',
   duplicate: '图形指纹重复', unchanged: '图形及色彩无变化', region: '选区外不一致或选区内无有效变化',
   unknown: '校验异常，具体规则未知',
@@ -65,8 +70,9 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
           部署上限 · 上下文 {{ step.contextLimit ?? '—' }} / 输出 {{ step.outputLimit ?? '—' }}<br>
           最近阶段 +{{ step.duration ?? '—' }} ms · 首段 {{ step.firstTextMs ?? '—' }} ms
           <template v-if="step.firstTextLimit"> · 首段等待上限 {{ step.firstTextLimit }} ms</template><br>
-          HTTP {{ step.upstreamStatus ?? '—' }} · 结束 {{ step.stop ?? '—' }}
-          · 实际输入 {{ step.inputTokens ?? '—' }} / 输出 {{ step.outputTokens ?? '—' }} / 推理 {{ step.reasoningTokens ?? '—' }}
+          本次渠道帧 {{ step.callFrames ?? '—' }} · 公开文本 {{ step.publicFrames ?? '—' }} 帧 / {{ step.publicChars ?? '—' }} UTF-16 单元<br>
+          协议终止 {{ step.terminal == null ? '—' : step.terminal ? '已确认' : '未确认' }} · HTTP {{ step.upstreamStatus ?? '—' }} · 结束 {{ step.stop ?? '—' }}
+          · {{ step.terminal ? '实际' : '最近上报' }}输入 {{ step.inputTokens ?? '—' }} / 输出 {{ step.outputTokens ?? '—' }} / 推理 {{ step.reasoningTokens ?? '—' }}
         </p>
         <p v-if="step?.action || step?.quantity">{{ step.action }} {{ step.quantity }} {{ step.count }}</p>
         <p v-if="step?.issue" class="issue">{{ step.issue }} · {{ step.field ?? '—' }}
@@ -91,6 +97,9 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
         <template v-if="item.min !== undefined"> · 最小 {{ item.min }}</template>
         <template v-if="item.max !== undefined"> · 最大 {{ item.max }}</template>
       </p>
+      <p v-if="item.element !== undefined">净化后元素[{{ item.element }}] · {{ item.tag }}
+        <template v-if="item.attribute"> · {{ item.attribute }}</template>
+        <template v-if="item.pathOffset != null"> · 图元路径偏移 {{ item.pathOffset }}</template></p>
       <p v-if="item.path !== undefined">轮廓[{{ item.path }}]
         <template v-if="item.point !== undefined"> · 点[{{ item.point }}].{{ item.axis }}</template></p>
       <p v-if="item.offset !== undefined">SVG 偏移 {{ item.offset }}</p>

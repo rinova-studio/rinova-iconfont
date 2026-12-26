@@ -20,6 +20,7 @@ const props = withDefaults(
     subjectName?: string;
     preTurns?: ChatTurn[];
     pendingTopic?: string;
+    pendingReference?: string;
     decision?: { id: string; options: string[] };
     activePrompt?: string;
     liveReasoning?: string;
@@ -424,6 +425,7 @@ onBeforeUnmount(() => {
           </div>
         </article>
         <p v-if="decision && pendingTopic" class="pending-topic">待画 · {{ pendingTopic }}</p>
+        <p v-if="decision && pendingReference" class="pending-topic">参考 · {{ pendingReference.slice(0, 100) }}{{ pendingReference.length > 100 ? '…' : '' }}</p>
         <div v-if="decision" :key="decision.id" role="group" aria-label="回答当前问题" class="decision">
           <button
             v-for="option in decision.options"
@@ -492,7 +494,7 @@ onBeforeUnmount(() => {
   </aside>
 </template>
 <style scoped>
-.pending-topic { color: var(--ink-2); margin-top: 8px; font-size: 12px; }
+.pending-topic { overflow-wrap: anywhere; color: var(--ink-2); margin-top: 8px; font-size: 12px; }
 .decision {
   display: flex;
   flex-wrap: wrap;

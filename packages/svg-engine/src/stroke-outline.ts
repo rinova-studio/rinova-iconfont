@@ -18,6 +18,17 @@ import {
 } from './color.js';
 import { SvgEngineError } from './errors.js';
 
+type OutlineFault = 'outline_element' | 'outline_attribute' | 'outline_style' | 'outline_reference'
+  | 'outline_dimension' | 'outline_transform' | 'outline_path' | 'outline_stroke' | 'outline_empty';
+
+// strict 校验、路径解析和实际描边发生在不同阶段。上层只能投影允许的字段，不能透传原始异常。
+export class SvgOutlineError extends Error {
+  constructor(readonly rule: OutlineFault, message: string, readonly element: number,
+    readonly tag: string, readonly attribute?: string, readonly actual?: number, readonly pathOffset?: number) {
+    super(message);
+  }
+}
+
 const PRECISION = 3;
 
 let strokeOutlinePromise: Promise<StrokeOutline> | null = null;
@@ -120,14 +131,6 @@ function shapeToPathData(element: Element): string {
     ].join(' ');
   }
   return '';
-}
-
-function parsePath(so: StrokeOutline, d: string): StrokePath {
-  const path = so.pathFromSVG(d);
-  if (path.error) {
-    throw new Error(`无法解析路径数据: ${path.error.message}`);
-  }
-  return path;
 }
 
 function transformStrokePath(so: StrokeOutline, path: StrokePath, matrix: Matrix2D): StrokePath {
@@ -326,7 +329,12 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
     'fr',
   ]);
 
+  const order = new Map<Element, number>();
+  function fault(element: Element, rule: OutlineFault, message: string, attribute?: string, actual?: number, pathOffset?: number) {
+    return new SvgOutlineError(rule, message, order.get(element)!, element.tagName, attribute, actual, pathOffset);
+  }
   const collectIds = (element: Element): void => {
+    order.set(element, order.size);
     if (strict) {
       const tag = element.tagName;
       if (
@@ -336,26 +344,26 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
         !SHAPE_TAGS.has(tag) &&
         !STRICT_DEF_TAGS.has(tag)
       )
-        throw new Error('仅支持安全矢量图元与渐变定义');
+        throw fault(element, 'outline_element', '仅支持安全矢量图元与渐变定义');
       for (let i = 0; i < element.attributes.length; i++) {
         const attr = element.attributes.item(i)!;
         if (!allowed.has(attr.name) || /\\/i.test(attr.value))
-          throw new Error('图形含不支持的属性');
+          throw fault(element, 'outline_attribute', '图形含不支持的属性', attr.name);
         if (attr.name === 'style') {
-          if (!isValidStrictStyle(attr.value)) throw new Error('图形含不支持的样式属性');
+          if (!isValidStrictStyle(attr.value)) throw fault(element, 'outline_style', '图形含不支持的样式属性', attr.name);
         } else if (/url\s*\(/i.test(attr.value)) {
           if (
             (attr.name !== 'fill' && attr.name !== 'stroke') ||
             !INTERNAL_URL_REF_RE.test(attr.value.trim())
           ) {
-            throw new Error('图形含不支持的引用属性');
+            throw fault(element, 'outline_reference', '图形含不支持的引用属性', attr.name);
           }
         }
         if (
           (attr.name === 'href' || attr.name === 'xlink:href') &&
           !/^#[A-Za-z_][A-Za-z0-9_.:-]*$/.test(attr.value.trim())
         ) {
-          throw new Error('图形含不支持的引用属性');
+          throw fault(element, 'outline_reference', '图形含不支持的引用属性', attr.name);
         }
         if (
           [
@@ -380,7 +388,7 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
             ['x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'fx', 'fy', 'fr'].includes(attr.name) &&
             /^-?(?:\d+\.?\d*|\.\d+)%$/.test(attr.value.trim());
           if (!isGradientCoord && !Number.isFinite(Number(attr.value))) {
-            throw new Error('尺寸无效');
+            throw fault(element, 'outline_dimension', '尺寸无效', attr.name);
           }
         }
       }
@@ -390,7 +398,7 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
           Math.abs(t.a * t.c + t.b * t.d) > 1e-6 ||
           Math.abs(Math.hypot(t.a, t.b) - Math.hypot(t.c, t.d)) > 1e-6
         )
-          throw new Error('请先展开非等比变换');
+          throw fault(element, 'outline_transform', '请先展开非等比变换', 'transform');
       }
     }
     const id = element.getAttribute('id');
@@ -426,7 +434,12 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
     if (!d) {
       return;
     }
-    const parsed = parsePath(so, d);
+    const parsed = so.pathFromSVG(d);
+    if (parsed.error) {
+      const position = /at position (\d+)/.exec(parsed.error.message);
+      throw fault(element, 'outline_path', '无法解析路径数据', element.tagName === 'path' ? 'd' : undefined,
+        undefined, position ? Number(position[1]) : undefined);
+    }
     const transformed = transformStrokePath(so, parsed, matrix);
     const fill = normalizeColorToken(state.fill);
     const rawFillOpacity = Number.parseFloat(state.fillOpacity);
@@ -463,15 +476,18 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
       const linecapRaw = state.strokeLinecap.trim().toLowerCase();
       const linejoinRaw = state.strokeLinejoin.trim().toLowerCase();
       const miterLimit = Number.parseFloat(state.strokeMiterlimit);
-      const outline = so.buildOutline(transformed, {
-        lineWidth: width,
-        lineCap: linecapRaw === 'round' || linecapRaw === 'square' ? linecapRaw : 'butt',
-        lineJoin: linejoinRaw === 'round' || linejoinRaw === 'bevel' ? linejoinRaw : 'miter',
-        miterLimit: Number.isNaN(miterLimit) ? 4 : Math.max(1, miterLimit),
-      });
-      if (outline.error) {
-        throw new Error(`描边转轮廓失败: ${outline.error.message}`);
+      let outline: StrokePath;
+      try {
+        outline = so.buildOutline(transformed, {
+          lineWidth: width,
+          lineCap: linecapRaw === 'round' || linecapRaw === 'square' ? linecapRaw : 'butt',
+          lineJoin: linejoinRaw === 'round' || linejoinRaw === 'bevel' ? linejoinRaw : 'miter',
+          miterLimit: Number.isNaN(miterLimit) ? 4 : Math.max(1, miterLimit),
+        });
+      } catch {
+        throw fault(element, 'outline_stroke', '描边转轮廓失败', 'stroke-width', width);
       }
+      if (outline.error) throw fault(element, 'outline_stroke', '描边转轮廓失败', 'stroke-width', width);
       const outlineD = outline.toSVG(PRECISION);
       if (outlineD.trim()) {
         outputPaths.push({
@@ -552,7 +568,7 @@ export function outlineWithEngine(svg: string, so: StrokeOutline, strict = false
   }
 
   if (outputPaths.length === 0) {
-    throw new Error('SVG 不包含可轮廓化的可视图形');
+    throw fault(root, 'outline_empty', 'SVG 不包含可轮廓化的可视图形', undefined, 0);
   }
 
   const body = outputPaths

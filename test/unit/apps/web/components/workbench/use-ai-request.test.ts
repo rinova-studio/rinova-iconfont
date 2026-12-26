@@ -534,3 +534,26 @@ it('逐枚规则回传补缺，输入、渠道消息、停止与流前拦截均�
   expect(first.requests).toHaveLength(0);
   expect(r.submitted.value.size).toBe(0);
 });
+
+it.each(['empty_output', 'candidate_action'])('QA07-11 长聊只绑定选中的建议，%s 单次失败后手动按枚补齐', async reason => {
+  const r = await setup();
+  r.debug.value = true;
+  const messages = ['照片', '视频', '推荐夜航纸飞机'].flatMap(content => [
+    { role: 'user' as const, content }, { role: 'assistant' as const, content: content + '答复' },
+  ]);
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('选择数量'), data({ type: 'decision',
+    decision: { kind: 'count', historyTurns: 1, options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply')))
+    .mockResolvedValueOnce(stream(started(0), started(2), fail(reason)))
+    .mockResolvedValueOnce(stream(started(2), candidate('first'), fail('incomplete')))
+    .mockResolvedValueOnce(stream(started(2), candidate('second'), done('generate')));
+  await r.submit({ ...create, prompt: '按推荐画，不加文字。', messages });
+  expect(r.decision.value?.request.messages).toEqual(messages.slice(-2));
+  await r.submit({ ...create, prompt: '两枚。', messages });
+  expect(r.fetch).toHaveBeenCalledTimes(2);
+  expect(r.error.value).toContain(reason === 'empty_output' ? '没有收到候选正文' : '其他动作');
+  expect(r.recovery.value).toMatchObject({ singleRecovery: true, count: 2, retained: [], messages: messages.slice(-2) });
+  await r.submit(r.recovery.value!);
+  await r.submit(r.recovery.value!);
+  expect(r.body(3)).toMatchObject({ retained: ['first'], prompt: '按推荐画，不加文字。', answer: '两枚。', messages: messages.slice(-2) });
+  expect(r.logs.value.map(row => row.outcome)).toEqual(['success', 'incomplete', reason, 'success']);
+});

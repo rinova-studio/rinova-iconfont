@@ -1,11 +1,11 @@
 import type { GenerationMetrics } from '../../diagnostics.js';
 import { formatFailure, parseObject } from './output-format.js';
-import type { AiRegionSelection, AiSvgCheck } from '@rinova/shared';
+import { svgAttributeSchema, svgElementSchema, type AiRegionSelection, type AiSvgCheck } from '@rinova/shared';
 import {
   initStrokeOutline,
   outlineWithEngine,
   sanitizeSvg,
-  SvgEngineError,
+  SvgEngineError, SvgOutlineError,
 } from '@rinova/svg-engine';
 
 const MAX_SVG_BYTES = 64 * 1024;
@@ -144,10 +144,14 @@ export function parseAiTurnFromModelOutput(rawText: string, metrics?: Generation
   try {
     if (rawText.length > 524288) return formatFailure(metrics, 'size');
     const record = parseObject(rawText, metrics) as Record<string, unknown>;
+    if (record && typeof record === 'object' && 'action' in record && record.action !== 'generate') {
+      if (metrics && (record.action === 'reply' || record.action === 'edit' || record.action === 'unsupported' ||
+          record.action === 'clarify' || record.action === 'ask_count')) metrics.action = record.action;
+      return formatFailure(metrics, 'scope', 'action');
+    }
     if (!record || !Array.isArray(record.candidates) || !record.candidates.length) {
       return formatFailure(metrics, 'candidate_shape', 'candidates');
     }
-    if ('action' in record && record.action !== 'generate') return formatFailure(metrics, 'scope', 'action');
     if (Object.keys(record).some(key => !['action', 'reply', 'concept', 'candidates'].includes(key))) {
       return formatFailure(metrics, 'schema');
     }
@@ -186,6 +190,12 @@ export class SvgViolation extends Error {
 
 export function checkEvidence(error: unknown): Violation {
   if (error instanceof SvgViolation) return error.detail;
+  if (error instanceof SvgOutlineError) return {
+    rule: error.rule, element: error.element, pathOffset: error.pathOffset,
+    tag: svgElementSchema.safeParse(error.tag).data ?? 'other',
+    attribute: error.attribute ? svgAttributeSchema.safeParse(error.attribute).data ?? 'other' : undefined,
+    actual: Number.isFinite(error.actual) ? error.actual : undefined,
+  };
   if (error instanceof SvgEngineError) return { rule: error.code };
   return { rule: 'unknown' };
 }
@@ -263,8 +273,8 @@ function measureOutlines(engine: Engine, svg: string): Outline[] {
   try {
     outlined = outlineWithEngine(svg, engine, true);
   } catch (error) {
-    if (error instanceof SvgEngineError) throw error;
-    throw new SvgViolation({ rule: 'outline' }, '轮廓展开失败');
+    if (error instanceof SvgEngineError || error instanceof SvgOutlineError) throw error;
+    throw new SvgViolation({ rule: 'outline' }, '轮廓处理异常');
   }
   const shapes: Outline[] = [];
   for (const match of outlined.matchAll(/<path d="([^"]+)"[^>]*\/>/g)) {

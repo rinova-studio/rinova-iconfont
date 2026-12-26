@@ -20,6 +20,9 @@ import type {
 import { failureKind, apiGet, apiPost, apiPut, apiRequest } from './client';
 
 export const generationErrors: Record<AiGenerationError, string> = {
+  empty_output: '生成已结束，但没有收到候选正文。可手动补齐缺项。',
+  candidate_action: '生成阶段返回了其他动作，未采纳其中的图形。可手动补齐缺项。',
+  refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '回复触发内容安全检查，已停止显示。可改为纯文字说明，避免包含 SVG 或网页标签。',
   first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐枚补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力。',
@@ -43,7 +46,7 @@ const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('debug-check'), check: aiSvgCheckSchema }).strict(),
   z.object({ type: z.literal('debug-output'), output: aiDebugOutputSchema }).strict(),
   z.object({ type: z.literal('debug'), step: aiDebugStepSchema }).strict(),
-  z.object({ type: z.literal('started'), target: z.number().int().min(0).max(4).optional() }),
+  z.object({ type: z.literal('started'), historyTurns: z.number().int().min(0).max(2).optional(), target: z.number().int().min(0).max(4).optional() }),
   z.object({ type: z.literal('connected') }),
   z.object({ type: z.literal('activity') }),
   z.object({ type: z.literal('candidates') }),

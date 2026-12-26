@@ -30,10 +30,17 @@ const issues: Record<NonNullable<AiDebugStep['issue']>, string> = {
   region: '选区外变化', unchanged: '图形无变化', network: '上游连接失败',
 };
 const results: Record<string, string> = {
+  empty_output: '候选正文为空', candidate_action: '候选动作错误', refused: '渠道拒绝',
   safety: '安全拒绝', first_text_timeout: '候选首段超时', pending: '进行中', success: '成功', cancelled: '已停止', format: '解析失败', network: '网络错误',
   interrupted: '连接中断', output_limit: '输出上限', context_limit: '上下文不足', timeout: '超时',
   invalid: '校验失败', region_violation: '超出选区', incomplete: '候选不足', service_error: '服务错误',
 };
+function outcome(row: AiRequestLog) {
+  const step = row.steps.at(-1);
+  if (row.outcome === 'incomplete' && step?.requested === 1 && step.accepted === 1)
+    return '本次补齐 1 枚，整体未完成';
+  return results[row.outcome] ?? row.outcome;
+}
 </script>
 
 <template>
@@ -44,7 +51,7 @@ const results: Record<string, string> = {
         <select v-model="selected" aria-label="查看请求诊断">
           <option :value="0">跟随最新请求</option>
           <option v-for="row in logs" :key="row.sequence" :value="row.sequence">
-            #{{ row.sequence }} · {{ row.time }} · {{ sources[row.source] }} · {{ results[row.outcome] ?? row.outcome }}
+            #{{ row.sequence }} · {{ row.time }} · {{ sources[row.source] }} · {{ outcome(row) }}
           </option>
         </select>
       </label>
@@ -52,7 +59,7 @@ const results: Record<string, string> = {
         <summary>
           #{{ current.sequence }} · {{ current.time }} · {{ sources[current.source] }} ·
           <strong :class="{ failed: !['success', 'pending'].includes(current.outcome) }">
-            {{ results[current.outcome] ?? current.outcome }}
+            {{ outcome(current) }}
           </strong> · {{ current.outcome === 'pending' ? '最近事件 +' : '' }}{{ current.elapsedMs || last?.at || 0 }} ms
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>

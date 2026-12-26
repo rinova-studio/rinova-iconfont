@@ -419,6 +419,9 @@ export async function listAiProviderModels(
 }
 
 const failures = {
+  empty_output: '候选生成已结束，但未收到公开正文。可手动补齐缺项。',
+  candidate_action: '候选生成返回了错误的动作，已拒绝该结果。可手动补齐缺项。',
+  refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '正文包含受限标记或不安全内容，请改用纯文字描述。',
   first_text_timeout: '等待候选正文超过 25 秒，已停止。可手动按缺项补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力',
@@ -485,11 +488,12 @@ function observe(req: AiCompletionRequest, usage: LanguageModelV3Usage, part: Re
   const raw = req.provider === 'ollama' ? part.done_reason : req.provider === 'anthropic'
     ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason : part.choices?.[0]?.finish_reason;
   if (!raw) return;
-  const stop = ['length', 'max_tokens', 'stop', 'end_turn', 'stop_sequence'].includes(raw) ? raw : 'other';
+  const stop = ['length', 'max_tokens', 'stop', 'end_turn', 'stop_sequence', 'refusal', 'content_filter'].includes(raw) ? raw : 'other';
   if (req.metrics) {
     req.metrics.stop = stop;
     if (stop === 'max_tokens' || stop === 'length') req.metrics.limitSource = 'finish';
   }
+  if (stop === 'refusal' || stop === 'content_filter') throw new AiStreamInterrupted('refused');
   const unified = stop === 'length' || stop === 'max_tokens' ? 'length' : stop === 'other' ? 'other' : 'stop';
   return { unified, raw: stop } as LanguageModelV3FinishReason;
 }
@@ -525,7 +529,10 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   try {
     for await (const frame of readAiFrames(response.body!, ollama, data => providerFailure(req, data))) {
       req.signal?.throwIfAborted();
-      if (req.metrics) req.metrics.frames++;
+      if (req.metrics) {
+        req.metrics.frames++;
+        req.metrics.callFrames = (req.metrics.callFrames ?? 0) + 1;
+      }
       if (!ollama && !anthropic && frame.trim() === '[DONE]') {
         complete = true;
         break;
@@ -551,6 +558,10 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
         }
       } else delta = chatContent(part.choices?.[0]?.delta?.content);
       if (delta) {
+        if (req.metrics) {
+          req.metrics.publicFrames = (req.metrics.publicFrames ?? 0) + 1;
+          req.metrics.publicChars = (req.metrics.publicChars ?? 0) + delta.length;
+        }
         if (!textStarted) yield { type: 'text-start', id: 'body' };
         textStarted = true;
         yield { type: 'text-delta', id: 'body', delta };
@@ -564,6 +575,7 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
     }
     if (!complete && !(ollama && frames === 1 && singleJson &&
         response.headers?.get('content-type')?.includes('application/json'))) throw new AiStreamInterrupted();
+    if (req.metrics) req.metrics.terminal = true;
     if (summaryStarted) yield { type: 'reasoning-end', id: 'summary' };
     if (textStarted) yield { type: 'text-end', id: 'body' };
     yield { type: 'finish', finishReason, usage };
@@ -589,6 +601,7 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
     options.abortSignal?.throwIfAborted();
     req.onRequest?.();
     if (req.metrics) {
+      if (stream) Object.assign(req.metrics, { callFrames: 0, publicFrames: 0, publicChars: 0, terminal: false });
       req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
       if (stream && req.task && req.task !== 'test') {
         req.metrics.inspect?.start(req.metrics.modelCalls, req.task, req.apiKey, req.systemPrompt);
@@ -650,6 +663,7 @@ function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
     Object.assign(req.metrics, { stop: undefined, upstreamStatus: undefined, inputTokens: undefined,
       outputTokens: undefined, reasoningTokens: undefined, firstTextMs: undefined, encoding: undefined,
       action: undefined, count: undefined, quantity: undefined, issue: undefined, field: undefined,
+      callFrames: undefined, publicFrames: undefined, publicChars: undefined, terminal: undefined,
       index: undefined, position: undefined, evidence: undefined, textOffset: undefined, firstTextLimit: undefined, callStart: undefined });
   }
   const budget = planBudget(req);

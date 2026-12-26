@@ -66,7 +66,11 @@ async function run(input: AiGenerateInput, action: AiAction | string, review?: o
     }
     expect(messages.at(-1)!.content).toContain(input.prompt);
     if (input.answer) expect(messages.at(-1)!.content).toContain(input.answer);
-    if (input.messages) expect(messages.slice(1, -1)).toEqual(structured(input.messages));
+    if (messages[0]!.content.startsWith('RINOVA_ICONS_V1')) {
+      expect(messages).toHaveLength(2);
+      if (input.messages) expect(messages[1]!.content).toContain(JSON.stringify(input.messages));
+      expect(messages[1]!.content).not.toContain('"action":"reply"');
+    } else if (input.messages) expect(messages.slice(1, -1)).toEqual(structured(input.messages));
   }
   expect(requests).toHaveLength(stats.modelCalls!);
   return { result, stats };

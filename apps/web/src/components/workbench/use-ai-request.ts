@@ -249,12 +249,15 @@ export function useAiRequest(
     let reasoning = '';
     const retained = input.kind === 'create' ? [...(input.retained ?? [])] : [];
     let target = 0;
-    const rules = new Set<SvgRule>();
+    const rules = new Set<SvgRule>(input.kind === 'create' ? input.repairRules : undefined);
     error.value = message.value = '';
     if (input.kind === 'create' && !input.retained) resetTurn();
     answering = question;
     const reasoningEffort = validEffort(effort.value);
-    const request = input;
+    let request = input;
+    function bindHistory(value: AiRequest, turns: number | undefined): AiRequest {
+      return turns == null ? value : { ...value, messages: turns ? value.messages?.slice(-2 * turns) : undefined };
+    }
     function updateProgress() {
       if (!target || request.kind !== 'create') return;
       const missing = target - retained.length;
@@ -303,6 +306,7 @@ export function useAiRequest(
             if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
                 (request.command && request.count !== event.target)))) throw new Error('format');
             target = event.target ?? 0;
+            if (target) request = bindHistory(request, event.historyTurns);
             phase.value = target ? '正在生成候选' : '正在理解请求';
             updateProgress();
             record(stage, 'started', trace, counts);
@@ -362,6 +366,7 @@ export function useAiRequest(
                 messages: options.context === 'new' ? undefined : input.messages };
             } else bound = { ...input, answer: undefined };
           }
+          if (options.kind !== 'discussion') bound = bindHistory(bound, options.historyTurns);
           decision.value = { ...options, id: last!.id, request: bound };
         }
         onReply?.(text, reasoning || undefined);
@@ -399,8 +404,10 @@ export function useAiRequest(
           'VALIDATION_ERROR', 'AI_PROVIDER_ERROR', 'UNAUTHENTICATED'].includes(e.code) ? e.code : undefined;
         if (!trace.status) trace.status = e.status;
       }
-      if ((code === 'first_text_timeout' || code === 'output_limit') && target > 1 && !retained.length &&
-          recovery.value?.kind === 'create') recovery.value = { ...recovery.value, singleRecovery: true };
+      if (target > 1 && !retained.length && recovery.value?.kind === 'create' &&
+          ['first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
+        recovery.value = { ...recovery.value, singleRecovery: true };
+      }
       if (log && !chat.value && !(e instanceof ApiError) && e instanceof Error) {
         if (e.message.startsWith('当前模型已停用')) log.cause = '模型已停用';
         if (e.message.startsWith('默认强度已变更')) log.cause = '默认强度已变更';

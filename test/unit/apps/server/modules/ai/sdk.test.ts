@@ -214,8 +214,13 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       { role: 'user', content: '就亮灯的小屋吧，暖色的。可我有点担心它看上去像首页，你会怎么区分？' },
       { role: 'assistant', content: '推荐圆润小屋、亮窗、右下角对勾。要按这个方向生成吗？' },
     ];
-    const encodedHistory = history.map(m => m.role === 'assistant'
-      ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
+    function expectDesignInput() {
+      const messages = calls.at(-1)!.messages;
+      expect(messages).toHaveLength(2);
+      expect(messages[0]!.content).toContain('RINOVA_ICONS_V1');
+      expect(messages[1]!.content).toContain(JSON.stringify(history));
+      expect(messages[1]!.content).not.toContain('"action":"reply"');
+    }
     const approved = '好，就按你推荐的画吧，别加文字。';
     const before = calls.length;
     action = { action: 'ask_count' };
@@ -229,7 +234,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     reviewed = 1;
     const house = await send(approved, { answer: '一枚就好。' }, 'chat', history);
     expect(calls).toHaveLength(before + 1);
-    expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(encodedHistory);
+    expectDesignInput();
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain(approved);
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(house.events.filter(e => e.type === 'candidate')).toHaveLength(1);
@@ -253,7 +258,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       expect(decisions.length - n).toBe(clicked ? 0 : 1);
       expect(confirmed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
       expect(calls.at(-1)!.messages.at(-1)!.content).toContain(abbreviated);
-      expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(encodedHistory);
+      expectDesignInput();
     }
     expect(calls).toHaveLength(before + 3);
     action = { action: 'ask_count' };

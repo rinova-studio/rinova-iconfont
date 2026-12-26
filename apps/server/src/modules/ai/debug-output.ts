@@ -25,7 +25,7 @@ function protectedText(raw: string, key: string | null | undefined, system: stri
     hex ? String.fromCharCode(parseInt(hex, 16)) : char === 'n' || char === 'r' || char === 't' ? ' ' : char);
   return [raw, decoded].some(text =>
     (key?.trim() && text.includes(key.trim())) || redactSecretFromText(text) !== text ||
-    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|VERIFY|RECHECK)_V1/i.test(text) ||
+    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|VERIFY|RECHECK|ICONS)_V1/i.test(text) ||
     system.split('\n').some(line => line.length >= 24 && !line.startsWith('{') && text.includes(line)));
 }
 
