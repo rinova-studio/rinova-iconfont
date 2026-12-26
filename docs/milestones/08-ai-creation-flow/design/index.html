@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第八期 AI 图标创作 · 时间线交互演示 — Rinova Iconfont</title>
+  <meta http-equiv="refresh" content="0;url=timeline.html">
+  <link rel="stylesheet" href="shared-tokens.css">
+  <style>
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      background: var(--bg-subtle);
+    }
+    .redirect-card {
+      padding: 28px 32px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 420px;
+    }
+    .redirect-card h1 { margin: 0; font-size: 18px; }
+    .redirect-card p { margin: 0; font-size: 13px; color: var(--ink-2); }
+    .redirect-card a { text-decoration: none; align-self: flex-start; }
+  </style>
+</head>
+<body>
+  <div class="redirect-card">
+    <h1>第八期 AI 图标创作 · 时间线交互演示</h1>
+    <p>已选定时间线方案，正在进入交互演示…</p>
+    <a class="btn btn-primary" href="timeline.html">立即打开演示 ↗</a>
+  </div>
+  <script>
+    window.location.replace('timeline.html' + window.location.hash);
+  </script>
+</body>
+</html>

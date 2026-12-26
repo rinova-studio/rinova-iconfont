@@ -1,0 +1,2213 @@
+<!doctype html>
+<html lang="zh-CN" class="theme-slate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>对话时间线 · AI 图标创作 — Rinova Iconfont</title>
+  <link rel="stylesheet" href="shared-tokens.css">
+  <style>
+    /* ======================================================================
+       方案 A（极简定型版）：对话时间线
+       左 204px 对话目录 | 中 1fr 时间线 + 原地推开对比抽屉 + 上下文标尺 + 极简输入栏
+       右 332px 预览尺寸与必要操作（手动微调与来源默认收起）
+       ====================================================================== */
+    .tl-body {
+      --left-w: 204px;
+      --right-w: 332px;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+      background: var(--bg);
+      transition: grid-template-columns 200ms var(--ease);
+    }
+
+    .tl-body.left-closed { --left-w: 0px; }
+    .tl-body.right-closed { --right-w: 0px; }
+
+    /* 1. 左侧：对话记录列表（支持平滑展开与收起） */
+    .tl-rail {
+      border-right: 1px solid var(--line);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tl-body.left-closed .tl-rail {
+      border-right-width: 0;
+    }
+
+    .tl-rail-inner {
+      width: 204px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-toggle-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink-2);
+      transition: all 0.12s var(--ease);
+    }
+
+    .panel-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--soft);
+    }
+
+    .panel-toggle-btn.is-active {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      background: var(--soft);
+      color: var(--accent);
+    }
+
+    .panel-close-btn {
+      width: 24px;
+      height: 24px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid transparent;
+      color: var(--ink-3);
+    }
+
+    .panel-close-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--bg-well);
+      color: var(--ink);
+    }
+
+    .tl-rail-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tl-rail-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+
+    .sess-item {
+      width: 100%;
+      padding: 9px 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-left: 2px solid transparent;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+      transition: background 0.12s var(--ease);
+    }
+
+    .sess-item:hover { background: var(--bg-well); }
+    .sess-item.is-active {
+      background: var(--soft);
+      border-left-color: var(--accent);
+    }
+
+    .sess-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sess-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* 新对话工作台：正宗 Rinova 活字制版视觉 + 项目风格基准对齐（非通用 AI 卡片模板） */
+    .new-chat-canvas {
+      max-width: 780px;
+      margin: clamp(16px, 4vh, 44px) auto 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: emptyFadeIn 240ms var(--ease) both;
+    }
+
+    @keyframes emptyFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 1. 制版视觉头栏：左文右活字 R 分层制版图 */
+    .foundry-stage {
+      border: 1px solid var(--line-strong);
+      background:
+        radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent) 1px, transparent 1px) 0 0 / 18px 18px,
+        var(--bg-vellum);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .foundry-copy {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .foundry-copy h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .foundry-copy p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+
+    .foundry-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .foundry-spec {
+      padding: 2px 7px;
+      border: 1px solid var(--line-strong);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .foundry-plate-wrap {
+      padding: 12px 16px 10px 4px;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-plate {
+      display: block;
+      width: 100%;
+      max-width: 280px;
+      height: auto;
+      color: var(--accent);
+    }
+
+    .plate-die {
+      animation: platePress 1.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes platePress {
+      0% { transform: translateY(42px); opacity: 0.25; }
+      62% { transform: translateY(-3px); opacity: 1; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    /* 2. 项目基准与风格设定区（真实可用的风格偏好 + 项目已有图标参考） */
+    .setup-panel {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .setup-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setup-section:last-child { border-bottom: 0; }
+
+    .setup-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .setup-head strong {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .setup-head span {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    /* 项目已有图标参考条 */
+    .ref-specimen-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ref-specimen {
+      position: relative;
+      border: 1px solid var(--line);
+      background: var(--bg-subtle);
+      padding: 10px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 150ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+
+    .ref-specimen:hover {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+      background: var(--bg);
+    }
+
+    .ref-specimen.is-selected {
+      border-color: var(--accent);
+      background: var(--soft);
+    }
+
+    .ref-specimen.is-selected::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border: 2px solid var(--accent);
+      pointer-events: none;
+    }
+
+    .ref-specimen-name {
+      font-size: 11px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ref-specimen.is-selected .ref-specimen-name {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 风格偏好输入 + 轻词条 */
+    .style-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .style-text-input {
+      flex: 1;
+      min-width: 200px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .style-text-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .style-presets {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .style-chip {
+      height: 26px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      transition: all 120ms var(--ease);
+    }
+
+    .style-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--soft);
+    }
+
+    .style-chip.is-on {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--button);
+      font-weight: 600;
+    }
+
+    /* 3. 精简快速起手行（表格排印感，不用 2×2 AI 卡片） */
+    .quick-prompts-list {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .quick-prompt-row {
+      width: 100%;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--ink);
+      transition: background 120ms var(--ease);
+    }
+
+    .quick-prompt-row:last-child { border-bottom: 0; }
+
+    .quick-prompt-row:hover {
+      background: var(--soft);
+      color: var(--accent);
+    }
+
+    .quick-prompt-tag {
+      flex: none;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      min-width: 58px;
+    }
+
+    .quick-prompt-text {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quick-prompt-go {
+      flex: none;
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .quick-prompt-row:hover .quick-prompt-go {
+      color: var(--accent);
+    }
+
+    /* 右侧空态：24×24 安全区光学标尺画布 */
+    .insp-blueprint {
+      height: 176px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px);
+      background-size: 16px 16px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .insp-blueprint-safe {
+      width: 108px;
+      height: 108px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 48%, var(--line));
+      position: relative;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .insp-blueprint-safe::before,
+    .insp-blueprint-safe::after {
+      content: '';
+      position: absolute;
+      background: color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+
+    .insp-blueprint-safe::before { width: 100%; height: 1px; top: 50%; left: 0; }
+    .insp-blueprint-safe::after { height: 100%; width: 1px; left: 50%; top: 0; }
+
+    .insp-blueprint-safe span {
+      position: relative;
+      z-index: 1;
+      padding: 2px 6px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+
+    .insp-empty-meta {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 6px 8px;
+      font-size: 11.5px;
+    }
+
+    .insp-empty-meta dt { color: var(--ink-3); }
+    .insp-empty-meta dd { margin: 0; color: var(--ink); font-family: var(--mono); }
+
+    @media (max-width: 720px) {
+      .foundry-stage { grid-template-columns: 1fr; }
+      .foundry-plate-wrap { display: none; }
+      .ref-specimen-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* 2. 中栏：时间线 + 待入稿条 + 原地推开对比 + 第七期上下文 + 极简输入栏 */
+    .tl-center {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    .restore-banner {
+      flex: none;
+      padding: 6px 16px;
+      background: var(--mint-soft);
+      border-bottom: 1px solid color-mix(in srgb, var(--mint) 36%, var(--line));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .restore-banner[hidden] { display: none; }
+
+    .tl-stream {
+      flex: 1;
+      min-height: 150px;
+      overflow-y: auto;
+      padding: 18px clamp(16px, 3vw, 36px) 22px;
+      scroll-behavior: smooth;
+    }
+
+    .tl-track {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 居中时间节点 / 更早历史折叠条 */
+    .early-bar {
+      align-self: center;
+      width: 100%;
+      padding: 6px 12px;
+      border: 1px dashed var(--line-strong);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* 左右分置聊天节点：你靠右、AI 靠左、系统记录居中 */
+    .tl-node {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .tl-node.is-user {
+      align-items: flex-end;
+    }
+
+    .tl-node.is-system {
+      align-items: center;
+    }
+
+    .tl-node.is-flash {
+      animation: nodeFlash 0.85s var(--ease);
+    }
+
+    @keyframes nodeFlash {
+      0% { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+      100% { background: transparent; }
+    }
+
+    .tl-node-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .tl-node-meta strong { color: var(--ink); font-weight: 600; }
+
+    .tl-user-bubble {
+      max-width: min(76%, 600px);
+      padding: 10px 14px;
+      background: var(--soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.62;
+    }
+
+    .tl-ai-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .tl-ai-wrap .proc-item {
+      margin-left: 0;
+      width: min(100%, 620px);
+    }
+
+    .tl-ai-bubble {
+      max-width: min(88%, 68ch);
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .tl-ai-wrap .decision-card {
+      width: min(100%, 620px);
+      margin-top: 2px;
+    }
+
+    .tl-system-note {
+      max-width: min(90%, 660px);
+      padding: 7px 14px;
+      border: 1px solid color-mix(in srgb, var(--mint) 46%, var(--line));
+      background: var(--mint-soft);
+      font-size: 12px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* AI 产出图标卡带：紧随 AI 气泡左对齐展开 */
+    .tl-strip {
+      width: 100%;
+      margin-top: 4px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 10px;
+    }
+
+    /* 精简图标卡片：均匀 2px 选中框 + 光学对焦悬停/点击微动效 */
+    .tl-card {
+      position: relative;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      transition:
+        transform 180ms var(--ease),
+        border-color 160ms var(--ease),
+        box-shadow 200ms var(--ease),
+        background 160ms var(--ease);
+      will-change: transform;
+    }
+
+    /* 使用顶层 ::after 绘制四边完全等宽的 2px 选中外框，杜绝被内部画布背景遮挡导致粗细不一 */
+    .tl-card::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border: 2px solid var(--accent);
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      transform: scale(1.018);
+      transition: opacity 160ms var(--ease), transform 200ms var(--ease);
+    }
+
+    .tl-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 20px rgba(var(--shadow-rgb), 0.08);
+      z-index: 2;
+    }
+
+    .tl-card.is-focused {
+      border-color: var(--accent);
+      box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 16%, rgba(var(--shadow-rgb), 0.06));
+      z-index: 3;
+    }
+
+    .tl-card.is-focused::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tl-card.is-just-focused::after {
+      animation: cardFrameLock 240ms var(--ease) both;
+    }
+
+    @keyframes cardFrameLock {
+      0% { opacity: 0.25; transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .tl-card.is-draft-picked {
+      background: color-mix(in srgb, var(--mint) 4%, var(--bg));
+    }
+
+    .tl-card-top {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      transition: background 150ms var(--ease);
+    }
+
+    .tl-card.is-focused .tl-card-top {
+      background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+      border-bottom-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+    }
+
+    .draft-pick-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .draft-pick-toggle:hover { color: var(--mint); }
+
+    .draft-box-sq {
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .draft-pick-toggle:active .draft-box-sq { transform: scale(0.88); }
+    .draft-pick-toggle.is-picked { color: var(--mint); font-weight: 600; }
+    .draft-pick-toggle.is-picked .draft-box-sq { border-color: var(--mint); background: var(--mint); }
+    .draft-pick-toggle.is-done { color: var(--mint); cursor: default; }
+    .draft-pick-toggle.is-done .draft-box-sq { border-color: var(--mint); background: var(--mint-soft); color: var(--mint); }
+
+    .tl-card-stage {
+      width: 100%;
+      height: 86px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 四角光学对焦准星（悬停轻显、选中定格） */
+    .stage-reticle {
+      position: absolute;
+      inset: 9px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 160ms var(--ease), transform 200ms var(--ease);
+    }
+
+    .stage-reticle::before,
+    .stage-reticle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(var(--accent), var(--accent)) 0 0 / 7px 1.5px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 0 0 / 1.5px 7px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 100% 0 / 7px 1.5px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 100% 0 / 1.5px 7px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 0 100% / 7px 1.5px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 0 100% / 1.5px 7px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 100% 100% / 7px 1.5px no-repeat,
+        linear-gradient(var(--accent), var(--accent)) 100% 100% / 1.5px 7px no-repeat;
+    }
+
+    .tl-card:hover .stage-reticle {
+      opacity: 0.45;
+      transform: scale(1);
+    }
+
+    .tl-card.is-focused .stage-reticle {
+      opacity: 0.85;
+      transform: scale(1);
+    }
+
+    .tl-card-stage svg {
+      position: relative;
+      z-index: 2;
+      transition: transform 200ms var(--ease);
+    }
+
+    .tl-card:hover .tl-card-stage svg {
+      transform: scale(1.12);
+    }
+
+    .tl-card.is-focused .tl-card-stage svg {
+      transform: scale(1.08);
+    }
+
+    .tl-card-stage:active svg {
+      transform: scale(0.95);
+      transition-duration: 70ms;
+    }
+
+    .tl-card.is-just-focused .tl-card-stage svg {
+      animation: iconSelectPop 260ms var(--ease) both;
+    }
+
+    @keyframes iconSelectPop {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.14); }
+      100% { transform: scale(1.08); }
+    }
+
+    .stage-active-pill {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      z-index: 3;
+      padding: 1px 5px;
+      background: var(--accent);
+      color: var(--button);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 150ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .tl-card.is-focused .stage-active-pill {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tl-card-foot {
+      padding: 6px 8px 7px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background 150ms var(--ease), border-color 150ms var(--ease);
+    }
+
+    .tl-card.is-focused .tl-card-foot {
+      background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+      border-top-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+    }
+
+    .tl-card-info { min-width: 0; flex: 1; }
+    .tl-card-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 140ms var(--ease);
+    }
+    .tl-card.is-focused .tl-card-name { color: var(--accent); }
+    .tl-card-var { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .cmp-mini-btn {
+      flex: none;
+      height: 24px;
+      padding: 0 7px;
+      font-size: 11px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+      transition: all 140ms var(--ease);
+    }
+
+    .cmp-mini-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
+    .cmp-mini-btn:active { transform: scale(0.95); }
+    .cmp-mini-btn.is-on { border-color: var(--accent); background: var(--accent); color: var(--button); font-weight: 600; }
+
+    /* 独立待加入草稿条 */
+    .draft-tray-bar {
+      flex: none;
+      padding: 6px 14px;
+      border-top: 1px solid var(--mint);
+      background: color-mix(in srgb, var(--mint) 8%, var(--bg));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tray-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tray-dot { width: 7px; height: 7px; display: inline-block; }
+
+    .tray-thumbs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+    }
+
+    .tray-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 6px 2px 3px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .tray-chip-x { color: var(--ink-3); font-size: 12px; padding: 0 2px; }
+    .tray-chip-x:hover { color: var(--danger); }
+
+    /* 原地向上平滑推开的对比抽屉 */
+    .tl-compare-drawer {
+      flex: none;
+      border-top: 1px solid var(--accent);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .compare-head {
+      flex: none;
+      min-height: 36px;
+      padding: 5px 14px;
+      background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+      border-bottom: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .tl-compare-drawer.is-open .compare-head {
+      border-bottom-color: var(--line);
+      background: var(--soft);
+    }
+
+    .compare-expand-shell {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tl-compare-drawer.is-open .compare-expand-shell {
+      grid-template-rows: 1fr;
+    }
+
+    .compare-expand-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .tl-compare-drawer.is-open .compare-expand-inner {
+      max-height: 244px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .compare-columns {
+      padding: 10px 14px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .compare-col {
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+    }
+
+    .compare-visual-col {
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 8px;
+      cursor: pointer;
+    }
+
+    .compare-sizes-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .compare-meta {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .compare-ops {
+      display: flex;
+      gap: 4px;
+    }
+
+    .compare-ops button { flex: 1; }
+
+    /* 3. 右侧：详情与 Debug 一体化侧栏（支持平滑展开与收起） */
+    .tl-inspector {
+      border-left: 1px solid var(--line);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tl-body.right-closed .tl-inspector {
+      border-left-width: 0;
+    }
+
+    .tl-inspector-inner {
+      width: 332px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .insp-mode-bar {
+      height: 36px;
+      padding: 0 8px 0 6px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 6px;
+      flex: none;
+    }
+
+    .insp-tabs {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+    }
+
+    .insp-tab {
+      position: relative;
+      padding: 0 11px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 140ms var(--ease);
+    }
+
+    .insp-tab:hover { color: var(--ink); }
+
+    .insp-tab.is-active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .insp-tab.is-active::after {
+      content: '';
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .insp-tab-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--mint);
+      display: inline-block;
+    }
+
+    .insp-tab-dot.is-off {
+      background: var(--ink-3);
+      opacity: 0.45;
+    }
+
+    .insp-tab-count {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .insp-tab.is-active .insp-tab-count {
+      color: var(--accent);
+    }
+
+    .insp-head {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex: none;
+    }
+
+    /* 右侧内嵌 Debug 诊断视图 */
+    .dbg-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .dbg-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dbg-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dbg-live i {
+      width: 7px;
+      height: 7px;
+      background: var(--mint);
+      display: inline-block;
+    }
+
+    .dbg-env {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .dbg-env span {
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-2);
+    }
+
+    .dbg-select-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+
+    .dbg-select-row select {
+      flex: 1;
+      min-width: 0;
+      height: 28px;
+      padding: 0 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .dbg-summary-card {
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dbg-summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .dbg-summary-top strong.is-err { color: var(--danger); }
+
+    .dbg-id {
+      font-size: 10.5px;
+      color: var(--ink-3);
+      word-break: break-all;
+    }
+
+    .dbg-counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .dbg-issue {
+      padding: 5px 8px;
+      border-left: 2px solid var(--warn);
+      background: var(--warn-soft);
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .dbg-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .dbg-steps li {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .dbg-steps li:last-child { border-bottom: 0; }
+    .dbg-steps li > span { font-size: 10.5px; color: var(--ink-3); text-align: right; }
+    .dbg-steps li strong { display: block; font-size: 11.5px; color: var(--ink); }
+    .dbg-steps li small { display: block; font-size: 11px; color: var(--ink-3); margin-top: 1px; line-height: 1.45; }
+
+    .dbg-evidence {
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .dbg-evidence summary {
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .dbg-evidence pre {
+      margin: 0;
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-subtle);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    .dbg-off,
+    .dbg-empty {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .dbg-off p { margin: 0; }
+
+    .insp-head-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .insp-tools {
+      display: inline-flex;
+      gap: 4px;
+      flex: none;
+    }
+
+    .insp-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .insp-stage {
+      height: 176px;
+      border: 1px solid var(--line-strong);
+    }
+
+    .insp-sizes-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      place-items: stretch;
+      border: 1px solid var(--line);
+    }
+
+    .insp-sizes-row > div {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-right: 1px solid var(--line);
+    }
+    .insp-sizes-row > div:last-child { border-right: 0; }
+    .insp-size-box {
+      height: 50px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .insp-sizes-row span {
+      display: block;
+      width: 100%;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+
+    .insp-ops {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .fold-box {
+      border: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .fold-trigger {
+      width: 100%;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .fold-trigger:hover { background: var(--bg-subtle); }
+
+    .fold-body {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+    }
+
+    .fold-body[hidden] { display: none; }
+
+    .lineage-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .lineage-node {
+      padding: 2px 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-subtle);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .lineage-node:hover { border-color: var(--accent); color: var(--accent); }
+    .lineage-node.is-cur { border-color: var(--accent); background: var(--soft); color: var(--accent); font-weight: 600; }
+
+    .insp-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn-mint {
+      background: var(--mint);
+      border-color: var(--mint);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-mint:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--mint) 86%, #000000);
+      border-color: color-mix(in srgb, var(--mint) 86%, #000000);
+      color: #ffffff;
+    }
+
+    @media (max-width: 1120px) {
+      .tl-body { --left-w: 0px; --right-w: 308px; }
+      .tl-body.left-force-open { --left-w: 204px; }
+      .tl-body.right-closed { --right-w: 0px; }
+      .tl-inspector-inner { width: 308px; }
+    }
+
+    @media (max-width: 820px) {
+      .tl-body { --left-w: 0px; --right-w: 0px; }
+      .tl-body.left-force-open { --left-w: 204px; }
+      .tl-body.right-force-open { --right-w: 296px; }
+      .tl-inspector-inner { width: 296px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="demo-shell"></div>
+
+  <script src="shared-engine.js"></script>
+  <script>
+    (function () {
+      const M8 = window.RinovaM8;
+      M8.initThemeControls();
+
+      const app = document.getElementById('app');
+      let stageBg = 'light';
+      let showGrid = true;
+      let tuneOpen = false;
+      let sourceOpen = false;
+      let leftOpen = true;
+      let rightOpen = true;
+      let rightTab = 'detail';
+      let justFocusedId = null;
+
+      const ICON_LEFT_PANEL = (active) => `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11"/>${active ? '<rect x="1.5" y="2.5" width="4.2" height="11" fill="currentColor" fill-opacity="0.22" stroke="none"/>' : ''}<path d="M5.7 2.5v11"/></svg>`;
+      const ICON_RIGHT_PANEL = (active) => `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11"/>${active ? '<rect x="10.3" y="2.5" width="4.2" height="11" fill="currentColor" fill-opacity="0.22" stroke="none"/>' : ''}<path d="M10.3 2.5v11"/></svg>`;
+      const ICON_COLLAPSE_LEFT = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5"/></svg>`;
+      const ICON_COLLAPSE_RIGHT = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>`;
+
+      const engine = M8.createSessionEngine((state, ev) => {
+        if (ev.type === 'toast') {
+          M8.showToast(ev.text, ev.tone);
+          return;
+        }
+        justFocusedId = ev.type === 'focus' ? ev.id : null;
+        if (ev.type === 'ac' && ev.code === 'AC08-06') {
+          tuneOpen = true;
+        }
+        render();
+        if (ev.type === 'message' || ev.type === 'stream') {
+          const stream = app.querySelector('.tl-stream');
+          if (stream) stream.scrollTop = stream.scrollHeight;
+        }
+      });
+
+      /* 左侧：多条历史 AI 创作会话切换列表（支持收起与展开） */
+      function renderSessionList(state) {
+        return `
+          <aside class="tl-rail" aria-label="历史对话列表" ${leftOpen ? '' : 'inert'}>
+            <div class="tl-rail-inner">
+              <div class="tl-rail-head">
+                <span>对话记录</span>
+                <div style="display:inline-flex;align-items:center;gap:4px">
+                  <button type="button" class="btn btn-sm" data-new-session title="开启一段新对话（当前对话保留在列表中）">＋</button>
+                  <button type="button" class="panel-close-btn" data-toggle-left aria-label="收起对话记录" title="收起对话记录">${ICON_COLLAPSE_LEFT}</button>
+                </div>
+              </div>
+              <div class="tl-rail-list">
+                ${state.sessions.map((s) => {
+                  const active = s.id === state.activeSessionId;
+                  return `
+                    <button type="button" class="sess-item ${active ? 'is-active' : ''}" data-switch-session="${s.id}">
+                      <span class="sess-title">${s.title}</span>
+                      <span class="sess-meta">
+                        <span>${s.updatedAt}</span>
+                        <span class="mono">${s.icons.length} 图标</span>
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </aside>
+        `;
+      }
+
+      function renderTimelineCard(ic, state) {
+        const isFocused = state.focusedId === ic.id;
+        const isJustFocused = isFocused && justFocusedId === ic.id;
+        const isCompared = state.compareIds.includes(ic.id);
+        const isPicked = state.draftPickIds.includes(ic.id);
+
+        return `
+          <article class="tl-card ${isFocused ? 'is-focused' : ''} ${isJustFocused ? 'is-just-focused' : ''} ${isPicked ? 'is-draft-picked' : ''}" data-card-id="${ic.id}">
+            <div class="tl-card-top">
+              ${ic.committed
+                ? `<span class="draft-pick-toggle is-done"><span class="draft-box-sq">✓</span><span>已入稿</span></span>`
+                : `<button type="button" class="draft-pick-toggle ${isPicked ? 'is-picked' : ''}" data-toggle-draft-pick="${ic.id}">
+                    <span class="draft-box-sq">${isPicked ? '✓' : ''}</span>
+                    <span>${isPicked ? '待入稿' : '入稿'}</span>
+                  </button>`}
+              <span class="mono" style="color:${isFocused ? 'var(--accent)' : 'var(--ink-3)'};font-size:10.5px;font-weight:${isFocused ? '600' : '400'}">#${ic.id}</span>
+            </div>
+            <button type="button" class="tl-card-stage icon-canvas ${stageBg === 'dark' ? 'bg-dark' : 'bg-light'} with-grid" data-focus-icon="${ic.id}" aria-pressed="${isFocused}" aria-label="预览 ${ic.name} #${ic.id}">
+              <span class="stage-reticle" aria-hidden="true"></span>
+              ${M8.renderIconSvg(ic, 38)}
+              <span class="stage-active-pill" aria-hidden="true">预览中</span>
+            </button>
+            <div class="tl-card-foot">
+              <div class="tl-card-info">
+                <div class="tl-card-name">${ic.name}</div>
+                <div class="tl-card-var" title="${ic.variant}">${ic.variant}</div>
+              </div>
+              <button type="button" class="cmp-mini-btn ${isCompared ? 'is-on' : ''}" data-toggle-compare="${ic.id}">
+                ${isCompared ? '对比中' : '对比'}
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      const STYLE_PRESETS = ['线性极简 1.75px', '圆角柔和', '几何切角', '实心面性', '多色层次'];
+      const QUICK_PROMPTS = [
+        { tag: '导航套件', prompt: '画 3 个侧边栏单色导航图标，16px 下保持清晰' },
+        { tag: '安全模块', prompt: '画 2 个简洁单色安全盾牌图标' },
+        { tag: '多色入口', prompt: '画 2 个多色风格的数据同步图标' },
+        { tag: '画风探讨', prompt: '深色背景里 16px 图标线条多粗比较稳？' },
+      ];
+
+      /* 正宗 Rinova 活字 R 分层制版图（源自 apps/web/src/components/base/BrandPlateIllustration.vue） */
+      function renderBrandPlateSvg() {
+        return `
+          <svg class="brand-plate" viewBox="0 0 500 260" aria-label="活字 R 分层制版图" role="img">
+            <defs>
+              <pattern id="rinova-etch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+                <path stroke="currentColor" opacity=".48" d="M0 0V6"/>
+              </pattern>
+              <path id="rinova-sheet" d="M102 85 246 17 390 85 246 153Z"/>
+              <g id="rinova-ticks"><path d="M0-5V5M-5 0H5"/></g>
+            </defs>
+            <g stroke="currentColor" fill="none" opacity=".42">
+              <path d="M12 125H487M246 2V256M65 67l360 170M65 237 425 67M65 147 425 317M65 147 425-23" stroke-dasharray="3 5"/>
+              <use href="#rinova-ticks" x="48" y="45"/>
+              <use href="#rinova-ticks" x="452" y="45"/>
+              <use href="#rinova-ticks" x="48" y="215"/>
+              <use href="#rinova-ticks" x="452" y="215"/>
+              <path d="M102 85v80m144-148v80m144-12v80m-144-12v80" stroke-dasharray="3 3"/>
+            </g>
+            <g fill="currentColor" font-family="Menlo, monospace" font-size="11">
+              <text x="36" y="109">24 × 24</text>
+              <text x="406" y="76">R / 01</text>
+              <text x="406" y="156">+ 1.75</text>
+            </g>
+            <g stroke="currentColor">
+              <use href="#rinova-sheet" y="80" fill="url(#rinova-etch)"/>
+              <use href="#rinova-sheet" y="40" fill="var(--soft)" fill-opacity=".88"/>
+              <path fill="none" stroke-dasharray="3 3" d="M102 125h288M174 91l144 68m-144 0 144-68"/>
+            </g>
+            <g class="plate-die">
+              <path fill="var(--deep)" d="M102 85v9l144 68 144-68v-9z"/>
+              <use href="#rinova-sheet" fill="currentColor"/>
+              <g transform="matrix(3.85 -1.82 3.85 1.82 146 85)" fill="var(--bg)">
+                <path d="M1 1H7V25H1ZM9 1H18V7H9ZM9 12H18V18H9ZM9 20H18L25 25H15Z"/>
+                <path d="M20 1H25V18H20Z" opacity=".68"/>
+              </g>
+            </g>
+            <g stroke="currentColor" fill="var(--bg)">
+              <circle cx="102" cy="85" r="3"/>
+              <circle cx="390" cy="85" r="3"/>
+              <circle cx="246" cy="233" r="3"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      function renderNewChatCanvas(state) {
+        const samples = M8.PROJECT_SAMPLE_ICONS || [];
+        const activeRef = samples.find((p) => p.id === state.draftRefId);
+
+        return `
+          <div class="new-chat-canvas">
+            <section class="foundry-stage" aria-label="项目创作起点">
+              <div class="foundry-copy">
+                <h2>为「${state.projectName}」画新图标</h2>
+                <p>可以直接选一枚项目已有图标对齐画风，或者直接往下输入想法，单色、彩色和细节调整都在同一段对话里完成。</p>
+                <div class="foundry-specs">
+                  <span class="foundry-spec">基准 24 × 24</span>
+                  <span class="foundry-spec">描边 1.75px</span>
+                  <span class="foundry-spec">线上 ${state.publishedVersion}</span>
+                </div>
+              </div>
+              <div class="foundry-plate-wrap">${renderBrandPlateSvg()}</div>
+            </section>
+
+            <section class="setup-panel" aria-label="风格与参考设定">
+              <div class="setup-section">
+                <div class="setup-head">
+                  <strong>参考项目已有图标（可选）</strong>
+                  <span>${activeRef ? `已选「${activeRef.name}」作风格对齐 · 再点取消` : '点击任意样本，新画图标自动对齐它的线条和体量'}</span>
+                </div>
+                <div class="ref-specimen-strip">
+                  ${samples.map((s) => {
+                    const selected = state.draftRefId === s.id;
+                    return `
+                      <button type="button" class="ref-specimen ${selected ? 'is-selected' : ''}" data-pick-proj-ref="${s.id}" aria-pressed="${selected}" title="${s.name} (${s.slug})">
+                        ${M8.renderIconSvg(s, 26)}
+                        <span class="ref-specimen-name">${s.name}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="setup-section">
+                <div class="setup-head">
+                  <strong>风格偏好（可选）</strong>
+                  <span>不填则自由探索，也可以直接用下面的常用风格词</span>
+                </div>
+                <div class="style-input-row">
+                  <input type="text" class="style-text-input" data-draft-style-input value="${state.draftStyle || ''}" placeholder="如：线性极简、线条 1.75px、2px 安全留白…" maxlength="120">
+                  <div class="style-presets">
+                    ${STYLE_PRESETS.map((p) => `
+                      <button type="button" class="style-chip ${state.draftStyle === p ? 'is-on' : ''}" data-pick-style="${p}">${p}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="quick-prompts-list" aria-label="快捷起手">
+              ${QUICK_PROMPTS.map((q, idx) => `
+                <button type="button" class="quick-prompt-row" data-use-starter="${idx}">
+                  <span class="quick-prompt-tag">${q.tag}</span>
+                  <span class="quick-prompt-text">${q.prompt}</span>
+                  <span class="quick-prompt-go">发送 ↗</span>
+                </button>
+              `).join('')}
+            </section>
+          </div>
+        `;
+      }
+
+      function renderTimelineMessages(state) {
+        if (!state.messages.length) {
+          return renderNewChatCanvas(state);
+        }
+        const earlyCount = state.icons.filter((ic) => !ic.inContext).length;
+        const parts = [];
+
+        if (state.earlyCollapsed && earlyCount > 0) {
+          parts.push(`
+            <div class="early-bar">
+              <span>更早 2 段对话（${earlyCount} 个图标）</span>
+              <button type="button" class="btn btn-sm" data-expand-early>展开</button>
+            </div>
+          `);
+        }
+
+        state.messages.forEach((m) => {
+          if (state.earlyCollapsed && (m.inContext === false || m.role === 'divider')) return;
+
+          if (m.role === 'divider') {
+            parts.push(`
+              <div class="early-bar" role="separator">
+                <span>以上为更早对话</span>
+                <button type="button" class="btn btn-sm" data-collapse-early>收起</button>
+              </div>
+            `);
+            return;
+          }
+
+          if (m.role === 'system') {
+            parts.push(`
+              <div class="tl-node is-system">
+                <div class="tl-system-note"><span class="mono" style="color:var(--ink-3);margin-right:6px">${m.time}</span>${m.text}</div>
+              </div>
+            `);
+            return;
+          }
+
+          if (m.role === 'user') {
+            parts.push(`
+              <div class="tl-node is-user" data-batch-anchor="${m.batch || ''}">
+                <div class="tl-node-meta">
+                  ${m.batch ? `<span class="tag">第 ${m.batch} 轮</span>` : ''}
+                  <span class="mono">${m.time}</span>
+                  <strong>你</strong>
+                </div>
+                <div class="tl-user-bubble">${M8.renderMessageWithInlineRefs(m.text, engine)}</div>
+              </div>
+            `);
+            return;
+          }
+
+          const cards = (m.iconIds || []).map((id) => engine.getIcon(id)).filter(Boolean);
+          parts.push(`
+            <div class="tl-node is-ai" data-batch-anchor="${m.batch || ''}">
+              <div class="tl-node-meta">
+                <strong>AI 设计师</strong>
+                <span class="mono">${m.time}</span>
+              </div>
+              <div class="tl-ai-wrap">
+                ${M8.renderProcessCards(m)}
+                <div class="tl-ai-bubble">${m.text}</div>
+                ${M8.renderDecisionCard(m, engine)}
+                ${M8.renderStreamControls(m)}
+                ${cards.length ? `<div class="tl-strip">${cards.map((ic) => renderTimelineCard(ic, state)).join('')}</div>` : ''}
+              </div>
+            </div>
+          `);
+        });
+
+        return parts.join('');
+      }
+
+      function renderDraftTray(state) {
+        const draftItems = state.draftPickIds.map((id) => engine.getIcon(id)).filter((ic) => ic && !ic.committed);
+        if (!draftItems.length) return '';
+        return `
+          <div class="draft-tray-bar" role="region" aria-label="待加入草稿">
+            <span class="tray-title" style="color:var(--mint)">
+              <span class="tray-dot" style="background:var(--mint)"></span>
+              待入草稿 (${draftItems.length})
+            </span>
+            <div class="tray-thumbs">
+              ${draftItems.map((ic) => `
+                <span class="tray-chip">
+                  <span class="icon-canvas" style="width:18px;height:18px">${M8.renderIconSvg(ic, 14)}</span>
+                  <span>${ic.name}</span>
+                  <span class="mono" style="color:var(--ink-3)">#${ic.id}</span>
+                  <button type="button" class="tray-chip-x" data-toggle-draft-pick="${ic.id}" aria-label="取消">×</button>
+                </span>
+              `).join('')}
+            </div>
+            <button type="button" class="btn btn-sm" data-clear-draft-picks>清空</button>
+            <button type="button" class="btn btn-sm btn-mint" data-open-batch-commit>确认入稿 (${draftItems.length})</button>
+          </div>
+        `;
+      }
+
+      function renderCompareDrawer(state) {
+        const items = state.compareIds.map((id) => engine.getIcon(id)).filter(Boolean);
+        if (!items.length) return '';
+        const isOpen = !!state.compareOpen;
+
+        return `
+          <section class="tl-compare-drawer ${isOpen ? 'is-open' : ''}" role="region" aria-label="并排对比">
+            <div class="compare-head">
+              <span class="tray-title" style="color:var(--accent)">
+                <span class="tray-dot" style="background:var(--accent)"></span>
+                正在对比 (${items.length}/4)
+              </span>
+
+              ${!isOpen ? `
+                <div class="tray-thumbs">
+                  ${items.map((ic) => `
+                    <span class="tray-chip">
+                      <span class="icon-canvas" style="width:18px;height:18px">${M8.renderIconSvg(ic, 14)}</span>
+                      <span>${ic.name}</span>
+                      <span class="mono" style="color:var(--ink-3)">#${ic.id}</span>
+                      <button type="button" class="tray-chip-x" data-toggle-compare="${ic.id}" aria-label="移出对比">×</button>
+                    </span>
+                  `).join('')}
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" data-open-compare>展开对比</button>
+              ` : `
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto">
+                  <div class="seg-switch" role="group" aria-label="背景明暗">
+                    <button type="button" class="${state.compareBg === 'light' ? 'is-active' : ''}" data-compare-bg="light">浅底</button>
+                    <button type="button" class="${state.compareBg === 'dark' ? 'is-active' : ''}" data-compare-bg="dark">深底</button>
+                  </div>
+                  <div class="seg-switch" role="group" aria-label="预览尺寸">
+                    ${[16, 24, 32, 48].map((sz) => `<button type="button" class="${state.compareSize === sz ? 'is-active' : ''}" data-compare-size="${sz}">${sz}</button>`).join('')}
+                  </div>
+                  <button type="button" class="btn btn-sm" data-close-compare>收起对比</button>
+                </div>
+              `}
+            </div>
+
+            <div class="compare-expand-shell">
+              <div class="compare-expand-inner" ${isOpen ? '' : 'inert'}>
+                <div class="compare-columns">
+                  ${items.map((ic) => {
+                    const isPicked = state.draftPickIds.includes(ic.id);
+                    return `
+                      <div class="compare-col">
+                        <div class="compare-visual-col icon-canvas ${state.compareBg === 'dark' ? 'bg-dark' : 'bg-light'} with-grid" data-jump-icon="${ic.id}" title="点击定位并查看详情">
+                          ${M8.renderIconSvg(ic, Math.max(34, state.compareSize * 1.15))}
+                          <div class="compare-sizes-mini">
+                            ${M8.renderIconSvg(ic, 16)}
+                            ${M8.renderIconSvg(ic, 24)}
+                          </div>
+                        </div>
+                        <div class="compare-meta">
+                          <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                              <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ic.name} <span class="mono" style="color:var(--accent)">#${ic.id}</span></strong>
+                              <span class="mono" style="font-size:10.5px;color:var(--ink-3)">第${ic.batch}轮</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${ic.variant}</div>
+                          </div>
+                          <div class="compare-ops">
+                            ${ic.committed
+                              ? '<button type="button" class="btn btn-sm" disabled>已入稿</button>'
+                              : `<button type="button" class="btn btn-sm ${isPicked ? 'btn-mint' : ''}" data-toggle-draft-pick="${ic.id}">${isPicked ? '✓ 待入' : '入稿'}</button>`}
+                            <button type="button" class="btn btn-sm" data-inject-ref="${ic.id}">引用</button>
+                            <button type="button" class="btn btn-sm" data-toggle-compare="${ic.id}">移出</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderInspectorModeBar(state) {
+        const logCount = (state.debugLogs || []).length;
+        return `
+          <div class="insp-mode-bar" role="tablist" aria-label="右侧检查面板切换">
+            <div class="insp-tabs">
+              <button type="button" class="insp-tab ${rightTab === 'detail' ? 'is-active' : ''}" role="tab" aria-selected="${rightTab === 'detail'}" data-right-tab="detail">
+                <span>详情</span>
+              </button>
+              <button type="button" class="insp-tab ${rightTab === 'debug' ? 'is-active' : ''}" role="tab" aria-selected="${rightTab === 'debug'}" data-right-tab="debug" title="查看请求链路与调试信息">
+                <i class="insp-tab-dot ${state.debugRecording ? '' : 'is-off'}" aria-hidden="true"></i>
+                <span>Debug</span>
+                ${state.debugRecording && logCount ? `<span class="insp-tab-count">${logCount}</span>` : ''}
+              </button>
+            </div>
+            <button type="button" class="panel-close-btn" style="align-self:center" data-toggle-right aria-label="收起右侧面板" title="收起右侧面板">${ICON_COLLAPSE_RIGHT}</button>
+          </div>
+        `;
+      }
+
+      function renderInspector(state) {
+        if (rightTab === 'debug') {
+          return `
+            <aside class="tl-inspector" aria-label="请求诊断 Debug" ${rightOpen ? '' : 'inert'}>
+              <div class="tl-inspector-inner">
+                ${renderInspectorModeBar(state)}
+                <div class="insp-scroll">
+                  ${M8.renderDebugPanelContent(state)}
+                </div>
+              </div>
+            </aside>
+          `;
+        }
+
+        const ic = engine.getIcon(state.focusedId) || state.icons[0];
+        if (!ic) {
+          const refSample = (M8.PROJECT_SAMPLE_ICONS || []).find((p) => p.id === state.draftRefId);
+          return `
+            <aside class="tl-inspector" aria-label="项目打样基准" ${rightOpen ? '' : 'inert'}>
+              <div class="tl-inspector-inner">
+                ${renderInspectorModeBar(state)}
+                <div class="insp-head">
+                  <div class="insp-head-title">
+                    <span>${refSample ? `参考 · ${refSample.name}` : '项目打样基准'}</span>
+                  </div>
+                  ${refSample ? `<div class="insp-tools"><button type="button" class="btn btn-sm" data-toggle-stage-bg>${stageBg === 'dark' ? '浅底' : '深底'}</button></div>` : ''}
+                </div>
+                <div class="insp-scroll">
+                  ${refSample ? `
+                    <div class="insp-stage icon-canvas ${stageBg === 'dark' ? 'bg-dark' : 'bg-light'} with-grid">
+                      ${M8.renderIconSvg(refSample, 88)}
+                    </div>
+                    <div class="insp-sizes-row icon-canvas ${stageBg === 'dark' ? 'bg-dark' : 'bg-light'}">
+                      ${[16, 24, 32, 48].map((sz) => `<div><div class="insp-size-box">${M8.renderIconSvg(refSample, sz)}</div><span>${sz}px</span></div>`).join('')}
+                    </div>
+                    <dl class="insp-empty-meta">
+                      <dt>参考标识</dt><dd>${refSample.slug}</dd>
+                      <dt>基准尺寸</dt><dd>24 × 24</dd>
+                      <dt>默认描边</dt><dd>1.75px</dd>
+                    </dl>
+                  ` : `
+                    <div class="insp-blueprint">
+                      <div class="insp-blueprint-safe"><span>24 × 24</span></div>
+                    </div>
+                    <dl class="insp-empty-meta">
+                      <dt>目标项目</dt><dd>${state.projectName}</dd>
+                      <dt>线上版本</dt><dd>${state.publishedVersion}</dd>
+                      <dt>默认网格</dt><dd>24 × 24 · 2px 留白</dd>
+                      <dt>推荐描边</dt><dd>1.75px</dd>
+                    </dl>
+                  `}
+                </div>
+              </div>
+            </aside>
+          `;
+        }
+        const chain = engine.getLineageChain(ic.id);
+        const isCompared = state.compareIds.includes(ic.id);
+
+        return `
+          <aside class="tl-inspector" aria-label="图标预览与操作" ${rightOpen ? '' : 'inert'}>
+            <div class="tl-inspector-inner">
+              ${renderInspectorModeBar(state)}
+              <div class="insp-head">
+                <div class="insp-head-title">
+                  <span>${ic.name}</span>
+                  <span class="mono" style="color:var(--accent);font-size:12px">#${ic.id}</span>
+                </div>
+                <div class="insp-tools">
+                  <button type="button" class="btn btn-sm" data-toggle-grid title="参考网格">${showGrid ? '网格开' : '网格关'}</button>
+                  <button type="button" class="btn btn-sm" data-toggle-stage-bg title="切换浅底或深底">${stageBg === 'dark' ? '浅底' : '深底'}</button>
+                  <button type="button" class="btn btn-sm" data-download-svg="${ic.id}" title="下载 SVG">SVG</button>
+                </div>
+              </div>
+
+              <div class="insp-scroll">
+                <div class="insp-stage icon-canvas ${stageBg === 'dark' ? 'bg-dark' : 'bg-light'} ${showGrid ? 'with-grid' : ''}">
+                  ${M8.renderIconSvg(ic, 88)}
+                </div>
+
+                <div class="insp-sizes-row icon-canvas ${stageBg === 'dark' ? 'bg-dark' : 'bg-light'}">
+                  ${[16, 24, 32, 48].map((sz) => `<div><div class="insp-size-box">${M8.renderIconSvg(ic, sz)}</div><span>${sz}px</span></div>`).join('')}
+                </div>
+
+                <div class="insp-ops">
+                  <button type="button" class="btn btn-sm ${isCompared ? 'btn-primary' : ''}" data-toggle-compare="${ic.id}">
+                    ${isCompared ? '移出对比' : '加入对比'}
+                  </button>
+                  <button type="button" class="btn btn-sm" data-inject-ref="${ic.id}">引用到对话</button>
+                </div>
+
+                <div class="fold-box">
+                  <button type="button" class="fold-trigger" data-toggle-tune aria-expanded="${tuneOpen}">
+                    <span>手动微调</span>
+                    <span class="mono" style="color:var(--ink-3)">${tuneOpen ? '收起' : '展开'}</span>
+                  </button>
+                  <div class="fold-body" ${tuneOpen ? '' : 'hidden'}>
+                    <div class="tune-grid">
+                      <label class="tune-row">
+                        <span>线条粗细</span>
+                        <input type="range" min="1.1" max="2.6" step="0.1" value="${ic.tune.stroke}" data-tune-target="${ic.id}" data-tune-field="stroke">
+                        <span class="mono">${ic.tune.stroke.toFixed(1)}</span>
+                      </label>
+                      <label class="tune-row">
+                        <span>边角圆润</span>
+                        <input type="range" min="0" max="3" step="0.2" value="${ic.tune.radius}" data-tune-target="${ic.id}" data-tune-field="radius">
+                        <span class="mono">${ic.tune.radius.toFixed(1)}</span>
+                      </label>
+                      <label class="tune-row">
+                        <span>整体大小</span>
+                        <input type="range" min="0.85" max="1.15" step="0.02" value="${ic.tune.scale}" data-tune-target="${ic.id}" data-tune-field="scale">
+                        <span class="mono">${Math.round(ic.tune.scale * 100)}%</span>
+                      </label>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+                      <button type="button" class="btn btn-sm" data-rotate-icon="${ic.id}">旋转 90°</button>
+                      <button type="button" class="btn btn-sm" data-flip-icon="${ic.id}">水平翻转</button>
+                      <button type="button" class="btn btn-sm" data-quick-refine="${ic.id}">局部精修</button>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <button type="button" class="btn btn-sm" style="flex:1" data-undo-tune="${ic.id}" ${ic.undoStack.length ? '' : 'disabled'}>撤销 (${ic.undoStack.length})</button>
+                      <button type="button" class="btn btn-sm" style="flex:1" data-redo-tune="${ic.id}" ${ic.redoStack.length ? '' : 'disabled'}>重做 (${ic.redoStack.length})</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="fold-box">
+                  <button type="button" class="fold-trigger" data-toggle-source aria-expanded="${sourceOpen}">
+                    <span>来源</span>
+                    <span style="font-size:11px;font-weight:400;color:var(--ink-3)">${ic.parentId ? `来自 #${ic.parentId}` : '原图'} ${sourceOpen ? '▴' : '▾'}</span>
+                  </button>
+                  <div class="fold-body" ${sourceOpen ? '' : 'hidden'}>
+                    <div class="lineage-chain">
+                      ${chain.map((node, idx) => `
+                        ${idx > 0 ? '<span style="color:var(--ink-3)">→</span>' : ''}
+                        <button type="button" class="lineage-node ${node.id === ic.id ? 'is-cur' : ''}" data-jump-icon="${node.id}">#${node.id} ${node.name}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="insp-footer">
+                ${ic.committed
+                  ? `<button type="button" class="btn" disabled>已加入草稿</button>`
+                  : `<button type="button" class="btn btn-primary" data-open-commit="${ic.id}">加入草稿</button>`}
+              </div>
+            </div>
+          </aside>
+        `;
+      }
+
+      function renderComposer(state) {
+        const metrics = engine.getMetrics();
+        return `
+          <div class="composer-box">
+            <div class="at-popover" hidden role="listbox" aria-label="选择历史图标">
+              <div class="at-popover-head">
+                <span class="at-query-hint" style="color:var(--ink-2)">继续打字可搜索 · ↑↓ 选择 · Enter 插入</span>
+              </div>
+              <div class="at-list">${M8.renderAtPickerList(state.icons, '', 0)}</div>
+            </div>
+
+            ${state.lastStoppedPrompt ? `
+              <div class="recover-prompt-bar">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">上次输入 · ${state.lastStoppedPrompt}</span>
+                <button type="button" class="btn btn-sm" data-recover-prompt>找回输入</button>
+              </div>
+            ` : ''}
+
+            <div class="composer-input-wrap ${metrics.blocked ? 'is-over' : ''}">
+              <textarea class="composer-textarea" placeholder="描述想画的图标，输入 @ 引用历史图标…">${state.composerText || ''}</textarea>
+              ${M8.renderComposerToolbar(state, false)}
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        const state = engine.getState();
+        const panelControls = `
+          <div style="display:inline-flex;align-items:center;gap:4px" role="group" aria-label="面板展开与收起">
+            <button type="button" class="panel-toggle-btn ${leftOpen ? 'is-active' : ''}" data-toggle-left aria-pressed="${leftOpen}" aria-label="${leftOpen ? '收起对话记录' : '展开对话记录'}" title="${leftOpen ? '收起对话记录' : '展开对话记录'}">${ICON_LEFT_PANEL(leftOpen)}</button>
+            <button type="button" class="panel-toggle-btn ${rightOpen ? 'is-active' : ''}" data-toggle-right aria-pressed="${rightOpen}" aria-label="${rightOpen ? '收起右侧面板' : '展开右侧面板'}" title="${rightOpen ? '收起右侧面板（详情 / Debug）' : '展开右侧面板（详情 / Debug）'}">${ICON_RIGHT_PANEL(rightOpen)}</button>
+          </div>
+        `;
+
+        const bodyCls = [
+          'tl-body',
+          leftOpen ? 'left-force-open' : 'left-closed',
+          rightOpen ? 'right-force-open' : 'right-closed',
+        ].join(' ');
+
+        app.innerHTML = `
+          ${M8.renderReviewBar()}
+          ${M8.renderMasthead(state, panelControls)}
+          <div class="ac-banner" ${state.activeAc ? '' : 'hidden'}>
+            ${state.activeAc ? `
+              <span class="ac-banner-code">${state.activeAc.code}</span>
+              <div class="ac-banner-text"><strong>${state.activeAc.title}</strong><span>${state.activeAc.desc}</span></div>
+              <button type="button" class="btn btn-sm" data-dismiss-ac>关闭</button>
+            ` : ''}
+          </div>
+          <main class="${bodyCls}">
+            ${renderSessionList(state)}
+            <section class="tl-center" aria-label="对话时间线">
+              <div class="restore-banner" ${state.restoredNotice ? '' : 'hidden'}>
+                <span>${state.restoredNotice || ''}</span>
+                <button type="button" class="btn btn-sm" data-dismiss-restore>知道了</button>
+              </div>
+              <div class="tl-stream">
+                <div class="tl-track">${renderTimelineMessages(state)}</div>
+              </div>
+              ${renderDraftTray(state)}
+              ${renderCompareDrawer(state)}
+              ${M8.renderInlineRuler(state)}
+              ${renderComposer(state)}
+            </section>
+            ${renderInspector(state)}
+          </main>
+          ${M8.renderCommitModal(state, engine)}
+        `;
+
+        if (state.activeAc) {
+          const pill = app.querySelector(`[data-ac="${state.activeAc.code}"]`);
+          if (pill) pill.classList.add('is-active');
+        }
+        M8.applyTheme(localStorage.getItem('rinova_demo_theme') || 'theme-slate', localStorage.getItem('rinova_demo_invert') === '1');
+      }
+
+      function jumpToIcon(id) {
+        const ic = engine.getIcon(id);
+        if (ic && !ic.inContext && engine.getState().earlyCollapsed) {
+          engine.setEarlyCollapsed(false);
+        }
+        engine.setFocused(id);
+        requestAnimationFrame(() => {
+          const card = app.querySelector(`[data-card-id="${id}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const node = card.closest('.tl-node');
+            if (node) {
+              node.classList.remove('is-flash');
+              void node.offsetWidth;
+              node.classList.add('is-flash');
+            }
+          }
+        });
+      }
+
+      M8.bindSharedDelegation(app, engine, {
+        onAfter(type, id) {
+          if (type === 'locate') {
+            rightTab = 'detail';
+            rightOpen = true;
+            jumpToIcon(id);
+          } else if (type === 'focus') {
+            if (rightTab !== 'detail' || !rightOpen) {
+              rightTab = 'detail';
+              rightOpen = true;
+              render();
+            }
+          }
+        },
+      });
+
+      app.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-right-tab],[data-jump-icon],[data-inject-ref],[data-use-starter],[data-pick-proj-ref],[data-pick-style],[data-toggle-stage-bg],[data-toggle-grid],[data-toggle-tune],[data-toggle-source],[data-toggle-left],[data-toggle-right]');
+        if (!el) return;
+        if (el.dataset.rightTab) {
+          rightTab = el.dataset.rightTab;
+          rightOpen = true;
+          render();
+        } else if (el.dataset.useStarter !== undefined) {
+          const item = QUICK_PROMPTS[Number(el.dataset.useStarter)];
+          if (item) engine.sendUserMessage(item.prompt);
+        } else if (el.dataset.pickProjRef) {
+          rightTab = 'detail';
+          rightOpen = true;
+          engine.toggleDraftRef(el.dataset.pickProjRef);
+        } else if (el.dataset.pickStyle) {
+          const cur = engine.getState().draftStyle;
+          engine.setDraftStyle(cur === el.dataset.pickStyle ? '' : el.dataset.pickStyle);
+        } else if (el.dataset.jumpIcon) {
+          rightTab = 'detail';
+          rightOpen = true;
+          jumpToIcon(el.dataset.jumpIcon);
+        } else if (el.dataset.injectRef) {
+          engine.addComposerRef(el.dataset.injectRef);
+          const ta = app.querySelector('.composer-textarea');
+          if (ta) {
+            ta.focus();
+            ta.setSelectionRange(ta.value.length, ta.value.length);
+          }
+        } else if (el.hasAttribute('data-toggle-stage-bg')) {
+          stageBg = stageBg === 'dark' ? 'light' : 'dark';
+          render();
+        } else if (el.hasAttribute('data-toggle-grid')) {
+          showGrid = !showGrid;
+          render();
+        } else if (el.hasAttribute('data-toggle-tune')) {
+          tuneOpen = !tuneOpen;
+          render();
+        } else if (el.hasAttribute('data-toggle-source')) {
+          sourceOpen = !sourceOpen;
+          render();
+        } else if (el.hasAttribute('data-toggle-left')) {
+          leftOpen = !leftOpen;
+          render();
+        } else if (el.hasAttribute('data-toggle-right')) {
+          rightOpen = !rightOpen;
+          render();
+        }
+      });
+
+      app.addEventListener('input', (e) => {
+        if (e.target.hasAttribute('data-draft-style-input')) {
+          engine.getState().draftStyle = e.target.value;
+        }
+      });
+
+      render();
+
+      const hashAc = window.location.hash.replace('#', '');
+      if (hashAc && engine.AC_META[hashAc]) {
+        engine.runAcScenario(hashAc);
+      }
+    })();
+  </script>
+</body>
+</html>

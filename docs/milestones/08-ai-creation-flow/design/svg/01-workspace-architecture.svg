@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1140" width="1600" height="1140" role="img" aria-label="图 01 · 三栏对话时间线工作区全局架构与面板展开/收起规范">
+  <title>图 01 · 三栏对话时间线工作区全局架构与面板展开/收起规范</title>
+  <desc>第八期 AI 创作流程重建：三栏时间线全局布局、双侧栏展开收起矩阵、关键尺寸与删减红线</desc>
+  <defs>
+    <pattern id="hatch-slate" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="6" height="6" fill="#ffffff"/>
+      <rect width="3" height="6" fill="#768295"/>
+    </pattern>
+    <pattern id="grid-16" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#e4ebf4" stroke-width="1"/>
+    </pattern>
+    <pattern id="dot-vellum" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#c7d5ec"/>
+    </pattern>
+    <pattern id="rinova-etch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path stroke="#33599a" opacity="0.45" d="M0 0V6"/>
+    </pattern>
+  </defs>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1140" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="78" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="78" x2="1600" y2="78" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="35" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">图 01 · 三栏对话时间线工作区全局架构与面板展开/收起规范</text>
+    <text x="32" y="59" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">唯一采用方案 A（对话时间线）：左 204px 历史对话列表 | 中 1fr 左右分置时间线 + 原地推开对比 + 上下文标尺 + 极简输入栏 | 右 332px 详情/Debug 一体化侧栏。</text>
+    <rect x="1348" y="23" width="220" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+  <text x="1458.0" y="41.85" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第八期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="desktop-masthead">
+    <rect x="32" y="96" width="1536" height="708" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="96" width="1536" height="44" fill="#ffffff"/>
+    <line x1="32" y1="140" x2="1568" y2="140" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(48,108) scale(1.0)"><rect x="2" y="2" width="3" height="3" fill="#33599a"/><rect x="6" y="2" width="3" height="3" fill="#33599a"/><rect x="10" y="2" width="3" height="3" fill="#33599a"/><rect x="2" y="6" width="3" height="3" fill="#33599a"/><rect x="14" y="6" width="3" height="3" fill="#33599a"/><rect x="2" y="10" width="3" height="3" fill="#33599a"/><rect x="6" y="10" width="3" height="3" fill="#33599a"/><rect x="10" y="10" width="3" height="3" fill="#33599a"/><rect x="2" y="14" width="3" height="3" fill="#33599a"/><rect x="10" y="14" width="3" height="3" fill="#33599a"/><rect x="14" y="14" width="3" height="3" fill="#33599a"/></g>
+    <text x="76" y="123" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">Rinova Iconfont</text>
+    <text x="194" y="123" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#768295" text-anchor="start">/</text>
+    <text x="208" y="123" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#171c26" text-anchor="start">Rinova Cloud 控制台图标库</text>
+    <text x="386" y="123" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#768295" text-anchor="start">线上 v2.4.0</text>
+    <rect x="1382" y="104" width="28" height="28" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <rect x="1388" y="110" width="16" height="16" fill="none" stroke="#33599a" stroke-width="1.3"/>
+    <rect x="1388" y="110" width="5" height="16" fill="#33599a" opacity="0.25"/>
+    <line x1="1393" y1="110" x2="1393" y2="126" stroke="#33599a" stroke-width="1.2"/>
+    <rect x="1416" y="104" width="28" height="28" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <rect x="1422" y="110" width="16" height="16" fill="none" stroke="#33599a" stroke-width="1.3"/>
+    <rect x="1433" y="110" width="5" height="16" fill="#33599a" opacity="0.25"/>
+    <line x1="1433" y1="110" x2="1433" y2="126" stroke="#33599a" stroke-width="1.2"/>
+    <rect x="1454" y="104" width="98" height="28" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="1484" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="middle">草稿</text>
+    <rect x="1514" y="108" width="30" height="20" fill="#eceff5" stroke="#dce3ed" stroke-width="1"/>
+  <text x="1529.0" y="121.675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#576477" text-anchor="middle">0</text>
+  </g>
+  <g id="desktop-left-rail">
+    <rect x="32" y="140" width="204" height="664" fill="#f5f8fb"/>
+    <line x1="236" y1="140" x2="236" y2="804" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="32" y="140" width="204" height="36" fill="#f5f8fb"/>
+    <line x1="32" y1="176" x2="236" y2="176" stroke="#dce3ed" stroke-width="1"/>
+    <text x="44" y="162" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">对话记录</text>
+    <rect x="178" y="147" width="24" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="190.0" y="162.2" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="middle">＋</text>
+    <rect x="206" y="147" width="22" height="22" fill="none" stroke="#dce3ed" stroke-width="1"/>
+  <text x="217.0" y="162.55" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#768295" text-anchor="middle">‹</text>
+    <rect x="32" y="182" width="204" height="52" fill="#eef2f9"/>
+    <rect x="32" y="182" width="2" height="52" fill="#33599a"/>
+    <line x1="32" y1="234" x2="236" y2="234" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="44" y="203" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">安全盾牌与云锁套件</text>
+    <text x="44" y="221" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">今天 10:36</text>
+    <text x="224" y="221" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">18 图标</text>
+    <rect x="32" y="234" width="204" height="52" fill="#f5f8fb"/>
+    <line x1="32" y1="286" x2="236" y2="286" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="44" y="255" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">导航栏基础图标</text>
+    <text x="44" y="273" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">昨天 17:40</text>
+    <text x="224" y="273" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">4 图标</text>
+    <rect x="32" y="286" width="204" height="52" fill="#f5f8fb"/>
+    <line x1="32" y1="338" x2="236" y2="338" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="44" y="307" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">多色数据模块尝试</text>
+    <text x="44" y="325" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">12-24 14:20</text>
+    <text x="224" y="325" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">3 图标</text>
+    <text x="44" y="788" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="start">204px · 按项目隔离持久化</text>
+  </g>
+  <g id="desktop-center-stream">
+    <rect x="236" y="140" width="1000" height="664" fill="#ffffff"/>
+    <rect x="300" y="156" width="872" height="32" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="312" y="176" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">更早 2 段对话（6 个图标）</text>
+    <rect x="1118" y="161" width="44" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1140.0" y="175.85" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#171c26" text-anchor="middle">展开</text>
+    <text x="1172" y="208" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">第 5 轮 · 10:25 · 你</text>
+    <rect x="686" y="216" width="486" height="42" fill="#eef2f9" stroke="#33599a" stroke-width="1" opacity="0.95"/>
+    <text x="700" y="241" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">回到最早的</text>
+    <rect x="768" y="226" width="98" height="22" fill="#ffffff" stroke="#b7761d" stroke-width="1"/>
+    <g transform="translate(773.5,230.5) scale(0.542)"><path d="M12 2.6L4.6 5.6v5.9c0 4.9 3.2 8.4 7.4 9.9 4.2-1.5 7.4-5 7.4-9.9V5.6L12 2.6z" fill="none" stroke="#171c26" stroke-width="1.8" stroke-linejoin="miter"/><path d="M7.8 12.2h2.4l1.2-2.6 1.5 4.8 1.2-2.2h2.1" fill="none" stroke="#33599a" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/></g>
+    <text x="792" y="241" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="start">@安全盾牌#A1</text>
+    <text x="874" y="241" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">优化出 2 个稳重版本，再对比云锁。</text>
+    <text x="300" y="280" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#576477" text-anchor="start">AI 设计师 · 10:25</text>
+    <rect x="300" y="288" width="520" height="28" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="306" y="293" width="34" height="18" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="323.0" y="305.325" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#576477" text-anchor="middle">工具</text>
+    <text x="348" y="306" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#171c26" text-anchor="start">基于 #A1 生成并校验候选图标</text>
+    <text x="806" y="306" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">已完成 · 2/2 通过 ▾</text>
+    <rect x="300" y="322" width="548" height="36" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="312" y="344" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">按 #A1 出了 2 版（#A1-1 双层柔角、#A1-2 实心徽章），原图与其他分支保留。</text>
+    <rect x="300" y="368" width="174" height="152" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="301" y="369" width="172" height="24" fill="#ffffff"/>
+    <line x1="300" y1="393" x2="474" y2="393" stroke="#dce3ed" stroke-width="1" opacity="1"/>
+    <rect x="308" y="374" width="13" height="13" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="326" y="384.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="start">入稿</text>
+    <text x="466" y="384.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">#A1-1</text>
+    <rect x="301" y="393" width="172" height="87" fill="url(#grid-16)"/>
+    <g transform="translate(371.0,420.5) scale(1.333)"><path d="M12 2.6L4.6 5.6v5.9c0 4.9 3.2 8.4 7.4 9.9 4.2-1.5 7.4-5 7.4-9.9V5.6L12 2.6z" fill="none" stroke="#171c26" stroke-width="1.8" stroke-linejoin="miter"/><path d="M7.8 12.2h2.4l1.2-2.6 1.5 4.8 1.2-2.2h2.1" fill="none" stroke="#33599a" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/></g>
+    <rect x="301" y="480" width="172" height="39" fill="#ffffff"/>
+    <line x1="300" y1="480" x2="474" y2="480" stroke="#dce3ed" stroke-width="1" opacity="1"/>
+    <text x="308" y="496" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">安全盾牌</text>
+    <text x="308" y="511" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">双层柔角版</text>
+    <rect x="428" y="488" width="38" height="22" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="447.0" y="502.325" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#576477" text-anchor="middle">对比</text>
+    <rect x="486" y="368" width="174" height="152" fill="#e8f5ef" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="487" y="369" width="172" height="24" fill="#e8f5ef"/>
+    <line x1="486" y1="393" x2="660" y2="393" stroke="#dce3ed" stroke-width="1" opacity="1"/>
+    <rect x="494" y="374" width="13" height="13" fill="#238869" stroke="#238869" stroke-width="1"/>
+    <text x="500.5" y="384" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">✓</text>
+    <text x="512" y="384.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#238869" text-anchor="start">待入稿</text>
+    <text x="652" y="384.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">#A1-2</text>
+    <rect x="487" y="393" width="172" height="87" fill="url(#grid-16)"/>
+    <g transform="translate(557.0,420.5) scale(1.333)"><path d="M12 2.8L4.8 5.7v5.7c0 4.7 3.1 8.1 7.2 9.6 4.1-1.5 7.2-4.9 7.2-9.6V5.7L12 2.8z" fill="#171c26"/><path d="M9.2 12.1l2 2 3.8-4" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="square"/></g>
+    <rect x="487" y="480" width="172" height="39" fill="#e8f5ef"/>
+    <line x1="486" y1="480" x2="660" y2="480" stroke="#dce3ed" stroke-width="1" opacity="1"/>
+    <text x="494" y="496" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">安全盾牌</text>
+    <text x="494" y="511" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">实心徽章版</text>
+    <rect x="614" y="488" width="38" height="22" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="633.0" y="502.325" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#576477" text-anchor="middle">对比</text>
+    <rect x="673" y="372" width="174" height="152" fill="#33599a" opacity="0.11"/>
+    <rect x="672" y="368" width="174" height="152" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+    <rect x="673" y="369" width="172" height="24" fill="#eef2f9"/>
+    <line x1="672" y1="393" x2="846" y2="393" stroke="#33599a" stroke-width="1" opacity="0.35"/>
+    <rect x="680" y="374" width="13" height="13" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="698" y="384.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="start">入稿</text>
+    <text x="838" y="384.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="end">#B1-3</text>
+    <rect x="673" y="393" width="172" height="87" fill="url(#grid-16)"/>
+    <line x1="681" y1="401" x2="688" y2="401" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="681" y1="401" x2="681" y2="408" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="837" y1="401" x2="830" y2="401" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="837" y1="401" x2="837" y2="408" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="681" y1="472" x2="688" y2="472" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="681" y1="472" x2="681" y2="465" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="837" y1="472" x2="830" y2="472" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <line x1="837" y1="472" x2="837" y2="465" stroke="#33599a" stroke-width="1.5" opacity="0.88"/>
+    <g transform="translate(741.0,418.5) scale(1.500)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <rect x="804" y="460" width="36" height="15" fill="#33599a"/>
+    <text x="822" y="471" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" font-weight="600" fill="#ffffff" text-anchor="middle">预览中</text>
+    <rect x="673" y="480" width="172" height="39" fill="#eef2f9"/>
+    <line x1="672" y1="480" x2="846" y2="480" stroke="#33599a" stroke-width="1" opacity="0.35"/>
+    <text x="680" y="496" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">极简云锁</text>
+    <text x="680" y="511" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">轻盈断线版</text>
+    <rect x="800" y="488" width="38" height="22" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+  <text x="819.0" y="502.325" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="600" fill="#ffffff" text-anchor="middle">对比中</text>
+    <rect x="671" y="367" width="176" height="154" fill="none" stroke="#33599a" stroke-width="2"/>
+    <rect x="236" y="626" width="1000" height="36" fill="#eef2f9"/>
+    <line x1="236" y1="626" x2="1236" y2="626" stroke="#33599a" stroke-width="1"/>
+    <rect x="250" y="640" width="7" height="7" fill="#33599a"/>
+    <text x="264" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#33599a" text-anchor="start">正在对比 (2/4)</text>
+    <rect x="368" y="633" width="98" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="417" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="middle">安全盾牌 #A1-2 ×</text>
+    <rect x="472" y="633" width="98" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="521" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="middle">极简云锁 #B1-3 ×</text>
+    <rect x="1150" y="633" width="72" height="22" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+  <text x="1186.0" y="647.85" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">展开对比</text>
+    <rect x="236" y="662" width="1000" height="34" fill="#f5f8fb"/>
+    <line x1="236" y1="662" x2="1236" y2="662" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="250" y="676" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="251" y="677" width="5" height="4" fill="#171c26"/>
+    <rect x="256" y="677" width="20" height="4" fill="#33599a"/>
+    <rect x="276" y="677" width="7" height="4" fill="#768295" opacity="0.7"/>
+    <text x="308" y="683" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="352" y="683" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="start">68.4K / 128K</text>
+    <rect x="1128" y="670" width="40" height="18" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+  <text x="1148.0" y="682.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">53%</text>
+    <text x="1180" y="683" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">展开 ▴</text>
+    <rect x="236" y="696" width="1000" height="108" fill="#ffffff"/>
+    <line x1="236" y1="696" x2="1236" y2="696" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="250" y="706" width="972" height="86" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="262" y="728" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#768295" text-anchor="start">描述想画的图标，输入 @ 引用历史图标…</text>
+    <rect x="251" y="756" width="970" height="35" fill="#f5f8fb"/>
+    <line x1="250" y1="756" x2="1222" y2="756" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="904" y="762" width="134" height="24" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="971.0" y="777.675" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="middle">模型  GPT-5.2 (128K) ▾</text>
+    <rect x="1046" y="762" width="100" height="24" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1096.0" y="777.675" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="middle">推理强度  默认 ▾</text>
+    <rect x="1154" y="762" width="58" height="24" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+  <text x="1183.0" y="777.85" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">发送</text>
+  </g>
+  <g id="desktop-right-inspector">
+    <rect x="1236" y="140" width="332" height="664" fill="#f5f8fb"/>
+    <line x1="1236" y1="140" x2="1236" y2="804" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1236" y="140" width="332" height="36" fill="#ffffff"/>
+    <line x1="1236" y1="176" x2="1568" y2="176" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1264" y="162" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="middle">详情</text>
+    <rect x="1248" y="174" width="32" height="2" fill="#33599a"/>
+    <rect x="1302" y="155" width="6" height="6" fill="#238869"/>
+    <text x="1332" y="162" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#768295" text-anchor="middle">Debug</text>
+    <text x="1360" y="162" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">6</text>
+    <rect x="1538" y="147" width="22" height="22" fill="none" stroke="#dce3ed" stroke-width="1"/>
+  <text x="1549.0" y="162.55" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#768295" text-anchor="middle">›</text>
+    <rect x="1236" y="176" width="332" height="36" fill="#f5f8fb"/>
+    <line x1="1236" y1="212" x2="1568" y2="212" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1250" y="198" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">极简云锁</text>
+    <text x="1310" y="198" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="start">#B1-3</text>
+    <rect x="1414" y="183" width="46" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1437.0" y="197.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="middle">网格开</text>
+    <rect x="1464" y="183" width="40" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1484.0" y="197.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="middle">深底</text>
+    <rect x="1508" y="183" width="46" height="22" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1531.0" y="197.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="500" fill="#576477" text-anchor="middle">SVG</text>
+    <rect x="1250" y="224" width="304" height="172" fill="url(#grid-16)" stroke="#bfc9d9" stroke-width="1"/>
+    <g transform="translate(1360.0,268.0) scale(3.500)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <rect x="1250" y="408" width="304" height="76" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1282.2,430.2) scale(0.480)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <text x="1288.0" y="475" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">16px</text>
+    <line x1="1326.0" y1="408" x2="1326.0" y2="484" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1355.4,427.4) scale(0.720)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <text x="1364.0" y="475" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">24px</text>
+    <line x1="1402.0" y1="408" x2="1402.0" y2="484" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1428.5,424.5) scale(0.960)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <text x="1440.0" y="475" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">32px</text>
+    <line x1="1478.0" y1="408" x2="1478.0" y2="484" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1498.7,418.7) scale(1.440)"><path d="M6.8 17.5H5.5a3.7 3.7 0 0 1-.4-7.35 5.2 5.2 0 0 1 9.9-1.6 3.7 3.7 0 0 1 3.5 8.95h-1.8" fill="none" stroke="#171c26" stroke-width="1.7" stroke-linecap="square"/><rect x="9.4" y="13.2" width="5.2" height="4.4" fill="none" stroke="#171c26" stroke-width="1.7"/><path d="M10.7 13.2v-1.6a1.3 1.3 0 0 1 2.6 0v1.6" fill="none" stroke="#171c26" stroke-width="1.7"/></g>
+    <text x="1516.0" y="475" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">48px</text>
+    <rect x="1250" y="496" width="148" height="28" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+  <text x="1324.0" y="514.025" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#ffffff" text-anchor="middle">移出对比</text>
+    <rect x="1406" y="496" width="148" height="28" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+  <text x="1480.0" y="514.025" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="500" fill="#171c26" text-anchor="middle">引用到对话</text>
+    <rect x="1250" y="536" width="304" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1262" y="557" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">手动微调</text>
+    <text x="1542" y="557" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#768295" text-anchor="end">展开</text>
+    <rect x="1250" y="580" width="304" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1262" y="601" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">来源</text>
+    <text x="1542" y="601" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#768295" text-anchor="end">来自 #B1 ▾</text>
+    <rect x="1236" y="746" width="332" height="58" fill="#ffffff"/>
+    <line x1="1236" y1="746" x2="1568" y2="746" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1250" y="758" width="304" height="34" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+  <text x="1402.0" y="779.375" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">加入草稿</text>
+  </g>
+  <g id="spec-collapse-matrix">
+    <rect x="32" y="824" width="504" height="290" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="824" width="504" height="30" fill="#f5f8fb"/>
+    <line x1="32" y1="854" x2="536" y2="854" stroke="#dce3ed" stroke-width="1"/>
+    <text x="44" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#171c26" text-anchor="start">A. 双侧栏展开/收起状态矩阵（200ms CSS Grid 轨道过渡）</text>
+    <rect x="48" y="870" width="228" height="98" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="56" y="888" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">默认三栏</text>
+    <text x="268" y="888" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">204 / 1fr / 332</text>
+    <rect x="56" y="898" width="212" height="60" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="56" y="898" width="36" height="60" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="74.0" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#33599a" text-anchor="middle">会话</text>
+    <text x="152.0" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#171c26" text-anchor="middle">对话时间线 1fr</text>
+    <rect x="212" y="898" width="56" height="60" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="240.0" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" font-weight="400" fill="#33599a" text-anchor="middle">详情/Dbg</text>
+    <rect x="290" y="870" width="228" height="98" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="298" y="888" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">收起左栏</text>
+    <text x="510" y="888" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">0 / 1fr / 332</text>
+    <rect x="298" y="898" width="212" height="60" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="376.0" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#171c26" text-anchor="middle">对话时间线 1fr</text>
+    <rect x="454" y="898" width="56" height="60" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="482.0" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" font-weight="400" fill="#33599a" text-anchor="middle">详情/Dbg</text>
+    <rect x="48" y="984" width="228" height="98" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="56" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">收起右栏</text>
+    <text x="268" y="1002" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">204 / 1fr / 0</text>
+    <rect x="56" y="1012" width="212" height="60" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="56" y="1012" width="36" height="60" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="74.0" y="1046" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#33599a" text-anchor="middle">会话</text>
+    <text x="180.0" y="1046" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#171c26" text-anchor="middle">对话时间线 1fr</text>
+    <rect x="290" y="984" width="228" height="98" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="298" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26" text-anchor="start">专注时间线</text>
+    <text x="510" y="1002" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#768295" text-anchor="end">0 / 1fr / 0</text>
+    <rect x="298" y="1012" width="212" height="60" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="404.0" y="1046" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#171c26" text-anchor="middle">对话时间线 1fr</text>
+  </g>
+  <g id="spec-geometry-table">
+    <rect x="554" y="824" width="492" height="290" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="554" y="824" width="492" height="30" fill="#f5f8fb"/>
+    <line x1="554" y1="854" x2="1046" y2="854" stroke="#dce3ed" stroke-width="1"/>
+    <text x="566" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#171c26" text-anchor="start">B. 关键尺寸、网格轨道与交互约定</text>
+    <text x="568" y="874" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">顶栏高度</text>
+    <text x="650" y="874" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">桌面 48px（≤760px 为 40px）；含双侧栏开关与草稿计数</text>
+    <line x1="566" y1="884" x2="1034" y2="884" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="907" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">左栏宽度</text>
+    <text x="650" y="907" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">204px（收起 0px 加 inert）；中屏 ≤1120px 默认收起</text>
+    <line x1="566" y1="917" x2="1034" y2="917" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="940" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">右栏宽度</text>
+    <text x="650" y="940" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">332px（1120px 为 308px，820px 抽屉 296px）；双页签切换</text>
+    <line x1="566" y1="950" x2="1034" y2="950" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="973" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">对话流轨道</text>
+    <text x="650" y="973" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">max-width: 840px 居中；用户气泡右齐，AI 气泡左齐</text>
+    <line x1="566" y1="983" x2="1034" y2="983" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="1006" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">底栏叠放序</text>
+    <text x="650" y="1006" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">待入草稿条 → 原地推开对比 → 34px 上下文标尺 → 输入栏</text>
+    <line x1="566" y1="1016" x2="1034" y2="1016" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="1039" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">几何与描边</text>
+    <text x="650" y="1039" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">全站 0px 建筑直角；1px 连续发丝线；选中外框顶层 2px</text>
+    <line x1="566" y1="1049" x2="1034" y2="1049" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+    <text x="568" y="1072" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">点击联动</text>
+    <text x="650" y="1072" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">点图标卡自动展开右栏并切「详情」；发消息保持在「Debug」</text>
+    <line x1="566" y1="1082" x2="1034" y2="1082" stroke="#dce3ed" stroke-width="1" opacity="0.7"/>
+  </g>
+  <g id="spec-redlines">
+    <rect x="1064" y="824" width="504" height="290" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1064" y="824" width="504" height="30" fill="#fceaea"/>
+    <line x1="1064" y1="854" x2="1568" y2="854" stroke="#b63232" stroke-width="1" opacity="0.4"/>
+    <text x="1076" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#b63232" text-anchor="start">C. 第八期明确删减项与设计红线（严禁回加）</text>
+    <text x="1078" y="878" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">1. 彻底移除工作区内「新创作」按钮、提示及强制重置会话流程</text>
+    <text x="1078" y="910" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">2. 移除输入栏「＋」「@」独立按钮、单色/多色切换及上方引用芯片条</text>
+    <text x="1078" y="942" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">3. 移除顶栏独立 Debug 按钮与遮挡内容区的悬浮 Debug 弹窗</text>
+    <text x="1078" y="974" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">4. 移除「展开上方对比」与底部触发条空间割裂的顶部悬浮对比条</text>
+    <text x="1078" y="1006" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">5. 移除右侧「详情」中冗余的勾选按钮与固定 4 项衍生快捷按钮</text>
+    <text x="1078" y="1038" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">6. 移除选中预览、加入对比、勾选待入稿时的干扰性高频 Toast</text>
+    <text x="1078" y="1070" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="400" fill="#171c26" text-anchor="start">7. 禁止保留画廊/分支画幅多模式切换，全量聚焦唯一对话时间线</text>
+  </g>
+</svg>
