@@ -5,19 +5,26 @@ import { aiQuantitySchema } from './ai-intent.js';
 const n = z.number().int().nonnegative();
 export const aiDebugStepSchema = z.object({
   at: n,
-  phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'result']),
-  task: z.enum(['chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
+  phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'summary', 'result']),
+  task: z.enum(['summary', 'chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
   protocol: z.enum(['openai', 'openai-compatible', 'anthropic', 'ollama']).optional(),
   modelCalls: n, generationCalls: n, requested: n, accepted: n, rejected: n,
   estimatedInput: n.optional(), estimatedBody: n.optional(), estimatedReasoning: n.optional(),
   outputLimit: n.optional(), contextLimit: n.optional(), sharedBudget: z.boolean().optional(),
   sharedAssumed: z.boolean().optional(), retained: n.optional(), firstTextMs: n.optional(),
+  idleLimit: n.optional(), totalLimit: n.optional(), progressCount: n.optional(), lastProgress: n.optional(),
+  cost: z.number().nonnegative().optional(), currency: z.enum(['USD', 'CNY', 'EUR']).optional(),
+  summaryFailure: z.enum(['format', 'interrupted', 'invalid', 'provider', 'safety', 'effort_incompatible', 'capability',
+    'rate_limit', 'balance', 'context_limit', 'output_limit', 'idle_timeout', 'total_timeout', 'refused']).optional(),
+  compression: z.enum(['summary', 'fallback']).optional(), through: n.optional(),
+  recovery: z.enum(['reply_lines', 'reply_tail']).optional(),
   firstTextLimit: n.optional(), duration: n.optional(), target: n.optional(),
-  limitSource: z.enum(['context_plan', 'output_plan', 'provider', 'finish', 'first_text']).optional(),
+  limitSource: z.enum(['context_plan', 'output_plan', 'provider', 'finish', 'first_text', 'idle', 'total']).optional(),
   textOffset: n.optional(),
   evidence: z.enum(['trailing', 'mixed_candidates', 'markup', 'private', 'embedded', 'empty']).optional(),
   callFrames: n.optional(), publicFrames: n.optional(), publicChars: n.optional(), terminal: z.boolean().optional(),
   frames: n, upstreamStatus: n.optional(), budget: n.optional(),
+  cacheRead: n.optional(), cacheWrite: n.optional(), noCache: n.optional(),
   inputTokens: n.optional(), outputTokens: n.optional(), reasoningTokens: n.optional(),
   stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'refusal', 'content_filter', 'other']).optional(),
   action: z.enum(['reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
@@ -26,15 +33,15 @@ export const aiDebugStepSchema = z.object({
   issue: z.enum(['frame', 'empty', 'not_object', 'json_syntax', 'unclosed_fence', 'duplicate_key', 'schema',
     'unsafe_text', 'options', 'scope', 'count_evidence', 'count_disagreement', 'count_range', 'size', 'prefix',
     'candidate_shape', 'candidate_duplicate', 'svg_check', 'region', 'unchanged', 'network']).optional(),
-  field: z.enum(['root', 'action', 'count', 'quantity', 'currentUserConfirmed', 'reply', 'summary', 'options', 'candidates', 'svg', 'name']).optional(),
+  field: z.enum(['root', 'historyTurns', 'action', 'count', 'quantity', 'currentUserConfirmed', 'reply', 'summary', 'options', 'candidates', 'svg', 'name']).optional(),
   position: n.optional(), index: n.optional(),
 }).strict();
 export type AiDebugStep = z.infer<typeof aiDebugStepSchema>;
 
 // 与常规诊断分离，仅限当前显式请求公开输出的瞬时流。范围均以 UTF-16 代码单元计。
 const call = {
-  call: n.min(1).max(4),
-  task: z.enum(['chat', 'recheck', 'verify', 'generate', 'edit']),
+  call: n.min(1).max(5),
+  task: z.enum(['summary', 'chat', 'recheck', 'verify', 'generate', 'edit']),
 };
 export const aiDebugOutputSchema = z.discriminatedUnion('state', [
   z.object({ ...call, state: z.enum(['protected', 'oversize']) }).strict(),
@@ -86,7 +93,7 @@ export const aiDebugRequestSchema = z.object({
   ...call, model: z.string().max(512),
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(1048576) }).strict()).max(17).optional(),
   outputField: z.enum(['max_tokens', 'max_completion_tokens', 'options.num_predict']),
-  budget: n, stream: z.literal(true), format: z.literal('json').optional(),
+  budget: n, stream: z.literal(true), includeUsage: z.literal(true).optional(), format: z.literal('json').optional(),
   effortField: z.enum(['thinking.type', 'output_config.effort', 'think', 'reasoning_effort']).optional(),
   effort: z.union([z.enum(['low', 'medium', 'high', 'disabled', 'none']), z.literal(false)]).optional(),
 }).strict();

@@ -114,6 +114,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         if (event.type === 'connected') request.logGeneration?.('connected', metrics);
         if (event.type === 'reply') {
           if (!event.text.startsWith(text)) {
+            metrics.recovery = undefined;
             metrics.issue = 'prefix';
             metrics.field = 'reply';
             throw new AiStreamInterrupted('format');
@@ -129,7 +130,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         } else {
           const id = event.type === 'candidate' ? event.candidate.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
-          const transient = event.type.startsWith('debug');
+          const transient = event.type.startsWith('debug') || ['usage', 'memory', 'progress', 'compressing'].includes(event.type);
           writer!.enqueue({ type: 'data-rinova', id, data: event, transient: transient || undefined });
         }
       }
@@ -137,6 +138,10 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       let blocked: import('@rinova/shared').AiDebugStep | undefined;
       const prechecks: import('@rinova/shared').AiSvgCheck[] = [];
       // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
+      if (streaming && input.memory) {
+        metrics.usage = usage => send({ type: 'usage', usage });
+        metrics.progress = elapsed => send({ type: 'progress', elapsed });
+      }
       if (streaming && input.debug) {
         const start = performance.now();
         if (input.debugOutput) {
@@ -153,7 +158,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
           if (signal.aborted) return;
           if (writer) for (const check of prechecks.splice(0)) send({ type: 'debug-check', check });
           const m = metrics;
-          if (phase === 'recheck' || phase === 'decision' || phase === 'validate' || phase === 'result') {
+          if (phase === 'summary' || phase === 'recheck' || phase === 'decision' || phase === 'validate' || phase === 'result') {
             m.inspect?.flush(m.position);
           }
           const step = aiDebugStepSchema.safeParse({
@@ -161,11 +166,14 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody, estimatedReasoning: m.estimatedReasoning,
             outputLimit: m.outputLimit, contextLimit: m.contextLimit, sharedBudget: m.sharedBudget,
             sharedAssumed: m.sharedAssumed, retained: m.retained, firstTextMs: m.firstTextMs,
+            idleLimit: m.idleLimit, totalLimit: m.totalLimit, progressCount: m.progressCount, lastProgress: m.lastProgress,
+            summaryFailure: m.summaryFailure, cost: m.cost, currency: m.currency, compression: m.compression, through: m.through, recovery: m.recovery,
             firstTextLimit: m.firstTextLimit, limitSource: m.limitSource, evidence: m.evidence, textOffset: m.textOffset, target: m.target,
             duration: m.callStart === undefined ? undefined : Math.round(performance.now() - m.callStart),
             modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,
             callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars, terminal: m.terminal,
             accepted: m.accepted, rejected: m.rejected, frames: m.frames, upstreamStatus: m.upstreamStatus,
+            cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, noCache: m.noCache,
             budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
             reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,
             quantity: m.quantity, count: m.count, issue: m.issue, field: m.field, position: m.position, index: m.index,

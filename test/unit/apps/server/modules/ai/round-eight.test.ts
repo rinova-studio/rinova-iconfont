@@ -34,7 +34,7 @@ beforeAll(async () => {
     const text = typeof next === 'string' ? next : JSON.stringify(next);
     return new Response(frame({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'PRIVATE_TRACE' } }) +
       (text.match(/[\s\S]{1,8}/g) ?? []).map(s => frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: s } })).join('') +
-      frame({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 123, output_tokens: 456 } }) +
+      frame({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 100, cache_read_input_tokens: 20, cache_creation_input_tokens: 3, output_tokens: 456, cost: 0.002, currency: 'USD' } }) +
       frame({ type: 'message_stop' }));
   } });
   service.updateAdminConfig({ provider: 'anthropic', mode: 'cloud', model: 'unit', apiKey: 'HIDDEN_KEY', baseUrl: 'https://example.invalid' });
@@ -52,7 +52,7 @@ async function run(outputs: (object | string)[], extra: object = {}, path = 'cha
   sent.length = 0;
   const response = await app.inject({ method: 'POST', url: '/api/ai/' + path, headers: { accept: 'text/event-stream' },
     payload: { prompt: task, debug: true, debugOutput: true, reasoningEffort: 'high', ...extra } });
-  expect(response.body).not.toMatch(/HIDDEN_KEY|PRIVATE_TRACE|RINOVA_(ACTION|VERIFY|RECHECK)_V1|example.invalid/);
+  expect(response.body).not.toMatch(/HIDDEN_KEY|PRIVATE_TRACE|RINOVA_(ACTION|VERIFY|RECHECK|SUMMARY|ICONS)_V1|example.invalid/);
   const frames = response.statusCode === 200 ? response.body.trim().split('\n\n').slice(0, -1).map(s => JSON.parse(s.slice(6))) : [];
   const events = frames.filter(p => p.data).map(p => p.data);
   const data = (key: string) => events.filter(e => e.type === 'debug-' + key).map(e => e[key]);
@@ -172,7 +172,7 @@ it('QA07-10 共享高推理增加可用余量，已声明上限和分离额度�
   expect(plan({ output: 8192 }).failure).toBe('output_limit');
 });
 
-it('没有任何公开正文时 25 秒停止，不把本地等待上限当作渠道截断', async () => {
+it('没有任何进展 30 秒停止，不把空闲上限当作渠道截断', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();
   const fetch = vi.fn(async (_: string, init: RequestInit) => new Promise<Response>((_, reject) => {
@@ -180,8 +180,8 @@ it('没有任何公开正文时 25 秒停止，不把本地等待上限当作渠
   }));
   const pending = streamAiProvider({ provider: 'anthropic', task: 'generate', model: 'unit', baseUrl: 'https://example.invalid',
     systemPrompt: '', userPrompt: '两枚各三架', signal: controller.signal }, vi.fn(), vi.fn(), fetch);
-  const checked = expect(pending).rejects.toMatchObject({ reason: 'first_text_timeout' });
-  await vi.advanceTimersByTimeAsync(25001);
+  const checked = expect(pending).rejects.toMatchObject({ reason: 'idle_timeout' });
+  await vi.advanceTimersByTimeAsync(30001);
   await checked;
   expect(controller.signal.aborted).toBe(false);
   expect(fetch).toHaveBeenCalledOnce();
@@ -194,4 +194,157 @@ it('体积超限返回真实字节数与限制', () => {
     return;
   }
   throw new Error('应拒收');
+});
+
+const firstRule = '夜航纸飞机必须是青绿色 #009988，右上恰好三颗星点，透明背景，无文字。';
+const history = Array.from({ length: 8 }, (_, i) => [
+  { role: 'user', content: i ? '设计讨论' + (i + 1) : firstRule },
+  { role: 'assistant', content: '收到第' + (i + 1) + '轮' },
+]).flat();
+const memory = { through: 0, pins: [] };
+const one = { ...plan, count: 1 };
+const reviewOne = { ...verify, count: 1 };
+const later = '现在按我第一条的全部要求，画一枚夜航纸飞机图标。';
+
+it.each([3, 4])('QA07-12 三轮前明确要求原样进入出图，模型引用 %i 轮也必须独立复核', async historyTurns => {
+  const r = await run([{ ...one, historyTurns }, reviewOne, icons], { prompt: later, messages: history.slice(0, 6), memory });
+  expect(r.last.messageMetadata.mode).toBe('generate');
+  expect(r.requests.map(m => m.task)).toEqual(['chat', 'verify', 'generate']);
+  expect(JSON.stringify(r.requests[1])).not.toContain(firstRule);
+  expect(r.requests[2].messages[0].content).toContain(firstRule);
+  expect(r.steps.at(-1)).toMatchObject({ modelCalls: 3, generationCalls: 1, requested: 1 });
+});
+
+it('增量总结分离用户原话和摘要，保留最新原文，首答、重判、复核及出图五次可追溯', async () => {
+  const result = await run([{ summary: '纸飞机方向未定', keep: [2] }, mixed[0]!,
+    { ...one, historyTurns: 8 }, reviewOne, icons], { prompt: later, messages: history, memory });
+  expect(result.requests.map(m => m.task)).toEqual(['summary', 'chat', 'recheck', 'verify', 'generate']);
+  expect(result.outputs).toHaveLength(5);
+  expect(result.events.filter(e => e.type === 'usage' && e.usage.terminal).map(e =>
+    [e.usage.call, e.usage.input, e.usage.cacheRead])).toEqual([1, 2, 3, 4, 5].map(n => [n, 123, 20]));
+  const summary = result.requests[0].messages[0].content;
+  expect(summary).toContain(firstRule);
+  expect(summary).not.toContain(later);
+  expect(summary).not.toContain('收到第5轮');
+  const update = result.events.find(e => e.type === 'memory');
+  expect(update.memory).toMatchObject({ through: 4, summary: '纸飞机方向未定', fallback: false,
+    pins: [{ turn: 1, text: firstRule }, { turn: 2, text: '设计讨论2' }] });
+  expect(update.drop).toBe(8);
+  expect(result.requests[1].messages[0].content).toBe('设计讨论5');
+  expect(result.requests[4].messages[0].content).toContain(firstRule);
+  expect(result.steps.find(s => s.phase === 'summary')).toMatchObject({ task: 'summary', compression: 'summary',
+    through: 4, inputTokens: 123, cacheRead: 20, cacheWrite: 3, noCache: 100, outputTokens: 456, cost: 0.002, currency: 'USD' });
+  expect(result.steps.at(-1)).toMatchObject({ modelCalls: 5, generationCalls: 1 });
+  expect(result.events.filter(e => e.type === 'usage').at(-1).usage).toMatchObject({
+    call: 5, task: 'generate', input: 123, cacheRead: 20, cacheWrite: 3, noCache: 100, reserve: 16384, output: 456,
+  });
+  const follow = await run([{ action: 'reply', reply: '可以继续。' }], {
+    messages: history.slice(update.drop), memory: update.memory,
+  });
+  expect(follow.requests.map(m => m.task)).toEqual(['chat']);
+  const increment = await run([{ summary: '仍选纸飞机', keep: [5] }, { action: 'reply', reply: '收到' }], {
+    messages: [...history.slice(update.drop), ...history.slice(update.drop)], memory: update.memory,
+  });
+  const original = JSON.parse(increment.requests[0].messages[0].content);
+  expect(original.previous).toBe('纸飞机方向未定');
+  expect(original.old.map((x: { turn: number }) => x.turn)).toEqual([5, 6, 7, 8]);
+  expect(increment.events.find(e => e.type === 'memory').memory.pins[0].text).toBe(firstRule);
+});
+
+it.each(['不是 JSON', { summary: 'HIDDEN_KEY', keep: [2] }, one, { summary: '摘要', keep: [7] }])(
+  '摘要异常不授权生成、不重复总结，保留早期要求和最新输入 %#', async wrong => {
+    const r = await run([wrong, { action: 'reply', reply: '收到' }], { prompt: '仅讨论', messages: history, memory });
+    expect(r.last.messageMetadata.mode).toBe('reply');
+    expect(r.steps.at(-1)).toMatchObject({ generationCalls: 0, modelCalls: 2 });
+    expect(r.steps.find(s => s.phase === 'summary')).toMatchObject({ compression: 'fallback', summaryFailure: 'format' });
+    const fallback = r.events.find(e => e.type === 'memory').memory;
+    expect(fallback).toMatchObject({ through: 4, fallback: true, limited: true });
+    expect(fallback.pins.map((p: {text: string}) => p.text)).toContain(firstRule);
+    expect(fallback.summary).toBeUndefined();
+    expect(r.requests[1].messages.at(-1).content).toContain('仅讨论');
+  });
+
+it('画布压缩不包含当前版本和待确认图形，实际编辑请求单独带入，聊天不自动接受', async () => {
+  const view = { version: 3, pending: true, description: '青色', preview: '待确认紫色' };
+  const r = await run([{ summary: '旧版讨论', keep: [1] }, { action: 'reply', reply: '柔和亲切。' }],
+    { messages: history, memory, view, svg: sun(4).svg, prompt: '仅聊粉色' }, 'edit-icon');
+  expect(r.requests.map(m => m.task)).toEqual(['summary', 'edit']);
+  expect(JSON.stringify(r.requests[0])).not.toContain('待确认紫色');
+  expect(r.requests[1].messages.at(-1).content).toContain(JSON.stringify(view));
+  expect(r.events.some(e => e.type === 'proposal')).toBe(false);
+  expect(r.last.messageMetadata.mode).toBe('reply');
+});
+
+it('容量临界时提前压缩且每轮仅一次，未开 Debug 仍返回用量，不发送原始诊断', async () => {
+  vi.stubEnv('RINOVA_AI_LIMITS', JSON.stringify({ 'anthropic:unit': { context: 15000 } }));
+  const messages = history.slice(0, 10).map((row, i) => i === 1 ? { ...row, content: '长'.repeat(1800) } : row);
+  const r = await run([{ summary: '纸飞机', keep: [1] }, { action: 'reply', reply: '继续' }],
+    { messages, memory, debug: false, debugOutput: false });
+  expect(r.requests).toEqual([]);
+  expect(sent).toHaveLength(2);
+  expect(r.events.filter(e => e.type === 'memory')).toHaveLength(1);
+  const usage = r.events.filter(e => e.type === 'usage');
+  expect(usage.at(-1).usage).toMatchObject({ capacity: 15000, task: 'chat', input: 123, output: 456 });
+  expect(r.last.messageMetadata.mode).toBe('reply');
+});
+
+it.each(['finish', 'idle', 'total', 'cancel'] as const)(
+  'QA07-11 慢渠道有进展可继续，空心跳不延期，取消与总时限独立 %s', async mode => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const metrics: import('@src/server/diagnostics.js').GenerationMetrics = {
+      phase: 'prepare', frames: 0, accepted: 0, rejected: 0, requested: 1,
+    };
+    const delta = vi.fn();
+    const summary = vi.fn();
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    const fetch = vi.fn(async (_: string, init: RequestInit) => new Response(new ReadableStream<Uint8Array>({
+      start(c) {
+        stream = c;
+        init.signal!.addEventListener('abort', () => c.error(new Error('abort')), { once: true });
+      },
+    })));
+    const pending = streamAiProvider({ provider: 'anthropic', task: 'generate', model: 'unit', baseUrl: 'https://example.invalid',
+      systemPrompt: '', userPrompt: '夜航', signal: controller.signal, metrics }, vi.fn(), delta, fetch, summary);
+    const checked = mode === 'finish' ? expect(pending).resolves.toBeUndefined()
+      : mode === 'cancel' ? expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+        : expect(pending).rejects.toMatchObject({ reason: mode + '_timeout' });
+    const send = (p: object) => stream.enqueue(new TextEncoder().encode(frame(p)));
+    for (let n = 0; n < (mode === 'total' ? 8 : 1); n++) {
+      await vi.advanceTimersByTimeAsync(20000);
+      send(mode === 'idle' ? { type: 'ping' } :
+        { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'PRIVATE_TRACE' } });
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    if (mode === 'finish') {
+      await vi.advanceTimersByTimeAsync(15000);
+      send({ type: 'content_block_delta', delta: { type: 'text_delta', text: '公开正文' } });
+      send({ type: 'message_delta', delta: { stop_reason: 'end_turn' } });
+      send({ type: 'message_stop' });
+      stream.close();
+    } else if (mode === 'cancel') controller.abort();
+    else await vi.advanceTimersByTimeAsync(20001);
+    await checked;
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(summary).not.toHaveBeenCalled();
+    expect(JSON.stringify(metrics)).not.toContain('PRIVATE_TRACE');
+    if (mode === 'finish') {
+      expect(metrics.firstTextMs).toBe(35000);
+      expect(delta).toHaveBeenCalledExactlyOnceWith('公开正文');
+    } else if (mode !== 'cancel') expect(metrics.limitSource).toBe(mode);
+  });
+
+it('摘要失败时原话保护也排除受保护字段，标记不完整', async () => {
+  const messages = history.map((m, i) => i === 2 ? { ...m, content: 'HIDDEN_KEY' } : m);
+  const r = await run(['坏摘要', { action: 'reply', reply: '收到' }], { messages, memory });
+  const updated = r.events.find(e => e.type === 'memory').memory;
+  expect(updated.limited).toBe(true);
+  expect(updated.pins.map((p: {turn: number}) => p.turn)).toEqual([1, 3, 4]);
+});
+
+it('答数不二次压缩绑定历史，独立主题不携带早期摘要', async () => {
+  const answer = await run([one, reviewOne, icons], { answer: '一枚', boundTurns: 0,
+    memory: { ...memory, through: 1, summary: '被替换的旧话题' } });
+  expect(answer.requests.map(m => m.task)).toEqual(['chat', 'verify', 'generate']);
+  expect(JSON.stringify(sent)).not.toContain('被替换的旧话题');
 });

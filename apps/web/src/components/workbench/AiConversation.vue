@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { AiChoice, AiMemory, AiUsage } from '@rinova/shared';
+import { cacheLabel, contextMeter } from './ai-context';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
@@ -19,6 +21,10 @@ const props = withDefaults(
     subject?: Workspace;
     subjectName?: string;
     preTurns?: ChatTurn[];
+    contextMemory?: AiMemory;
+    contextUsage?: AiUsage;
+    contextLimit?: number;
+    contextReference?: AiChoice['contextReference'];
     pendingTopic?: string;
     pendingReference?: string;
     decision?: { id: string; options: string[] };
@@ -215,6 +221,10 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', viewport);
   window.visualViewport?.removeEventListener('scroll', viewport);
 });
+const contextOpen = ref(false);
+const reference = computed(() => props.contextUsage?.capacity || props.contextLimit ? undefined : props.contextReference);
+const meter = computed(() => contextMeter(props.contextUsage, props.contextLimit ?? reference.value?.context));
+const taskNames = { chat: '对话判断', edit: '画布', recheck: '重新判断', verify: '数量复核', generate: '候选生成', summary: '摘要' };
 </script>
 <template>
   <aside class="talk">
@@ -453,6 +463,24 @@ onBeforeUnmount(() => {
           </button>
         </slot>
       </div>
+      <section v-if="contextOpen" class="context-info" aria-label="本轮上下文">
+        <b>上下文 · {{ contextUsage ? taskNames[contextUsage.task] + '，调用 ' + contextUsage.call : '还未调用' }}</b>
+        <p>已用输入 {{ meter.used ?? '未知' }} {{ meter.measured ? '（渠道上报）' : meter.used != null ? '（估算）' : '' }}
+          / 总容量 {{ meter.total ?? '未知' }} token{{ reference ? '（标称）' : meter.total ? '（部署配置）' : '' }}</p>
+        <p v-if="reference">models.dev · {{ reference.provider }} · {{ reference.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考' }}
+          · 记录更新 {{ reference.updated ?? '未知' }} · 快照 {{ reference.version }}。渠道实际上限未知。</p>
+        <p>{{ cacheLabel(contextUsage, contextUsage?.input) }}</p>
+        <p>回复预留 {{ meter.reserve ?? '未知' }} · 预计余量 {{ meter.remaining ?? '未知' }}</p>
+        <p>已报输出 {{ contextUsage?.output ?? '未知' }}{{ contextUsage && !contextUsage.terminal ? '（非终态）' : '' }}。仅显示最近一次模型调用。预留含推理预算，余量按发送前口径计算。</p>
+        <template v-if="contextMemory?.through">
+          <b>早期对话 · 第 1–{{ contextMemory.through }} 轮</b>
+          <p v-if="contextMemory.limited">部分历史未能完整概括，原始聊天仍可回看。</p>
+          <p v-if="contextMemory.fallback">本次摘要失败，已尽量保留用户原话。</p>
+          <p v-if="contextMemory.summary">{{ contextMemory.summary }}</p>
+          <p v-for="pin in contextMemory.pins" :key="pin.turn">第 {{ pin.turn }} 轮原话 · {{ pin.text }}</p>
+        </template>
+        <p v-else>尚未压缩历史。</p>
+      </section>
       <div class="write">
         <textarea
           ref="field"
@@ -489,7 +517,19 @@ onBeforeUnmount(() => {
           </svg>
         </button>
       </div>
-      <div class="options"><slot name="options" /></div>
+      <div class="options">
+        <button class="context-ring" type="button" aria-label="查看上下文用量和摘要"
+          :aria-expanded="contextOpen" :title="meter.total == null ? '上下文容量未知，查看详情' : '上下文用量和摘要'"
+          @click="contextOpen = !contextOpen">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke-width="1.75">
+            <circle cx="12" cy="12" r="9.5" stroke="var(--line-strong)" />
+            <circle v-if="meter.measured && meter.ratio != null && meter.ratio > 0" class="context-arc" cx="12" cy="12" r="9.5"
+              stroke="currentColor" stroke-linecap="round" transform="rotate(-90 12 12)" pathLength="100"
+              stroke-dasharray="100" :stroke-dashoffset="100 * (1 - meter.ratio)" />
+          </svg>
+        </button>
+        <slot name="options" />
+      </div>
     </div>
   </aside>
 </template>
@@ -727,6 +767,14 @@ article {
   border: 1px solid var(--line);
   border-radius: 0;
 }
+.context-ring { flex: 0 0 30px; height: 32px; padding: 0; color: var(--accent); display: grid; place-items: center; }
+.context-arc { transition: stroke-dashoffset 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .context-arc { transition: none; } }
+.context-ring[aria-expanded=true] { background: var(--bg-subtle); }
+.context-info { max-height: min(180px, 22dvh); overflow: auto; overscroll-behavior: contain;
+  color: var(--ink-2); background: var(--bg-subtle); padding: 8px 10px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.context-info p { margin: 3px 0; white-space: pre-wrap; }
+.write textarea { min-width: 0; }
 .write {
   position: relative;
   display: flex;
@@ -771,7 +819,9 @@ textarea:read-only {
   font-size: 12px;
 }
 .options {
-  justify-content: space-between;
+  container: ai-options / inline-size;
+  gap: 6px;
+  min-width: 0;
 }
 button:disabled {
   opacity: 0.48;

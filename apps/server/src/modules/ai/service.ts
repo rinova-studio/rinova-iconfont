@@ -1,3 +1,4 @@
+import { prepareContext, background } from './context.js';
 import { actionPrompt, resolveAction } from './model-action.js';
 import {
   ERROR_CODES,
@@ -218,23 +219,24 @@ export function createAiService(deps: AiServiceDeps): AiService {
       }
 
       let target: number;
-      let historyTurns: number | undefined;
+      let historyTurns = input.boundTurns;
       if (input.command) {
         if (!input.count || !Number.isInteger(input.count) || input.count < 1 || input.count > 4 || input.chatOnly) {
           throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '确认数量无效');
         }
         target = input.count;
       } else {
-        const action = await resolveAction({
+        const decisionRequest = await prepareContext(input, {
           ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly, stored.provider === 'ollama'),
           userPrompt: JSON.stringify({ pendingRequest: input.answer ? input.prompt : undefined,
             latestUserMessage: input.answer ?? input.prompt, answeringCountQuestion: input.answer !== undefined }),
-        }, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
+        }, fetchFn, emit);
+        const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
         metrics?.report?.('decision');
         if (action.action === 'reply') return respond(action);
         if (action.action !== 'generate') throw new AiStreamInterrupted('format');
         target = action.count;
-        historyTurns = action.historyTurns;
+        historyTurns = action.historyTurns ?? historyTurns;
       }
       if (input.replacePending) {
         if (input.command) emit?.({ type: 'started', target: 0 });
@@ -267,6 +269,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const history = input.messages ?? [];
       const turns = historyTurns ?? (history.length > 4 ? 1 : 2);
       const references = turns ? history.slice(-2 * turns) : [];
+      if (input.memory?.through && (historyTurns == null || historyTurns > 2)) userPromptParts.unshift(background(input.memory));
       if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references));
       const count = input.singleRecovery ? 1 : target - retained.length;
       metrics.target = target;
@@ -493,7 +496,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       };
 
       const reasoningTracker = createReasoningTracker(apiKey, emit);
-      const parsedTurn = await resolveAction(request, input.chatOnly ? 'discussion' : 'canvas',
+      const prepared = await prepareContext(input, request, fetchFn, emit);
+      const parsedTurn = await resolveAction(prepared, input.chatOnly ? 'discussion' : 'canvas',
         fetchFn, emit, reasoningTracker.push, input.prompt);
       metrics?.report?.('decision');
       const reasoning = reasoningTracker.value();

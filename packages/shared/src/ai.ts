@@ -1,3 +1,4 @@
+import { aiMemorySchema, aiViewSchema } from './ai-context.js';
 import { svgRuleSchema } from './ai-debug.js';
 import { z } from 'zod';
 
@@ -262,6 +263,7 @@ export const aiChatMessageSchema = z.object({
 export type AiChatMessage = z.infer<typeof aiChatMessageSchema>;
 
 export const aiGenerateSchema = z.object({
+  memory: aiMemorySchema.optional(),
   debug: z.boolean().optional(),
   debugOutput: z.boolean().optional(),
   modelKey: z.string().min(1).optional(),
@@ -276,6 +278,7 @@ export const aiGenerateSchema = z.object({
   repairRules: z.array(svgRuleSchema).max(32).optional(),
   singleRecovery: z.literal(true).optional(),
   command: z.enum(['choose-count', 'recover', 'replace']).optional(),
+  boundTurns: z.number().int().min(0).max(8).optional(),
   replacePending: z.boolean().optional(),
   answer: z.string().trim().min(1).max(400).optional(),
   retained: z.array(z.string().min(1).max(65536)).max(3).optional(),
@@ -328,6 +331,8 @@ export const aiRegionSelectionSchema = z
 export type AiRegionSelection = z.infer<typeof aiRegionSelectionSchema>;
 
 export const aiEditRegionSchema = z.object({
+  view: aiViewSchema.optional(),
+  memory: aiMemorySchema.optional(),
   debug: z.boolean().optional(),
   debugOutput: z.boolean().optional(),
   chatOnly: z.boolean().optional(),
@@ -383,6 +388,11 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
 }
 
 export interface AiChoice {
+  contextLimit?: number;
+  contextReference?: {
+    provider: string; context: number; output?: number; updated?: string;
+    match: 'endpoint' | 'publisher'; version: string;
+  };
   key: string;
   connectionId: string;
   connectionName: string;

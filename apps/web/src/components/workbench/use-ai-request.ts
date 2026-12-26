@@ -1,7 +1,7 @@
 import { aiDebugStepSchema, aiSvgCheckSchema } from '@rinova/shared';
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type {
-  AiChatMessage,
+  AiChatMessage, AiMemory, AiView,
   AiChoice,
   AiDecision,
   AiDebugStep,
@@ -21,6 +21,8 @@ import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 export type AiRequest =
   | {
       kind: 'create';
+      memory?: AiMemory;
+      boundTurns?: number;
       count?: number;
       command?: 'choose-count' | 'recover' | 'replace';
       replacePending?: boolean;
@@ -37,6 +39,8 @@ export type AiRequest =
     }
   | {
       kind: 'patch';
+      memory?: AiMemory;
+      view?: AiView;
       chatOnly?: boolean;
       prompt: string;
       selection?: AiRegionSelection;
@@ -256,7 +260,7 @@ export function useAiRequest(
     const reasoningEffort = validEffort(effort.value);
     let request = input;
     function bindHistory(value: AiRequest, turns: number | undefined): AiRequest {
-      return turns == null ? value : { ...value, messages: turns ? value.messages?.slice(-2 * turns) : undefined };
+      return turns == null ? value : { ...value, ...(value.kind === 'create' ? { boundTurns: turns } : {}), messages: turns ? value.messages?.slice(-2 * turns) : undefined };
     }
     function updateProgress() {
       if (!target || request.kind !== 'create') return;
@@ -278,7 +282,7 @@ export function useAiRequest(
         if (active !== token) return;
         if (log) log.point = 'stream';
         if (event.type === 'debug-request') {
-          if (log && logs.value.includes(log) && log.requests.length < 4) {
+          if (log && logs.value.includes(log) && log.requests.length < 5) {
             if (!event.request.messages) submitted.value.delete(log.sequence);
             log.requests.push(event.request);
           }
@@ -302,6 +306,17 @@ export function useAiRequest(
           return;
         }
         switch (event.type) {
+          case 'usage': break;
+          case 'compressing': phase.value = '正在整理早期对话'; break;
+          case 'memory':
+            if (!request.memory || event.drop > (request.messages?.length ?? 0) ||
+                request.memory.through + event.drop / 2 !== event.memory.through) throw new Error('format');
+            request = { ...request, memory: event.memory, messages: request.messages?.slice(event.drop) };
+            if (event.memory.fallback) message.value = '摘要生成失败，已尽量保留早期用户原话和最近对话。';
+            break;
+          case 'progress':
+            phase.value = '模型仍在处理，已收到有效进展';
+            break;
           case 'started':
             if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
                 (request.command && request.count !== event.target)))) throw new Error('format');
@@ -359,12 +374,12 @@ export function useAiRequest(
       if (done.mode === 'reply' && text.trim() && !proposal && !target && !counts.accepted && !counts.rejected) {
         if (options) {
           // 再次出现数量问题时冻结这一次的主题。原始历史只作上下文，不将旧答复当成新主题的数量。
-          let bound = input;
-          if (options.kind === 'count' && input.kind === 'create' && input.answer) {
+          let bound = request;
+          if (options.kind === 'count' && request.kind === 'create' && request.answer) {
             if (options.context === 'new' || options.context === 'latest') {
-              bound = { ...input, prompt: input.answer, answer: undefined,
-                messages: options.context === 'new' ? undefined : input.messages };
-            } else bound = { ...input, answer: undefined };
+              bound = { ...request, prompt: request.answer, answer: undefined, boundTurns: undefined,
+                messages: options.context === 'new' ? undefined : request.messages };
+            } else bound = { ...request, answer: undefined };
           }
           if (options.kind !== 'discussion') bound = bindHistory(bound, options.historyTurns);
           decision.value = { ...options, id: last!.id, request: bound };
@@ -405,7 +420,7 @@ export function useAiRequest(
         if (!trace.status) trace.status = e.status;
       }
       if (target > 1 && !retained.length && recovery.value?.kind === 'create' &&
-          ['first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
+          ['idle_timeout', 'total_timeout', 'first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
         recovery.value = { ...recovery.value, singleRecovery: true };
       }
       if (log && !chat.value && !(e instanceof ApiError) && e instanceof Error) {

@@ -1,4 +1,5 @@
-import { generateText, streamText } from 'ai';
+import { generateText, streamText, type LanguageModelUsage } from 'ai';
+import { inputUsage } from './input-usage.js';
 import type {
   LanguageModelV3, LanguageModelV3CallOptions, LanguageModelV3FinishReason,
   LanguageModelV3StreamPart, LanguageModelV3Usage,
@@ -29,6 +30,7 @@ export interface AiCompletionRequest {
   messages?: AiChatMessage[];
   generationCount?: number;
   onRequest?: () => void;
+  onProgress?: () => void;
   task?: GenerationMetrics['task'];
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
@@ -305,6 +307,8 @@ function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
 
   Object.assign(body, effortParams(req));
   if (stream) body.stream = true;
+  // 原生 Chat Completions 需显式订阅尾帧统计。兼容端点不强加可选参数。
+  if (stream && req.provider === 'openai') body.stream_options = { include_usage: true };
   return { url, headers, body };
 }
 
@@ -423,7 +427,9 @@ const failures = {
   candidate_action: '候选生成返回了错误的动作，已拒绝该结果。可手动补齐缺项。',
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '正文包含受限标记或不安全内容，请改用纯文字描述。',
-  first_text_timeout: '等待候选正文超过 25 秒，已停止。可手动按缺项补齐。',
+  idle_timeout: '模型长时间没有有效进展，已停止等待。',
+  total_timeout: '本次调用已达到总等待上限，已停止。',
+  first_text_timeout: '等待候选正文超时，可手动按缺项补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力',
   context_limit: '上下文空间不足，请缩短对话或更换上下文更大的模型',
   rate_limit: '模型服务限流，请稍后再试',
@@ -471,20 +477,33 @@ function providerFailure(req: AiCompletionRequest, payload: unknown, status?: nu
   throw new AiStreamInterrupted('provider');
 }
 
-function observe(req: AiCompletionRequest, usage: LanguageModelV3Usage, part: Record<string, any>) {
+// 正常终态以 SDK 单步结果为准。中途取消、断流只展示最后一次可用的渠道计数。
+function recordUsage(metrics: GenerationMetrics | undefined, usage: LanguageModelUsage) {
+  if (!metrics) return;
+  const details = usage.inputTokenDetails;
+  Object.assign(metrics, { inputTokens: usage.inputTokens, cacheRead: details.cacheReadTokens,
+    cacheWrite: details.cacheWriteTokens, noCache: details.noCacheTokens });
+}
+
+function observe(req: AiCompletionRequest, usage: LanguageModelV3Usage,
+  counters: ReturnType<typeof inputUsage>, part: Record<string, any>) {
   const data = part.usage ?? part.message?.usage;
   function valid(n: unknown, previous?: number) {
     return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : previous;
   }
-  const input = usage.inputTokens;
+  const input = usage.inputTokens = counters(data, part.prompt_eval_count);
   const output = usage.outputTokens;
-  input.total = valid(data?.input_tokens ?? data?.prompt_tokens ?? part.prompt_eval_count, input.total);
   output.total = valid(data?.output_tokens ?? data?.completion_tokens ?? part.eval_count, output.total);
   output.reasoning = valid(data?.completion_tokens_details?.reasoning_tokens ??
     data?.output_tokens_details?.reasoning_tokens, output.reasoning);
   if (req.metrics) Object.assign(req.metrics, {
+    cacheRead: input.cacheRead, cacheWrite: input.cacheWrite, noCache: input.noCache,
     inputTokens: input.total, outputTokens: output.total, reasoningTokens: output.reasoning,
   });
+  if (req.metrics && typeof data?.cost === 'number' && Number.isFinite(data.cost) && data.cost >= 0) {
+    req.metrics.cost = data.cost;
+    req.metrics.currency = ['USD', 'CNY', 'EUR'].includes(data.currency) ? data.currency : undefined;
+  }
   const raw = req.provider === 'ollama' ? part.done_reason : req.provider === 'anthropic'
     ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason : part.choices?.[0]?.finish_reason;
   if (!raw) return;
@@ -519,6 +538,7 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   const ollama = req.provider === 'ollama';
   const anthropic = req.provider === 'anthropic';
   const usage = emptyUsage();
+  const counters = inputUsage(req.provider);
   let finishReason: LanguageModelV3FinishReason = { unified: 'stop', raw: undefined };
   let complete = false;
   let frames = 0;
@@ -557,6 +577,14 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
           delta = chatContent(part.delta.text);
         }
       } else delta = chatContent(part.choices?.[0]?.delta?.content);
+      // 仅观察非空增量是否存在。私有推理不进入 Core、日志或工作台。
+      const advanced = (v: unknown) => typeof v === 'string' && v.length > 0;
+      const choice = part.choices?.[0]?.delta;
+      const internal = anthropic ? part.delta?.type === 'thinking_delta' && advanced(part.delta.thinking)
+        : ollama ? advanced(part.message?.thinking)
+        : advanced(choice?.reasoning_content) || advanced(choice?.reasoning);
+      const previousTokens = usage.outputTokens.total ?? 0;
+      if (delta || summary || internal) req.onProgress?.();
       if (delta) {
         if (req.metrics) {
           req.metrics.publicFrames = (req.metrics.publicFrames ?? 0) + 1;
@@ -566,7 +594,8 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
         textStarted = true;
         yield { type: 'text-delta', id: 'body', delta };
       }
-      finishReason = observe(req, usage, part) ?? finishReason;
+      finishReason = observe(req, usage, counters, part) ?? finishReason;
+      if (!delta && !summary && !internal && (usage.outputTokens.total ?? 0) > previousTokens) req.onProgress?.();
       if (finishReason.unified !== 'stop' || (ollama && part.done === true) ||
           (anthropic && part.type === 'message_stop')) {
         complete = true;
@@ -610,6 +639,7 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
     }
     req.metrics?.report?.('request');
+    reportUsage(req);
     const response = await fetchFn(url, {
       redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
     }).catch(() => {
@@ -631,7 +661,7 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       const part = parsePayload(req, await response.text());
       if (req.provider === 'ollama' && part.done === false) throw new AiStreamInterrupted();
       const usage = emptyUsage();
-      const finishReason = observe(req, usage, part) ?? { unified: 'stop' as const, raw: undefined };
+      const finishReason = observe(req, usage, inputUsage(req.provider), part) ?? { unified: 'stop' as const, raw: undefined };
       const text = req.provider === 'anthropic' ? chatContent(part.content).trim()
         : chatContent(req.provider === 'ollama' ? part.message?.content : part.choices?.[0]?.message?.content);
       const summary = extractPublicReasoningFromParsed(req.provider, part);
@@ -657,12 +687,24 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
   };
 }
 
+function reportUsage(req: AiCompletionRequest) {
+  const m = req.metrics;
+  if (!m?.usage || !m.task || m.task === 'test' || m.estimatedInput == null || m.budget == null) return;
+  m.usage({ task: m.task, call: m.modelCalls ?? 0, estimatedInput: m.estimatedInput, capacity: m.contextLimit,
+    reserve: m.budget + (m.sharedBudget ? 0 : m.estimatedReasoning ?? 0),
+    cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, noCache: m.noCache,
+    input: m.inputTokens, output: m.outputTokens, terminal: m.terminal });
+}
+
 function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
-  if (req.metrics?.modelCalls) {
+  if (req.metrics?.task) {
     // 每段预算、结束原因及用量独立，保留整轮调用与候选计数。
     Object.assign(req.metrics, { stop: undefined, upstreamStatus: undefined, inputTokens: undefined,
+      cacheRead: undefined, cacheWrite: undefined, noCache: undefined,
       outputTokens: undefined, reasoningTokens: undefined, firstTextMs: undefined, encoding: undefined,
       action: undefined, count: undefined, quantity: undefined, issue: undefined, field: undefined,
+      totalLimit: undefined, idleLimit: undefined, progressCount: undefined, lastProgress: undefined,
+      cost: undefined, currency: undefined, through: undefined, summaryFailure: undefined, compression: undefined, recovery: undefined,
       callFrames: undefined, publicFrames: undefined, publicChars: undefined, terminal: undefined,
       index: undefined, position: undefined, evidence: undefined, textOffset: undefined, firstTextLimit: undefined, callStart: undefined });
   }
@@ -683,6 +725,7 @@ function requireComplete(reason: string) {
 
 export async function callAiProvider(req: AiCompletionRequest, fetchFn: AiFetchFn = fetch): Promise<AiCompletionResult> {
   const result = await generateText(coreOptions(req, fetchFn));
+  recordUsage(req.metrics, result.usage);
   requireComplete(result.finishReason);
   return { text: result.text, ...(result.reasoningText ? { reasoning: result.reasoningText } : {}) };
 }
@@ -695,11 +738,36 @@ export async function streamAiProvider(
   onReasoning?: (delta: string) => void,
 ): Promise<void> {
   const start = performance.now();
-  const options = coreOptions(req, fetchFn);
   const deadline = new AbortController();
-  const firstTextLimit = req.task === 'generate' ? 25000 : undefined;
-  if (req.metrics) Object.assign(req.metrics, { callStart: start, firstTextLimit });
-  const timer = firstTextLimit ? setTimeout(() => deadline.abort(), firstTextLimit) : undefined;
+  const idleLimit = req.task === 'summary' ? 15000 : 30000;
+  const totalLimit = req.task === 'summary' ? 30000 : 180000;
+  let lastProgress = start;
+  let lastNotice = start;
+  let timer: ReturnType<typeof setTimeout>;
+  function expire(reason: 'idle' | 'total') {
+    if (!deadline.signal.aborted) deadline.abort(reason);
+  }
+  function checkIdle() {
+    const left = idleLimit - (performance.now() - lastProgress);
+    if (left <= 0) expire('idle');
+    else timer = setTimeout(checkIdle, Math.ceil(left));
+  }
+  function onProgress() {
+    lastProgress = performance.now();
+    const elapsed = Math.round(lastProgress - start);
+    if (req.metrics) {
+      req.metrics.lastProgress = elapsed;
+      req.metrics.progressCount = (req.metrics.progressCount ?? 0) + 1;
+    }
+    if (lastProgress - lastNotice >= 5000) {
+      lastNotice = lastProgress;
+      req.metrics?.progress?.(elapsed);
+    }
+  }
+  const options = coreOptions({ ...req, onProgress }, fetchFn);
+  if (req.metrics) Object.assign(req.metrics, { callStart: start, idleLimit, totalLimit, progressCount: 0 });
+  timer = setTimeout(checkIdle, idleLimit);
+  const hard = setTimeout(() => expire('total'), totalLimit);
   try {
     const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, deadline.signal]), onError: () => {} });
     for await (const part of result.fullStream) {
@@ -708,7 +776,6 @@ export async function streamAiProvider(
         case 'start-step': onConnected(); break;
         case 'reasoning-delta': onReasoning?.(part.text); break;
         case 'text-delta':
-          clearTimeout(timer);
           req.metrics?.inspect?.push(part.text);
           if (req.metrics && req.metrics.firstTextMs === undefined) {
             req.metrics.firstTextMs = Math.round(performance.now() - start);
@@ -717,6 +784,7 @@ export async function streamAiProvider(
           onDelta(part.text);
           break;
         case 'error': throw part.error;
+        case 'finish-step': recordUsage(req.metrics, part.usage); break;
         case 'finish': requireComplete(part.finishReason); return;
       }
     }
@@ -724,9 +792,12 @@ export async function streamAiProvider(
     throw new AiStreamInterrupted();
   } finally {
     clearTimeout(timer);
+    clearTimeout(hard);
+    reportUsage(req);
     if (deadline.signal.aborted && !req.signal.aborted) {
-      if (req.metrics) req.metrics.limitSource = 'first_text';
-      throw new AiStreamInterrupted('first_text_timeout');
+      const total = deadline.signal.reason === 'total';
+      if (req.metrics) req.metrics.limitSource = total ? 'total' : 'idle';
+      throw new AiStreamInterrupted(total ? 'total_timeout' : 'idle_timeout');
     }
   }
 }

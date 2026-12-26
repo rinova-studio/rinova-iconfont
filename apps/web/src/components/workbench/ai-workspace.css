@@ -212,6 +212,11 @@ p {
   min-width: 0;
   flex: 1;
   max-width: 58%;
+  margin-inline-end: auto;
+}
+@container ai-options (max-width: 325px) {
+  .effort-label { display: none; }
+  .picker { max-width: none; }
 }
 .effort {
   display: flex;

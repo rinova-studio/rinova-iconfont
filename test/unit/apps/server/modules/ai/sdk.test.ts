@@ -340,3 +340,65 @@ it('公开摘要中的私有推理、签名和加密项也必须过滤', () => {
   expect(extractPublicReasoningDelta('ollama', { message: delta })).toBe('只公开摘要');
   expect(extractPublicReasoningDelta('openai-compatible', { choices: [{ delta: { summary: '未知内容' } }] })).toBe('');
 });
+
+it('Anthropic 初始缓存与终帧局部上报经 Core 后只计一次，第二次调用无缓存字段时不继承', async () => {
+  const usage = vi.fn();
+  const metrics: import('@src/server/diagnostics.js').GenerationMetrics = {
+    phase: 'prepare', frames: 0, accepted: 0, rejected: 0, requested: 1, usage,
+  };
+  const req = { ...base, metrics, provider: 'anthropic' as const, signal: new AbortController().signal };
+  const a = { input_tokens: 21, cache_read_input_tokens: 110, cache_creation_input_tokens: 9 };
+  const body = frame({ type: 'message_start', message: { usage: a } }) +
+    frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: '完成' } }) +
+    frame({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 21, output_tokens: 2 } }) +
+    frame({ type: 'message_stop' });
+  await streamAiProvider(req, vi.fn(), vi.fn(), async () => new Response(body));
+  expect(usage.mock.calls.at(-1)?.[0]).toMatchObject({ input: 140, cacheRead: 110, cacheWrite: 9,
+    noCache: 21, output: 2, terminal: true });
+  await streamAiProvider(req, vi.fn(), vi.fn(), async () => new Response(body.slice(body.indexOf('\n\n') + 2)));
+  expect(usage.mock.calls.at(-1)?.[0]).toMatchObject({ input: 21, cacheRead: undefined, cacheWrite: undefined,
+    noCache: undefined, output: 2, terminal: true });
+  expect(metrics.modelCalls).toBe(2);
+});
+
+it.each([
+  [{ prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 60 } }, [100, 60, 40, undefined]],
+  [{ input_tokens: 100, input_tokens_details: { cached_tokens: 60, cache_write_tokens: 20 } }, [100, 60, 20, 20]],
+  [{ prompt_tokens: 100, prompt_cache_hit_tokens: 60, prompt_cache_miss_tokens: 40,
+    prompt_tokens_details: { cached_tokens: 60 }, cached_tokens: 60 }, [100, 60, 40, undefined]],
+  [{ prompt_cache_hit_tokens: 80, prompt_cache_miss_tokens: 20 }, [100, 80, 20, undefined]],
+  [{ prompt_tokens: 100, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 100 }, [100, 0, 100, undefined]],
+  [{ prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 101 } }, [100, undefined, undefined, undefined]],
+  [{ prompt_tokens: 100, prompt_cache_hit_tokens: 50, prompt_cache_miss_tokens: 80 }, [100, undefined, undefined, undefined]],
+  [{ prompt_tokens: 100 }, [100, undefined, undefined, undefined]],
+  [{}, [undefined, undefined, undefined, undefined]],
+] as const)('OpenAI 及兼容协议非流与流式用量保持一致，重复 usage 和同义字段不叠加 %#', async (usage, expected) => {
+  const metrics: import('@src/server/diagnostics.js').GenerationMetrics = {
+    phase: 'prepare', frames: 0, accepted: 0, rejected: 0, requested: 1,
+  };
+  const req = { ...base, metrics, signal: new AbortController().signal };
+  const values = () => [metrics.inputTokens, metrics.cacheRead, metrics.noCache, metrics.cacheWrite];
+  await callAiProvider(req, async () => Response.json({ choices: [{ message: { content: 'OK' } }], usage }));
+  expect(values()).toEqual(expected);
+  const chunk = frame({ choices: [], usage });
+  await streamAiProvider(req, vi.fn(), vi.fn(), async () => new Response(text('OK') + chunk + chunk + end));
+  expect(values()).toEqual(expected);
+});
+
+it('仅原生 OpenAI 流请求用量尾帧，结束原因之后的空 choices 统计仍归本次输入', async () => {
+  for (const provider of ['openai', 'openai-compatible'] as const) {
+    const metrics: import('@src/server/diagnostics.js').GenerationMetrics = {
+      phase: 'prepare', frames: 0, accepted: 0, rejected: 0, requested: 1,
+    };
+    const tail = frame({ choices: [{ delta: {}, finish_reason: 'stop' }] }) +
+      frame({ choices: [], usage: { prompt_tokens: 100, prompt_tokens_details: { cached_tokens: 75 } } });
+    let body: Record<string, unknown> = {};
+    await streamAiProvider({ ...base, metrics, provider, signal: new AbortController().signal }, vi.fn(), vi.fn(),
+      async (_, init) => {
+        body = JSON.parse(String(init.body));
+        return new Response(text('完成') + tail + end);
+      });
+    expect(body.stream_options).toEqual(provider === 'openai' ? { include_usage: true } : undefined);
+    expect(metrics).toMatchObject({ inputTokens: 100, cacheRead: 75, noCache: 25 });
+  }
+});

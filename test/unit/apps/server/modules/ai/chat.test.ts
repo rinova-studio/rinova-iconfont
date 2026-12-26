@@ -101,7 +101,7 @@ for (const path of ['generate', 'edit-icon']) {
     '{"type":"redacted_thinking","text":"private"}',
     '{"role":"system","content":"private"}',
     '{"candidates":[],"concept":"private"}',
-    '{"action":"reply","reply":"private\n下一行"}',
+    '{"action":"reply","reply":"private\n下一行","count":1}',
     JSON.stringify(path === 'generate' ? { action: 'edit', svg } : { action: 'generate', candidates: [{ svg }] }),
     '{"action":"reply","reply":"private',
     '回答如下：{"action":"reply","reply":"private',
@@ -401,5 +401,33 @@ it('QA07-11 判断结合完整对话，推荐保留一轮、新题清空，引�
   };
   expect(await ask({ quantity: 'recommendation', historyTurns: 0 })).toMatchObject({ historyTurns: 1 });
   expect(await ask({ context: 'new', historyTurns: 2 })).toMatchObject({ historyTurns: 0 });
-  expect(await ask({ historyTurns: 3 })).toBeUndefined();
+  expect(await ask({ historyTurns: 3 })).toMatchObject({ historyTurns: 3 });
+  expect(await ask({ historyTurns: 20 })).toMatchObject({ historyTurns: 8 });
+  expect(await ask({ historyTurns: -1 })).toBeUndefined();
+});
+
+it('QA07-08 偏移 85 的非法换行只恢复公开正文，分片原文和首次错误仍能对齐', async () => {
+  const prefix = '{"action":"reply","reply":"';
+  const a = '配'.repeat(85 - prefix.length);
+  const raw = prefix + a + '\n第二段"}';
+  const r = await inspectTurn(raw, { debugOutput: true });
+  expect(r.reply).toBe(a + '\n第二段');
+  expect(r.steps.at(-1)).toMatchObject({ issue: 'json_syntax', recovery: 'reply_lines', position: 85, generationCalls: 0 });
+  expect(r.parts.find(p => p.data?.type === 'debug-output').data.output.chunks.join('')).toBe(raw);
+  expect(r.parts.at(-1).messageMetadata.mode).toBe('reply');
+});
+
+it('QA07-08 画布上完整回复后续纯文本只交付一次，不能触发提案或执行第二个对象', async () => {
+  const head = JSON.stringify({ action: 'reply', reply: '粉色很柔和。' });
+  const r = await send('edit-icon', true, head + '\n\n适合春日。');
+  expect(r.body).toContain('"mode":"reply"');
+  expect(r.body).toContain('适合春日。');
+  expect(r.body).not.toContain('"type":"proposal"');
+  for (const suffix of ['{"action":"edit","svg":"bad"}', '<svg/>', '<think>PRIVATE</think>', '[{"action":"generate"}]']) {
+    const fail = await send('edit-icon', true, head + '\n\n' + suffix);
+    expect(fail.body).toContain('"errorText":"format"');
+    expect(fail.body).not.toMatch(/PRIVATE|"type":"proposal"/);
+  }
+  const cut = await send('edit-icon', true, head + '\n\n续文', 'max_tokens');
+  expect(cut.body).toContain('"errorText":"output_limit"');
 });

@@ -10,9 +10,10 @@ watch(() => props.logs.map(row => row.sequence), ids => {
   if (!ids.includes(selected.value)) selected.value = 0;
 });
 const current = computed(() => props.logs.find(row => row.sequence === selected.value) ?? props.logs[0]);
+const summaryCalls = computed(() => current.value?.steps.filter(s => s.task === 'summary' && s.phase === 'request').length ?? 0);
 const last = computed(() => current.value?.steps.at(-1));
 const phases = {
-  request: '请求模型', headers: '收到响应头', first_text: '首段文本', parse: '解析完成帧',
+  summary: '整理旧对话', request: '请求模型', headers: '收到响应头', first_text: '首段文本', parse: '解析完成帧',
   recheck: '首次异常，丢弃并重新判断', decision: '动作校验', validate: '图形校验', result: '本轮结束',
 };
 const sources = {
@@ -30,7 +31,7 @@ const issues: Record<NonNullable<AiDebugStep['issue']>, string> = {
   region: '选区外变化', unchanged: '图形无变化', network: '上游连接失败',
 };
 const results: Record<string, string> = {
-  empty_output: '候选正文为空', candidate_action: '候选动作错误', refused: '渠道拒绝',
+  idle_timeout: '空闲超时', total_timeout: '总时限', empty_output: '候选正文为空', candidate_action: '候选动作错误', refused: '渠道拒绝',
   safety: '安全拒绝', first_text_timeout: '候选首段超时', pending: '进行中', success: '成功', cancelled: '已停止', format: '解析失败', network: '网络错误',
   interrupted: '连接中断', output_limit: '输出上限', context_limit: '上下文不足', timeout: '超时',
   invalid: '校验失败', region_violation: '超出选区', incomplete: '候选不足', service_error: '服务错误',
@@ -64,11 +65,11 @@ function outcome(row: AiRequestLog) {
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>
         <p class="mono">{{ current.id }}</p>
-        <p>判断 {{ last ? last.modelCalls - last.generationCalls : '—' }} · 生成 {{ last?.generationCalls ?? '—' }}
+        <p>摘要 {{ summaryCalls }} · 判断 {{ last ? last.modelCalls - last.generationCalls - summaryCalls : '—' }} · 生成 {{ last?.generationCalls ?? '—' }}
           <template v-if="last?.task === 'edit'"> · {{ last.action === 'edit' ? (current.outcome === 'success' ? '提案通过' : '提案未确认通过') : '画布对话' }}</template>
           <template v-else> · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</template></p>
         <p v-if="last?.issue" class="issue">
-          {{ issues[last.issue] }} · {{ last.issue }}<template v-if="last.field"> · {{ last.field }}</template>
+          {{ last.recovery ? '首次异常，已安全恢复正文 · ' : '' }}{{ issues[last.issue] }} · {{ last.issue }}<template v-if="last.field"> · {{ last.field }}</template>
           <template v-if="last.index != null">[{{ last.index }}]</template>
           <template v-if="last.position != null"> · 偏移 {{ last.position }}</template>
         </p>
@@ -77,6 +78,7 @@ function outcome(row: AiRequestLog) {
           <li v-for="(step, i) in current.steps" :key="i">
             <span class="mono">+{{ step.at }} ms</span>
             <span>{{ phases[step.phase] }}
+              <template v-if="step.phase === 'summary'"> · {{ step.compression }} {{ step.summaryFailure }} · 至第 {{ step.through }} 轮</template>
               <template v-if="step.phase === 'result' && step.encoding"> · {{ step.encoding }}</template>
               <template v-if="step.phase === 'request'"> · {{ step.task }} · 预算 {{ step.budget ?? '—' }}</template>
               <template v-if="step.phase === 'headers'"> · {{ step.upstreamStatus }}</template>

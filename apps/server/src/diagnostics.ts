@@ -14,6 +14,18 @@ export interface GenerationMetrics {
   sharedAssumed?: boolean;
   callStart?: number;
   firstTextLimit?: number;
+  idleLimit?: number;
+  totalLimit?: number;
+  progressCount?: number;
+  lastProgress?: number;
+  cost?: number;
+  currency?: AiDebugStep['currency'];
+  summaryFailure?: AiGenerationError;
+  compression?: AiDebugStep['compression'];
+  through?: number;
+  recovery?: AiDebugStep['recovery'];
+  usage?: (value: import('@rinova/shared').AiUsage) => void;
+  progress?: (elapsed: number) => void;
   inspect?: ReturnType<typeof import('./modules/ai/debug-output.js').createOutputInspector>;
   report?: (phase: AiDebugStep['phase']) => void;
   issue?: AiDebugStep['issue'];
@@ -34,7 +46,7 @@ export interface GenerationMetrics {
   terminal?: boolean;
   svgRule?: import('@rinova/shared').SvgRule;
   budget?: number;
-  task?: 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
+  task?: 'summary' | 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
   estimatedInput?: number;
   estimatedBody?: number;
   estimatedReasoning?: number;
@@ -42,6 +54,9 @@ export interface GenerationMetrics {
   contextLimit?: number;
   outputLimit?: number;
   inputTokens?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  noCache?: number;
   reasoningTokens?: number;
   firstTextMs?: number;
   retained?: number;
@@ -104,6 +119,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars,
         terminal: m.terminal, svgRule: m.svgRule, stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
+        summaryFailure: m.summaryFailure, recovery: m.recovery, progressCount: m.progressCount, lastProgress: m.lastProgress,
         firstIssue: m.firstIssue, firstEvidence: m.firstEvidence, textOffset: m.textOffset,
         limitSource: m.limitSource, evidence: m.evidence, issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,
         modelCalls: m.modelCalls, generationCalls: m.generationCalls,

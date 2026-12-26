@@ -102,3 +102,15 @@
 - 改动 packages/shared/src/{ai-intent,ai-stream,ai-debug}.ts、packages/svg-engine/src/{index,stroke-outline}.ts、apps/server/src/diagnostics.ts 与 modules/ai/{debug-output,model-action,provider,routes,service,validator}.ts、apps/web/src/api/ai.ts 与 components/workbench/{use-ai-request.ts,AiConversation.vue,AiWorkspace.vue,AiDebugEvidence.vue,AiDebugPanel.vue}。同步 docs/{架构设计,接口契约}.md 和本期开发任务，核对工作台消息流链接。
 - 更新 test/unit/apps/server/modules/ai/{chat,model-action,sdk}.test.ts、test/unit/apps/web/components/workbench/use-ai-request.test.ts、test/unit/packages/svg-engine/stroke-outline.test.ts。pnpm test 增量 21 文件 476 项通过，含服务端 AI、共享意图、SVG 净化与轮廓、字体编译、Web API、工作台、SVG 工具、首页和项目工作台。首次类型检查发现 findLast 超出现有目标，已改为兼容查询。pnpm typecheck 和 pnpm build 最终通过。保留 Fastify 弃用和 Vite 主包体积提示（1416.36 kB，gzip 491.74 kB）。未跑 E2E、真实模型或真机，未推送、未归档。
 - 待验证｜QA07-11 开发自检通过，尚未验收｜模型选择引用可能遗漏更早限制，真实首段和首答有效率未知，旧 outline 无法归因｜独立测试按 I3 长短会话对比，确认输入无无关任务，核对推荐构图、首答与手动补缺、逐项证据和已有成果，回归 I1、I2、I4 及 QA07-08。
+
+## 2026-12-26 11:33 第十轮交付、上下文、模型规格与缓存统计
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已确认本轮修复、自动压缩、环位置和样式、models.dev 离线规格与缓存统计。先核对第十轮报告、专项 J1–J3 与服务端白名单诊断字段，未写入独立测试文档、其他里程碑、已有作品和部署配置。
+- #27、28 引用 3、4 轮被原 schema 上限 2 拒绝。模型的历史引用只控制设计参考，当前窗口最多 8 轮，后续答数、点选、补缺绑定一致，数量和权限校验未变。#3 与 #31 均为正常终止后 JSON 解析异常，报告与日志对应偏移 85 和 40。只恢复无选项公开 reply 的正文换行和换行后追加的纯文本，保留首次语法位置与恢复类型，混合动作及截断不执行。
+- #15、16、21、23 均 HTTP 200，约 25 秒、6590 / 6490 / 6099 / 6743 帧、无公开正文和终帧。无法由帧数反推私有思考或最终用量。改为单次流式调用 30 秒连续无有效进展或总计 180 秒保护，摘要 15 / 30 秒。保留停止、已有成果和手动恢复。模拟 35 秒才出正文、仅心跳、持续进展至总限、主动停止。
+- 满 8 轮或预估达到 85% 时用同模型增量压缩，单次至多 1 次摘要和 4 次业务调用。原聊天可回看。按会话与候选分支保留摘要范围，首条及模型选取的原话最多 12 条，版本与提案状态另传。失败回退有限原话并提示。摘要质量和引用仍取决于模型，过长内容可能受限或被预算拦截。
+- 读取 models.dev 公开响应 330 家、10840 条记录。按有效端点和额度精简为 298 家、8948 条，保留 MIT 许可与更新工具。相同来源两次构建快照字节一致，离线加载服务端产物核对私有中转 deepseek-flash 仅匹配原厂参考，标称上下文 1048576，输出 393216，记录日期 2026-12-14。真实目录有 5 条同名记录，渠道额度不同。首次单测揭示 MiniMax 下另有 DeepSeek-Flash，收紧为原厂系列及精确 ID。同名参考不改变部署硬限制和输出参数。
+- 连续实线环位于模型选择器前，窄屏隐藏强度标签。实际单次输入与已知容量决定弧，标称值和未知清楚区分。缓存按协议拆分，Anthropic 的普通输入、读和写互斥，OpenAI 的输入含缓存，DeepSeek 命中及未命中去除重复别名。原生 OpenAI 开启流式用量尾帧。SDK v6 正常终态读取 inputTokenDetails，未完成只用最近上报。单次用量及 Debug 共用明细，缺失、零值和分母分开，不改变缓存策略。
+- 改动 apps/server/src/diagnostics.ts 与 modules/ai/{budget,catalog,context,debug-output,input-usage,model-action,model-specs,output-format,provider,routes,service}.ts、model-specs.json，scripts/{models.dev.LICENSE,update-model-specs.mjs}，packages/shared/src/{ai,ai-context,ai-debug,ai-intent,ai-stream,index}.ts，apps/web/src/api/ai.ts 与 components/workbench/{AiConversation.vue,AiWorkspace.vue,AiDebugEvidence.vue,AiDebugOutput.vue,AiDebugPanel.vue,ai-context.ts,ai-workspace.css,use-ai-request.ts}。同步 docs/{架构设计,接口契约}.md 与本期开发任务，核对文档和许可链接。
+- 单测改动 test/unit/apps/server/modules/ai/{catalog,chat,model-specs,round-eight,sdk}.test.ts 及 test/unit/apps/web/components/workbench/{AiConversation,ai-context,use-ai-request}.test.ts。修正状态接口可选模型数组的测试类型。pnpm test 增量 20 文件 467 项通过，含服务端 AI、共享意图、Web API、工作台、SVG 工具、首页和项目工作台。pnpm typecheck 和 pnpm build 通过。保留 Fastify 弃用和 Vite 主包体积提示（1424.93 kB，gzip 494.94 kB）。未请求真实模型、未做浏览器或真机验收，未跑 E2E、未推送、未归档。
+- 待验证｜开发自检通过，尚未验收｜渠道实际窗口、缓存字段、真实首答成功率、摘要完整性与小屏显示尚需复验｜独立测试按 J1–J3 及本轮开发任务核对长对话、缓存计数、换题与隔离，分别记录首答、恢复和最终交付。

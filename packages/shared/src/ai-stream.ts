@@ -5,6 +5,8 @@ export type AiGenerationError =
   | 'empty_output'
   | 'candidate_action'
   | 'refused'
+  | 'idle_timeout'
+  | 'total_timeout'
   | 'first_text_timeout'
   | 'capability'
   | 'context_limit'
@@ -20,6 +22,10 @@ export type AiGenerationError =
   | 'region_violation';
 
 export type AiGenerationEvent =
+  | { type: 'usage'; usage: import('./ai-context.js').AiUsage }
+  | { type: 'compressing' }
+  | { type: 'memory'; memory: import('./ai-context.js').AiMemory; drop: number }
+  | { type: 'progress'; elapsed: number }
   | { type: 'debug-output'; output: import('./ai-debug.js').AiDebugOutput }
   | { type: 'debug-request'; request: import('./ai-debug.js').AiDebugRequest }
   | { type: 'debug-check'; check: import('./ai-debug.js').AiSvgCheck }

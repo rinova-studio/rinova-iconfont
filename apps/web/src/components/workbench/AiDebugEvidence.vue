@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cacheLabel } from './ai-context';
 import { computed } from 'vue';
 import type { AiDebugStep, SvgRule } from '@rinova/shared';
 import type { AiRequestLog } from './use-ai-request';
@@ -12,8 +13,9 @@ const calls = computed(() => props.row.requests.map(request => {
 const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
-const tasks = { chat: '意图与对话', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const tasks = { summary: '历史摘要', chat: '意图与对话', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
 const limits = {
+  idle: '有效进展空闲超时', total: '本次模型调用达到总等待上限',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
   finish: '渠道结束原因指示输出耗尽', first_text: '候选首段等待超时',
 };
@@ -64,16 +66,24 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
         <summary>调用 {{ request.call }} · {{ tasks[request.task] }} · 请求和结果</summary>
         <p>{{ request.model }} · stream=true · {{ request.outputField }}={{ request.budget }}
           · {{ request.effortField ? request.effortField + '=' + request.effort : '未指定推理参数' }}
+          <template v-if="request.includeUsage"> · stream_options.include_usage=true</template>
           <template v-if="request.format"> · format={{ request.format }}</template></p>
         <p v-if="step">输入估算 {{ step.estimatedInput ?? '—' }} · 正文及收尾 {{ step.estimatedBody ?? '—' }}
           · 推理预留 {{ step.estimatedReasoning ?? '—' }} · {{ step.sharedBudget == null ? '—' : step.sharedBudget ? '共享' : '分开' }}{{ step.sharedAssumed ? '（估算）' : '' }}<br>
           部署上限 · 上下文 {{ step.contextLimit ?? '—' }} / 输出 {{ step.outputLimit ?? '—' }}<br>
           最近阶段 +{{ step.duration ?? '—' }} ms · 首段 {{ step.firstTextMs ?? '—' }} ms
+          <template v-if="step.idleLimit"><br>空闲上限 {{ step.idleLimit }} ms · 总保护 {{ step.totalLimit }} ms
+            · 有效进展 {{ step.progressCount ?? '—' }} 次 · 最近 +{{ step.lastProgress ?? '—' }} ms</template>
           <template v-if="step.firstTextLimit"> · 首段等待上限 {{ step.firstTextLimit }} ms</template><br>
           本次渠道帧 {{ step.callFrames ?? '—' }} · 公开文本 {{ step.publicFrames ?? '—' }} 帧 / {{ step.publicChars ?? '—' }} UTF-16 单元<br>
           协议终止 {{ step.terminal == null ? '—' : step.terminal ? '已确认' : '未确认' }} · HTTP {{ step.upstreamStatus ?? '—' }} · 结束 {{ step.stop ?? '—' }}
           · {{ step.terminal ? '实际' : '最近上报' }}输入 {{ step.inputTokens ?? '—' }} / 输出 {{ step.outputTokens ?? '—' }} / 推理 {{ step.reasoningTokens ?? '—' }}
         </p>
+        <p>{{ cacheLabel(step, step?.inputTokens) }}</p>
+        <p>渠道上报费用 {{ step?.cost ?? '未知' }} {{ step?.cost != null ? step.currency ?? '币种未知' : '' }}</p>
+        <p v-if="step?.compression">第 1–{{ step.through }} 轮 · {{ step.compression === 'summary' ? '摘要已更新' : '摘要失败，回退原话' }}
+          {{ step.summaryFailure }} {{ step.limitSource ? limits[step.limitSource] : '' }}</p>
+        <p v-if="step?.recovery">首次解析异常 · {{ step.recovery === 'reply_lines' ? '仅规范正文换行' : '仅合并尾随纯正文' }}，未执行动作</p>
         <p v-if="step?.action || step?.quantity">{{ step.action }} {{ step.quantity }} {{ step.count }}</p>
         <p v-if="step?.issue" class="issue">{{ step.issue }} · {{ step.field ?? '—' }}
           <template v-if="step.evidence"> · {{ evidence[step.evidence] }}</template>

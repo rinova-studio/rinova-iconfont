@@ -557,3 +557,28 @@ it.each(['empty_output', 'candidate_action'])('QA07-11 长聊只绑定选中的�
   expect(r.body(3)).toMatchObject({ retained: ['first'], prompt: '按推荐画，不加文字。', answer: '两枚。', messages: messages.slice(-2) });
   expect(r.logs.value.map(row => row.outcome)).toEqual(['success', 'incomplete', reason, 'success']);
 });
+
+it('摘要和用量为瞬时数据，答数和恢复沿用整理后上下文，不再压缩同一段', async () => {
+  const r = await setup();
+  const memory = { through: 0, pins: [] };
+  const messages = Array.from({ length: 16 }, (_, i) => ({
+    role: i % 2 ? 'assistant' as const : 'user' as const, content: '轮次' + i,
+  }));
+  const next = { through: 4, pins: [{ turn: 1, text: '轮次0' }], summary: '已整理早期方案' };
+  const transient = (value: object) => ({ ...data(value), transient: true });
+  r.fetch.mockResolvedValueOnce(stream(transient({ type: 'compressing' }),
+    transient({ type: 'usage', usage: { call: 1, task: 'summary', estimatedInput: 300, reserve: 1200, input: 30, cacheRead: 20, cacheWrite: 0, noCache: 10 } }),
+    transient({ type: 'memory', memory: next, drop: 8 }), started(0), ...reply('要几枚？'),
+    data({ type: 'decision', decision: { kind: 'count', historyTurns: 8, options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply')))
+    .mockResolvedValueOnce(stream(started(2), candidate('A'), fail('idle_timeout')))
+    .mockResolvedValueOnce(stream(started(2), candidate('B'), done('generate')));
+  await r.submit({ ...create, messages, memory });
+  expect(r.receive.mock.calls.some(([e]) => e.type === 'memory')).toBe(true);
+  expect(r.receive.mock.calls.some(([e]) => e.type === 'usage' && e.usage.cacheRead === 20 && e.usage.cacheWrite === 0)).toBe(true);
+  expect(JSON.stringify(r.chat.value?.messages)).not.toContain('已整理早期方案');
+  await r.submit({ ...create, prompt: '2 枚' }, 1);
+  expect(r.body(1)).toMatchObject({ command: 'choose-count', memory: next, messages: messages.slice(8), boundTurns: 8 });
+  await r.submit(r.recovery.value!);
+  expect(r.body(2)).toMatchObject({ command: 'recover', memory: next, messages: messages.slice(8), retained: ['A'] });
+  expect(r.progress.value).toContain('2/2');
+});

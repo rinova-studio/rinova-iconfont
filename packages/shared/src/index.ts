@@ -1,5 +1,6 @@
 export * from './about.js';
 export * from './ai.js';
+export * from './ai-context.js';
 export * from './auth.js';
 export * from './login-logs.js';
 export * from './backup-api.js';

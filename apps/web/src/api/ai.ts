@@ -1,4 +1,4 @@
-import { aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
+import { aiUsageSchema, aiMemorySchema, aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -24,6 +24,8 @@ export const generationErrors: Record<AiGenerationError, string> = {
   candidate_action: '生成阶段返回了其他动作，未采纳其中的图形。可手动补齐缺项。',
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '回复触发内容安全检查，已停止显示。可改为纯文字说明，避免包含 SVG 或网页标签。',
+  idle_timeout: '模型持续没有有效进展，已停止等待。可重试或手动补齐。',
+  total_timeout: '本次调用已达到总等待上限，已停止。可重试或手动补齐。',
   first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐枚补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力。',
   rate_limit: '模型服务限流，请稍后再试。',
@@ -41,12 +43,16 @@ export const generationErrors: Record<AiGenerationError, string> = {
 
 type Final = Extract<AiGenerationEvent, { type: 'done' }>;
 const partSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('usage'), usage: aiUsageSchema }).strict(),
+  z.object({ type: z.literal('compressing') }).strict(),
+  z.object({ type: z.literal('progress'), elapsed: z.number().int().nonnegative() }).strict(),
+  z.object({ type: z.literal('memory'), memory: aiMemorySchema, drop: z.number().int().min(2).max(16).multipleOf(2) }).strict(),
   z.object({ type: z.literal('rechecking') }),
   z.object({ type: z.literal('debug-request'), request: aiDebugRequestSchema }).strict(),
   z.object({ type: z.literal('debug-check'), check: aiSvgCheckSchema }).strict(),
   z.object({ type: z.literal('debug-output'), output: aiDebugOutputSchema }).strict(),
   z.object({ type: z.literal('debug'), step: aiDebugStepSchema }).strict(),
-  z.object({ type: z.literal('started'), historyTurns: z.number().int().min(0).max(2).optional(), target: z.number().int().min(0).max(4).optional() }),
+  z.object({ type: z.literal('started'), historyTurns: z.number().int().min(0).max(8).optional(), target: z.number().int().min(0).max(4).optional() }),
   z.object({ type: z.literal('connected') }),
   z.object({ type: z.literal('activity') }),
   z.object({ type: z.literal('candidates') }),
@@ -107,8 +113,9 @@ export function createAiChat(
     onData(part) {
       if (part.type !== 'data-rinova') return;
       // SDK 的 transient 数据可直接进入回调。诊断帧必须先通过白名单，异常帧不影响业务终态。
-      if (part.data.type.startsWith('debug-') && (!('transient' in part) || part.transient !== true)) return;
-      if (part.data.type.startsWith('debug') || part.data.type === 'rejected') {
+      const ephemeral = ['usage', 'memory', 'progress', 'compressing'].includes(part.data.type);
+      if ((ephemeral || part.data.type.startsWith('debug-')) && (!('transient' in part) || part.transient !== true)) return;
+      if (ephemeral || part.data.type.startsWith('debug') || part.data.type === 'rejected') {
         const parsed = partSchema.safeParse(part.data);
         if (parsed.success) onData(parsed.data);
         return;

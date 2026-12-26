@@ -16,7 +16,7 @@ export function formatFailure(
 // 字段名来自不可信对象，只能返回白名单常量，不能传播 Zod 的原始 path 或 message。
 export function knownField(value: unknown): NonNullable<AiDebugStep['field']> {
   switch (value) {
-    case 'action': case 'count': case 'quantity': case 'currentUserConfirmed': case 'reply': case 'summary':
+    case 'historyTurns': case 'action': case 'count': case 'quantity': case 'currentUserConfirmed': case 'reply': case 'summary':
     case 'options': case 'candidates': case 'svg': case 'name': return value;
     default: return 'root';
   }
@@ -71,4 +71,22 @@ export function markdownBody(raw: string): string | undefined {
   if (/^\{\s*"action"\s*:\s*"reply"\s*,\s*"format"\s*:\s*"markdown"\s*\}$/.test(header)) {
     return raw.slice(newline + 1);
   }
+}
+
+// 仅在协议正常结束、原始 JSON 解析异常时使用。整个输入必须匹配固定的双字段公开回复。
+// 不从任意文本抽取对象，不修补引号、动作、选项、代码围栏或嵌套结构。
+export function recoverPublicReply(raw: string) {
+  if (raw.length > 65536) return;
+  const match = /^\s*\{\s*"action"\s*:\s*"reply"\s*,\s*"reply"\s*:\s*"((?:[^"\\]|\\[^\r\n])*)"\s*\}(?:[ \t]*\r?\n+([\s\S]+))?\s*$/.exec(raw);
+  if (!match) return;
+  const body = match[1]!;
+  const tail = match[2]?.trim();
+  if (tail && /[{}<>]|^\[|```/.test(tail)) return;
+  if (!tail && !/[\r\n]/.test(body)) return;
+  try {
+    const first: string = JSON.parse('"' + body.replace(/\r\n?|\n/g, '\\n') + '"');
+    const lead = first.trim();
+    const text = tail ? (!lead || tail.startsWith(lead) ? tail : lead + '\n\n' + tail) : lead;
+    if (text) return { text, kind: tail ? 'reply_tail' as const : 'reply_lines' as const };
+  } catch { /* 其他非法转义仍按原异常终止 */ }
 }

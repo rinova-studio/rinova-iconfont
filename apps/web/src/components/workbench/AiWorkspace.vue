@@ -7,6 +7,7 @@ import {
   type SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { contextStore, recentMessages, type ConversationContext } from './ai-context';
 import AiDebugPanel from './AiDebugPanel.vue';
 import { useRouter } from 'vue-router';
 import { availableSlug, exitCandidateMulti, pickCandidate } from './ai-selection';
@@ -104,6 +105,8 @@ const items = ref<Workspace[]>([]);
 const index = ref(0);
 const recovering = ref(false);
 let savedBatch: { recovery?: AiRequest; progress: string } | undefined;
+const contextFor = contextStore();
+let requestContext: ConversationContext | undefined;
 let turnStart = 0;
 const partial = ref<ChatTurn>();
 const multi = ref(false);
@@ -169,6 +172,14 @@ const {
   cancel,
 } = useAiRequest(
   (event) => {
+    if (event.type === 'memory' && requestContext) requestContext.memory = event.memory;
+    if (event.type === 'usage' && requestContext) {
+      requestContext.usage = event.usage;
+      requestContext.modelKey = model.value?.key;
+      if (createdInTurn.value) for (const item of items.value.slice(turnStart)) {
+        Object.assign(contextFor(item), { usage: event.usage, modelKey: requestContext.modelKey });
+      }
+    }
     if (event.type === 'concept' && !recovering.value) concept.value = event.text;
     if (event.type === 'reasoning') {
       liveReasoning.value = event.text;
@@ -225,6 +236,7 @@ const {
         },
       ),
     );
+    contextFor(items.value.at(-1)!, requestContext);
     if (items.value.length === 1) {
       // 首枚候选出现后输入框改绑到该候选，保留等待期间新输入的内容。
       items.value[0]!.draft = description.value;
@@ -298,6 +310,7 @@ const referenceOptions = computed(() => [
   ...props.icons.map((i) => ({ value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug })),
 ]);
 function initialize() {
+  requestContext = undefined;
   debug.value = false;
   resetTurn();
   failedPrompt.value = '';
@@ -396,6 +409,7 @@ const candidates = computed(() =>
 );
 const features = computed(() => items.value.map(versionFeature));
 const subject = computed(() => (previous.value ? undefined : active.value));
+const conversationContext = computed(() => contextFor(subject.value ?? visiblePreTurns.value));
 const currentNameFallback = computed(() =>
   editing.value
     ? props.icon?.slug ?? ''
@@ -630,6 +644,7 @@ function recover() {
     ? recoveryPrompt(request.count, request.retained?.length ?? 0) : request.prompt;
   liveReasoning.value = liveReply.value = '';
   createdInTurn.value = false;
+  requestContext = conversationContext.value;
   void submit(request);
 }
 function send(supplied?: string, choice?: number, retry = false) {
@@ -637,7 +652,9 @@ function send(supplied?: string, choice?: number, retry = false) {
   const outgoing = composeMessage(draft.value, supplied);
   if (!outgoing) return;
   const promptText = outgoing.prompt;
-  const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
+  requestContext = conversationContext.value;
+  const contextMessages = recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity), requestContext);
+  const memory = requestContext.memory;
   saveError.value = '';
   if (!retry || partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
   const replyOnly = !!partial.value;
@@ -650,7 +667,10 @@ function send(supplied?: string, choice?: number, retry = false) {
   createdInTurn.value = false;
   if (subject.value) {
     void submit({
-      kind: 'patch',
+      kind: 'patch', memory,
+      view: { version: version.value, pending: !!proposal.value,
+        description: (versionFeature(subject.value) ?? subject.value.versions[version.value - 1]?.summary ?? '').slice(0, 400),
+        preview: proposal.value?.changes.join(' · ').slice(-400) },
       svg: proposal.value?.svg ?? svg.value,
       selection: selection.value ? { ...selection.value } : undefined,
       prompt: promptText,
@@ -660,7 +680,7 @@ function send(supplied?: string, choice?: number, retry = false) {
   } else {
     concept.value = '';
     void submit({
-      kind: 'create',
+      kind: 'create', memory,
       replacePending: previous.value || undefined,
       chatOnly: replyOnly || undefined,
       projectId: props.projectId,
@@ -1185,6 +1205,10 @@ async function save(action: 'save' | 'copy') {
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
+      :context-memory="conversationContext.memory"
+      :context-usage="conversationContext.modelKey === model?.key ? conversationContext.usage : undefined"
+      :context-limit="model?.contextLimit"
+      :context-reference="model?.contextReference"
       :pending-reference="decision?.kind === 'count' && decision.historyTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"
       :pending-topic="decision?.kind === 'count' ? decision.request.prompt : undefined"
       :decision="original || loading || !model ? undefined : decision"
@@ -1366,7 +1390,7 @@ async function save(action: 'save' | 'copy') {
           class="effort"
           title="请按模型文档选择强度。服务商可能忽略设置，平台无法确认是否生效。"
         >
-          推理强度<RSelect
+          <span class="effort-label">推理强度</span><RSelect
             :model-value="effort"
             :options="effortOptions()"
             size="sm"

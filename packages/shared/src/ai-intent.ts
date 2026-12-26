@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const labels = z.array(z.string().trim().min(1).max(32)).min(2).max(6);
-const historyTurns = z.number().int().min(0).max(2).optional();
+const historyTurns = z.number().int().nonnegative().transform(n => Math.min(8, n)).optional();
 const counts = ['1 枚', '2 枚', '3 枚', '4 枚'] as const;
 const replace = ['确认生成', '取消'] as const;
 

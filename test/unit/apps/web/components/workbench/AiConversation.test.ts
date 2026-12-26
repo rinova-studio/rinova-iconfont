@@ -48,7 +48,9 @@ describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
     expect(conversationSource).toContain("v-if=\"entry.kind === 'chat'\"");
     expect(conversationSource).toContain('data-testid="ai-live-turn"');
     expect(workspaceSource).toContain('draft.value.trim().length >= 1');
-    expect(workspaceSource).toContain('buildConversationMessages(visiblePreTurns.value, subject.value)');
+    expect(workspaceSource).toContain('recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity), requestContext)');
+    expect(conversationSource).toContain('aria-label="查看上下文用量和摘要"');
+    expect(conversationSource).toContain('contextMemory.pins');
     expect(workspaceSource).toContain('appendChatTurn(subject.value');
   });
 
@@ -101,4 +103,19 @@ it('按 UTF-16 对齐围栏和 CRLF 换行后的行列，分片边界定位下�
   const estimated = inspectOutput({ ...value, chunks: [invalid], syntax: 'token',
     input: { kind: 'json', start: 0, end: invalid.length } });
   expect(estimated.error).toMatchObject({ estimated: true, raw: { offset: invalid.lastIndexOf('o') } });
+});
+
+it('用量环和选择器同排，未知容量保留细实线，仅真实输入叠加单段弧，详情区分参考与配置', () => {
+  const controls = conversationSource.split('<div class="options">')[1]!.split('<slot name="options"')[0]!;
+  expect(controls).toContain('class="context-ring"');
+  expect(controls).toContain('上下文容量未知');
+  expect(controls.match(/<circle[^>]+\/>/g)?.[0]).not.toContain('dash');
+  expect(controls).toContain('meter.measured && meter.ratio != null');
+  expect(controls).toContain('stroke-dasharray="100"');
+  expect(conversationSource).toContain('渠道实际上限未知');
+  expect(conversationSource).toContain('部署配置');
+  expect(workspaceSource).toContain(':context-reference="model?.contextReference"');
+  const css = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/ai-workspace.css', import.meta.url), 'utf8');
+  expect(css).toContain('@container ai-options');
+  expect(css).toContain('.effort-label { display: none; }');
 });
