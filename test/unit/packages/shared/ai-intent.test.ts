@@ -25,12 +25,19 @@ it.each(['做三枚', '3', '3 枚', '就给我画三枚吧', '那就三枚，谢
 it('接纳推荐方案的画图指令与询问推荐、否定和讨论分开处理', () => {
   const history = [{ role: 'assistant' as const, content: '推荐暖色亮窗小屋，右下角加对勾。要按这个方向生成吗？' }];
   expect(creationIntent('好，就按你推荐的画吧，别加文字。', history)).toEqual({ count: undefined });
+  for (const prompt of ['按推荐画，不加文字。', '照推荐的方案来画吧', '按建议画', '按刚才推荐的方向做吧']) {
+    expect(creationIntent(prompt, history)).toEqual({ count: undefined });
+  }
+  expect(creationIntent('按推荐画两枚，不加文字。', history)).toEqual({ count: 2 });
+  expect(creationIntent('照你刚才推荐的方案，来一枚。', history)).toEqual({ count: 1 });
   expect(creationIntent('按你的建议画一枚吧。', history)).toEqual({ count: 1 });
   expect(creationIntent('好，就按你推荐的方案生成五枚。', history)).toEqual({ count: 5 });
   expect(countAnswer('一枚就好。')).toBe(1);
   for (const prompt of [
     '你推荐的画法有什么区别？', '按你推荐的画好吗？', '按你推荐的画一枚可以吗',
     '先别按你推荐的画', '按你推荐的画法会不会像首页', '再推荐几个方向',
+    '先别按推荐画', '按推荐画好吗？', '按推荐画会不会像首页', '先聊聊，按推荐画怎么样？',
+    '想做个深夜阅读的图标，24px，两个颜色。先聊聊，比较月亮和台灯两种思路，给我详细推荐，先别画。',
   ]) {
     expect(creationIntent(prompt, history)).toBeUndefined();
   }
@@ -38,6 +45,9 @@ it('接纳推荐方案的画图指令与询问推荐、否定和讨论分开处�
 it('配色讨论和改图指令分开处理', () => {
   expect(editIntent('这四种配色有什么区别')).toBe(false);
   expect(editIntent('把单色图标改为三色')).toBe(true);
+  expect(editIntent('你觉得这次修改怎么样')).toBe(false);
+  expect(editIntent('只讨论这版的色调')).toBe(false);
+  expect(editIntent('把圆章改成深橙色，房子不动')).toBe(true);
   expect(editIntent('好', [{ role: 'assistant', content: '现在上色吗？' }])).toBe(true);
   expect(editIntent('你好')).toBe(false);
 });

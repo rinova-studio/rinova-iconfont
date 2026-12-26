@@ -1865,7 +1865,7 @@ onBeforeUnmount(() => {
         <p class="field-hint">
           {{
             aiHasUnsaved
-              ? '当前 AI 创作工作区仍有未加入草稿的方案或未确认的修改，离开后会话改动将丢失。'
+              ? aiStudioRef?.leaveMessage
               : '当前图标调整或项目设置存在未保存修改，离开后改动将丢失。请选择如何处理：'
           }}
         </p>

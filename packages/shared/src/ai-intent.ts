@@ -21,11 +21,26 @@ export function countAnswer(text: string): number | undefined {
 // “按你推荐的画吧”是在采纳方案。只接受明确的执行语句，保留“推荐的画法”等讨论。
 function acceptsDrawingPlan(text: string) {
   const compact = text.replace(/\s/g, '');
-  if (/[?？]|吗[。！!]*$/.test(compact)) return false;
-  return /(?:^|[，,。！!])(?:好[的啊呀]?|那|就|请|直接)*按照?你的?(?:推荐|建议)的?(?:方案|方向|风格)?(?:来|帮我|直接)*(?:画|绘制|生成|做)(?=吧|[一二两三四五六七八九十\d几]|[，,。！!]|$)/.test(compact);
+  if (/[?？]|吗[。！!]*$|只聊|只讨论|先聊|先讨论|会不会|能不能/.test(compact)) return false;
+  const plan = /(?:^|[，,。！!])(?:好[的啊呀]?|那|就|请|直接)*(?:按照?|照着?|采用|用)(?:你们?的?)?(?:刚才的?|上面的?)?(?:推荐|建议)的?(?:方案|方向|风格)?[，,]?/;
+  const match = plan.exec(compact);
+  if (!match) return false;
+  const action = compact.slice(match.index + match[0].length);
+  return /^(?:来|帮我|直接)*(?:画|绘制|生成|做|出图|来)(?=吧|[一二两三四五六七八九十\d几]|[，,。！!]|$)/.test(action);
+}
+
+// 兼容只返回正文的渠道。限定为独立数量问句，不能从讨论里的举例推断授权。
+export function asksIconCount(reply: string) {
+  return /^(?:请问[，,]?)?(?:这次|本次|你|您|要|想|希望|需要|打算|准备|我|帮你|为你)*(?:生成|绘制|画|做)(?:几|多少)(?:枚|个|款)(?:图标|方案|候选)?(?:呢|呀)?[?？]$/.test(reply.replace(/[\s*]/g, ''));
+}
+
+export function isCountRange(text: string) {
+  return /^(?:画|要|做|生成)?[零一二两三四五六七八九十\d]+(?:[-~至到或]|或者)[零一二两三四五六七八九十\d]+(?:枚|个|款)?[。!]*$/.test(text.normalize('NFKC').replace(/\s/g, ''));
 }
 
 export function isDiscussion(text: string) {
+  if (/^(?:你好|您好|早上好|晚上好|谢谢|hi|hello)[!！。.，,\s]*$/i.test(text) ||
+      /^(?:只聊|只讨论|先聊聊|只谈|你觉得|你怎么看|能不能先)|(?:会不会|怎么样)[。！!]*$/.test(text)) return true;
   if (/(?:不要|不用|先不|暂不|不想|无需|别|不必)(?:再|直接|现在|帮我|给我|马上)*(?:生成|制作|设计|创建|做|画|绘制|修改|改|调整|上色)|\b(?:do not|don't)\b/i.test(text)) return true;
   if (/^(?:如果|假如|假设|能否先|怎么看|如何|怎么|为什么|是否|讨论|聊聊|比较|介绍|解释|分析|说说|对比)|区别|什么区别|哪个好|哪种|什么颜色|有什么|有什么用|怎么做|怎么画|怎么生成|设计师|生成式/.test(text)) return true;
   return /(?:建议|推荐|[?？]|吗[。！!]*$)/i.test(text)
@@ -64,9 +79,10 @@ export function creationIntent(prompt: string, history: AiChatMessage[] = []) {
   return { count };
 }
 
-export function quantityQuestion(outOfRange: boolean): { reply: string; decision: AiDecision } {
+export function quantityQuestion(outOfRange: boolean, invalid = false): { reply: string; decision: AiDecision } {
   return {
-    reply: (outOfRange ? '每轮最多生成 4 枚，请调整数量。' : '') + '这次想生成几枚图标？',
+    reply: invalid ? '请选 1–4 枚，或直接回复一个数量。'
+      : (outOfRange ? '每轮最多生成 4 枚，请调整数量。' : '') + '这次想生成几枚图标？',
     decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] },
   };
 }

@@ -156,6 +156,11 @@ function buildStandardMessages(
   ];
 }
 
+function publicSummaryItem(obj: Record<string, unknown>) {
+  return !('encrypted_content' in obj || 'signature' in obj || 'thinking' in obj || 'redacted_thinking' in obj)
+    && (obj.type === undefined || obj.type === 'summary_text' || obj.type === 'reasoning.summary' || obj.type === 'text');
+}
+
 function extractSummaryItems(raw: unknown): string {
   if (typeof raw === 'string') return raw;
   if (Array.isArray(raw)) {
@@ -167,13 +172,7 @@ function extractSummaryItems(raw: unknown): string {
       }
       if (!item || typeof item !== 'object') continue;
       const obj = item as Record<string, unknown>;
-      if (
-        obj.type === 'reasoning.encrypted' ||
-        obj.type === 'redacted_thinking' ||
-        'encrypted_content' in obj
-      ) {
-        continue;
-      }
+      if (!publicSummaryItem(obj)) continue;
       if (typeof obj.summary === 'string') parts.push(obj.summary);
       else if (typeof obj.text === 'string') parts.push(obj.text);
     }
@@ -181,13 +180,7 @@ function extractSummaryItems(raw: unknown): string {
   }
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
-    if (
-      obj.type === 'reasoning.encrypted' ||
-      obj.type === 'redacted_thinking' ||
-      'encrypted_content' in obj
-    ) {
-      return '';
-    }
+    if (!publicSummaryItem(obj)) return '';
     if (typeof obj.summary === 'string') return obj.summary;
     if (Array.isArray(obj.summary)) return extractSummaryItems(obj.summary);
     if (typeof obj.text === 'string') return obj.text;
@@ -200,10 +193,6 @@ function extractOpenAiReasoningNode(node: Record<string, unknown> | undefined): 
   if (!node || 'encrypted_content' in node || 'redacted_thinking' in node) return '';
   if (node.reasoning_summary !== undefined) {
     const summary = extractSummaryItems(node.reasoning_summary);
-    if (summary) return summary;
-  }
-  if (node.summary !== undefined) {
-    const summary = extractSummaryItems(node.summary);
     if (summary) return summary;
   }
   if (!Array.isArray(node.reasoning_details)) return '';

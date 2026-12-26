@@ -1,6 +1,8 @@
 import { discussionOptions, publicReply } from './public-reply.js';
 import {
   ERROR_CODES,
+  asksIconCount,
+  isCountRange,
   countAnswer,
   creationIntent,
   editIntent,
@@ -151,6 +153,7 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit', json = false) {
 
   const common = [
     '你是 Rinova Iconfont 的 AI 图标创作与交流助手。',
+    '给建议时先给简短结论，再用简洁段落或列表解释。已采纳的方案和附加限制沿用上下文，明确数量后直接执行，不重复确认细节。生成时在 reply 中简述采用的方案，便于用户继续修改。',
     '对话与执行边界（必须严格遵守）：',
     '1. 支持不限话题的自由聊天（日常交流、知识问答、创意探讨、配色建议等均可）。在聊天、讨论或咨询时，只用纯文字自然回复，绝不自动生成或修改图标。',
     '2. 聊到可能演变为图标创作或修改的想法与配色时，可在回复中自然询问用户是否需要现在生成或修改图标。',
@@ -226,11 +229,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
       const intent = creationIntent(input.prompt, input.messages);
       const answer = input.answer ? countAnswer(input.answer) : undefined;
+      const range = Boolean(input.answer && isCountRange(input.answer));
       const target = nonIconTask || input.chatOnly || isDiscussion(input.prompt) ? undefined :
         answer ?? intent?.count ?? input.count;
-      if (!nonIconTask && !input.chatOnly && (intent || answer != null) &&
-          (!target || target < 1 || target > 4)) {
-        const question = quantityQuestion(target != null);
+      if (!nonIconTask && !input.chatOnly && !isDiscussion(input.prompt) &&
+          (range || ((intent || answer != null) && (!target || target < 1 || target > 4)))) {
+        const question = quantityQuestion(target != null, range || target === 0);
         emit?.({ type: 'started' });
         emit?.({ type: 'reply', text: question.reply });
         emit?.({ type: 'decision', decision: question.decision });
@@ -416,7 +420,9 @@ export function createAiService(deps: AiServiceDeps): AiService {
           ? SAFE_SCOPE_REFUSAL
           : replyText;
         if (!reply) throw new AiStreamInterrupted('format');
-        const decision = !nonIconTask && !input.chatOnly && turn.askCount && !isDiscussion(input.prompt)
+        const decision = !nonIconTask && !input.chatOnly && !isDiscussion(input.prompt) &&
+          (turn.askCount || (asksIconCount(reply) && input.messages?.at(-1)?.role === 'assistant' &&
+            /^(?:好[的吧]?|就这样吧?|开始吧?|照这个|按这个|就这个吧?|那就|可以|行)[，,。！!\s]*(?:来吧|做吧|出图吧)?[。！!]*$/.test(input.prompt)))
           ? quantityQuestion(false).decision : discussionOptions(rawText, apiKey);
         emit?.({ type: 'reply', text: reply });
         if (decision) emit?.({ type: 'decision', decision });

@@ -39,3 +39,14 @@
 - 自检结果：回归单测改动位于 `test/unit/` 下的 `packages/shared/ai-intent.test.ts`、`apps/server/modules/ai/sdk.test.ts` 和 `apps/web/components/workbench/{use-ai-request,ai-canvas}.test.ts`。`pnpm test` 增量覆盖服务端 modules/ai、Web 的 api/ai、use-ai-request、ai-canvas、AiConversation、ai-selection 和共享 ai-intent，11 文件 210 项通过。两项开发自检复验失败计数均为 0/2。
 - `pnpm build:packages`、shared/server/web 类型检查和 Web 构建通过。沿用 Fastify 弃用及 Vite 主包体积提示。未运行 E2E、手机实测或真实模型，未操作 Edge 留存作品。保留测试角色的报告、日志及其他改动，未推送。
 - 待验证｜两项修复和开发自检完成｜桌面真实交互待复验，手机暂缓｜独立测试在新对话复验原话、点选和文字接续、发送等待、流式进度、结束及主动回看，勿覆盖原作品。
+
+## 2026-12-26 08:36 接续第三、四轮桌面对话专项
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，按 Jove 明确授权直接落实第三、四轮反馈及已选 Markstream Vue，复用现有组件与确认流程。核对 D1–D4 和测试日志。独立测试 QA07-03 因省略人称仍失败记 1/2，QA07-04 已通过清零 0/2。本次开发自检通过，独立复验前保留测试侧计数。
+- `packages/shared/src/ai-intent.ts`、`apps/server/src/modules/ai/{service,provider}.ts`：推荐采纳原来必须有“你”，仅返回数量问句的渠道也可能缺少决策。改为识别采纳方案的执行语句，在简短确认且有上一轮回复时兼容独立数量问句。沿用原方案和补充限制。零枚、范围、超限均待调整。建议先给结论，已定细节不反复问。只接受明确的公开推理摘要，排除私有、签名及加密项。
+- `apps/web/package.json`、`pnpm-lock.yaml` 及 Web 的 `components/workbench/ai-markdown.ts`：按需加载 markstream-vue 2.0.41。使用其流式 Markdown 语法树和固定 Vue 标签按帧渲染，禁用原始 HTML 和自动链接，链接及资源只展示文字。检查未闭合语法与恶意输入的渲染结果。
+- Web 的 `components/workbench/{AiWorkspace.vue,AiConversation.vue,ai-canvas.ts,ai-workspace.css,use-ai-request.ts}`：提交时清空已发送内容，点选、补缺、失败恢复及重试保留后续输入。展示真实事件、耗时和候选进度，与主动回看兼容。待确认图形独立保留，讨论沿用预览，继续修改以预览为基准。仅在明确接受时将最终预览加入本地版本，放弃回到已确认图形。保留原版本和后续对话，确认区提供 16px 辨识提示。
+- Web 的 `views/{HomeGalleryView,ProjectWorkbenchView}.vue` 增加先选项目的入口、区分无候选退出提示。同步本期开发任务及 `docs/{架构设计,接口契约}.md`。测试报告、专项用例、测试日志和原有设计改动均不纳入提交。
+- 自检结果：`pnpm test` 增量 15 文件 232 项通过，覆盖 server/modules/ai、Web 的 api/ai、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView、ProjectWorkbenchView、共享 ai-intent。回归改动位于 `test/unit/` 的 apps/server/modules/ai/sdk、apps/web/components/workbench/{ai-canvas,ai-markdown,use-ai-request} 和 packages/shared/ai-intent。模拟验证两种原句、无上游提问、点选与文字一次接续、连续非法数量、迟到隔离、公开摘要、预览接受和放弃、输入保留、长对话跟随及 Markdown 安全边界。
+- `pnpm typecheck` 和 `pnpm build` 通过。独立 Markdown 文件 460.66 kB，gzip 152.77 kB。主包 1388.21 kB，gzip 481.25 kB，仍有 Vite 分块及 Fastify 弃用提示。未运行 E2E、真实模型或手机实测，未操作 Edge 留存作品，未推送。
+- 待验证｜本步实现、增量自检与契约同步完成｜独立桌面复验及真实渠道表现待核对，手机真机暂缓｜测试在新会话复验 D1–D4、连续编辑与放弃、Markdown 流式跟随和资源隔离，保留原作品。

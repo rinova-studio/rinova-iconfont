@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
@@ -12,6 +12,7 @@ import {
   type Workspace,
 } from './ai-canvas';
 
+const AiMarkdown = defineAsyncComponent(() => import('./ai-markdown'));
 const props = withDefaults(
   defineProps<{
     subject?: Workspace;
@@ -23,7 +24,7 @@ const props = withDefaults(
     liveReply?: string;
     liveInSubject?: boolean;
     hasProposal?: boolean;
-    proposalSummary?: string;
+    previewVersion?: number;
     editing: boolean;
     version: number;
     comparing?: number;
@@ -43,7 +44,7 @@ const props = withDefaults(
     liveReply: '',
     liveInSubject: false,
     hasProposal: false,
-    proposalSummary: '',
+
   },
 );
 const draft = defineModel<string>({ required: true });
@@ -70,6 +71,8 @@ const topic = computed(() =>
 const placeholder = computed(() =>
   !props.subject
     ? '自由聊天交流，或描述要生成的单色/彩色图标…'
+    : props.hasProposal
+      ? '继续讨论，或基于待确认的 V' + props.previewVersion + ' 修改…'
     : props.region
       ? '描述选区内要修改的内容'
       : '自由聊天交流，或基于 V' + props.version + ' 继续修改、上色…',
@@ -124,16 +127,10 @@ const showLiveTurn = computed(
     !props.liveInSubject &&
     Boolean(
       props.activePrompt &&
-        (props.busy || props.hasProposal || props.liveReasoning || props.liveReply),
+        (props.busy || props.liveReasoning || props.liveReply),
     ),
 );
-const liveAnswerText = computed(() => {
-  if (props.hasProposal) {
-    const lead = props.liveReply || props.proposalSummary;
-    return lead ? `${lead}，请在画布对比后确认。` : '请在画布对比后确认。';
-  }
-  return props.liveReply || (!props.subject ? props.concept : '');
-});
+const liveAnswerText = computed(() => props.liveReply || (!props.subject ? props.concept : ''));
 const collapsedReasoning = ref(new Set<string>());
 function isCollapsed(key: string): boolean {
   return collapsedReasoning.value.has(key);
@@ -264,7 +261,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="answer">
             <AppIcon name="sparkle" :size="16" />
-            <div class="answer-text">{{ turn.reply }}<small v-if="turn.incomplete">（未完成）</small></div>
+            <div class="answer-text"><AiMarkdown :text="turn.reply" /><small v-if="turn.incomplete">（未完成）</small></div>
           </div>
         </article>
         <template v-for="entry in subjectEntries" :key="entry.id">
@@ -295,7 +292,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="answer">
               <AppIcon name="sparkle" :size="16" />
-              <div class="answer-text">{{ entry.reply }}<small v-if="entry.incomplete">（未完成）</small></div>
+              <div class="answer-text"><AiMarkdown :text="entry.reply" /><small v-if="entry.incomplete">（未完成）</small></div>
             </div>
           </article>
           <article v-else>
@@ -326,7 +323,7 @@ onBeforeUnmount(() => {
             <div class="answer">
               <AppIcon name="sparkle" :size="16" />
               <div class="answer-text">
-                <p
+                <AiMarkdown
                   v-if="
                     entry.rev.id === 1 &&
                     !editing &&
@@ -334,10 +331,9 @@ onBeforeUnmount(() => {
                     concept &&
                     concept !== entry.rev.reply
                   "
-                >
-                  {{ concept }}
-                </p>
-                {{ revisionBodyText(entry.rev) }}
+                  :text="concept"
+                />
+                <AiMarkdown :text="revisionBodyText(entry.rev)" :streaming="busy && liveInSubject" />
               </div>
             </div>
             <div
@@ -346,7 +342,7 @@ onBeforeUnmount(() => {
             >
               <button
                 class="snapshot"
-                :disabled="entry.rev.id === version || busy || blocked"
+                :disabled="entry.rev.id === version || busy || blocked || hasProposal"
                 :aria-label="
                   'V' + entry.rev.id + ' ' + (entry.rev.id === version ? '当前版本' : '与当前对比')
                 "
@@ -379,14 +375,14 @@ onBeforeUnmount(() => {
               <template v-else>
                 <button
                   class="link"
-                  :disabled="busy || blocked"
+                  :disabled="busy || blocked || hasProposal"
                   @click="emit('compare', entry.rev.id)"
                 >
                   {{ entry.rev.id === comparing ? '收起' : '对比' }}
                 </button>
                 <button
                   class="link"
-                  :disabled="busy || blocked"
+                  :disabled="busy || blocked || hasProposal"
                   @click="emit('restore', entry.rev.id)"
                 >
                   回退
@@ -422,7 +418,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="liveAnswerText" class="answer">
             <AppIcon name="sparkle" :size="16" />
-            <div class="answer-text">{{ liveAnswerText }}</div>
+            <div class="answer-text"><AiMarkdown :text="liveAnswerText" :streaming="busy" /></div>
           </div>
         </article>
         <div v-if="decision" :key="decision.id" role="group" aria-label="回答当前问题" class="decision">
@@ -458,7 +454,7 @@ onBeforeUnmount(() => {
           maxlength="400"
           :aria-label="subject ? '修改描述' : '图标描述'"
           :placeholder="placeholder"
-          :readonly="busy || blocked || !!comparing"
+          :readonly="blocked || !!comparing"
           @keydown="keydown"
         />
         <button v-if="busy" class="send stopping" :aria-label="stopLabel" @click="emit('stop')">
@@ -603,6 +599,24 @@ article {
   white-space: pre-wrap;
   min-width: 0;
 }
+.answer-text :deep(.reply-markdown) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.answer-text :deep(.reply-markdown :is(p, ul, ol, pre, blockquote)) {
+  margin: 0 0 .55em;
+}
+.answer-text :deep(.reply-markdown :is(p, li)) { white-space: pre-wrap; }
+.answer-text :deep(.reply-markdown :is(ul, ol)) { padding-left: 1.4em; }
+.answer-text :deep(.reply-markdown ul) { list-style: disc; }
+.answer-text :deep(.reply-markdown ol) { list-style: decimal; }
+.answer-text :deep(.reply-markdown li > p) { margin: 0; }
+.answer-text :deep(.reply-markdown code) { background: var(--soft); font-size: .92em; }
+.answer-text :deep(.reply-markdown pre) {
+  white-space: pre-wrap;
+  background: var(--soft);
+  padding: 10px;
+}
 .reasoning-box {
   margin: 0 0 10px 22px;
   border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line-strong));
@@ -679,6 +693,7 @@ article {
 .hints {
   font-size: 12px;
   min-height: 26px;
+  flex-wrap: wrap;
 }
 .hints button {
   padding: 4px 10px;

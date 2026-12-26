@@ -9,9 +9,13 @@ import {
   appendChatTurn,
   buildConversationMessages,
   revise,
+  previewEdit,
+  resolvePreview,
   restoreVersion,
   atLatest,
   conversationScroll,
+  composeMessage,
+  recoveryPrompt,
   sendsMessage,
   acceptPatch,
   board,
@@ -95,6 +99,16 @@ it('返回初稿再续改保留旧分支、各版手调与其他候选', () => {
   expect(w.redo).toEqual([]);
   expect(other.versions).toHaveLength(1);
   expect(render(other.current)).toBe(item.svg);
+});
+it('普通发送清空原文，点选、重试和确认不覆盖新输入，补缺显示已确认的数目', () => {
+  expect(composeMessage('  按推荐画，不加文字。 ')).toEqual({ prompt: '按推荐画，不加文字。', remaining: '' });
+  expect(composeMessage('还在编辑', '1 枚')).toEqual({ prompt: '1 枚', remaining: '还在编辑' });
+  expect(composeMessage('新输入', '上次失败的内容')?.remaining).toBe('新输入');
+  expect(composeMessage('  　')).toBeUndefined();
+  expect(composeMessage('a'.repeat(400))?.prompt).toHaveLength(400);
+  expect(composeMessage('a'.repeat(401))).toBeUndefined();
+  expect(recoveryPrompt(1, 0)).toContain('本轮共 1 枚');
+  expect(recoveryPrompt(4, 2)).toContain('剩余 2 枚');
 });
 it('长对话发送后跟随新消息、进度和选项，布局重置或迟到的滚动事件不进入回看', () => {
   const scroll = conversationScroll();
@@ -203,4 +217,26 @@ it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对�
     { role: 'user', content: '按这个改' },
     { role: 'assistant', content: '已添加深蓝外圈并保留透明背景。' },
   ]);
+});
+
+it('待确认图形可以接着讨论和修改，接受时只提交最终预览及其原始修改记录', () => {
+  const w = workspace(item);
+  const first = previewEdit(w, item.svg.replace('r="6"', 'r="4"'), '缩小', '改为小圆');
+  appendChatTurn(w, { prompt: '这个尺寸合适吗？', reply: '可以继续放大一点' });
+  expect(w.versions).toHaveLength(1);
+  expect(render(w.current)).toBe(item.svg);
+  const next = previewEdit(w, first.svg.replace('r="4"', 'r="5"'), '稍微放大', '改为中圆', '中圆。', '公开摘要');
+  appendChatTurn(w, { prompt: '聊聊配色', reply: '橙色' });
+  w.draft = '尚未发送';
+  expect(buildConversationMessages([], w).at(-1)?.content).toBe('橙色');
+  resolvePreview(w, next, true);
+  expect(w.versions).toHaveLength(2);
+  expect(w.versions[1]).toMatchObject({ parent: 1, prompt: '稍微放大', reply: '中圆。', reasoning: '公开摘要' });
+  expect(w.entries.at(-1)).toMatchObject({ kind: 'chat', prompt: '聊聊配色' });
+  expect(render(w.current)).toContain('r="5"');
+  expect(w.draft).toBe('尚未发送');
+  const discarded = previewEdit(w, first.svg, '再缩小', '小圆');
+  resolvePreview(w, discarded, false);
+  expect(render(w.current)).toContain('r="5"');
+  expect(w.versions).toHaveLength(2);
 });

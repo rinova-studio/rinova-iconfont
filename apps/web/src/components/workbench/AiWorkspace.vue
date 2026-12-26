@@ -3,6 +3,7 @@ import {
   DEFAULT_TRANSFORM,
   creationIntent,
   countAnswer,
+  editIntent,
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
@@ -43,7 +44,11 @@ import { effortOptions } from './reasoning-effort';
 import {
   appendChatTurn,
   buildConversationMessages,
-  revise,
+  previewEdit,
+  resolvePreview,
+  recoveryPrompt,
+  composeMessage,
+  type EditPreview,
   restoreVersion,
   commit,
   render,
@@ -76,7 +81,7 @@ const slugInputRef = ref<HTMLInputElement | null>(null);
 const slugServerError = ref('');
 const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
 const confirmHistoryReuse = ref(false);
-const replacing = ref(false),
+const replacing = ref(''),
   retainedConcept = ref(''),
   batchConfirmed = ref(false);
 const sessionTurns = ref<ChatTurn[]>([]),
@@ -93,10 +98,10 @@ const description = ref(''),
   reference = ref('');
 const inset = ref(0),
   canvas = ref<HTMLElement>();
-const summary = ref(''),
+const failedPrompt = ref(''),
   compareId = ref<number>();
 const concept = ref(''),
-  proposal = ref(''),
+  proposal = ref<EditPreview>(),
   previous = ref(false);
 const items = ref<Workspace[]>([]);
 const index = ref(0);
@@ -161,7 +166,7 @@ const {
   choose,
   setEffort,
   submit,
-  pending: pendingRequest, decision, clearQuestion, recovery, progress, resetTurn,
+  pending: pendingRequest, decision, clearQuestion, recovery, progress, phase, resetTurn,
   stop,
   cancel,
 } = useAiRequest(
@@ -187,7 +192,6 @@ const {
     }
     if (event.type === 'done') {
       if (createdInTurn.value) {
-        description.value = '';
         activePrompt.value = '';
         liveReasoning.value = '';
         liveReply.value = '';
@@ -225,13 +229,17 @@ const {
       ),
     );
     if (items.value.length === 1) {
+      // 首枚候选出现后输入框改绑到该候选，保留等待期间新输入的内容。
+      items.value[0]!.draft = description.value;
+      description.value = '';
       chosen.value = [0];
       mobileTab.value = 'canvas';
     }
   },
   (svg, text) => {
-    summary.value = text;
-    proposal.value = svg;
+    if (!subject.value) return;
+    proposal.value = previewEdit(subject.value, svg, activePrompt.value, text, liveReply.value, liveReasoning.value);
+    activePrompt.value = liveReasoning.value = liveReply.value = '';
     mobileTab.value = 'canvas';
     showCanvas();
     original.value = false;
@@ -241,14 +249,12 @@ const {
     const finalReasoning = reasoningText || liveReasoning.value || undefined;
     if (partial.value && partial.value.prompt === promptText) {
       Object.assign(partial.value, { reply: replyText, reasoning: finalReasoning, incomplete: false });
-      draft.value = '';
     } else if (subject.value) {
       appendChatTurn(subject.value, {
         prompt: promptText,
         reasoning: finalReasoning,
         reply: replyText,
       });
-      subject.value.draft = '';
     } else {
       const list = previous.value ? pendingBatchTurns.value : sessionTurns.value;
       list.push({
@@ -258,7 +264,6 @@ const {
         ...(finalReasoning ? { reasoning: finalReasoning } : {}),
         reply: replyText,
       });
-      description.value = '';
     }
     activePrompt.value = '';
     liveReasoning.value = '';
@@ -267,7 +272,11 @@ const {
   },
 );
 watch(pendingRequest, (isRunning) => {
-  if (!isRunning && !proposal.value) {
+  if (!isRunning) {
+    if (activePrompt.value && !createdInTurn.value && !recovering.value && (!recovery.value || subject.value)) {
+      failedPrompt.value = activePrompt.value;
+      if (!draft.value) draft.value = failedPrompt.value;
+    }
     if (activePrompt.value && !createdInTurn.value && liveReply.value && !recovering.value) {
       const entry: ChatTurn = {
         id: 'partial-' + Date.now(), kind: 'chat', prompt: activePrompt.value,
@@ -280,7 +289,6 @@ watch(pendingRequest, (isRunning) => {
         partial.value = entry;
       }
     }
-    if (createdInTurn.value) description.value = '';
     recovering.value = false;
     createdInTurn.value = false;
     activePrompt.value = '';
@@ -294,6 +302,11 @@ const referenceOptions = computed(() => [
 ]);
 function initialize() {
   resetTurn();
+  failedPrompt.value = '';
+  recovering.value = false;
+  retainedConcept.value = '';
+  replacing.value = '';
+  added.value.clear();
   savedBatch = undefined;
   partial.value = undefined;
   resetSelection();
@@ -318,7 +331,7 @@ function initialize() {
         ),
       ]
     : [];
-  proposal.value = '';
+  proposal.value = undefined;
   compareId.value = undefined;
   previous.value = false;
   batchConfirmed.value = false;
@@ -328,12 +341,18 @@ function initialize() {
   liveReasoning.value = '';
   liveReply.value = '';
   createdInTurn.value = false;
-  description.value = concept.value = '';
+  description.value = concept.value = style.value = reference.value = '';
+  region.value = original.value = false;
   selection.value = undefined;
   index.value = 0;
   mobileTab.value = i ? 'canvas' : 'talk';
 }
 initialize();
+watch([() => props.projectId, () => props.icon?.id, () => auth.user?.id], () => {
+  cancel();
+  initialize();
+  if (props.visible && !props.manual) void load();
+}, { flush: 'sync' });
 const changed = computed(
   () =>
     !!proposal.value ||
@@ -345,6 +364,7 @@ const pending = computed(
   () =>
     !!proposal.value ||
     !!running.value ||
+    !!recovery.value || !!decision.value || !!failedPrompt.value || sessionTurns.value.length > 0 ||
     previous.value ||
     items.value.some((w) => !!w.draft.trim()),
 );
@@ -359,6 +379,9 @@ const dirty = computed(
 defineExpose({
   dirty,
   pending,
+  leaveMessage: computed(() => !items.value.length
+    ? '离开后会丢失当前对话、输入和补缺进度。'
+    : '离开后会丢失当前对话、未加入草稿的方案和未确认的修改。'),
   discard() {
     cancel();
     initialize();
@@ -488,25 +511,24 @@ const compared = computed(() =>
 const comparing = computed(() => !!proposal.value || !!compared.value);
 const pair = computed(() =>
   proposal.value
-    ? [svg.value, proposal.value]
+    ? [svg.value, proposal.value.svg]
     : [compared.value ? render(compared.value.working) : initial.value, svg.value],
 );
+const conversationBlocked = computed(() => props.locked || saving.value || !!compared.value || original.value);
 const blocked = computed(() => props.locked || saving.value || !!proposal.value);
+const previewVersion = computed(() => (active.value?.versions.length ?? 0) + 1);
 const frozen = computed(() => blocked.value || running.value === 'patch' || !!compared.value);
 const locked = computed(() => frozen.value || original.value || previous.value || !active.value);
-const canSend = computed(
+const sendReady = computed(
   () =>
     !!model.value &&
     !loading.value &&
-    !running.value &&
-    !frozen.value &&
-    !original.value &&
-    (!region.value || !!selection.value) &&
-    draft.value.trim().length >= 1,
+    !pendingRequest.value &&
+    !conversationBlocked.value &&
+    (!region.value || !!selection.value),
 );
-const sendLabel = computed(() =>
-  !subject.value ? '生成图标' : region.value ? '重绘选区' : '发送修改',
-);
+const canSend = computed(() => sendReady.value && draft.value.length <= 400 && draft.value.trim().length >= 1);
+const sendLabel = '发送';
 function showCanvas() {
   mobileTab.value = 'canvas';
   if (window.matchMedia('(max-width:760px)').matches)
@@ -543,7 +565,8 @@ function newBatch() {
     batchConfirmed.value = false;
   } else returnToBatch();
   partial.value = undefined;
-  replacing.value = false;
+  failedPrompt.value = '';
+  replacing.value = '';
   previous.value = !previous.value;
   if (previous.value) {
     mobileTab.value = 'talk';
@@ -561,7 +584,7 @@ const readout = computed(() =>
     ? selection.value.width + ' × ' + selection.value.height + ' / 24 × 24'
     : '请在画布上拖动框选',
 );
-const stopLabel = computed(() => (running.value === 'patch' ? '停止重绘' : '停止生成'));
+const stopLabel = computed(() => running.value === 'create' && progress.value ? '停止生成' : '停止回复');
 function configure() {
   const returnTo =
     '/workbench/' +
@@ -574,7 +597,7 @@ watch(
   [() => props.visible, () => props.manual],
   () => {
     end();
-    replacing.value = false;
+    replacing.value = '';
     cancel();
     focus.value = false;
     original.value = false;
@@ -588,11 +611,13 @@ watch(
   { flush: 'sync', immediate: true },
 );
 function answerQuestion(id: string, value: string) {
-  if (decision.value?.id !== id || running.value || frozen.value || loading.value || !model.value ||
+  if (decision.value?.id !== id || running.value || conversationBlocked.value || loading.value || !model.value ||
       !props.visible || props.manual || original.value || drag.value ||
       !decision.value.options.includes(value)) return;
-  draft.value = value;
-  send();
+  send(false, value);
+}
+function retryLast() {
+  if (failedPrompt.value) send(false, failedPrompt.value);
 }
 function recover() {
   const request = recovery.value;
@@ -600,42 +625,44 @@ function recover() {
       !props.visible || props.manual || region.value || drag.value || original.value) return;
   turnStart = previous.value ? 0 : items.value.length;
   recovering.value = true;
-  activePrompt.value = request.prompt;
+  activePrompt.value = request.kind === 'create' && request.count
+    ? recoveryPrompt(request.count, request.retained?.length ?? 0) : request.prompt;
   liveReasoning.value = liveReply.value = '';
   createdInTurn.value = false;
   void submit(request);
 }
-function send(confirmed = false, replyOnly = false) {
-  replacing.value = false;
-  if (!canSend.value || drag.value || !props.visible || props.manual) return;
+function send(confirmed = false, supplied?: string) {
+  if (!sendReady.value || drag.value || !props.visible || props.manual) return;
+  const outgoing = composeMessage(draft.value, supplied);
+  if (!outgoing) return;
+  const promptText = outgoing.prompt;
   const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
-  const intent = creationIntent(draft.value, contextMessages);
-  const target = decision.value?.kind === 'count' ? countAnswer(draft.value) ?? intent?.count : intent?.count;
-  const discussionChoice = decision.value?.kind === 'discussion' &&
-    decision.value.options.includes(draft.value.trim());
+  const intent = creationIntent(promptText, contextMessages);
+  const target = decision.value?.kind === 'count' ? countAnswer(promptText) ?? intent?.count : intent?.count;
+  const discussionChoice = decision.value?.kind === 'discussion' && decision.value.options.includes(promptText);
   if (previous.value && target && target <= 4 && !confirmed && !batchConfirmed.value && !discussionChoice) {
-    replacing.value = true;
+    replacing.value = promptText;
     return;
   }
-  if (confirmed) {
-    batchConfirmed.value = true;
-  }
+  replacing.value = '';
+  if (confirmed) batchConfirmed.value = true;
   saveError.value = '';
-  const promptText = draft.value.trim();
   if (partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
-  if (partial.value) replyOnly = true;
+  const replyOnly = !!partial.value;
   turnStart = 0;
   activePrompt.value = promptText;
+  failedPrompt.value = '';
+  draft.value = outgoing.remaining;
   liveReasoning.value = '';
   liveReply.value = '';
   createdInTurn.value = false;
   if (subject.value) {
     void submit({
       kind: 'patch',
-      svg: svg.value,
+      svg: proposal.value?.svg ?? svg.value,
       selection: selection.value ? { ...selection.value } : undefined,
       prompt: promptText,
-      chatOnly: replyOnly || undefined,
+      chatOnly: replyOnly || (proposal.value && !editIntent(promptText, contextMessages)) || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
     });
   } else {
@@ -653,23 +680,16 @@ function send(confirmed = false, replyOnly = false) {
 }
 function decide(accept: boolean) {
   const w = active.value;
-  if (!proposal.value || !w) return;
+  if (!proposal.value || !w || running.value || saving.value || props.locked) return;
+  resolvePreview(w, proposal.value, accept);
+  clearQuestion();
+  partial.value = undefined;
+  failedPrompt.value = '';
   if (accept) {
-    revise(
-      w,
-      w.draft.trim() || activePrompt.value,
-      summary.value,
-      proposal.value,
-      {
-        reasoning: liveReasoning.value || undefined,
-        reply: liveReply.value || undefined,
-      },
-    );
-    w.draft = '';
     selection.value = undefined;
     region.value = false;
   }
-  proposal.value = '';
+  proposal.value = undefined;
   activePrompt.value = '';
   liveReasoning.value = '';
   liveReply.value = '';
@@ -681,7 +701,8 @@ function select(i: number) {
   if (i !== index.value || previous.value) {
     if (previous.value) returnToBatch();
     clearQuestion();
-    replacing.value = false;
+    failedPrompt.value = '';
+    replacing.value = '';
     partial.value = undefined;
   }
   if (!running.value) message.value = error.value = '';
@@ -898,7 +919,7 @@ function escape(e: KeyboardEvent) {
     return;
   }
   if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
-  if (replacing.value) replacing.value = false;
+  if (replacing.value) replacing.value = '';
   else if (drag.value) end();
   else if (compared.value) compareId.value = undefined;
   else if (focus.value) focus.value = false;
@@ -1179,12 +1200,12 @@ async function save(action: 'save' | 'copy') {
       :live-reply="liveReply"
       :live-in-subject="createdInTurn"
       :has-proposal="!!proposal"
-      :proposal-summary="summary"
+      :preview-version="previewVersion"
       :version="version"
       :comparing="compareId"
       :editing="editing"
       :busy="!!running"
-      :blocked="blocked"
+      :blocked="conversationBlocked"
       :can-send="canSend"
       :region="region"
       :concept="concept"
@@ -1289,33 +1310,41 @@ async function save(action: 'save' | 'copy') {
         <div class="feedback">
           <div v-if="replacing" role="group" aria-label="确认替换上批方案">
             <p>首枚新方案通过校验后，将替换上批对话、分支和手调。已加入的草稿会保留。</p>
-            <button class="btn" @click="replacing = false">取消</button>
-            <button class="btn btn-blue" :disabled="!canSend" @click="send(true)">确认生成</button>
+            <button class="btn" @click="replacing = ''">取消</button>
+            <button class="btn btn-blue" :disabled="!sendReady" @click="send(true, replacing)">确认生成</button>
           </div>
-          <p v-if="progress" role="status">
+          <p v-if="running" class="request-phase" role="status">
+            <span>{{ phase }}</span> <span class="mono">{{ elapsed }} 秒</span>
+          </p>
+          <p v-if="progress && running !== 'patch'" role="status">
             {{ progress }}
             <button v-if="recovery && !running" class="retry-btn"
               :disabled="frozen || loading || !model || region || original" @click="recover">补齐缺项</button>
           </p>
           <p v-if="message" role="status">{{ message }}</p>
+          <p v-if="failedPrompt && draft !== failedPrompt" class="interrupted-prompt">
+            上次输入 · {{ failedPrompt }}
+            <button type="button" class="retry-btn" :disabled="!!draft" @click="draft = failedPrompt">找回输入</button>
+          </p>
           <div v-if="error" class="error-line" role="alert">
             <span>{{ error }}</span>
             <button
-              v-if="!running && !loading && (!recovery || (!!subject && canSend) || !model)"
+              v-if="!running && !loading && (failedPrompt || !model)"
               type="button"
               class="retry-btn"
-              @click="canSend ? send(false, !!partial?.incomplete && partial.prompt === draft.trim()) : load()"
+              @click="model ? retryLast() : load()"
             >
               <AppIcon name="refresh" :size="13" />
-              <span>{{ model && canSend ? (partial?.incomplete ? '重新生成回复' : '重试') : '重新连接' }}</span>
+              <span>{{ model ? (partial?.incomplete ? '重新生成回复' : '重试') : '重新连接' }}</span>
             </button>
           </div>
         </div>
       </template>
       <template v-if="proposal || region || compared || original" #hints>
         <template v-if="proposal">
-          <button @click="decide(false)">放弃修改</button>
-          <button @click="decide(true)">接受修改</button>
+          <span>基于待确认的 V{{ previewVersion }} 继续对话或修改</span>
+          <button :disabled="!!running" @click="decide(false)">放弃修改</button>
+          <button :disabled="!!running" @click="decide(true)">接受修改</button>
         </template>
         <button v-else-if="compared" @click="compareId = undefined">
           收起对比 · 保留 V{{ version }}
@@ -1458,13 +1487,17 @@ async function save(action: 'save' | 'copy') {
                   ? 'V' + version + ' · 当前'
                   : 'V' + compared.id + ' · 历史'
                 : n
-                  ? '修改后'
-                  : '修改前'
+                  ? 'V' + previewVersion + ' · 待确认'
+                  : 'V' + version + ' · 当前'
             }}</b>
           </div>
         </div>
         <div class="bottom">
-          <small>24 × 24　SVG</small>
+          <small v-if="proposal" class="preview-check">
+            <AiGlyph :svg="proposal.svg" :size="16" /> 16px
+            <span>细节难辨时，可增强对比或搭配文字。</span>
+          </small>
+          <small v-else>24 × 24　SVG</small>
           <div v-if="compared" class="toolbar">
             <button class="btn btn-blue" @click="restore(compared.id)">
               回退到 V{{ compared.id }} 继续改
@@ -1472,8 +1505,8 @@ async function save(action: 'save' | 'copy') {
             <button @click="compareId = undefined">保留当前</button>
           </div>
           <div v-else-if="proposal" class="toolbar">
-            <button @click="decide(false)">放弃修改</button
-            ><button class="btn btn-blue" @click="decide(true)">接受修改</button>
+            <button :disabled="!!running" @click="decide(false)">放弃修改</button
+            ><button class="btn btn-blue" :disabled="!!running" @click="decide(true)">接受修改</button>
           </div>
           <div v-else class="toolbar">
             <button

@@ -13,6 +13,7 @@
     "@ai-sdk/vue": "^3.0.353",
     "@rinova/shared": "workspace:*",
     "ai": "^6.0.353",
+    "markstream-vue": "^2.0.41",
     "pinia": "^4.1.0",
     "reka-ui": "^2.12.0",
     "vue": "3.5.47",

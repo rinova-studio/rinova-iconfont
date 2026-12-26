@@ -1,3 +1,14 @@
+.request-phase, .preview-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.request-phase { justify-content: space-between; }
+.request-phase .mono { font-variant-numeric: tabular-nums; }
+.preview-check { flex-wrap: wrap; }
+.preview-check span { max-width: 16em; }
+.interrupted-prompt { overflow-wrap: anywhere; }
 .studio {
   --side: clamp(360px, 31vw, 480px);
   --padding: clamp(18px, 1.8vw, 28px);
@@ -408,6 +419,10 @@ button:disabled {
 .bottom small {
   width: 122px;
 }
+.bottom .preview-check {
+  width: auto;
+  max-width: 42%;
+}
 .bottom small:last-child {
   text-align: right;
 }
@@ -541,6 +556,11 @@ button:disabled {
   .bottom {
     justify-content: center;
   }
+  .bottom .preview-check {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .bottom .preview-check span { display: none; }
   .samples {
     flex-wrap: wrap;
   }

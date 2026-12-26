@@ -89,6 +89,44 @@ export function appendChatTurn(
   w.entries.push(entry);
   return entry;
 }
+
+export interface EditPreview {
+  svg: string;
+  summary: string;
+  turn: ChatTurn;
+}
+
+// 待确认图形只参与下一轮预览。聊天记录与待确认修改分别保存，避免后续回复改写版本信息。
+export function previewEdit(w: Workspace, svg: string, prompt: string, summary: string, reply?: string, reasoning?: string): EditPreview {
+  const turn = appendChatTurn(w, { prompt, reply: reply || summary, reasoning });
+  return { svg, summary, turn };
+}
+
+export function resolvePreview(w: Workspace, preview: EditPreview, accept: boolean) {
+  const index = w.entries.findIndex(entry => entry.id === preview.turn.id);
+  if (index < 0) return;
+  const { prompt, reply, reasoning } = preview.turn;
+  if (!accept) {
+    preview.turn.reply = reply + '（已放弃）';
+    return;
+  }
+  const length = w.entries.length;
+  revise(w, prompt, preview.summary, preview.svg, { reply, reasoning });
+  // 用版本卡替换对应的预览回复，保留随后交流的时间顺序。
+  if (w.entries.length > length) w.entries[index] = w.entries.pop()!;
+}
+
+export function recoveryPrompt(count: number, retained: number) {
+  return '继续生成剩余 ' + (count - retained) + ' 枚（本轮共 ' + count + ' 枚）';
+}
+
+// 选项、重试和替换确认有自己的发送内容，不借用输入框暂存。
+export function composeMessage(draft: string, supplied?: string) {
+  const source = supplied ?? draft;
+  const prompt = source.trim();
+  if (!prompt || source.length > 400) return;
+  return { prompt, remaining: draft.trim() === prompt ? '' : draft };
+}
 export function buildConversationMessages(
   preTurns: readonly ChatTurn[],
   subject?: Workspace,

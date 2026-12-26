@@ -207,6 +207,10 @@ onBeforeUnmount(() => {
         <small class="mono">{{ String(gallery.projects.length).padStart(2, '0') }}</small>
       </h2>
 
+      <RouterLink class="project-creation" to="/projects">
+        <AppIcon name="sparkle" :size="16" /> 去项目创作
+        <small>先选项目，再进入 AI 创作</small>
+      </RouterLink>
       <div class="catalog-controls">
         <div class="status-strip" role="tablist" aria-label="状态筛选">
           <button
@@ -519,6 +523,15 @@ onBeforeUnmount(() => {
   padding: 22px var(--edge) 16px;
 }
 
+.project-creation {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: auto;
+}
+.project-creation small { color: var(--ink-2); font-weight: 400; }
 .catalog-heading {
   font-size: 19px;
   font-weight: 650;

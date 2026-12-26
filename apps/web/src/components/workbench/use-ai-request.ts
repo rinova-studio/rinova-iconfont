@@ -8,7 +8,7 @@ import type {
   AiRegionSelection,
   AiStatusResponse,
 } from '@rinova/shared';
-import { countAnswer, creationIntent, editIntent } from '@rinova/shared';
+import { countAnswer, creationIntent, editIntent, isCountRange } from '@rinova/shared';
 import { beginTrace, record, type Outcome } from '../../api/diagnostics';
 import { aiApi, createAiChat, generationErrors, messageText } from '../../api/ai';
 import { ApiError, failureKind } from '../../api/client';
@@ -57,11 +57,16 @@ export function useAiRequest(
     return !state || state === 'submitted' || state === 'streaming' ? pending.value : undefined;
   });
   const decision = shallowRef<(AiDecision & { id: string; request: AiRequest })>();
+  let answering: typeof decision.value;
   const recovery = shallowRef<AiRequest>();
   const progress = ref('');
+  const phase = ref('');
   const liveText = computed(() => messageText(chat.value?.lastMessage));
   watch(liveText, text => {
-    if (active && chat.value?.status === 'streaming' && text) receive({ type: 'reply', text });
+    if (active && chat.value?.status === 'streaming' && text) {
+      phase.value = '正在接收正文';
+      receive({ type: 'reply', text });
+    }
   }, { flush: 'sync' });
   const message = ref(''),
     error = ref(''),
@@ -116,11 +121,14 @@ export function useAiRequest(
   }
   function finish() {
     active = undefined;
+    answering = undefined;
     pending.value = undefined;
+    phase.value = '';
     window.clearInterval(timer);
   }
   function stop() {
     if (!active) return;
+    if (answering && !recovery.value && !liveText.value) decision.value = answering;
     message.value = liveText.value && !progress.value ? '已停止，正文未完成。'
       : pending.value === 'patch' ? '已停止请求，原图已保留。' : '已停止请求。';
     void chat.value?.stop();
@@ -143,10 +151,10 @@ export function useAiRequest(
     const question = input.kind === 'create' && input.retained ? undefined : decision.value;
     const answer = countAnswer(input.prompt);
     if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create' &&
-        answer !== undefined) {
+        (answer !== undefined || isCountRange(input.prompt))) {
       input = { ...question.request, answer: input.prompt, count: undefined };
     } else if (question?.kind === 'discussion' && (question.options.includes(input.prompt) ||
-        (!creationIntent(input.prompt) && !editIntent(input.prompt)))) {
+        (!creationIntent(input.prompt, input.messages) && !editIntent(input.prompt, input.messages)))) {
       input = { ...input, chatOnly: true };
     }
     clearQuestion();
@@ -159,6 +167,7 @@ export function useAiRequest(
     }, 500);
     chat.value = undefined;
     pending.value = input.kind;
+    phase.value = '正在检查服务状态';
     const trace = beginTrace();
     const stage = input.kind === 'patch' ? 'ai.edit' : 'ai.generate';
     const counts = { accepted: 0, rejected: 0 };
@@ -170,6 +179,7 @@ export function useAiRequest(
     let target = 0;
     error.value = message.value = '';
     if (input.kind === 'create' && !input.retained) resetTurn();
+    answering = question;
     const reasoningEffort = validEffort(effort.value);
     const request = input;
     function updateProgress() {
@@ -182,6 +192,7 @@ export function useAiRequest(
       const next = await aiApi.getStatus(signal);
       if (active !== token) return;
       update(next, previous);
+      phase.value = '正在发送请求';
       const { kind, messages, prompt, ...body } = input;
       const natural = input.kind === 'create' && !input.chatOnly
         ? (input.answer ? countAnswer(input.answer) : creationIntent(prompt, messages)?.count ?? input.count)
@@ -193,19 +204,24 @@ export function useAiRequest(
         if (active !== token) return;
         switch (event.type) {
           case 'started':
+            phase.value = '请求已受理';
             if (event.target && (kind !== 'create' || event.target !== count)) throw new Error('format');
             target = event.target ?? count ?? 0;
             updateProgress();
             record(stage, 'started', trace, counts);
             break;
+          case 'connected': phase.value = '已连接，等待内容'; break;
+          case 'activity': phase.value = '已收到响应，正在处理'; break;
+          case 'candidates': phase.value = '正在接收候选'; break;
           case 'candidate':
+            phase.value = '正在接收候选';
             if (!target || retained.length >= target || retained.includes(event.candidate.svg)) return;
             retained.push(event.candidate.svg);
             counts.accepted++;
             updateProgress();
             break;
           case 'rejected': counts.rejected++; break;
-          case 'reasoning': reasoning = event.text; break;
+          case 'reasoning': reasoning = event.text; phase.value = '正在接收公开摘要'; break;
           case 'proposal':
             if (kind !== 'patch' || proposal || input.chatOnly) throw new Error('format');
             proposal = event;
@@ -273,7 +289,7 @@ export function useAiRequest(
 
   onScopeDispose(cancel);
   return {
-    chat, pending, decision, clearQuestion, recovery, progress, resetTurn,
+    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn,
     status,
     models,
     model,

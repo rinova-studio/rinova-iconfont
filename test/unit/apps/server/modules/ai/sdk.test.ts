@@ -5,7 +5,7 @@ import { openSqliteDatabase, createOrm } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
-import { callAiProvider, streamAiProvider, type AiCompletionRequest } from '@src/server/modules/ai/provider.js';
+import { callAiProvider, streamAiProvider, extractPublicReasoningDelta, type AiCompletionRequest } from '@src/server/modules/ai/provider.js';
 import { planBudget } from '@src/server/modules/ai/budget.js';
 
 const base = {
@@ -193,8 +193,41 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(house.events.filter(e => e.type === 'candidate')).toHaveLength(1);
     expect(house.events.some(e => e.type === 'decision')).toBe(false);
+    const abbreviated = '按推荐画，不加文字。';
+    const options = { type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } };
+    for (const params of [{}, { answer: '2 到 3 枚' }, { answer: '５枚' }, { answer: '0 枚' }]) {
+      const waiting = await send(abbreviated, params, 'chat', history);
+      expect(waiting.events).toContainEqual(options);
+      if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 枚');
+    }
+    expect(calls).toHaveLength(before + 1);
+    for (const answer of ['1 枚', '一枚就好。']) {
+      const confirmed = await send(abbreviated, { answer, count: 1 }, 'generate', history);
+      expect(confirmed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
+      expect(calls.at(-1)!.messages.at(-1)!.content).toContain(abbreviated);
+      expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
+    }
+    expect(calls).toHaveLength(before + 3);
+    output = text('想生成几枚图标？') + end;
+    expect((await send('就这个吧', {}, 'chat', history)).events).toContainEqual(options);
+    expect((await send('就这样', {}, 'chat', history)).events).toContainEqual(options);
+    expect((await send('你好', {}, 'chat', history)).events).not.toContainEqual(options);
+    output = text(body([4])) + end;
+    const resumed = await send('就这样', { answer: '一枚就好。', count: 1 }, 'generate', history);
+    expect(resumed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
   } finally {
     sqlite.close();
     await app.close();
   }
+});
+
+it('公开摘要中的私有推理、签名和加密项也必须过滤', () => {
+  const delta = { reasoning_summary: [
+    { type: 'summary_text', text: '只公开摘要' }, { type: 'reasoning.text', text: 'private' },
+    { type: 'thinking', text: 'private' }, { type: 'text', text: 'private', signature: 'sig' },
+    { type: 'text', text: 'private', encrypted_content: 'blob' },
+  ] };
+  expect(extractPublicReasoningDelta('openai', { choices: [{ delta }] })).toBe('只公开摘要');
+  expect(extractPublicReasoningDelta('ollama', { message: delta })).toBe('只公开摘要');
+  expect(extractPublicReasoningDelta('openai-compatible', { choices: [{ delta: { summary: '未知内容' } }] })).toBe('');
 });

@@ -213,3 +213,50 @@ it.each(['reply', 'generate', 'edit'])('缺少对应结果时拒绝 %s 终帧', 
   expect(r.onReply).not.toHaveBeenCalled();
   expect(r.propose).not.toHaveBeenCalled();
 });
+
+it('省略人称时连续调整范围、全角超限和零枚，最终仍使用最初方案和确认数量', async () => {
+  const r = await setup();
+  const prompt = '按推荐画，不加文字。';
+  const messages = [{ role: 'assistant' as const, content: '夜读建议用台灯。' }];
+  const ask = () => stream(...reply('想生成几枚图标？'), data({ type: 'decision',
+    decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply'));
+  for (const value of [prompt, '2 到 3 枚', '５枚', '0 枚']) {
+    r.fetch.mockResolvedValueOnce(ask());
+    await r.submit({ ...create, prompt: value, messages });
+    expect(r.decision.value?.options).toHaveLength(4);
+    expect(r.body(r.fetch.mock.calls.length - 1)).toMatchObject({ prompt, messages });
+  }
+  r.fetch.mockResolvedValueOnce(stream(started(1), candidate('lamp'), done('generate')));
+  await r.submit({ ...create, prompt: '一枚就好。' });
+  expect(r.fetch.mock.calls.map(call => call[0])).toEqual([...Array(4).fill('/api/ai/chat'), '/api/ai/generate']);
+  expect(r.body(4)).toMatchObject({ prompt, messages, count: 1, answer: '一枚就好。' });
+  expect(r.decision.value).toBeUndefined();
+});
+
+it('提交时显示真实阶段，确认后连接前停止可重选，退出后旧请求不能带回选择或候选', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(...reply('几枚？'), data({ type: 'decision',
+    decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply')));
+  await r.submit(create);
+  let late!: (response: Response) => void;
+  r.fetch.mockImplementationOnce(() => new Promise<Response>(resolve => { late = resolve; }));
+  const sending = r.submit({ ...create, prompt: '一枚就好。' });
+  expect(r.phase.value).toBe('正在检查服务状态');
+  await vi.waitFor(() => expect(r.phase.value).toBe('正在发送请求'));
+  await r.submit({ ...create, prompt: '再来一次' });
+  expect(r.fetch).toHaveBeenCalledTimes(2);
+  r.stop();
+  expect(r.phase.value).toBe('');
+  expect(r.decision.value?.request.prompt).toBe(create.prompt);
+  r.cancel();
+  r.resetTurn();
+  r.fetch.mockResolvedValueOnce(stream(...reply('新会话'), done('reply')));
+  await r.submit({ ...create, prompt: '你好' });
+  late(stream(started(1), candidate('old'), done('generate')));
+  await sending;
+  expect(r.decision.value).toBeUndefined();
+  expect(r.recovery.value).toBeUndefined();
+  expect(r.progress.value).toBe('');
+  expect(r.onReply).toHaveBeenLastCalledWith('新会话', undefined);
+  expect(r.receive.mock.calls.some(([event]) => event.type === 'candidate')).toBe(false);
+});
