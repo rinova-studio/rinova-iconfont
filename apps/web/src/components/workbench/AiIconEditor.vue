@@ -27,7 +27,7 @@ import RCheckbox from '../base/RCheckbox.vue';
 import RSelect from '../base/RSelect.vue';
 import RSlider from '../base/RSlider.vue';
 import AiModelPicker from '../AiModelPicker.vue';
-import AiConversation from './AiConversation.vue';
+import AiEditorConversation from './AiEditorConversation.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
   ICON_DISPLAY_NAME_MAX_LENGTH,
@@ -679,7 +679,7 @@ const overLimit = computed(() => {
 });
 const historySize = computed(() => buildConversationMessages(visiblePreTurns.value, subject.value, Infinity).length);
 const effortLabel = computed(() => effortOptions().find(option => option.value === effort.value)?.label ?? '默认');
-const conversation = ref<InstanceType<typeof AiConversation>>();
+const conversation = ref<InstanceType<typeof AiEditorConversation>>();
 function send(supplied?: string, choice?: number, retry = false) {
   if (!sendReady.value || drag.value || !props.visible || props.manual) return;
   if (overLimit.value) return conversation.value?.showContext();
@@ -1246,7 +1246,7 @@ async function save(action: 'save' | 'copy') {
         <p v-else>请先接受或放弃当前提案。</p>
       </div>
     </aside>
-    <AiConversation
+    <AiEditorConversation
       v-else
       ref="conversation"
       v-model="draft"
@@ -1453,7 +1453,7 @@ async function save(action: 'save' | 'copy') {
           />
         </label>
       </template>
-    </AiConversation>
+    </AiEditorConversation>
     <main :class="{ dark }" ref="canvas">
       <p v-if="saveError" class="save-error" role="alert">{{ saveError }}</p>
       <div class="stage">
@@ -1741,4 +1741,4 @@ async function save(action: 'save' | 'copy') {
     </main>
   </div>
 </template>
-<style scoped src="./ai-workspace.css"></style>
+<style scoped src="./ai-icon-editor.css"></style>

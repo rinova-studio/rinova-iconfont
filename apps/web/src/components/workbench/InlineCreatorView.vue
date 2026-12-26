@@ -18,7 +18,7 @@ import StreamEnd from './StreamEnd.vue';
 import { ApiError } from '../../api/client';
 import { iconResultKey } from '../../utils/sources';
 import { prepareExternal } from './external-import';
-import AiWorkspace from './AiWorkspace.vue';
+import AiIconEditor from './AiIconEditor.vue';
 import { projectsApi } from '../../api/projects';
 import { filterSource, readSource, type SourcePreview } from './project-source';
 import RModal from '../base/RModal.vue';
@@ -109,8 +109,8 @@ const activeEditTab = ref<CreatorEditTab>(
 
 const mode = ref(props.mode);
 const targetIcon = ref(props.targetIcon);
-const creation = ref<InstanceType<typeof AiWorkspace>>();
-const adjustment = ref<InstanceType<typeof AiWorkspace>>();
+const creation = ref<InstanceType<typeof AiIconEditor>>();
+const adjustment = ref<InstanceType<typeof AiIconEditor>>();
 const studio = computed(() => (mode.value === 'edit' ? adjustment.value : creation.value));
 const creating = computed(() => mode.value === 'add' && activeAddTab.value === 'ai');
 const editing = computed(() => mode.value === 'edit');
@@ -1139,7 +1139,7 @@ watch(mode, prepareSources);
 
     <div id="bench" class="creator-bench">
       <div class="creator-body">
-        <AiWorkspace
+        <AiIconEditor
           v-if="visitedCreation" v-show="creating" ref="creation" :key="project.id + '-new'"
           :project-id="project.id" :icons="existingIcons"
           :visible="creating" :manual="false"
@@ -1147,7 +1147,7 @@ watch(mode, prepareSources);
           :locked="analyzingChecklist || committingChecklist"
           @refresh="emit('refresh')" @close="emit('close')"
         />
-        <AiWorkspace
+        <AiIconEditor
           v-if="targetIcon" v-show="editing" ref="adjustment" :key="project.id + '-' + targetIcon.id"
           :project-id="project.id" :icons="existingIcons" :icon="targetIcon"
           :visible="editing" :manual="activeEditTab === 'manual'"

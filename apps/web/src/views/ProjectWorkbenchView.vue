@@ -23,7 +23,7 @@ import RButton from '../components/base/RButton.vue';
 import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
-import AiWorkspace from '../components/workbench/AiWorkspace.vue';
+import AiIconEditor from '../components/workbench/AiIconEditor.vue';
 import BatchAddKeywordsModal from '../components/workbench/BatchAddKeywordsModal.vue';
 import BatchMonochromeModal from '../components/workbench/BatchMonochromeModal.vue';
 import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
@@ -133,7 +133,7 @@ const lastFocusedCellId = ref<string | null>(null);
 // Independent Full-Page AI Creation Studio
 const aiStudioOpen = ref(false);
 const aiStudioTargetIcon = ref<IconItem | null>(null);
-const aiStudioRef = ref<InstanceType<typeof AiWorkspace> | null>(null);
+const aiStudioRef = ref<InstanceType<typeof AiIconEditor> | null>(null);
 const savedDraftContext = ref<SavedDraftContext | null>(null);
 
 // Inspector + 4-state save guard
@@ -1477,7 +1477,7 @@ onBeforeUnmount(() => {
     <!-- Main Workbench Body -->
     <div v-else-if="project" class="wb-body">
       <!-- Independent Full-Page AI Creation Studio -->
-      <AiWorkspace
+      <AiIconEditor
         v-if="activeTab === 'draft' && aiStudioOpen"
         ref="aiStudioRef"
         :key="`${project.id}-ai-${aiStudioTargetIcon?.id ?? 'new'}`"

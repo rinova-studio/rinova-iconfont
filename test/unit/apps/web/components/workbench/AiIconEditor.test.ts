@@ -7,11 +7,11 @@ import {
 } from '@src/web/utils/svg';
 
 const conversationSource = readFileSync(
-  new URL('../../../../../../apps/web/src/components/workbench/AiConversation.vue', import.meta.url),
+  new URL('../../../../../../apps/web/src/components/workbench/AiEditorConversation.vue', import.meta.url),
   'utf8',
 );
 const workspaceSource = readFileSync(
-  new URL('../../../../../../apps/web/src/components/workbench/AiWorkspace.vue', import.meta.url),
+  new URL('../../../../../../apps/web/src/components/workbench/AiIconEditor.vue', import.meta.url),
   'utf8',
 );
 const part = (name: string) => readFileSync(new URL('../../../../../../apps/web/src/components/workbench/' + name, import.meta.url), 'utf8');
@@ -19,7 +19,7 @@ const dockSource = part('AiContextDock.vue'), turnSource = part('AiTurnBody.vue'
 const glyphSource = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/AiGlyph.vue', import.meta.url), 'utf8');
 const requestSource = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/use-ai-request.ts', import.meta.url), 'utf8');
 
-describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
+describe('AiEditorConversation, AiIconEditor & AiGlyph M6 07–09 contract', () => {
   it('按问题显示可键盘操作的选项，移除独立数量栏与替换弹窗', () => {
     expect(conversationSource).toContain('aria-label="回答当前问题"');
     expect(conversationSource).toContain("emit('answer', decision.id, option)");
@@ -136,7 +136,7 @@ it('上下文在输入区上方内联展开，只留五项信息，压缩与超�
   expect(dockSource).not.toMatch(/border-radius|Popover/);
   expect(dockSource).toContain('prefers-reduced-motion');
   expect(conversationSource.indexOf('<slot name="options"')).toBeLessThan(conversationSource.indexOf('class="send stopping"'));
-  const css = part('ai-workspace.css');
+  const css = part('ai-icon-editor.css');
   expect(css).toContain('@container ai-options');
   expect(css).toContain('.effort-label { display: none; }');
 });

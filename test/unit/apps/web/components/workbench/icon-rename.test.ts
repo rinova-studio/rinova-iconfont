@@ -18,8 +18,8 @@ import {
 const currentDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../../apps/web/src/components/workbench');
 const renameControlSource = readFileSync(resolve(currentDir, 'IconRenameControl.vue'), 'utf8');
 const inspectorSource = readFileSync(resolve(currentDir, 'IconInspectorPanel.vue'), 'utf8');
-const aiWorkspaceSource = readFileSync(resolve(currentDir, 'AiWorkspace.vue'), 'utf8');
-const aiWorkspaceCssSource = readFileSync(resolve(currentDir, 'ai-workspace.css'), 'utf8');
+const aiEditorSource = readFileSync(resolve(currentDir, 'AiIconEditor.vue'), 'utf8');
+const aiEditorCssSource = readFileSync(resolve(currentDir, 'ai-icon-editor.css'), 'utf8');
 const workbenchViewSource = readFileSync(resolve(currentDir, '../../views/ProjectWorkbenchView.vue'), 'utf8');
 
 describe('icon-rename helpers', () => {
@@ -181,7 +181,7 @@ describe('unified inline icon rename interaction parity (displayName + slug)', (
     expect(inspectorSource).toMatch(
       /\.inspector-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)[^}]*font-size:\s*13px/,
     );
-    expect(aiWorkspaceCssSource).toMatch(
+    expect(aiEditorCssSource).toMatch(
       /\.ai-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)[^}]*font-size:\s*13px/,
     );
 
@@ -198,19 +198,19 @@ describe('unified inline icon rename interaction parity (displayName + slug)', (
   });
 
   it('renders side-by-side direct displayName and slug inputs with unified font in AI studio (create + edit)', () => {
-    expect(aiWorkspaceSource).not.toContain('<IconRenameControl');
-    expect(aiWorkspaceSource).toContain('data-testid="ai-display-name"');
-    expect(aiWorkspaceSource).toContain('data-testid="ai-slug-input"');
-    expect(aiWorkspaceSource).toContain('class="ai-identity-row"');
-    expect(aiWorkspaceSource).toContain('class="input ai-identity-input"');
+    expect(aiEditorSource).not.toContain('<IconRenameControl');
+    expect(aiEditorSource).toContain('data-testid="ai-display-name"');
+    expect(aiEditorSource).toContain('data-testid="ai-slug-input"');
+    expect(aiEditorSource).toContain('class="ai-identity-row"');
+    expect(aiEditorSource).toContain('class="input ai-identity-input"');
     // Slug input uses the same unified font class as displayName (no mono override)
-    expect(aiWorkspaceSource).not.toMatch(/data-testid="ai-slug-input"[\s\S]{0,120}\bmono\b/);
-    expect(aiWorkspaceSource).not.toMatch(/class="[^"]*\bmono\b[^"]*"[\s\S]{0,240}data-testid="ai-slug-input"/);
-    expect(aiWorkspaceCssSource).toMatch(
+    expect(aiEditorSource).not.toMatch(/data-testid="ai-slug-input"[\s\S]{0,120}\bmono\b/);
+    expect(aiEditorSource).not.toMatch(/class="[^"]*\bmono\b[^"]*"[\s\S]{0,240}data-testid="ai-slug-input"/);
+    expect(aiEditorCssSource).toMatch(
       /\.ai-identity-row\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
     );
-    expect(aiWorkspaceCssSource).toMatch(/\.ai-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)/);
-    expect(aiWorkspaceSource).toContain('ICON_SLUG_CONFLICT');
-    expect(aiWorkspaceSource).toContain('SLUG_HISTORY_CONFIRMATION_REQUIRED');
+    expect(aiEditorCssSource).toMatch(/\.ai-identity-input\s*\{[^}]*font-family:\s*var\(--sans\)/);
+    expect(aiEditorSource).toContain('ICON_SLUG_CONFLICT');
+    expect(aiEditorSource).toContain('SLUG_HISTORY_CONFIRMATION_REQUIRED');
   });
 });
