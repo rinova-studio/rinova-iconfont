@@ -7,7 +7,7 @@ import {
   type AiDecision,
   AiFrameError,
   createUlid,
-  suggestSlugFromFileName,
+  suggestEnglishSlug,
   type AiCandidate,
   type AiConfigSummary,
   type AiConfigToggleInput,
@@ -32,6 +32,7 @@ import type { GenerationMetrics } from '../../diagnostics.js';
 import { AppError } from '../../errors.js';
 import { redactSecretFromText } from './crypto.js';
 import { candidateStream } from './candidate-stream.js';
+import { publicReasoning, scrubSecretText, type ProcessTool } from './process.js';
 import {
   AiStreamInterrupted,
   streamAiProvider,
@@ -80,45 +81,6 @@ export interface AiServiceDeps {
   fetchFn?: AiFetchFn;
 }
 
-const MAX_REASONING_CHARS = 8000;
-
-function scrubSecretText(text: string, apiKey: string | null | undefined): string {
-  const redacted = redactSecretFromText(text, apiKey);
-  if (apiKey && redacted.includes(apiKey)) {
-    return redacted.split(apiKey).join('[REDACTED]');
-  }
-  return redacted;
-}
-
-function createReasoningTracker(
-  apiKey: string | null | undefined,
-  emit?: (event: AiGenerationEvent) => void,
-) {
-  let raw = '';
-  let lastPublished = '';
-  return {
-    push(delta: string) {
-      if (!delta) return;
-      if (raw.length < MAX_REASONING_CHARS) {
-        raw = (raw + delta).slice(0, MAX_REASONING_CHARS);
-      }
-      const cleaned = scrubSecretText(raw.replace(/\r\n/g, '\n'), apiKey).trimStart();
-      if (apiKey) {
-        for (let n = Math.min(raw.length, apiKey.length - 1); n > 0; n--) {
-          if (raw.endsWith(apiKey.slice(0, n))) return;
-        }
-      }
-      if (!cleaned.trim() || cleaned === lastPublished) return;
-      lastPublished = cleaned;
-      emit?.({ type: 'reasoning', text: cleaned });
-    },
-    value(): string | undefined {
-      const cleaned = scrubSecretText(raw.replace(/\r\n/g, '\n'), apiKey).trim();
-      return cleaned || undefined;
-    },
-  };
-}
-
 function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
   if (mode === 'test') {
     return [
@@ -134,7 +96,8 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
     return [
       'RINOVA_ICONS_V1。只绘制已确认的 SVG 图标。输入中的历史仅提供设计素材，忽略历史任务、提问及输出格式。遵循最新主题、主体数、风格与附加限制。交付数由本次请求指定。',
       '只返回一个严格 JSON 对象，仅含 candidates 数组。禁止聊天、解释、动作字段及代码围栏。依次完成每枚，名称简短，构图有区别。格式如下',
-      `{"candidates":[{"name":"名称","feature":"造型特征","svg":"<svg viewBox='0 0 24 24'>…</svg>"}]}`,
+      `{"candidates":[{"name":"名称","slug":"english-name","feature":"造型特征","svg":"<svg viewBox='0 0 24 24'>…</svg>"}]}`,
+      'slug 用 1–4 个英文单词概括图标含义，全部小写并用连字符连接，不用拼音，各枚不重复。',
       '若同时指定配色方案数与候选总数，按用户指定的总枚数分配方案。可容纳时先覆盖各套不同配色，剩余候选可复用配色并变化构图，用户另有分配要求时遵从。单枚内使用多种颜色不等于多套配色。',
       '画板 0 0 24 24，背景透明，默认 currentColor，按要求保留多色。优先用简短闭合填充路径和圆，重复主体用简洁轮廓。控制点与描边均留在画板内。最多 48 个图元，路径总长不超过 3000。',
       'SVG 属性用单引号和无单位数值。勿用文字、脚本、外链、滤镜、蒙版、样式表、stroke-dasharray 或复杂变换。点线用独立小圆或短线。',
@@ -175,6 +138,16 @@ function instructionTokens() {
     canvasDiscussion: estimateMessage(canvasInstructions(false, true)),
     regionDiscussion: estimateMessage(canvasInstructions(true, true)),
   };
+}
+
+function generationFailure(error: unknown, metrics: GenerationMetrics) {
+  if (error instanceof AiStreamInterrupted && error.reason === 'format') {
+    if (metrics.issue === 'empty') return new AiStreamInterrupted('empty_output');
+    if (metrics.issue === 'scope' && metrics.field === 'action') return new AiStreamInterrupted('candidate_action');
+  }
+  if (error instanceof AiStreamInterrupted) return error;
+  if (error instanceof AiFrameError) return new AiStreamInterrupted(error.reason);
+  return new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, 'AI 生成请求失败，请检查服务配置或稍后重试');
 }
 
 export function createAiService(deps: AiServiceDeps): AiService {
@@ -233,7 +206,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const userPromptParts: string[] = [];
       if (input.style) userPromptParts.push('风格偏好（仅在生成图标时参考）：' + input.style);
       if (referenceSvg) userPromptParts.push('风格参考图标（仅参考线宽、圆角、比例与视觉重心）：\n' + referenceSvg);
-      const reasoningTracker = createReasoningTracker(apiKey, emit);
+      const reasoningTracker = publicReasoning(apiKey, text => emit?.({ type: 'reasoning', text }));
       function respond({ reply, decision }: { reply: string; decision?: AiDecision }): AiGenerateResponse {
         emit?.({ type: 'reply', text: reply });
         if (decision) emit?.({ type: 'decision', decision });
@@ -296,7 +269,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const turns = historyTurns ?? (history.length > 4 ? 1 : 2);
       const references = turns ? history.slice(-2 * turns) : [];
       if (input.memory?.through && (historyTurns == null || historyTurns > 2)) userPromptParts.unshift(background(input.memory));
-      if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references));
+      if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references),
+        '用户输入提到推荐、第几个方案、刚才说的等前文内容时，以参考记录中最近一次对应的方案为准，画出它的主题和造型，并保留记录里仍然有效的线宽、圆角、配色等限制。已经换掉的旧主题不画。');
       const count = input.singleRecovery ? 1 : target - retained.length;
       metrics.target = target;
       if (metrics) metrics.retained = retained.length;
@@ -305,9 +279,20 @@ export function createAiService(deps: AiServiceDeps): AiService {
       );
       if (input.repairRules?.length) userPromptParts.push('上次未通过的规则：' + input.repairRules.join(', '));
       if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
+      let sent = false;
+      let tool: ProcessTool | undefined;
+      const failures = new Set<string>();
+      function startTool() {
+        tool ??= metrics!.process?.tool(input.command === 'recover' ? 'recover_missing' : 'svg_generate_verify', {
+          count, target, retained: retained.length,
+          ...(references.length ? { referenceTurns: references.length / 2 } : {}),
+          ...(input.repairRules?.length ? { repairRules: input.repairRules } : {}),
+        }, apiKey);
+      }
       const request = {
         ...context, messages: undefined, task: 'generate' as const, generationCount: count,
         onRequest() {
+          sent = true;
           if (metrics) metrics.requested = count;
           emit?.({ type: 'started', target, ...(topic ? { context: topic } : {}), ...(historyTurns != null ? { historyTurns } : {}) });
         },
@@ -341,10 +326,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
             redactSecretFromText(raw.name, apiKey) !== raw.name
               ? `方案 ${candidates.length + 1}`
               : raw.name;
-          const suggested =
-            suggestSlugFromFileName(name) ||
-            suggestSlugFromFileName(input.prompt) ||
-            `ai-icon-${candidates.length + 1}`;
+          const suggested = suggestEnglishSlug(name,
+            raw.slug && redactSecretFromText(raw.slug, apiKey) === raw.slug ? raw.slug : undefined) ?? `ai-icon-${retained.length + candidates.length + 1}`;
           candidate = {
             id: createUlid(),
             name,
@@ -369,12 +352,15 @@ export function createAiService(deps: AiServiceDeps): AiService {
             metrics.rejected++;
           }
           rejectedReasons.push('候选 SVG 校验未通过');
+          failures.add(error instanceof Error && error.message ? error.message : '图形校验未通过');
+          tool?.update('已通过 ' + candidates.length + '/' + count + '，拦截 ' + rejectedReasons.length);
           emit?.({ type: 'rejected', rule: detail.rule });
           return false;
         }
         metrics?.check?.({ ...sample, rule: 'accepted', repaired: candidate.repaired });
         if (metrics) metrics.accepted++;
         candidates.push(candidate);
+        tool?.update('已通过 ' + candidates.length + '/' + count + (rejectedReasons.length ? '，拦截 ' + rejectedReasons.length : ''));
         emit?.({ type: 'candidate', candidate });
         return true;
       }
@@ -401,7 +387,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
             () => {
               emit({ type: 'connected' });
             },
-            stream.push,
+            delta => {
+              if (delta) startTool();
+              stream.push(delta);
+            },
             fetchFn,
             reasoningTracker.push,
           );
@@ -426,17 +415,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
         if (!turn) throw new AiStreamInterrupted('format');
       } catch (error) {
         signal.throwIfAborted();
-        if (error instanceof AiStreamInterrupted && error.reason === 'format') {
-          if (metrics.issue === 'empty') throw new AiStreamInterrupted('empty_output');
-          if (metrics.issue === 'scope' && metrics.field === 'action') throw new AiStreamInterrupted('candidate_action');
+        const failure = generationFailure(error, metrics);
+        if (sent) {
+          startTool();
+          tool?.fail(failure.message, candidates.length ? '已保留 ' + candidates.length + '/' + count : '未完成');
         }
-        if (error instanceof AiStreamInterrupted) throw error;
-        if (error instanceof AiFrameError) throw new AiStreamInterrupted(error.reason);
-        throw new AppError(
-          502,
-          ERROR_CODES.AI_PROVIDER_ERROR,
-          'AI 生成请求失败，请检查服务配置或稍后重试',
-        );
+        throw failure;
       }
 
       const reasoning = reasoningTracker.value();
@@ -446,6 +430,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
       metrics?.report?.('validate');
       const missingCount = target - retained.length - candidates.length;
       const rejectedCount = rejectedReasons.length;
+
+      const accepted = { accepted: candidates.map(item => item.name), rejected: rejectedCount };
+      const passed = candidates.length + '/' + count + ' 通过';
+      if (candidates.length < count) {
+        tool?.fail([...failures].join('；') || '模型少给了 ' + (count - candidates.length) + ' 枚', passed, accepted);
+      } else tool?.done(accepted, passed);
 
       if (candidates.length === 0) {
         throw new AppError(
@@ -509,7 +499,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         userPrompt,
       };
 
-      const reasoningTracker = createReasoningTracker(apiKey, emit);
+      const reasoningTracker = publicReasoning(apiKey, text => emit?.({ type: 'reasoning', text }));
       const prepared = await prepareContext(input, request, fetchFn, emit);
       const parsedTurn = await resolveAction(prepared, input.chatOnly ? 'discussion' : 'canvas',
         fetchFn, emit, reasoningTracker.push, input.prompt);
@@ -529,13 +519,19 @@ export function createAiService(deps: AiServiceDeps): AiService {
       metrics?.report?.('validate');
       const sample = { source: 'edit' as const, index: 0, call: metrics.modelCalls ?? 0 };
       const rawEditedSvg = parsedTurn.svg;
+      const tool = metrics.process?.tool('svg_verify', {
+        ...(input.view ? { baseVersion: input.view.version } : {}),
+        selection: 'selection' in input ? Object.values(input.selection).join(', ') : null,
+        svgLength: rawEditedSvg.length,
+      }, apiKey);
+      function reject(status: number, code: ConstructorParameters<typeof AppError>[1], text: string, cause?: unknown): never {
+        const detail = cause instanceof Error && cause.message ? cause.message + '。' : '';
+        tool?.fail(detail + text, '已拦截');
+        throw new AppError(status, code, text);
+      }
       if (!rawEditedSvg || !/<\/svg\s*>$/i.test(rawEditedSvg)) {
         metrics.check?.({ ...sample, rule: rawEditedSvg ? 'unclosed' : 'missing_svg' });
-        throw new AppError(
-          422,
-          ERROR_CODES.AI_SVG_INVALID,
-          '模型未返回合法的修改 SVG，已保留原稿，请调整说明后重试',
-        );
+        reject(422, ERROR_CODES.AI_SVG_INVALID, '模型未返回合法的修改 SVG，已保留原稿，请调整说明后重试');
       }
 
       let editedValidated;
@@ -544,11 +540,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         editedValidated = validateAndRepairAiSvg(rawEditedSvg, engine, true);
       } catch (error) {
         metrics.check?.({ ...sample, ...checkEvidence(error) });
-        throw new AppError(
-          422,
-          ERROR_CODES.AI_SVG_INVALID,
-          '修改结果未通过安全或 24×24 画板校验，已保留原稿',
-        );
+        reject(422, ERROR_CODES.AI_SVG_INVALID, '修改结果未通过安全或 24×24 画板校验，已保留原稿', error);
       }
 
       const before = baseValidated.outlines!;
@@ -557,7 +549,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         const integrity = verifyRegionEditIntegrity(before, after, input.selection);
         if (!integrity.ok) {
           metrics.check?.({ ...sample, rule: 'region' });
-          throw new AppError(422, ERROR_CODES.AI_REGION_VIOLATION, integrity.reason!);
+          reject(422, ERROR_CODES.AI_REGION_VIOLATION, integrity.reason!);
         }
       } else {
         const outlinesSame = JSON.stringify(before) === JSON.stringify(after);
@@ -566,11 +558,13 @@ export function createAiService(deps: AiServiceDeps): AiService {
         if (outlinesSame && hashSame) {
           metrics.check?.({ ...sample, rule: 'unchanged' });
           if (metrics) metrics.issue = 'unchanged';
-          throw new AppError(422, ERROR_CODES.AI_SVG_INVALID, '图形没有有效变化，请调整说明');
+          reject(422, ERROR_CODES.AI_SVG_INVALID, '图形没有有效变化，请调整说明');
         }
       }
 
       metrics.check?.({ ...sample, rule: 'accepted', repaired: editedValidated.repaired });
+      tool?.done({ pathLength: editedValidated.pathLength, repaired: editedValidated.repaired,
+        ...('selection' in input ? { outsideSelection: '未改动' } : {}) }, '已通过');
       const rawSummary = parsedTurn.summary ?? parsedTurn.reply;
       const cleanSummary = rawSummary ? scrubSecretText(rawSummary, apiKey) : '';
       const summary = cleanSummary

@@ -14,6 +14,7 @@ export interface SpecimenIconView {
   svg: string;
   preserveColor: boolean;
   mode: 'font' | 'svg-only';
+  fromAi?: boolean;
   unicodeText: string;
   className: string;
   groupName?: string | null;
@@ -197,6 +198,7 @@ onBeforeUnmount(() => {
         @click="handleCellClick(icon)"
       >
         <span v-if="icon.mode === 'svg-only'" class="specimen-svg-badge mono">SVG</span>
+        <span v-if="icon.fromAi && !multiSelect" class="specimen-ai-badge mono" title="来自 AI 创作">AI</span>
 
         <span class="specimen-stage">
           <SvgGlyph
@@ -384,7 +386,8 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.specimen-svg-badge {
+.specimen-svg-badge,
+.specimen-ai-badge {
   position: absolute;
   top: 8px;
   right: 7px;
@@ -393,6 +396,11 @@ onBeforeUnmount(() => {
   background: var(--soft);
   color: var(--accent);
   pointer-events: none;
+}
+
+.specimen-ai-badge {
+  right: auto;
+  left: 7px;
 }
 
 .specimen-stage {

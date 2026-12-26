@@ -601,6 +601,22 @@ export function suggestSlugFromFileName(fileName: string): string | null {
   return normalizeSlugParts(translateFileNameBase(base));
 }
 
+// AI 候选的标识只用英文。优先采用模型给出的英文名，它其实是拼音或不合规时再查图标词典。
+// 词典没有完全覆盖名称时返回 null，不拿拼音拼凑。
+export function suggestEnglishSlug(name: string, proposed?: string): string | null {
+  const given = proposed?.trim().toLowerCase() ?? '';
+  const spelled = pinyin(name, { toneType: 'none', separator: '', type: 'string' }).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isPinyin = [...name].some(isCjkCharacter) && given.replace(/-/g, '') === spelled;
+  if (given.length <= 40 && !isPinyin && iconSlugSchema.safeParse(given).success) return given;
+  const base = name.trim();
+  for (let index = 0; index < base.length;) {
+    const match = matchDictionaryAt(base, index);
+    if (!match && isCjkCharacter(base[index]!)) return null;
+    index += match?.[0].length ?? 1;
+  }
+  return normalizeSlugParts(translateFileNameBase(base));
+}
+
 const UNICODE_PREFIXED_PATTERN = /^(?:u\+|0x|\\u|\\x|\\|&#x)([0-9a-f]{4,6});?$/i;
 const UNICODE_BARE_HEX_PATTERN = /^[0-9a-f]{4,6}$/i;
 const UNICODE_BARE_DECIMAL_PATTERN = /^\d{4,7}$/;

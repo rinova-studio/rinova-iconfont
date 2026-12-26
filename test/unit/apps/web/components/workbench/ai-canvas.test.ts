@@ -183,18 +183,20 @@ it('各候选单独维护显示名称与英文标识且保留初始值作为回�
   expect(item.suggestedSlug).toBe('circle');
 });
 
+const tool = (id: string) => ({ id, type: 'process' as const,
+  process: { id, kind: 'tool' as const, state: 'done' as const, title: '候选生成与图形校验', tool: 'svg_generate_verify' as const } });
+
 it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对话上下文且不影响撤销栈', () => {
   const preTurns = [
     {
       id: 'pre-1',
       kind: 'chat' as const,
       prompt: '聊聊天气图标的配色',
-      reasoning: '先给出色彩建议并询问是否生成。',
       reply: '可以用暖橙搭配明黄，需要现在生成吗？',
     },
   ];
   const w = workspace(item, DEFAULT_TRANSFORM, '好，生成吧', {
-    reasoning: '按确认方案绘制初稿。',
+    blocks: [tool('p1')],
     reply: '已生成初稿。',
   });
   appendChatTurn(w, {
@@ -202,13 +204,12 @@ it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对�
     reply: '可以在外圈加深蓝描边，需要现在修改吗？',
   });
   revise(w, '按这个改', '已增加深蓝外圈', item.svg.replace('r="6"', 'r="7"'), {
-    reasoning: '保留中心圆并新增外圈颜色。',
+    blocks: [tool('p2')],
     reply: '已添加深蓝外圈并保留透明背景。',
   });
 
   expect(w.entries.map((e) => e.kind)).toEqual(['revision', 'chat', 'revision']);
-  expect(w.versions[0]?.reasoning).toBe('按确认方案绘制初稿。');
-  expect(w.versions[1]?.reasoning).toBe('保留中心圆并新增外圈颜色。');
+  expect(w.versions.map(v => v.blocks?.[0]?.id)).toEqual(['p1', 'p2']);
 
   const messages = buildConversationMessages(preTurns, w);
   expect(messages).toEqual([
@@ -278,13 +279,13 @@ it('待确认图形可以接着讨论和修改，接受时只提交最终预览�
   appendChatTurn(w, { prompt: '这个尺寸合适吗？', reply: '可以继续放大一点' });
   expect(w.versions).toHaveLength(1);
   expect(render(w.current)).toBe(item.svg);
-  const next = previewEdit(w, first.svg.replace('r="4"', 'r="5"'), '稍微放大', '改为中圆', '中圆。', '公开摘要');
+  const next = previewEdit(w, first.svg.replace('r="4"', 'r="5"'), '稍微放大', '改为中圆', { reply: '中圆。', blocks: [tool('p1')], choice: true });
   appendChatTurn(w, { prompt: '聊聊配色', reply: '橙色' });
   w.draft = '尚未发送';
   expect(buildConversationMessages([], w).at(-1)?.content).toBe('橙色');
   resolvePreview(w, next, true);
   expect(w.versions).toHaveLength(2);
-  expect(w.versions[1]).toMatchObject({ parent: 1, prompt: '稍微放大', reply: '中圆。', reasoning: '公开摘要' });
+  expect(w.versions[1]).toMatchObject({ parent: 1, prompt: '稍微放大', reply: '中圆。', choice: true, blocks: [{ id: 'p1' }] });
   expect(w.entries.at(-1)).toMatchObject({ kind: 'chat', prompt: '聊聊配色' });
   expect(render(w.current)).toContain('r="5"');
   expect(w.draft).toBe('尚未发送');
@@ -298,7 +299,7 @@ it('连续预览仅在接受后切换说明与配色，放弃及恢复按实际�
   const svg = '<svg viewBox="0 0 24 24"><path fill="#2563EB" d="M2 14Q12 0 22 14Z"/><circle fill="#FACC15" cx="12" cy="19" r="2"/></svg>';
   const w = workspace({ ...item, svg, name: '蓝雨伞', feature: '蓝伞黄雨' });
   const purple = previewEdit(w, svg.replace('#2563EB', '#8233CC'), '改伞', '紫色伞面');
-  const pink = previewEdit(w, purple.svg.replace('#FACC15', '#FF4477'), '再改雨', '粉色雨滴', undefined, undefined, purple);
+  const pink = previewEdit(w, purple.svg.replace('#FACC15', '#FF4477'), '再改雨', '粉色雨滴', undefined, purple);
   expect(versionFeature(w)).toBe('蓝伞黄雨');
   resolvePreview(w, pink, true);
   expect(revisionTitle(w.versions[1]!)).toBe('紫色伞面 · 粉色雨滴');
@@ -310,4 +311,21 @@ it('连续预览仅在接受后切换说明与配色，放弃及恢复按实际�
   restoreVersion(w, 2);
   expect(w.current.svg).toBe(pink.svg);
   expect(versionFeature(w)).not.toContain('蓝');
+});
+
+it('放弃修改只在正文末尾注明，过程记录和先后顺序不变', () => {
+  const w = workspace(item);
+  const blocks = [{ id: 't1', type: 'text' as const, text: '改成小圆。' }, tool('p1')];
+  const preview = previewEdit(w, item.svg.replace('r="6"', 'r="4"'), '缩小', '小圆', { reply: '改成小圆。', blocks });
+  resolvePreview(w, preview, false);
+  expect(preview.turn.reply).toBe('改成小圆。（已放弃）');
+  expect(preview.turn.blocks).toEqual([{ ...blocks[0], text: '改成小圆。（已放弃）' }, blocks[1]]);
+  expect(blocks[0]).toHaveProperty('text', '改成小圆。');
+});
+
+it('没有生效的提问留在对话里回看，不进入后续上下文', () => {
+  const w = workspace(item, undefined, '画个圆形');
+  w.entries.push({ id: 'failed-1', kind: 'chat', prompt: '把圆切成两半', reply: '', outcome: 'failed', blocks: [tool('p1')] });
+  expect(buildConversationMessages([], w).map(m => m.content)).toEqual(['画个圆形', '初稿']);
+  expect(w.entries).toHaveLength(2);
 });

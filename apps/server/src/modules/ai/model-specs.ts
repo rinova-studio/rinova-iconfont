@@ -1,6 +1,6 @@
-import type { AiChoice } from '@rinova/shared';
+import { reasoningEffortSchema, type AiChoice } from '@rinova/shared';
 import snapshot from './model-specs.json' with { type: 'json' };
-import { modelLimits } from './budget.js';
+import { modelLimits, reasoningReserve } from './budget.js';
 import type { AiCompletionRequest } from './provider.js';
 
 type Connection = Pick<AiCompletionRequest, 'provider' | 'model' | 'baseUrl'>;
@@ -31,6 +31,12 @@ for (const [provider, url, groups] of snapshot.providers as Row[]) {
       if (publishers.get(provider)?.some(prefix => id.startsWith(prefix))) index(originals, id, spec);
     }
   }
+}
+
+export function reasoningReserves(req: Connection): AiChoice['reasoningReserve'] {
+  const limits = modelLimits(req);
+  return Object.fromEntries((['default', ...reasoningEffortSchema.options] as const)
+    .map(effort => [effort, reasoningReserve(req, effort, limits)])) as NonNullable<AiChoice['reasoningReserve']>;
 }
 
 // 目录不能改变渠道硬限额、出站参数或价格。配置的窗口始终优先。

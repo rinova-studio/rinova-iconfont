@@ -23,3 +23,4 @@ export const APP_VERSION = '1.1.0';
 export * from './ai-debug.js';
 export * from './ai-stream.js';
 export * from './ai-intent.js';
+export * from './ai-process.js';

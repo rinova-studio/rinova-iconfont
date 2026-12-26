@@ -273,6 +273,7 @@ export type AiChatMessage = z.infer<typeof aiChatMessageSchema>;
 
 export const aiGenerateSchema = z.object({
   memory: aiMemorySchema.optional(),
+  process: z.boolean().optional(),
   debug: z.boolean().optional(),
   debugOutput: z.boolean().optional(),
   modelKey: z.string().min(1).optional(),
@@ -342,6 +343,7 @@ export type AiRegionSelection = z.infer<typeof aiRegionSelectionSchema>;
 export const aiEditRegionSchema = z.object({
   view: aiViewSchema.optional(),
   memory: aiMemorySchema.optional(),
+  process: z.boolean().optional(),
   debug: z.boolean().optional(),
   debugOutput: z.boolean().optional(),
   chatOnly: z.boolean().optional(),
@@ -398,6 +400,7 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
 
 export interface AiChoice {
   instructionTokens?: Record<'create' | 'canvas' | 'region' | 'discussion' | 'canvasDiscussion' | 'regionDiscussion', number>;
+  reasoningReserve?: Record<ReasoningEffort | 'default', number>;
   contextLimit?: number;
   contextReference?: {
     provider: string; context: number; output?: number; updated?: string;

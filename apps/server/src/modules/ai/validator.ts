@@ -27,6 +27,7 @@ const DANGEROUS_PATTERNS: RegExp[] = [
 
 export interface RawAiCandidate {
   feature?: string;
+  slug?: string;
   name: string;
   svg: string;
 }
@@ -114,7 +115,7 @@ function readCandidates(record: Record<string, unknown>, preserveInvalid: boolea
       !hasDangerousMarkup(obj.feature)
         ? obj.feature.trim()
         : undefined;
-    result.push({ name, feature, svg: obj.svg.trim() });
+    result.push({ name, feature, slug: typeof obj.slug === 'string' ? obj.slug : undefined, svg: obj.svg.trim() });
   }
   return result;
 }

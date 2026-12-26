@@ -16,6 +16,7 @@ import {
   parseUnicodeQuery,
   replaceIconSchema,
   suggestDisplayNameFromFileName,
+  suggestEnglishSlug,
   suggestSlugFromFileName,
   transformIconSchema,
   updateIconSchema,
@@ -264,5 +265,26 @@ describe('batch selection and operation schemas', () => {
         variant: 'raw',
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('suggestEnglishSlug', () => {
+  it('优先采用模型给出的合规英文名，并统一成小写', () => {
+    expect(suggestEnglishSlug('暖阳初升', ' Rising-Sun ')).toBe('rising-sun');
+    expect(suggestEnglishSlug('Moon', 'crescent-moon')).toBe('crescent-moon');
+  });
+
+  it('英文名其实是拼音、过长或不合规时改查词典', () => {
+    for (const proposed of ['sou-suo', 'sousuo', 'so_1', 'a'.repeat(41), '', undefined]) {
+      expect(suggestEnglishSlug('搜索', proposed)).toBe('search');
+    }
+    expect(suggestEnglishSlug('用户管理')).toBe('user-management');
+  });
+
+  it('词典没有完全覆盖时留空，不混入拼音', () => {
+    expect(suggestEnglishSlug('云下载')).toBe('cloud-download');
+    expect(suggestEnglishSlug('云朵下载')).toBeNull();
+    expect(suggestEnglishSlug('指南针', 'zhi-nan-zhen')).toBeNull();
+    expect(suggestEnglishSlug('星河入口', 'xing-he-ru-kou')).toBeNull();
   });
 });

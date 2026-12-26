@@ -38,18 +38,20 @@ const discussion = { reply, options: labels.optional() };
 
 export const aiQuantitySchema = z.enum(['explicit_candidates', 'subjects', 'dimensions', 'colors',
   'history', 'recommendation', 'default', 'ambiguous', 'conflict', 'unspecified', 'other']);
-export const aiCountReviewSchema = z.object({
+const countEvidence = z.object({
   quantity: aiQuantitySchema,
   count: z.number().finite().nullable(),
   currentUserConfirmed: z.boolean(),
 }).strict();
+// selfContained 表示只看最新消息就知道要画什么。为 false 时出图必须带上前文。
+export const aiCountReviewSchema = countEvidence.extend({ selfContained: z.boolean().optional() }).strict();
 export const aiActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('respond') }).strict(),
   z.object({ action: z.literal('reply'), ...discussion }).strict(),
   z.object({ action: z.literal('clarify'), ...discussion }).strict(),
   z.object({ action: z.literal('unsupported'), reply: reply.optional() }).strict(),
   z.object({ action: z.literal('ask_count'), historyTurns, context: aiTopicSchema.optional(), quantity: aiQuantitySchema.optional(), reply: reply.optional() }).strict(),
-  aiCountReviewSchema.partial().extend({ action: z.literal('generate'), historyTurns, context: aiTopicSchema.optional() }).strict(),
+  countEvidence.partial().extend({ action: z.literal('generate'), historyTurns, context: aiTopicSchema.optional() }).strict(),
   z.object({ action: z.literal('edit'), svg: z.string().trim().min(1).max(65536),
     reply: reply.optional(), summary: reply.optional() }).strict(),
 ]);

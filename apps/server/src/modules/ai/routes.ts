@@ -19,6 +19,7 @@ import type { FastifyInstance } from 'fastify';
 import { AppError } from '../../errors.js';
 import { AiStreamInterrupted } from './provider.js';
 import { createOutputInspector } from './debug-output.js';
+import { createProcessLog } from './process.js';
 import { parseInput } from '../../validation.js';
 import type { AiService } from './service.js';
 
@@ -98,8 +99,18 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       let writer: ReadableStreamDefaultController<UIMessageChunk> | undefined;
       let piping: Promise<void> | undefined;
       let text = '';
+      // 正文可能被后来的思考或工具记录隔开，隔开后另起一段，保持实际先后。
+      let textParts = 0;
+      let textId: string | undefined;
+      const shown = new Set<string>();
+      function endText() {
+        if (textId) writer!.enqueue({ type: 'text-end', id: textId });
+        textId = undefined;
+      }
       function send(event: AiGenerationEvent) {
         if (signal.aborted || response.destroyed) return;
+        // 过程记录已带上同一份公开说明，不再重复发送。
+        if (event.type === 'reasoning' && metrics.process) return;
         if (!writer) {
           const stream = new ReadableStream<UIMessageChunk>({ start(c) { writer = c; } });
           reply.hijack();
@@ -120,15 +131,24 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             throw new AiStreamInterrupted('format');
           }
           if (event.text === text) return;
-          if (!text) writer!.enqueue({ type: 'text-start', id: 'reply' });
-          writer!.enqueue({ type: 'text-delta', id: 'reply', delta: event.text.slice(text.length) });
+          if (!textId) {
+            textId = textParts++ ? 'reply-' + textParts : 'reply';
+            writer!.enqueue({ type: 'text-start', id: textId });
+          }
+          writer!.enqueue({ type: 'text-delta', id: textId, delta: event.text.slice(text.length) });
           text = event.text;
         } else if (event.type === 'error' || event.type === 'done') {
-          if (text) writer!.enqueue({ type: 'text-end', id: 'reply' });
+          endText();
           writer!.enqueue(event.type === 'error' ? { type: 'error', errorText: event.code } :
             { type: 'finish', finishReason: 'stop', messageMetadata: event });
         } else {
+          if (event.type === 'process' && !shown.has(event.process.id)) {
+            shown.add(event.process.id);
+            // 代码块还没写完时不拆开，否则两段都无法正常显示。
+            if ((text.match(/^\s*(?:```|~~~)/gm)?.length ?? 0) % 2 === 0) endText();
+          }
           const id = event.type === 'candidate' ? event.candidate.id :
+            event.type === 'process' ? 'process-' + event.process.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
           const transient = event.type.startsWith('debug') || ['usage', 'memory', 'progress', 'compressing'].includes(event.type);
           writer!.enqueue({ type: 'data-rinova', id, data: event, transient: transient || undefined });
@@ -140,8 +160,9 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
       if (streaming && input.memory) {
         metrics.usage = usage => send({ type: 'usage', usage });
-        metrics.progress = elapsed => send({ type: 'progress', elapsed });
+        metrics.progress = (elapsed, writing) => send({ type: 'progress', elapsed, writing });
       }
+      if (streaming && input.process) metrics.process = createProcessLog(process => send({ type: 'process', process }));
       if (streaming && input.debug) {
         const start = performance.now();
         if (input.debugOutput) {
@@ -203,6 +224,13 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         if (code === 'format' && !metrics.issue) metrics.issue = 'frame';
         if (code === 'region_violation') metrics.issue = 'region';
         if (code === 'invalid' && !metrics.issue) metrics.issue = 'svg_check';
+        const reason = error instanceof AppError ? error.message : '本次请求未完成';
+        if (writer && code === 'context_limit' && metrics.limitSource === 'context_plan') {
+          metrics.process?.tool('budget_preflight', { estimatedInput: metrics.estimatedInput ?? null,
+            reserve: (metrics.estimatedBody ?? 0) + (metrics.estimatedReasoning ?? 0), capacity: metrics.contextLimit ?? null }, null)
+            .fail(reason, '已阻断');
+        }
+        metrics.process?.close(reason);
         metrics.report?.('result');
         request.logGeneration?.(writer ? code : 'request_failed', metrics);
         if (!writer && blocked && error instanceof AppError) {

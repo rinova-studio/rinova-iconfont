@@ -276,6 +276,7 @@ const specimenItems = computed<SpecimenIconView[]>(() =>
       unicodeText: icon.mode === 'svg-only' ? 'SVG' : formatUnicode(icon.unicode),
       className: `${prefix.value}${icon.slug}`,
       mode: icon.mode,
+      fromAi: icon.sourceMeta?.kind === 'ai',
       scale: 100,
       offsetX: 0,
       offsetY: 0,
@@ -1856,7 +1857,7 @@ onBeforeUnmount(() => {
     <!-- 3-branch Unsaved Leave Guard Modal -->
     <RModal
       :open="unsavedGuardOpen"
-      title="保留本次修改？"
+      :title="aiHasUnsaved ? '确定离开 AI 创作？' : '保留本次修改？'"
       size="sm"
       @close="guardStay"
     >
@@ -1871,8 +1872,8 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <template #footer>
-        <RButton @click="guardStay">留在此页</RButton>
-        <RButton variant="danger" @click="guardDiscardAndProceed">放弃修改</RButton>
+        <RButton @click="guardStay">{{ aiHasUnsaved ? '继续创作' : '留在此页' }}</RButton>
+        <RButton variant="danger" @click="guardDiscardAndProceed">{{ aiHasUnsaved ? '放弃并离开' : '放弃修改' }}</RButton>
         <RButton
           v-if="canSaveFromGuard"
           variant="primary"

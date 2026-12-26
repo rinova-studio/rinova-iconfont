@@ -1,4 +1,4 @@
-import { aiUsageSchema, aiMemorySchema, aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
+import { aiProcessSchema, aiUsageSchema, aiMemorySchema, aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -11,6 +11,7 @@ import type {
   AiConfigUpdateInput,
   AiGenerationEvent,
   AiGenerationError,
+  AiProcess,
   AiChatMessage,
   AiListModelsInput,
   AiListModelsResponse,
@@ -30,14 +31,14 @@ export const generationErrors: Record<AiGenerationError, string> = {
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力。',
   rate_limit: '模型服务限流，请稍后再试。',
   balance: '模型服务提示账户余额不足，请检查账户后再试。',
-  context_limit: '上下文空间不足，请缩短对话或换用上下文更大的模型。',
+  context_limit: '上下文超出模型容量，本次未能完成。可换用容量更大的模型、降低推理强度，或开始新创作。',
   incomplete: '候选不足，已通过校验的方案仍可使用。',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   output_limit: '模型已达到输出上限，请简化描述或更换模型后重试',
   format: '模型回复格式不完整或无法解析，请重试',
   interrupted: '模型连接中断，请稍后重试',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',
-  region_violation: '修改超出了选区或无法确认框外一致，原图已保留。请重新框选完整图形。',
+  region_violation: '修改超出了选区或无法确认框外一致，原图已保留。请框选完整图形，并比要改的部分外扩 1–2 格。',
   provider: '模型服务返回错误，请检查配置或稍后重试',
 };
 
@@ -45,7 +46,7 @@ type Final = Extract<AiGenerationEvent, { type: 'done' }>;
 const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('usage'), usage: aiUsageSchema }).strict(),
   z.object({ type: z.literal('compressing') }).strict(),
-  z.object({ type: z.literal('progress'), elapsed: z.number().int().nonnegative() }).strict(),
+  z.object({ type: z.literal('progress'), elapsed: z.number().int().nonnegative(), writing: z.boolean().optional() }).strict(),
   z.object({ type: z.literal('memory'), memory: aiMemorySchema, drop: z.number().int().min(2).max(16).multipleOf(2) }).strict(),
   z.object({ type: z.literal('rechecking') }),
   z.object({ type: z.literal('debug-request'), request: aiDebugRequestSchema }).strict(),
@@ -58,7 +59,7 @@ const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('candidates') }),
   z.object({ type: z.literal('rejected'), rule: svgRuleSchema.optional() }),
   z.object({ type: z.literal('concept'), text: z.string() }),
-  z.object({ type: z.literal('reasoning'), text: z.string() }),
+  z.object({ type: z.literal('process'), process: aiProcessSchema }).strict(),
   z.object({ type: z.literal('decision'), decision: aiDecisionSchema }),
   z.object({ type: z.literal('candidate'), candidate: z.object({
     id: z.string().min(1), name: z.string().min(1), svg: z.string().min(1), suggestedSlug: z.string(),
@@ -71,6 +72,21 @@ type Message = UIMessage<Final, { rinova: z.infer<typeof partSchema> }>;
 export function messageText(message?: Message) {
   return message?.role === 'assistant' ?
     message.parts.map(part => part.type === 'text' ? part.text : '').join('') : '';
+}
+
+// 正文与思考、工具记录按到达顺序排列。消息片段只追加不移动，片段位置可作稳定编号。
+export type TurnBlock =
+  | { id: string; type: 'text'; text: string }
+  | { id: string; type: 'process'; process: AiProcess; since?: number };
+
+export function messageBlocks(message?: Message): TurnBlock[] {
+  if (message?.role !== 'assistant') return [];
+  return message.parts.flatMap((part, index): TurnBlock[] => {
+    const id = message.id + '-' + index;
+    if (part.type === 'text') return part.text.trim() ? [{ id, type: 'text', text: part.text }] : [];
+    if (part.type !== 'data-rinova' || part.data.type !== 'process') return [];
+    return [{ id, type: 'process', process: part.data.process }];
+  });
 }
 
 // SDK 负责发送、解析 UI 消息流和维护消息。平台只提供历史快照、鉴权与业务数据映射。

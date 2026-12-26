@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {
   DEFAULT_TRANSFORM,
+  canvasPrompt,
+  outputReserve,
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
   type SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { estimateContext, contextStore, recentMessages, type ConversationContext } from './ai-context';
+import { contextMeter, estimateContext, contextStore, recentMessages, type ConversationContext } from './ai-context';
 import AiDebugPanel from './AiDebugPanel.vue';
 import { useRouter } from 'vue-router';
 import { availableSlug, exitCandidateMulti, pickCandidate } from './ai-selection';
@@ -18,7 +20,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { isMulticolorAiSvg } from '../../utils/svg';
-import { shouldCloseOverlayOnEscape } from '../base/escape-guard';
+import { hasActivePopperLayer, shouldCloseOverlayOnEscape } from '../base/escape-guard';
 import AppIcon from '../base/AppIcon.vue';
 import BrandPlateIllustration from '../base/BrandPlateIllustration.vue';
 import RCheckbox from '../base/RCheckbox.vue';
@@ -39,7 +41,7 @@ import {
   resolveIconDisplayName,
   validateIconSlugEdit,
 } from './icon-rename';
-import { effortOptions } from './reasoning-effort';
+import { effortOptions, validEffort } from './reasoning-effort';
 import {
   appendChatTurn,
   buildConversationMessages,
@@ -85,7 +87,7 @@ const retainedConcept = ref('');
 const sessionTurns = ref<ChatTurn[]>([]),
   pendingBatchTurns = ref<ChatTurn[]>([]);
 const activePrompt = ref(''),
-  liveReasoning = ref(''),
+  activeChoice = ref(false),
   liveReply = ref(''),
   createdInTurn = ref(false);
 const visiblePreTurns = computed(() =>
@@ -167,6 +169,7 @@ const {
   setEffort,
   submit,
   debug, logs, submitted, clearLogs,
+  blocks, takeBlocks, failure,
   pending: pendingRequest, decision, clearQuestion, recovery, progress, phase, resetTurn,
   stop,
   cancel,
@@ -174,15 +177,6 @@ const {
   (event) => {
     if (event.type === 'memory' && requestContext) requestContext.memory = event.memory;
     if (event.type === 'concept' && !recovering.value) concept.value = event.text;
-    if (event.type === 'reasoning') {
-      liveReasoning.value = event.text;
-      if (createdInTurn.value) {
-        for (const w of items.value.slice(turnStart)) {
-          if (w.versions[0]) w.versions[0].reasoning = event.text;
-        }
-      }
-      return;
-    }
     if (event.type === 'reply') {
       liveReply.value = event.text;
       if (createdInTurn.value) {
@@ -195,7 +189,6 @@ const {
     if (event.type === 'done') {
       if (createdInTurn.value) {
         activePrompt.value = '';
-        liveReasoning.value = '';
         liveReply.value = '';
       }
       return;
@@ -223,10 +216,7 @@ const {
         event.candidate,
         DEFAULT_TRANSFORM,
         activePrompt.value || description.value.trim(),
-        {
-          reasoning: liveReasoning.value || undefined,
-          reply: liveReply.value || undefined,
-        },
+        { reply: liveReply.value, blocks: blocks.value, choice: activeChoice.value },
       ),
     );
     contextFor(items.value.at(-1)!, requestContext);
@@ -240,63 +230,77 @@ const {
   },
   (svg, text) => {
     if (!subject.value) return;
-    proposal.value = previewEdit(subject.value, svg, activePrompt.value, text, liveReply.value, liveReasoning.value, proposal.value);
-    activePrompt.value = liveReasoning.value = liveReply.value = '';
+    proposal.value = previewEdit(subject.value, svg, activePrompt.value, text,
+      { reply: liveReply.value, blocks: takeBlocks(), choice: activeChoice.value }, proposal.value);
+    activePrompt.value = liveReply.value = '';
     mobileTab.value = 'canvas';
     showCanvas();
     original.value = false;
   },
-  (replyText, reasoningText) => {
-    const promptText = activePrompt.value || draft.value.trim();
-    const finalReasoning = reasoningText || liveReasoning.value || undefined;
-    if (partial.value && partial.value.prompt === promptText) {
-      Object.assign(partial.value, { reply: replyText, reasoning: finalReasoning, incomplete: false });
+  (reply) => {
+    const prompt = activePrompt.value || draft.value.trim();
+    const turn = { prompt, reply, blocks: takeBlocks(), choice: activeChoice.value || undefined };
+    if (partial.value?.prompt === prompt) {
+      Object.assign(partial.value, turn, { incomplete: false, outcome: undefined });
     } else if (subject.value) {
-      appendChatTurn(subject.value, {
-        prompt: promptText,
-        reasoning: finalReasoning,
-        reply: replyText,
-      });
+      appendChatTurn(subject.value, turn);
     } else {
-      const list = previous.value ? pendingBatchTurns.value : sessionTurns.value;
-      list.push({
-        id: `turn-${list.length + 1}-${Date.now()}`,
-        kind: 'chat',
-        prompt: promptText,
-        ...(finalReasoning ? { reasoning: finalReasoning } : {}),
-        reply: replyText,
-      });
+      const list = visiblePreTurns.value;
+      list.push({ id: `turn-${list.length + 1}-${Date.now()}`, kind: 'chat', ...turn });
     }
     activePrompt.value = '';
-    liveReasoning.value = '';
     liveReply.value = '';
     createdInTurn.value = false;
   },
 );
+function createdTurns() {
+  return items.value.slice(turnStart).flatMap(w => w.versions[0] ?? []);
+}
+watch(blocks, value => {
+  if (createdInTurn.value) for (const turn of createdTurns()) turn.blocks = value;
+});
+// 没有生效的提问留在对话里，改写输入后仍能看到是哪句话没成功。没有正文时不进入后续上下文。
+function keepUnfinished() {
+  const prompt = activePrompt.value;
+  const reply = liveReply.value;
+  const turn: ChatTurn = {
+    id: (reply ? 'partial-' : 'failed-') + Date.now(), kind: 'chat', prompt, reply, blocks: takeBlocks(),
+    outcome: failure.value ? 'failed' : 'stopped',
+    ...(activeChoice.value ? { choice: true } : {}), ...(reply ? { incomplete: true } : {}),
+  };
+  if (partial.value?.prompt === prompt) {
+    // 重新生成又没收到正文时，保留上次已有的部分。
+    if (reply) Object.assign(partial.value, turn, { id: partial.value.id });
+    return;
+  }
+  dropFailed(prompt);
+  if (subject.value) subject.value.entries.push(turn);
+  else visiblePreTurns.value.push(turn);
+  if (reply && !recovering.value) partial.value = turn;
+}
+// 同一句话连续重试只留最近一次。
+function dropFailed(prompt: string) {
+  const list = subject.value ? subject.value.entries : visiblePreTurns.value;
+  const last = list.at(-1);
+  if (last?.kind === 'chat' && last.outcome && !last.reply && last.prompt === prompt) list.pop();
+}
 watch(pendingRequest, (isRunning) => {
-  if (!isRunning) {
-    if (activePrompt.value && !createdInTurn.value && !recovering.value && (!recovery.value || subject.value)) {
+  if (isRunning) return;
+  if (createdInTurn.value) {
+    const settled = takeBlocks();
+    for (const turn of createdTurns()) turn.blocks = settled;
+  } else if (activePrompt.value) {
+    if (!recovering.value && (!recovery.value || subject.value)) {
       failedPrompt.value = activePrompt.value;
       if (!draft.value) draft.value = failedPrompt.value;
     }
-    if (activePrompt.value && !createdInTurn.value && liveReply.value && !recovering.value) {
-      const entry: ChatTurn = {
-        id: 'partial-' + Date.now(), kind: 'chat', prompt: activePrompt.value,
-        reply: liveReply.value, reasoning: liveReasoning.value, incomplete: true,
-      };
-      if (partial.value?.prompt === entry.prompt) Object.assign(partial.value, entry);
-      else {
-        if (subject.value) subject.value.entries.push(entry);
-        else visiblePreTurns.value.push(entry);
-        partial.value = entry;
-      }
-    }
-    recovering.value = false;
-    createdInTurn.value = false;
-    activePrompt.value = '';
-    liveReasoning.value = '';
-    liveReply.value = '';
+    keepUnfinished();
   }
+  if (failure.value === 'context_limit') conversation.value?.showContext();
+  recovering.value = false;
+  createdInTurn.value = false;
+  activePrompt.value = '';
+  liveReply.value = '';
 });
 const referenceOptions = computed(() => [
   { value: '', label: '无参考' },
@@ -340,7 +344,6 @@ function initialize() {
   sessionTurns.value = [];
   pendingBatchTurns.value = [];
   activePrompt.value = '';
-  liveReasoning.value = '';
   liveReply.value = '';
   createdInTurn.value = false;
   description.value = concept.value = style.value = reference.value = '';
@@ -394,7 +397,7 @@ const current = computed(() => active.value?.current);
 const t = computed(() => current.value?.transform ?? DEFAULT_TRANSFORM);
 const svg = computed(() => (current.value ? render(current.value) : ''));
 const initial = computed(() => (active.value ? render(active.value.initial) : ''));
-watch([svg, index, () => props.manual], () => {
+watch([svg, index, () => props.manual, slug, name, () => active.value?.candidate.suggestedSlug, () => active.value?.candidate.name], () => {
   saveError.value = '';
 });
 const candidates = computed(() =>
@@ -468,7 +471,8 @@ const currentSlugValidation = computed(() => {
       existingSlugs: existingSlugsForActive.value,
     });
   }
-  if (!active.value?.slugTouched) {
+  // 已加入草稿的方案不再改名，也不把它自己的标识当成重复。
+  if (!active.value?.slugTouched || isCurrentCandidateAdded.value) {
     return { ok: true as const, slug: active.value?.candidate.suggestedSlug ?? '' };
   }
   return validateIconSlugEdit(active.value.candidate.suggestedSlug, {
@@ -521,7 +525,10 @@ const pair = computed(() =>
     ? [svg.value, proposal.value.svg]
     : [compared.value ? render(compared.value.working) : initial.value, svg.value],
 );
-const conversationBlocked = computed(() => props.locked || saving.value || !!compared.value || original.value);
+// 看历史对比或原图时只暂停输入，历史列表的收起、对比和回退照常可用。
+const paused = computed(() => !!compared.value || original.value);
+const talkLocked = computed(() => props.locked || saving.value);
+const conversationBlocked = computed(() => talkLocked.value || paused.value);
 const blocked = computed(() => props.locked || saving.value || !!proposal.value);
 const previewVersion = computed(() => (active.value?.versions.length ?? 0) + 1);
 const frozen = computed(() => blocked.value || running.value === 'patch' || !!compared.value);
@@ -534,7 +541,7 @@ const sendReady = computed(
     !conversationBlocked.value &&
     (!region.value || !!selection.value),
 );
-const canSend = computed(() => sendReady.value && draft.value.length <= 400 && draft.value.trim().length >= 1);
+const canSend = computed(() => sendReady.value && !overLimit.value && draft.value.length <= 400 && draft.value.trim().length >= 1);
 const sendLabel = '发送';
 function showCanvas() {
   mobileTab.value = 'canvas';
@@ -579,7 +586,6 @@ function newBatch() {
     mobileTab.value = 'talk';
   }
   activePrompt.value = '';
-  liveReasoning.value = '';
   liveReply.value = '';
   createdInTurn.value = false;
   selection.value = undefined;
@@ -591,6 +597,9 @@ const readout = computed(() =>
     ? selection.value.width + ' × ' + selection.value.height + ' / 24 × 24'
     : '请在画布上拖动框选',
 );
+const batchProgress = computed(() => region.value || proposal.value || running.value === 'patch' ? '' : progress.value);
+const addLabel = computed(() => (historySlugs.value.length ? '确认复用并加入' : '加入') + props.projectName + '草稿' +
+  (chosen.value.length > 1 ? '（' + chosen.value.length + ' 枚）' : ''));
 const stopLabel = computed(() => running.value === 'create' && progress.value ? '停止生成' : '停止回复');
 function configure() {
   const returnTo =
@@ -635,7 +644,9 @@ function recover() {
   recovering.value = true;
   activePrompt.value = request.kind === 'create' && request.count
     ? recoveryPrompt(request.count, request.retained?.length ?? 0) : request.prompt;
-  liveReasoning.value = liveReply.value = '';
+  dropFailed(activePrompt.value);
+  liveReply.value = '';
+  activeChoice.value = false;
   createdInTurn.value = false;
   requestContext = conversationContext.value;
   void submit(request);
@@ -653,8 +664,25 @@ const contextEstimate = computed(() => estimateContext(
   buildConversationMessages(visiblePreTurns.value, subject.value, Infinity),
   conversationContext.value.memory, model.value?.instructionTokens, subject.value ? canvasState() : undefined,
 ));
+const reasoningReserve = computed(() => model.value?.reasoningReserve?.[validEffort(effort.value) ?? 'default'] ?? 0);
+const contextUsage = computed(() => {
+  const state = subject.value && canvasState();
+  const body = state ? outputReserve('edit', canvasPrompt(state.svg, '', state.selection)) : outputReserve('chat');
+  return contextMeter(contextEstimate.value, model.value?.contextLimit ?? model.value?.contextReference?.context,
+    model.value ? reasoningReserve.value + body : undefined);
+});
+// 只有部署配置的容量会被服务端拦下。对话还能整理时先交给服务端压缩，已经没有可压缩的历史才提前拦截。
+const overLimit = computed(() => {
+  const limit = model.value?.contextLimit;
+  const least = contextMeter(contextEstimate.value, limit, reasoningReserve.value + outputReserve('chat'));
+  return least.tone === 'overflow' && historySize.value - 2 * conversationContext.value.memory.through < 4;
+});
+const historySize = computed(() => buildConversationMessages(visiblePreTurns.value, subject.value, Infinity).length);
+const effortLabel = computed(() => effortOptions().find(option => option.value === effort.value)?.label ?? '默认');
+const conversation = ref<InstanceType<typeof AiConversation>>();
 function send(supplied?: string, choice?: number, retry = false) {
   if (!sendReady.value || drag.value || !props.visible || props.manual) return;
+  if (overLimit.value) return conversation.value?.showContext();
   const outgoing = composeMessage(draft.value, supplied);
   if (!outgoing) return;
   const promptText = outgoing.prompt;
@@ -665,13 +693,16 @@ function send(supplied?: string, choice?: number, retry = false) {
   const memory = requestContext.memory;
   saveError.value = '';
   turnStart = 0;
+  dropFailed(promptText);
   activePrompt.value = promptText;
+  activeChoice.value = choice !== undefined;
   failedPrompt.value = '';
   draft.value = outgoing.remaining;
-  liveReasoning.value = '';
   liveReply.value = '';
   createdInTurn.value = false;
   if (subject.value) {
+    // 上一批已全部完成，进入修改后不再带着批次计数。
+    if (!recovery.value) progress.value = '';
     void submit({
       kind: 'patch', memory,
       ...canvasState(),
@@ -706,7 +737,6 @@ function decide(accept: boolean) {
   }
   proposal.value = undefined;
   activePrompt.value = '';
-  liveReasoning.value = '';
   liveReply.value = '';
   message.value = accept ? '' : '已放弃本次修改。';
 }
@@ -733,6 +763,11 @@ function chooseCard(i: number) {
   }
   select(i);
 }
+// 多选时点勾选区只改选中项，不切换画布。
+function togglePick(i: number) {
+  if (frozen.value || added.value.has(candidates.value[i]!)) return;
+  chosen.value = chosen.value.includes(i) ? chosen.value.filter(id => id !== i) : [...chosen.value, i];
+}
 watch(candidates, images => {
   chosen.value = chosen.value.filter(i => images[i] && !added.value.has(images[i]!));
 });
@@ -746,32 +781,31 @@ const cannotAdd = computed(() => locked.value || !!running.value || region.value
   !!drag.value || !chosen.value.length || uncertain.value);
 async function addChosen() {
   if (cannotAdd.value) return;
-  saving.value = true;
   saveError.value = '';
   slugServerError.value = '';
+  const taken = new Set(props.icons.map(i => i.slug));
+  const ids = [...chosen.value];
+  const resolvedSlugs = new Map<number, string>();
+  // 标识先在本地核对。进入保存后输入框会被禁用，无法把焦点交还给用户。
+  for (const i of ids) {
+    const w = items.value[i]!;
+    if (!w.slugTouched) continue;
+    const validation = validateIconSlugEdit(w.candidate.suggestedSlug, { currentSlug: null, existingSlugs: taken });
+    if (!validation.ok) {
+      index.value = i;
+      mobileTab.value = 'talk';
+      // 切换方案会清掉上一枚的标识提示，等切换完成再写入，只在标识输入框旁提示一次。
+      await nextTick();
+      slugServerError.value = validation.error;
+      slugInputRef.value?.focus();
+      return;
+    }
+    taken.add(validation.slug);
+    resolvedSlugs.set(i, validation.slug);
+  }
+  saving.value = true;
   let writing = false;
   try {
-    const taken = new Set(props.icons.map(i => i.slug));
-    const ids = [...chosen.value];
-    const resolvedSlugs = new Map<number, string>();
-    for (const i of ids) {
-      const w = items.value[i]!;
-      if (w.slugTouched) {
-        const validation = validateIconSlugEdit(w.candidate.suggestedSlug, {
-          currentSlug: null,
-          existingSlugs: taken,
-        });
-        if (!validation.ok) {
-          index.value = i;
-          slugServerError.value = validation.error;
-          saveError.value = validation.error;
-          void nextTick(() => slugInputRef.value?.focus());
-          return;
-        }
-        taken.add(validation.slug);
-        resolvedSlugs.set(i, validation.slug);
-      }
-    }
     const batch = ids.map(i => {
       const w = items.value[i]!;
       const candidate = w.candidate;
@@ -924,6 +958,11 @@ function end(e?: PointerEvent) {
   else selection.value = undefined;
   drag.value = undefined;
 }
+// 下拉框会在自己的按键处理里先关闭，冒泡到这里时已查不到。捕获阶段先记下，同一次 Esc 只关闭最上层。
+let layered = false;
+function noteLayer(e: KeyboardEvent) {
+  layered = e.key === 'Escape' && hasActivePopperLayer(document);
+}
 function escape(e: KeyboardEvent) {
   if (props.visible && !editing.value && /^[1-4]$/.test(e.key) && !e.isComposing &&
       !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && decision.value?.kind !== 'replace' &&
@@ -932,7 +971,8 @@ function escape(e: KeyboardEvent) {
     select(Number(e.key) - 1);
     return;
   }
-  if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
+  if (!props.visible || layered || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
+  if (conversation.value?.closeContext()) return e.preventDefault();
   if (decision.value?.kind === 'replace') clearQuestion();
   else if (drag.value) end();
   else if (compared.value) compareId.value = undefined;
@@ -945,8 +985,14 @@ function escape(e: KeyboardEvent) {
   } else if (!saving.value) emit('close');
   e.preventDefault();
 }
-onMounted(() => window.addEventListener('keydown', escape));
-onBeforeUnmount(() => window.removeEventListener('keydown', escape));
+onMounted(() => {
+  window.addEventListener('keydown', noteLayer, true);
+  window.addEventListener('keydown', escape);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', noteLayer, true);
+  window.removeEventListener('keydown', escape);
+});
 function download() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([svg.value], { type: 'image/svg+xml' }));
@@ -1202,22 +1248,24 @@ async function save(action: 'save' | 'copy') {
     </aside>
     <AiConversation
       v-else
+      ref="conversation"
       v-model="draft"
       v-model:inset="inset"
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
-      :context-memory="conversationContext.memory"
-      :context-estimate="contextEstimate"
-      :context-limit="model?.contextLimit"
-      :context-reference="model?.contextReference"
+      :meter="contextUsage"
+      :model="model"
+      :effort="effortLabel"
+      :compressed="conversationContext.memory.through > 0"
+      :over-limit="overLimit"
       :pending-reference="decision?.kind === 'count' && decision.request.kind === 'create' && decision.request.boundTurns ? decision.request.messages?.slice().reverse().find(m => m.role === 'assistant')?.content : undefined"
       :pending-topic="decision?.kind === 'count' ? decision.request.prompt : undefined"
       :decision="original || loading || !model ? undefined : decision"
       @answer="answerQuestion"
       :active-prompt="activePrompt"
-      :live-reasoning="liveReasoning"
-      :live-reply="liveReply"
+      :active-choice="activeChoice"
+      :live-blocks="blocks"
       :live-in-subject="createdInTurn"
       :has-proposal="!!proposal"
       :preview-version="previewVersion"
@@ -1225,7 +1273,8 @@ async function save(action: 'save' | 'copy') {
       :comparing="compareId"
       :editing="editing"
       :busy="!!running"
-      :blocked="conversationBlocked"
+      :blocked="talkLocked"
+      :paused="paused"
       :can-send="canSend"
       :region="region"
       :concept="concept"
@@ -1255,29 +1304,7 @@ async function save(action: 'save' | 'copy') {
           {{ previous ? '返回上批' : '新创作' }}
         </button>
       </template>
-      <template #intro>
-        <div v-if="!subject" class="intro">
-          <b>想画一枚什么样的图标？</b>
-          <p>支持不限话题自由聊天与配色探讨，意图明确后生成 1–4 枚单色或彩色图标。</p>
-          <div class="two">
-            <label
-              >风格偏好<input
-                v-model="style"
-                class="input"
-                placeholder="自由探索"
-                maxlength="120"
-                :disabled="!!running || frozen"
-            /></label>
-            <label
-              >参考图标<RSelect
-                v-model="reference"
-                :options="referenceOptions"
-                aria-label="参考图标"
-                :disabled="!!running || frozen"
-            /></label>
-          </div>
-          <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入的草稿会保留。</p>
-        </div>
+      <template #identity>
         <div v-if="subject" class="ai-identity-fields">
           <div class="ai-identity-row">
             <label class="ai-identity-field">
@@ -1325,6 +1352,30 @@ async function save(action: 'save' | 'copy') {
             </RCheckbox>
           </div>
         </div>
+      </template>
+      <template #intro>
+        <div v-if="!subject" class="intro">
+          <b>想画一枚什么样的图标？</b>
+          <p>支持不限话题自由聊天与配色探讨，意图明确后生成 1–4 枚单色或彩色图标。</p>
+          <div class="two">
+            <label
+              >风格偏好<input
+                v-model="style"
+                class="input"
+                placeholder="自由探索"
+                maxlength="120"
+                :disabled="!!running || frozen"
+            /></label>
+            <label
+              >参考图标<RSelect
+                v-model="reference"
+                :options="referenceOptions"
+                aria-label="参考图标"
+                :disabled="!!running || frozen"
+            /></label>
+          </div>
+          <p v-if="previous">首枚新方案通过校验后将替换上批会话及手调。已加入的草稿会保留。</p>
+        </div>
         <p v-if="subject" class="scope-note">
           可自由聊天或探讨配色，明确要求修改或上色后才改动当前图形并保留透明背景。
         </p>
@@ -1339,8 +1390,8 @@ async function save(action: 'save' | 'copy') {
           <p v-if="running" class="request-phase" role="status">
             <span>{{ phase }}</span> <span class="mono">{{ elapsed }} 秒</span>
           </p>
-          <p v-if="progress && running !== 'patch'" role="status">
-            {{ progress }}
+          <p v-if="batchProgress" role="status">
+            {{ batchProgress }}
             <button v-if="recovery && !running" class="retry-btn"
               :disabled="frozen || loading || !model || region || original" @click="recover">{{ recovery.kind === 'create' && recovery.singleRecovery ? '补齐下一枚' : '补齐缺项' }}</button>
           </p>
@@ -1366,15 +1417,15 @@ async function save(action: 'save' | 'copy') {
       <template v-if="proposal || region || compared || original" #hints>
         <template v-if="proposal">
           <span>基于待确认的 V{{ previewVersion }} 继续对话或修改</span>
-          <button :disabled="!!running" @click="decide(false)">放弃修改</button>
-          <button :disabled="!!running" @click="decide(true)">接受修改</button>
+          <button aria-label="在对话区放弃修改" :disabled="!!running" @click="decide(false)">放弃修改</button>
+          <button aria-label="在对话区接受修改" :disabled="!!running" @click="decide(true)">接受修改</button>
         </template>
         <button v-else-if="compared" @click="compareId = undefined">
           收起对比 · 保留 V{{ version }}
         </button>
         <button v-else-if="original" @click="original = false">返回当前版本</button>
         <template v-else>
-          <span>{{ readout }}</span>
+          <span>{{ readout }}。建议比要改的部分外扩 1–2 格</span>
           <button :disabled="!!running" @click="mode(false)">退出框选</button>
         </template>
       </template>
@@ -1490,7 +1541,7 @@ async function save(action: 'save' | 'copy') {
             <AiGlyph v-if="svg" :svg="original ? initial : svg" />
             <div v-else class="empty-art">
               <BrandPlateIllustration />
-              <span>{{ running ? '正在绘制方案…' : '输入描述，开始多轮图标创作' }}</span>
+              <span>{{ running === 'create' && progress ? '正在绘制方案…' : '输入描述，开始多轮图标创作' }}</span>
             </div>
             <div
               v-if="selection && !original"
@@ -1546,7 +1597,7 @@ async function save(action: 'save' | 'copy') {
               :disabled="locked || !!running"
               @click="mode(true)"
             >
-              <AppIcon name="crop" /><span>{{ editing ? '框选' : '局部精修' }}</span>
+              <AppIcon name="crop" /><span>局部精修</span>
             </button>
             <button aria-label="顺时针旋转 90°" :disabled="locked" @click="rotate">
               <AppIcon name="refresh" />90°
@@ -1611,16 +1662,18 @@ async function save(action: 'save' | 'copy') {
             }}</span></span
           >
           <i v-if="added.has(image)">已加入</i>
+          <i v-else-if="multi" class="pick" :class="{ on: chosen.includes(i) }" title="只勾选，不切换画布"
+            :aria-label="chosen.includes(i) ? '已选中' : undefined" @click.stop="togglePick(i)">{{ chosen.includes(i) ? '✓' : '' }}</i>
           <i v-else-if="chosen.includes(i)" aria-label="已选中">✓</i>
         </button>
       </div>
       <div class="pick-tools summary" aria-live="polite">
-        <span v-if="progress && !previous" class="mobile-progress">{{ progress }}</span>
+        <span v-if="batchProgress && !previous" class="mobile-progress">{{ batchProgress }}</span>
         <button v-if="items.length > 1" :aria-pressed="multi" :disabled="frozen" @click="toggleMultiMode">
           {{ !multi ? '多选' : '退出多选' }}
         </button>
 
-        <span v-if="!chosen.length">{{ multi ? '点选可累加，再点当前项取消' : '点选方案，尺寸样例仅预览' }}</span>
+        <span v-if="!chosen.length">{{ multi ? '点卡片可累加并预览，点右上角只勾选' : '点选方案，尺寸样例仅预览' }}</span>
         <button v-for="i in chosen" :key="i" :disabled="frozen"
           @click="chosen = chosen.filter(id => id !== i)">
           <AiGlyph :svg="candidates[i]!" :size="18" />
@@ -1628,8 +1681,9 @@ async function save(action: 'save' | 'copy') {
         </button>
         <span v-if="historySlugs.length" role="alert">曾使用的标识 {{ historySlugs.join('、') }}</span>
         <button class="btn btn-blue" :disabled="cannotAdd" @click="addChosen">
-          {{ saving ? '加入中…' : (historySlugs.length ? '确认复用并加入' : '加入') + projectName + '草稿' }}
+          {{ saving ? '加入中…' : addLabel }}
         </button>
+        <small class="save-note">{{ groupId ? '存入当前分组的草稿' : '默认存入未分组草稿' }}，发布版本后同步到广场</small>
       </div>
       <p v-if="uncertain" role="alert">加入结果未知，请先返回项目核对草稿。</p>
       </template>

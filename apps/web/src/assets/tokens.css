@@ -24,6 +24,9 @@ body.theme-slate {
   --paper-tint: #f1f5fa;
   --code-bg: #f5f8fb;
   --code-ink: #213e72;
+  --seg-inst: #171c26;
+  --seg-conv: var(--accent);
+  --seg-reserve: #768295;
   --shadow-rgb: 23, 28, 38;
   --lift: 0 6px 24px #07132c21;
 
@@ -109,6 +112,9 @@ body.theme-terracotta {
   --paper-tint: #faf7f4;
   --code-bg: #faf7f4;
   --code-ink: #763321;
+  --seg-inst: #241d19;
+  --seg-conv: var(--accent);
+  --seg-reserve: #877a70;
   --shadow-rgb: 31, 25, 22;
 }
 
@@ -136,6 +142,9 @@ body.theme-sage {
   --paper-tint: #f6f9f7;
   --code-bg: #f6f9f7;
   --code-ink: #1a473c;
+  --seg-inst: #192622;
+  --seg-conv: var(--accent);
+  --seg-reserve: #748a82;
   --shadow-rgb: 24, 33, 30;
 }
 
@@ -167,6 +176,9 @@ body.theme-slate.invert {
   --paper-tint: #18202c;
   --code-bg: #1a202b;
   --code-ink: #b9d1fa;
+  --seg-inst: #dbe4f2;
+  --seg-conv: var(--accent);
+  --seg-reserve: #8796ad;
   --shadow-rgb: 0, 0, 0;
   --lift: 0 8px 28px rgba(0, 0, 0, 0.42);
 
@@ -207,6 +219,9 @@ body.theme-terracotta.invert {
   --paper-tint: #221f1c;
   --code-bg: #221f1c;
   --code-ink: #f7bead;
+  --seg-inst: #ebe2da;
+  --seg-conv: var(--accent);
+  --seg-reserve: #9b8f83;
 }
 
 :root.theme-sage.invert,
@@ -234,6 +249,9 @@ body.theme-sage.invert {
   --paper-tint: #1b2320;
   --code-bg: #1b2320;
   --code-ink: #a8dccf;
+  --seg-inst: #dceae4;
+  --seg-conv: var(--accent);
+  --seg-reserve: #879e95;
 }
 
 @media (max-width: 760px) {

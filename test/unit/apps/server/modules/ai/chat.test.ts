@@ -402,16 +402,18 @@ it('QA07-11 夜航虚线属性、错误路径和不安全引用不再统称描�
   expect(recovered.parts.at(-1).messageMetadata.mode).toBe('generate');
 });
 
-it('QA07-11 判断结合完整对话，推荐保留一轮、新题清空，引用范围不能越权', async () => {
+it('QA07-11 判断结合完整对话，推荐保留前文、新题清空，引用范围不能越权', async () => {
   const input = { messages: flight.messages, prompt: flight.prompt };
-  const ask = async (action: object) => {
+  const ask = async (action: object, reviewed = false) => {
     const r = await inspectTurn(JSON.stringify({ action: 'ask_count', ...action }), input);
-    expect(lastMessages[0]!.content).toBe('山湖照片');
+    // 打算清空前文时多一次独立复核，只给最新消息。复核不成功也照常提问。
+    expect(lastMessages[0]!.content).toBe(reviewed
+      ? JSON.stringify({ answeringCountQuestion: false, latestUserMessage: flight.prompt }) : '山湖照片');
     expect(r.steps.at(-1).generationCalls).toBe(0);
     return r.parts.find(p => p.data?.type === 'decision')?.data.decision;
   };
-  expect(await ask({ quantity: 'recommendation', historyTurns: 0 })).toMatchObject({ historyTurns: 1 });
-  expect(await ask({ context: 'new', historyTurns: 2 })).toMatchObject({ historyTurns: 0 });
+  expect(await ask({ quantity: 'recommendation', historyTurns: 0 })).toMatchObject({ historyTurns: 8 });
+  expect(await ask({ context: 'new', historyTurns: 2 }, true)).toMatchObject({ historyTurns: 0 });
   expect(await ask({ historyTurns: 3 })).toMatchObject({ historyTurns: 3 });
   expect(await ask({ historyTurns: 20 })).toMatchObject({ historyTurns: 8 });
   expect(await ask({ historyTurns: -1 })).toBeUndefined();

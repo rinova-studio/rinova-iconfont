@@ -25,7 +25,8 @@ export type AiGenerationEvent =
   | { type: 'usage'; usage: import('./ai-context.js').AiUsage }
   | { type: 'compressing' }
   | { type: 'memory'; memory: import('./ai-context.js').AiMemory; drop: number }
-  | { type: 'progress'; elapsed: number }
+  | { type: 'progress'; elapsed: number; writing?: boolean }
+  | { type: 'process'; process: import('./ai-process.js').AiProcess }
   | { type: 'debug-output'; output: import('./ai-debug.js').AiDebugOutput }
   | { type: 'debug-request'; request: import('./ai-debug.js').AiDebugRequest }
   | { type: 'debug-check'; check: import('./ai-debug.js').AiSvgCheck }

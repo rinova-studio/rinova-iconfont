@@ -12,6 +12,7 @@ import {
   type IconTransform,
   type Matrix2D,
 } from '@rinova/shared';
+import type { TurnBlock } from '../../api/ai';
 import { collectAiPreviewColors } from '../../utils/svg';
 
 export interface Revision {
@@ -20,7 +21,8 @@ export interface Revision {
   parent?: number;
   prompt: string;
   summary: string;
-  reasoning?: string;
+  blocks?: TurnBlock[];
+  choice?: boolean;
   reply?: string;
   base: Snapshot;
   working: Snapshot;
@@ -30,7 +32,11 @@ export interface ChatTurn {
   id: string;
   kind: 'chat';
   prompt: string;
-  reasoning?: string;
+  // 提问来自点选的选项，不是用户自己输入的话。
+  choice?: boolean;
+  blocks?: TurnBlock[];
+  // 本轮没有生效的原因。没有正文时只供用户回看，不进入后续上下文。
+  outcome?: 'failed' | 'stopped';
   reply: string;
 }
 export type TimelineEntry =
@@ -45,11 +51,15 @@ export interface Snapshot {
   svg: string;
   transform: IconTransform;
 }
+interface TurnExtra { reply?: string; blocks?: TurnBlock[]; choice?: boolean }
+function turnExtra({ reply, blocks, choice }: TurnExtra = {}) {
+  return { ...(reply ? { reply } : {}), ...(blocks?.length ? { blocks } : {}), ...(choice ? { choice } : {}) };
+}
 export function workspace(
   candidate: AiCandidate,
   transform = DEFAULT_TRANSFORM,
   prompt = '',
-  extra?: { reasoning?: string; reply?: string },
+  extra?: TurnExtra,
 ) {
   const initial = { svg: candidate.svg, transform: { ...transform } };
   const versions: Revision[] = [
@@ -57,8 +67,7 @@ export function workspace(
       id: 1,
       prompt,
       summary: prompt ? candidate.feature || '初稿' : '已载入草稿副本',
-      ...(extra?.reasoning ? { reasoning: extra.reasoning } : {}),
-      ...(extra?.reply ? { reply: extra.reply } : {}),
+      ...turnExtra(extra),
       base: initial,
       working: initial,
     },
@@ -81,13 +90,13 @@ export function workspace(
 export type Workspace = ReturnType<typeof workspace>;
 export function appendChatTurn(
   w: Workspace,
-  turn: { prompt: string; reasoning?: string; reply: string },
+  turn: TurnExtra & { prompt: string; reply: string },
 ): ChatTurn {
   const entry: ChatTurn = {
     id: `chat-${w.entries.length + 1}`,
     kind: 'chat',
     prompt: turn.prompt,
-    ...(turn.reasoning ? { reasoning: turn.reasoning } : {}),
+    ...turnExtra(turn),
     reply: turn.reply,
   };
   w.entries.push(entry);
@@ -102,21 +111,24 @@ export interface EditPreview {
 }
 
 // 待确认图形只参与下一轮预览。聊天记录与待确认修改分别保存，避免后续回复改写版本信息。
-export function previewEdit(w: Workspace, svg: string, prompt: string, summary: string, reply?: string, reasoning?: string, previous?: EditPreview): EditPreview {
-  const turn = appendChatTurn(w, { prompt, reply: reply || summary, reasoning });
+export function previewEdit(w: Workspace, svg: string, prompt: string, summary: string, extra?: TurnExtra, previous?: EditPreview): EditPreview {
+  const turn = appendChatTurn(w, { ...extra, prompt, reply: extra?.reply || summary });
   return { svg, summary, turn, changes: [...(previous?.changes ?? []), summary.trim() || prompt] };
 }
 
 export function resolvePreview(w: Workspace, preview: EditPreview, accept: boolean) {
   const index = w.entries.findIndex(entry => entry.id === preview.turn.id);
   if (index < 0) return;
-  const { prompt, reply, reasoning } = preview.turn;
+  const { prompt, reply, blocks, choice } = preview.turn;
   if (!accept) {
-    preview.turn.reply = reply + '（已放弃）';
+    const note = '（已放弃）';
+    preview.turn.reply = reply + note;
+    const last = blocks?.map(block => block.type).lastIndexOf('text') ?? -1;
+    if (last >= 0) preview.turn.blocks = blocks!.map((block, i) => i === last && block.type === 'text' ? { ...block, text: block.text + note } : block);
     return;
   }
   const length = w.entries.length;
-  revise(w, prompt, preview.summary, preview.svg, { reply, reasoning, changes: preview.changes });
+  revise(w, prompt, preview.summary, preview.svg, { reply, blocks, choice, changes: preview.changes });
   // 用版本卡替换对应的预览回复，保留随后交流的时间顺序。
   if (w.entries.length > length) w.entries[index] = w.entries.pop()!;
 }
@@ -206,7 +218,7 @@ export function revise(
   prompt: string,
   summary: string,
   svg: string,
-  extra?: { reasoning?: string; reply?: string; changes?: string[] },
+  extra?: TurnExtra & { changes?: string[] },
 ) {
   const id = w.versions.length + 1;
   const next = { ...acceptPatch(svg, w.current.transform), version: id };
@@ -217,8 +229,7 @@ export function revise(
     changes: extra?.changes,
     prompt,
     summary,
-    ...(extra?.reasoning ? { reasoning: extra.reasoning } : {}),
-    ...(extra?.reply ? { reply: extra.reply } : {}),
+    ...turnExtra(extra),
     base: next,
     working: next,
   });

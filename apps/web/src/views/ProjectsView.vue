@@ -131,6 +131,11 @@ function openWorkbench(projectId: string, iconSlug?: string): void {
   });
 }
 
+function openAiCreator(projectId: string): void {
+  moreProject.value = null;
+  void router.push({ path: `/workbench/${projectId}/draft`, query: { openCreator: 'ai' } });
+}
+
 function openVersions(projectId: string): void {
   moreProject.value = null;
   void router.push(`/workbench/${projectId}/versions`);
@@ -497,6 +502,17 @@ onMounted(() => {
     >
       <template v-if="moreProject">
         <button
+          v-if="moreProject.status === 'active'"
+          type="button"
+          class="pop-item"
+          role="menuitem"
+          @click="openAiCreator(moreProject.id)"
+        >
+          <span>AI 创作</span>
+          <AppIcon name="sparkle" :size="13" />
+        </button>
+
+        <button
           v-if="moreProject.releaseCount > 0"
           type="button"
           class="pop-item"
@@ -817,9 +833,12 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   min-width: 0;
+  /* 样张之间的空白仍属于整行点击区，只有样张自己接收点击。 */
+  pointer-events: none;
 }
 
 .mini-tile {
+  pointer-events: auto;
   width: 36px;
   height: 36px;
   background: transparent;

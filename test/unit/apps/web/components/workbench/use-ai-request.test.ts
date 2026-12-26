@@ -64,6 +64,7 @@ async function setup() {
 }
 const proposal = (svg: string) => data({ type: 'proposal', svg, summary: '加粗', repaired: false });
 const candidate = (id: string) => data({ type: 'candidate', candidate: { id, svg: id, suggestedSlug: id, name: id, repaired: false, pathLength: 10 } });
+const thought = (state: string) => ({ id: 'p1', kind: 'thinking', state, title: '理解要求' });
 const started = (target: number) => data({ type: 'started', target });
 
 it('停止后旧提案迟到不覆盖新一轮，无框请求不传选区，默认不传强度', async () => {
@@ -75,7 +76,7 @@ it('停止后旧提案迟到不覆盖新一轮，无框请求不传选区，默�
   await vi.waitFor(() => expect(r.fetch).toHaveBeenCalledOnce());
   r.stop();
   expect(r.fetch.mock.calls[0]![1]?.signal?.aborted).toBe(true);
-  expect(r.body(0)).toEqual({ svg: input.svg, prompt: input.prompt, modelKey: 'key' });
+  expect(r.body(0)).toEqual({ process: true, svg: input.svg, prompt: input.prompt, modelKey: 'key' });
   r.setEffort('off');
   await r.submit({ ...input, svg: '当前副本' });
   expect(r.body(1)).toMatchObject({ svg: '当前副本', reasoningEffort: 'off' });
@@ -168,11 +169,12 @@ it.each(['1 枚', '一枚就好。'])('接受推荐后用 %s 确认数量，沿�
 
 it('配色讨论回复只用于聊天，停止并切换时丢弃旧问题', async () => {
   const r = await setup();
-  const ask = () => stream(data({ type: 'reasoning', text: '公开摘要' }), ...reply('喜欢哪种？'),
+  const ask = () => stream(data({ type: 'process', process: thought('done') }), ...reply('喜欢哪种？'),
     data({ type: 'decision', decision: { kind: 'discussion', options: ['改成红色', '蓝色'] } }), done('reply'));
   r.fetch.mockResolvedValueOnce(ask()).mockResolvedValueOnce(ask());
   await r.submit({ ...input, prompt: '这四种风格有什么区别' });
-  expect(r.onReply).toHaveBeenCalledExactlyOnceWith('喜欢哪种？', '公开摘要');
+  expect(r.onReply).toHaveBeenCalledExactlyOnceWith('喜欢哪种？');
+  expect(r.takeBlocks()).toMatchObject([{ type: 'process', process: { state: 'done' } }, { type: 'text', text: '喜欢哪种？' }]);
   await r.submit({ ...input, prompt: '改成红色' }, 0);
   expect(r.body(1).chatOnly).toBe(true);
   r.cancel();
@@ -262,7 +264,7 @@ it('提交时显示真实阶段，确认后连接前停止可重选，退出后�
   expect(r.decision.value).toBeUndefined();
   expect(r.recovery.value).toBeUndefined();
   expect(r.progress.value).toBe('');
-  expect(r.onReply).toHaveBeenLastCalledWith('新会话', undefined);
+  expect(r.onReply).toHaveBeenLastCalledWith('新会话');
   expect(r.receive.mock.calls.some(([event]) => event.type === 'candidate')).toBe(false);
 });
 
@@ -458,7 +460,7 @@ it('Debug 关闭重开后，即使原请求继续正常完成也不能恢复原�
   r.debug.value = true;
   late(stream(started(0), debugOutput('PRIVATE'), ...reply('正常聊天'), done('reply')));
   await task;
-  expect(r.onReply).toHaveBeenCalledWith('正常聊天', undefined);
+  expect(r.onReply).toHaveBeenCalledWith('正常聊天');
   expect(r.logs.value).toEqual([]);
 });
 
@@ -635,4 +637,86 @@ it.each([true, false])('QA07-09 文字直接换题后确认替换和补缺不回
   const body = r.body(replacePending ? 3 : 2);
   expect(body).toMatchObject({ command: 'recover', count: 2, retained: ['A'], prompt });
   expect(JSON.stringify(body)).not.toContain('太阳');
+});
+
+// 只推送、不结束的响应，用来观察进行中的画面。
+function open(...chunks: object[]) {
+  let push!: (...chunks: object[]) => void;
+  let end!: () => void;
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      push = (...rows) => rows.forEach(row => c.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(row) + '\n\n')));
+      end = () => c.close();
+    },
+  });
+  push({ type: 'start', messageId: 'unit' }, ...chunks);
+  return { push, end, response: new Response(body, {
+    headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+  }) };
+}
+const progressed = (elapsed: number, writing?: boolean) =>
+  ({ type: 'data-rinova', transient: true, data: { type: 'progress', elapsed, writing } });
+
+it('停止时仍在进行的思考按已停止归档，失败码不留到下一轮', async () => {
+  const r = await setup();
+  const live = open(started(0), data({ type: 'process', process: thought('running') }));
+  r.fetch.mockResolvedValueOnce(live.response);
+  const task = r.submit(create);
+  await vi.waitFor(() => expect(r.blocks.value).toHaveLength(1));
+  expect(r.blocks.value[0]).toMatchObject({ type: 'process', process: { state: 'running' }, since: expect.any(Number) });
+  r.stop();
+  expect(r.failure.value).toBe('');
+  expect(r.takeBlocks()).toMatchObject([{ process: { state: 'stopped', elapsed: expect.any(Number) } }]);
+  live.end();
+  await task;
+  r.fetch.mockResolvedValueOnce(stream(fail('context_limit')));
+  await r.submit(create);
+  expect(r.failure.value).toBe('context_limit');
+  expect(r.error.value).toContain('容量');
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('好'), done('reply')));
+  await r.submit(create);
+  expect(r.failure.value).toBe('');
+});
+
+it('还没有内容时照实说明，等久了给出办法，收到正文后才说正在接收', async () => {
+  const r = await setup();
+  const live = open(started(0));
+  r.fetch.mockResolvedValueOnce(live.response);
+  const now = vi.spyOn(performance, 'now');
+  const task = r.submit(create);
+  await vi.waitFor(() => expect(r.phase.value).toBe('正在理解请求'));
+  live.push(progressed(6000));
+  await vi.waitFor(() => expect(r.phase.value).toBe('模型仍在处理，还没有输出内容'));
+  const at = performance.now();
+  now.mockReturnValue(at + 30_000);
+  live.push(progressed(30_000));
+  await vi.waitFor(() => expect(r.phase.value).toContain('停止后简化描述'));
+  live.push({ type: 'text-start', id: 'reply' }, { type: 'text-delta', id: 'reply', delta: '可以' });
+  await vi.waitFor(() => expect(r.phase.value).toBe('正在接收正文'));
+  live.push(progressed(31_000, true), { type: 'text-end', id: 'reply' }, done('reply'));
+  live.end();
+  await task;
+  expect(r.onReply).toHaveBeenCalledExactlyOnceWith('可以');
+});
+
+it('全部完成后不再显示还缺 0 枚', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(2), candidate('a'), fail('incomplete')))
+    .mockResolvedValueOnce(stream(started(2), candidate('b'), done('generate')));
+  await r.submit({ ...create, count: 2 });
+  expect(r.progress.value).toBe('已完成 1/2，还缺 1 枚');
+  await r.submit(r.recovery.value!);
+  expect(r.progress.value).toBe('已完成 2/2');
+});
+
+it('换了要画的内容但仍要参考前文时，重试和补缺继续带上那几轮对话', async () => {
+  const r = await setup();
+  const messages = ['推荐两个方案', '一、热气。二、杯盖。', '第二个好', '好的'].map((content, i) =>
+    ({ role: i % 2 ? 'assistant' as const : 'user' as const, content }));
+  const memory = { through: 0, pins: [] };
+  r.fetch.mockResolvedValueOnce(pendingCount())
+    .mockResolvedValueOnce(stream(data({ type: 'started', target: 2, context: 'new', historyTurns: 1 }), candidate('a'), fail('incomplete')));
+  await r.submit({ ...create, messages, memory });
+  await r.submit({ ...create, prompt: '改成按第二个方案画咖啡杯，2 枚', messages, memory });
+  expect(r.recovery.value).toMatchObject({ prompt: '改成按第二个方案画咖啡杯，2 枚', boundTurns: 1, messages: messages.slice(-2), memory });
 });

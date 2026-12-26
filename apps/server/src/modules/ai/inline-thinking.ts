@@ -10,6 +10,7 @@ export function thinkingFilter() {
   let removed = false;
   let started = false;
   return {
+    get thinking() { return inside; },
     push(delta: string): string[] {
       if (!delta) return [];
       if (started) return [delta];

@@ -46,18 +46,41 @@ export function estimateContext(history: AiChatMessage[], memory: AiMemory, toke
   return { instructions: tokens?.[mode], conversation };
 }
 
-export function contextMeter(estimate?: ReturnType<typeof estimateContext>, total?: number) {
+// 总量不明时只给估算，不预警也不判断超出。预留与已用合起来放不下时，服务端同样会在发送前拦截。
+export function contextMeter(estimate?: ReturnType<typeof estimateContext>, total?: number, reserve?: number) {
   const instructions = estimate?.instructions;
   const conversation = estimate?.conversation;
   const used = instructions != null && conversation != null ? instructions + conversation : undefined;
-  const remaining = total && used != null ? Math.max(0, total - used) : undefined;
+  const need = used != null ? used + (reserve ?? 0) : undefined;
+  const remaining = total && need != null ? total - need : undefined;
   const ratio = total && used != null ? used / total : undefined;
-  const tone = ratio == null ? 'unknown' : ratio >= .9 ? 'warning' : ratio >= .7 ? 'yellow' : 'normal';
-  return { instructions, conversation, total, used, remaining, ratio, tone };
+  const load = total && need != null ? need / total : undefined;
+  const tone = ratio == null || load == null ? 'unknown' as const : load > 1 ? 'overflow' as const
+    : ratio >= .9 || load >= .92 ? 'warning' as const : 'normal' as const;
+  return { instructions, conversation, reserve, total, used, need, remaining, ratio, load, tone };
+}
+export type ContextMeter = ReturnType<typeof contextMeter>;
+
+// 标尺各段宽度，单位为百分比。很小但不为零的部分也要看得见，超出时整体压缩，右端留给超出段。
+export function meterSegments(m: ContextMeter) {
+  if (!m.total || m.need == null) return [];
+  const room = m.tone === 'overflow' ? 94 : 100;
+  const scale = room / Math.max(m.total, m.need);
+  const width = (value: number | undefined, min: number) => value ? Math.max(min, value * scale) : 0;
+  const parts = [
+    { key: 'instructions', width: width(m.instructions, 1.2) },
+    { key: 'conversation', width: width(m.conversation, .8) },
+    { key: 'reserve', width: width(m.reserve, 0) },
+  ];
+  const sum = parts.reduce((n, part) => n + part.width, 0);
+  if (sum > room) for (const part of parts) part.width *= room / sum;
+  const rest = Math.max(0, 100 - Math.min(sum, room));
+  return [...parts, { key: 'free', width: rest }].filter(part => part.width > 0);
 }
 
-export function tokenLabel(value?: number) {
+export function tokenLabel(value?: number): string {
   if (value == null) return '未知';
+  if (value < 0) return '-' + tokenLabel(-value);
   if (value < 1000) return String(value);
   if (value < 1_000_000) return Number((value / 1000).toFixed(1)) + 'K';
   return Number((value / 1_000_000).toFixed(1)) + 'M';
@@ -71,10 +94,10 @@ export function remainingLabel(remaining?: number, total?: number) {
   return label;
 }
 
-export function usageLabel(ratio?: number) {
-  if (ratio == null) return '预计已用占比未知';
-  if (ratio > 0 && ratio < .01) return '预计已用不足 1%';
-  return '预计已用 ' + Math.round(100 * ratio) + '%';
+export function percentLabel(ratio?: number) {
+  if (ratio == null) return '未知';
+  if (ratio > 0 && ratio < .01) return '<1%';
+  return Math.round(100 * ratio) + '%';
 }
 
 // 缓存占比的分母为同一次调用的输入总数，不能用上下文窗口或估算值。

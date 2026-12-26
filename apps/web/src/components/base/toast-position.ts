@@ -98,7 +98,7 @@ export function collectBottomToolbarObstacles(
     if (viewportWidth <= AI_MOBILE_BREAKPOINT) {
       selectors.push('.studio .composer');
     } else {
-      selectors.push('.studio .samples', '.studio .pick-tools', '.studio .bottom');
+      selectors.push('.studio .samples', '.studio .pick-tools', '.studio .choices', '.studio .bottom');
     }
     elements.push(...doc.querySelectorAll<HTMLElement>(selectors.join(', ')));
   }

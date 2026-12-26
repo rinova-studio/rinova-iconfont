@@ -20,6 +20,7 @@ import type { GenerationMetrics } from '../../diagnostics.js';
 import { AppError } from '../../errors.js';
 import { redactSecretFromText } from './crypto.js';
 import { thinkingFilter, withoutThinking } from './inline-thinking.js';
+import type { ProcessLog } from './process.js';
 
 export interface AiCompletionRequest {
   provider: AiProvider;
@@ -32,6 +33,7 @@ export interface AiCompletionRequest {
   generationCount?: number;
   onRequest?: () => void;
   onProgress?: () => void;
+  onThinking?: () => void;
   task?: GenerationMetrics['task'];
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
@@ -544,13 +546,21 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   let complete = false;
   let frames = 0;
   let singleJson = false;
-  let summaryStarted = false;
+  let thoughts = 0;
+  let thinkingOpen = false;
   let textStarted = false;
   let thinking = false;
   const filter = thinkingFilter();
+  // 思考和正文可能交替出现。每段思考各有起止，中间隔着正文就另起一段。
+  function* endThinking(): Generator<LanguageModelV3StreamPart> {
+    if (!thinkingOpen) return;
+    thinkingOpen = false;
+    yield { type: 'reasoning-end', id: 'thinking-' + thoughts };
+  }
   function* publish(pieces: string[]): Generator<LanguageModelV3StreamPart> {
     for (const delta of pieces) {
       if (!delta) continue;
+      yield* endThinking();
       if (req.metrics) {
         req.metrics.publicFrames = (req.metrics.publicFrames ?? 0) + 1;
         req.metrics.publicChars = (req.metrics.publicChars ?? 0) + delta.length;
@@ -575,11 +585,6 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
       const part = parsePayload(req, frame);
       frames++;
       const summary = extractPublicReasoningDelta(req.provider, part);
-      if (summary) {
-        if (!summaryStarted) yield { type: 'reasoning-start', id: 'summary' };
-        summaryStarted = true;
-        yield { type: 'reasoning-delta', id: 'summary', delta: summary };
-      }
       let delta = '';
       if (ollama) {
         singleJson = part.done === undefined && typeof part.message?.content === 'string';
@@ -607,7 +612,14 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
       const progressed = delta || summary || internal;
       const previousTokens = usage.outputTokens.total ?? 0;
       if (progressed) req.onProgress?.();
-      yield* publish(filter.push(delta));
+      const pieces = filter.push(delta);
+      // 只报告思考的起止。文字仅取渠道标明可公开的说明。
+      if (summary || internal || filter.thinking) {
+        if (!thinkingOpen) yield { type: 'reasoning-start', id: 'thinking-' + ++thoughts };
+        thinkingOpen = true;
+        if (summary) yield { type: 'reasoning-delta', id: 'thinking-' + thoughts, delta: summary };
+      }
+      yield* publish(pieces);
       finishReason = observe(req, usage, counters, part) ?? finishReason;
       if (!progressed && (usage.outputTokens.total ?? 0) > previousTokens) req.onProgress?.();
       if (finishReason.unified !== 'stop' || (ollama && part.done === true) ||
@@ -620,7 +632,7 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
         response.headers?.get('content-type')?.includes('application/json'))) throw new AiStreamInterrupted();
     if (req.metrics) req.metrics.terminal = true;
     yield* publish(filter.finish());
-    if (summaryStarted) yield { type: 'reasoning-end', id: 'summary' };
+    yield* endThinking();
     if (textStarted) yield { type: 'text-end', id: 'body' };
     yield { type: 'finish', finishReason, usage };
   } catch (error) {
@@ -780,20 +792,29 @@ export async function streamAiProvider(
     }
     if (lastProgress - lastNotice >= 5000) {
       lastNotice = lastProgress;
-      req.metrics?.progress?.(elapsed);
+      req.metrics?.progress?.(elapsed, writing);
     }
   }
   const options = coreOptions({ ...req, onProgress }, fetchFn);
   if (req.metrics) Object.assign(req.metrics, { callStart: start, firstTextLimit, idleLimit, totalLimit, progressCount: 0 });
   timer = setTimeout(checkIdle, firstTextLimit);
   const hard = setTimeout(() => expire('total'), totalLimit);
+  let thought: ReturnType<ProcessLog['think']>;
   try {
     const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, deadline.signal]), onError: () => {} });
     for await (const part of result.fullStream) {
       req.signal.throwIfAborted();
       switch (part.type) {
         case 'start-step': onConnected(); break;
-        case 'reasoning-delta': onReasoning?.(part.text); break;
+        case 'reasoning-start':
+          req.onThinking?.();
+          thought = req.metrics?.process?.think(req.task, req.apiKey);
+          break;
+        case 'reasoning-delta':
+          if (onReasoning) thought?.explain(part.text);
+          onReasoning?.(part.text);
+          break;
+        case 'reasoning-end': thought?.end(); break;
         case 'text-delta':
           if (!writing) {
             writing = true;

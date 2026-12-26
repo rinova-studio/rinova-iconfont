@@ -1,19 +1,39 @@
 import { expect, it } from 'vitest';
-import { cacheLabel, estimateContext, tokenLabel, remainingLabel, usageLabel, contextMeter, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
+import { cacheLabel, estimateContext, tokenLabel, remainingLabel, percentLabel, contextMeter, meterSegments, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
 
-it('用量按会话两项相加，余量不扣缓存或回复预留，未知不补数字', () => {
+it('预计剩余扣除指令、对话和输出预留，未知不补数字', () => {
   const estimate = { instructions: 24900, conversation: 424700 };
-  expect(contextMeter(estimate, 512000)).toMatchObject({ used: 449600, remaining: 62400 });
+  expect(contextMeter(estimate, 512000, 5888)).toMatchObject({ used: 449600, reserve: 5888, need: 455488, remaining: 56512 });
   expect(tokenLabel(449600)).toBe('449.6K');
   expect(tokenLabel(512000)).toBe('512K');
-  expect(contextMeter(estimate)).toMatchObject({ tone: 'unknown', remaining: undefined });
-  expect(contextMeter(undefined, 1000)).toMatchObject({ used: undefined, ratio: undefined });
+  expect(contextMeter(estimate, undefined, 5888)).toMatchObject({ tone: 'unknown', used: 449600, remaining: undefined });
+  expect(contextMeter(undefined, 1000)).toMatchObject({ used: undefined, ratio: undefined, tone: 'unknown' });
 });
 
-it.each([[699, 'normal'], [700, 'yellow'], [899, 'yellow'], [900, 'warning'], [1010, 'warning']] as const)(
-  '已用 %i / 1000 的颜色为 %s', (conversation, tone) => {
-    expect(contextMeter({ instructions: 0, conversation }, 1000).tone).toBe(tone);
-  });
+it.each([
+  [750, 0, 'normal'], [899, 0, 'normal'], [900, 0, 'warning'], [1000, 0, 'warning'], [1001, 0, 'overflow'],
+  [819, 100, 'normal'], [820, 100, 'warning'], [900, 100, 'warning'], [900, 101, 'overflow'],
+] as const)('已用 %i、预留 %i、容量 1000 时为 %s，没有中间的关注态', (conversation, reserve, tone) => {
+  expect(contextMeter({ instructions: 0, conversation }, 1000, reserve).tone).toBe(tone);
+});
+
+it('标尺各段合计铺满，极小占用仍可见，超出时右端留出超出段', () => {
+  const widths = (instructions: number, conversation: number, reserve: number, total?: number) =>
+    Object.fromEntries(meterSegments(contextMeter({ instructions, conversation }, total, reserve)).map(s => [s.key, s.width]));
+  const sum = (row: Record<string, number>) => Object.values(row).reduce((n, v) => n + v, 0);
+  const plain = widths(200, 300, 100, 1000);
+  expect(plain).toMatchObject({ instructions: 20, conversation: 30, reserve: 10 });
+  expect(sum(plain)).toBeCloseTo(100);
+  const tiny = widths(2000, 40, 1792, 1048576);
+  expect(tiny.instructions).toBe(1.2);
+  expect(tiny.conversation).toBe(.8);
+  expect(sum(tiny)).toBeCloseTo(100);
+  const over = widths(200, 900, 100, 1000);
+  expect(over.free).toBeCloseTo(6);
+  expect(over.conversation! / over.instructions!).toBeCloseTo(4.5);
+  expect(sum(over)).toBeCloseTo(100);
+  expect(widths(200, 300, 100)).toEqual({});
+});
 
 it('最新回复、压缩、画布及模型分别进入估算，不修改历史', () => {
   const memory = { through: 0, pins: [] };
@@ -68,9 +88,6 @@ it('紧凑单位、剩余舍入和低占用比例不会掩盖实际使用', () =
   expect(remainingLabel(1046676, 1048576)).toBe('1M − 1.9K');
   expect(remainingLabel(512000, 512000)).toBe('512K');
   expect(remainingLabel(511999, 512000)).toBe('512K − 1');
-  expect(usageLabel(0)).toBe('预计已用 0%');
-  expect(usageLabel(0.0018)).toBe('预计已用不足 1%');
-  expect(usageLabel(0.01)).toBe('预计已用 1%');
-  expect(usageLabel(1.01)).toBe('预计已用 101%');
-  expect(usageLabel(undefined)).toBe('预计已用占比未知');
+  expect(tokenLabel(-3500)).toBe('-3.5K');
+  expect([0, 0.0018, 0.01, 0.19, 1.03, undefined].map(percentLabel)).toEqual(['0%', '<1%', '1%', '19%', '103%', '未知']);
 });

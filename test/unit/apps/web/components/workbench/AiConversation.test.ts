@@ -14,6 +14,8 @@ const workspaceSource = readFileSync(
   new URL('../../../../../../apps/web/src/components/workbench/AiWorkspace.vue', import.meta.url),
   'utf8',
 );
+const part = (name: string) => readFileSync(new URL('../../../../../../apps/web/src/components/workbench/' + name, import.meta.url), 'utf8');
+const dockSource = part('AiContextDock.vue'), turnSource = part('AiTurnBody.vue'), processSource = part('AiProcessItem.vue');
 const glyphSource = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/AiGlyph.vue', import.meta.url), 'utf8');
 const requestSource = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/use-ai-request.ts', import.meta.url), 'utf8');
 
@@ -25,21 +27,35 @@ describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
     expect(workspaceSource + conversationSource).not.toMatch(/#quantity|name="quantity"|<RModal/);
   });
 
-  it('progressively renders reasoning summary only when returned by API and removes generic thinking/waiting filler text', () => {
-    expect(conversationSource).toContain('v-if="turn.reasoning"');
-    expect(conversationSource).toContain('v-if="entry.reasoning"');
-    expect(conversationSource).toContain('v-if="entry.rev.reasoning"');
-    expect(conversationSource).toContain('v-if="liveReasoning"');
-    expect(conversationSource).toContain('data-testid="ai-reasoning-summary"');
-    expect(conversationSource).toContain('<span>推理摘要</span>');
+  it('正文、思考和工具按到达顺序混排，各自默认折叠，不出现猜测性的等待文字', () => {
+    expect(turnSource).toContain('v-for="(block, i) in items"');
+    expect(turnSource).toContain(':open="opened.has(block.id)"');
+    expect(conversationSource.match(/:opened="opened"/g)).toHaveLength(4);
+    expect(processSource).toContain(':aria-expanded="open"');
+    expect(processSource).toContain(':hidden="!open"');
+    expect(processSource).toContain('本段思考无公开说明，仅记录真实状态。');
+    // 参数、结果和公开说明都只作文本节点输出。
+    expect(processSource + turnSource).not.toMatch(/v-html|innerHTML/);
+    // 上下文与过程互不跳转。
+    expect(processSource).not.toMatch(/ContextDock|上下文窗口/);
 
-    for (const source of [conversationSource, workspaceSource, requestSource]) {
+    for (const source of [conversationSource, workspaceSource, requestSource, processSource]) {
       expect(source).not.toContain('正在思考');
       expect(source).not.toContain('已连接，等待回复');
       expect(source).not.toContain('模型正在回复');
       expect(source).not.toContain('正在确认模型');
       expect(source).not.toContain('正在读取模型');
+      expect(source).not.toContain('已收到有效进展');
     }
+  });
+
+  it('版本对比只暂停输入，历史列表的收起、对比和回退仍可用', () => {
+    const history = conversationSource.split('class="ver"')[1]!.split('</article>')[0]!;
+    expect(history.match(/:disabled="[^"]*"/g)).toHaveLength(3);
+    expect(history).not.toContain('paused');
+    expect(workspaceSource).toContain(':blocked="talkLocked"');
+    expect(workspaceSource).toContain('const paused = computed(() => !!compared.value || original.value)');
+    expect(conversationSource).toContain(':readonly="blocked || paused"');
   });
 
   it('supports pre-creation and in-candidate free chat timeline turns with 1-char natural confirmations', () => {
@@ -49,8 +65,6 @@ describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
     expect(conversationSource).toContain('data-testid="ai-live-turn"');
     expect(workspaceSource).toContain('draft.value.trim().length >= 1');
     expect(workspaceSource).toContain('recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity, partial.value?.id), requestContext)');
-    expect(conversationSource).toContain('aria-label="查看上下文用量和摘要"');
-    expect(conversationSource).toContain('contextMemory.pins');
     expect(workspaceSource).toContain('appendChatTurn(subject.value');
   });
 
@@ -105,31 +119,23 @@ it('按 UTF-16 对齐围栏和 CRLF 换行后的行列，分片边界定位下�
   expect(estimated.error).toMatchObject({ estimated: true, raw: { offset: invalid.lastIndexOf('o') } });
 });
 
-it('用量环和选择器同排，未知容量保留细实线，会话估算叠加单段弧，详情区分参考与配置', () => {
-  const controls = conversationSource.split('<div class="options">')[1]!.split('<slot name="options"')[0]!;
-  expect(controls).toContain('class="context-ring"');
-  expect(controls).toContain('上下文容量未知');
-  expect(controls.match(/<circle[^>]+\/>/g)?.[0]).not.toContain('dash');
-  expect(controls).toContain('meter.ratio != null');
-  expect(controls).toContain('<section class="context-info">');
-  expect(controls).toContain('side="top" :side-offset="contextOffset"');
-  expect(controls).toContain(':title="capacityTitle"');
-  expect(controls).not.toMatch(/估算明细|尚未压缩历史|按下次正常对话|当前未挂载工具/);
-  expect(controls).toContain('contextMemory?.summary || contextMemory?.pins.length');
-  expect(conversationSource).toContain('background-color: var(--bg, #fff)');
-  expect(conversationSource).toContain('width: min(318px, 100vw - 24px');
-  expect(controls).toContain('PopoverPortal');
-  expect(controls).not.toContain('cacheLabel');
-  expect(workspaceSource).not.toContain('requestContext.usage');
+it('上下文在输入区上方内联展开，只留五项信息，压缩与超限各一行', () => {
+  expect(conversationSource.indexOf('<AiContextDock')).toBeLessThan(conversationSource.indexOf('<textarea'));
+  expect(conversationSource.indexOf('<AiContextDock')).toBeGreaterThan(conversationSource.indexOf('class="composer"'));
+  expect(conversationSource).toContain('const contextOpen = ref(false);');
+  expect(conversationSource).not.toMatch(/context-ring|context-info|contextMemory/);
+  for (const text of ['预计已用', '总容量', '预计剩余', '上下文精密标尺', '占用明细', '输出预留（']) expect(dockSource).toContain(text);
+  expect(dockSource).toContain('v-if="compressed"');
+  expect(dockSource).toContain('部分历史对话已压缩');
+  expect(dockSource).toContain('v-if="blocked"');
+  expect(dockSource).not.toMatch(/关注|空间紧张|<details|summary|预算推演|pins/);
+  expect(dockSource).toContain('渠道实际上限未知');
+  expect(dockSource).toContain('部署配置');
+  expect(dockSource).toContain('grid-template-rows: 0fr');
+  expect(dockSource).not.toMatch(/border-radius|Popover/);
+  expect(dockSource).toContain('prefers-reduced-motion');
   expect(conversationSource.indexOf('<slot name="options"')).toBeLessThan(conversationSource.indexOf('class="send stopping"'));
-  expect(controls).toContain('stroke-dasharray="100"');
-  expect(conversationSource).toContain('渠道实际上限未知');
-  expect(conversationSource).toContain("return '预计已用 ' + exact(meter.value.used)");
-  expect(conversationSource).toContain("{ name: '预计剩余', value: meter.value.remaining }");
-  expect(controls).toContain("row.name === '预计剩余' ? remainingLabel(row.value, meter.total)");
-  expect(conversationSource).toContain('部署配置');
-  expect(workspaceSource).toContain(':context-reference="model?.contextReference"');
-  const css = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/ai-workspace.css', import.meta.url), 'utf8');
+  const css = part('ai-workspace.css');
   expect(css).toContain('@container ai-options');
   expect(css).toContain('.effort-label { display: none; }');
 });

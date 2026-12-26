@@ -34,7 +34,8 @@ export interface GenerationMetrics {
   through?: number;
   recovery?: AiDebugStep['recovery'];
   usage?: (value: import('@rinova/shared').AiUsage) => void;
-  progress?: (elapsed: number) => void;
+  progress?: (elapsed: number, writing: boolean) => void;
+  process?: import('./modules/ai/process.js').ProcessLog;
   inspect?: ReturnType<typeof import('./modules/ai/debug-output.js').createOutputInspector>;
   report?: (phase: AiDebugStep['phase']) => void;
   issue?: AiDebugStep['issue'];

@@ -12,7 +12,7 @@ import type {
   AiStatusResponse,
 } from '@rinova/shared';
 import { beginTrace, record, type Outcome } from '../../api/diagnostics';
-import { aiApi, createAiChat, generationErrors, messageText } from '../../api/ai';
+import { aiApi, createAiChat, generationErrors, messageBlocks, messageText, type TurnBlock } from '../../api/ai';
 import { ApiError, failureKind } from '../../api/client';
 import { useAuthStore } from '../../stores/auth';
 import { formatErrorMessage } from '../../utils/error-messages';
@@ -68,10 +68,13 @@ export interface AiRequestLog {
   cause?: string;
 }
 
+// 首段内容迟迟不来时，超过这个时长就说明可以怎么办。
+const SLOW_START = 25_000;
+
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
   propose: (svg: string, summary: string) => void,
-  onReply?: (reply: string, reasoning?: string) => void,
+  onReply?: (reply: string) => void,
 ) {
   const auth = useAuthStore();
   const debug = ref(false);
@@ -107,8 +110,27 @@ export function useAiRequest(
   const progress = ref('');
   const phase = ref('');
   const liveText = computed(() => messageText(chat.value?.lastMessage));
+  const since = new Map<string, number>();
+  const blocks = computed<TurnBlock[]>(() => messageBlocks(chat.value?.lastMessage).map(block =>
+    block.type === 'process' ? { ...block, since: since.get(block.process.id) } : block));
+  // 归档当前过程。停止或断线时服务端来不及收尾，仍在进行的记录按已停止保存，不留下一直走的计时。
+  function takeBlocks(): TurnBlock[] {
+    return blocks.value.map(block => {
+      if (block.type === 'text' || block.process.state !== 'running') return block;
+      return { ...block, process: { ...block.process, state: 'stopped',
+        elapsed: block.process.elapsed ?? (block.since == null ? undefined : Date.now() - block.since) } };
+    });
+  }
+  const failure = ref<Outcome | ''>('');
+  // 距上次收到正文或候选的时间。等待期间只说还没有内容，不把连接或思考说成有效进展。
+  let quiet = 0;
+  function waitingPhase() {
+    return performance.now() - quiet < SLOW_START ? '模型仍在处理，还没有输出内容'
+      : '模型仍在处理，还没有输出内容。可以继续等待，或停止后简化描述';
+  }
   watch(liveText, text => {
     if (active && chat.value?.status === 'streaming' && text) {
+      quiet = performance.now();
       phase.value = '正在接收正文';
       receive({ type: 'reply', text });
     }
@@ -187,7 +209,7 @@ export function useAiRequest(
     clearQuestion();
     recovery.value = undefined;
     progress.value = '';
-    error.value = message.value = '';
+    failure.value = error.value = message.value = '';
     chat.value = undefined;
   }
   async function submit(input: AiRequest, choice?: number, retry = false) {
@@ -216,8 +238,12 @@ export function useAiRequest(
     const { signal } = token;
     const started = performance.now();
     elapsed.value = 0;
+    quiet = started;
+    since.clear();
     timer = window.setInterval(() => {
-      if (active === token) elapsed.value = Math.floor((performance.now() - started) / 1000);
+      if (active !== token) return;
+      elapsed.value = Math.floor((performance.now() - started) / 1000);
+      if (chat.value && performance.now() - quiet >= SLOW_START) phase.value = waitingPhase();
     }, 500);
     chat.value = undefined;
     pending.value = input.kind;
@@ -250,11 +276,10 @@ export function useAiRequest(
     let outcome: Outcome = 'interrupted';
     let proposal: Extract<AiGenerationEvent, { type: 'proposal' }> | undefined;
     let options: AiDecision | undefined;
-    let reasoning = '';
     const retained = input.kind === 'create' ? [...(input.retained ?? [])] : [];
     let target = 0;
     const rules = new Set<SvgRule>(input.kind === 'create' ? input.repairRules : undefined);
-    error.value = message.value = '';
+    failure.value = error.value = message.value = '';
     if (input.kind === 'create' && !input.retained) resetTurn();
     answering = question;
     const reasoningEffort = validEffort(effort.value);
@@ -262,10 +287,12 @@ export function useAiRequest(
     function bindHistory(value: AiRequest, turns: number | undefined): AiRequest {
       return turns == null ? value : { ...value, ...(value.kind === 'create' ? { boundTurns: turns } : {}), messages: turns ? value.messages?.slice(-2 * turns) : undefined };
     }
-    function bindTopic(value: AiRequest, context?: 'new' | 'latest' | 'continue' | 'refine'): AiRequest {
+    function bindTopic(value: AiRequest, context?: 'new' | 'latest' | 'continue' | 'refine', turns?: number): AiRequest {
       if (value.kind !== 'create' || !value.answer) return value;
       if (context === 'new') {
-        return { ...value, prompt: value.answer, answer: undefined, messages: undefined, memory: undefined, boundTurns: 0 };
+        const next = { ...value, prompt: value.answer, answer: undefined };
+        // 换了画什么，但仍要参考前文定下的方案时保留对话，由 bindHistory 截取。
+        return turns ? { ...next, boundTurns: undefined } : { ...next, messages: undefined, memory: undefined, boundTurns: 0 };
       }
       if (context === 'latest') return { ...value, prompt: value.answer, answer: undefined, boundTurns: undefined };
       const prompt = context === 'refine' ? value.prompt + '\n' + value.answer : value.prompt;
@@ -274,7 +301,7 @@ export function useAiRequest(
     function updateProgress() {
       if (!target || request.kind !== 'create') return;
       const missing = target - retained.length;
-      progress.value = `已完成 ${retained.length}/${target}，还缺 ${missing} 枚`;
+      progress.value = `已完成 ${retained.length}/${target}` + (missing ? `，还缺 ${missing} 枚` : '');
       recovery.value = missing ? { ...request, command: 'recover', replacePending: false, count: target, retained: [...retained],
         repairRules: rules.size ? [...rules].slice(0, 32) : undefined } : undefined;
     }
@@ -321,16 +348,17 @@ export function useAiRequest(
             if (!request.memory || event.drop > (request.messages?.length ?? 0) ||
                 request.memory.through + event.drop / 2 !== event.memory.through) throw new Error('format');
             request = { ...request, memory: event.memory, messages: request.messages?.slice(event.drop) };
-            if (event.memory.fallback) message.value = '摘要生成失败，已尽量保留早期用户原话和最近对话。';
             break;
           case 'progress':
-            phase.value = '模型仍在处理，已收到有效进展';
+            if (event.writing) quiet = performance.now();
+            phase.value = !event.writing ? waitingPhase() : target ? '正在接收候选' : '正在接收正文';
             break;
           case 'started':
             if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
                 (request.command && request.count !== event.target)))) throw new Error('format');
             target = event.target ?? 0;
-            if (target) request = bindHistory(event.context === 'new' ? bindTopic(request, 'new') : request, event.historyTurns);
+            if (target) request = bindHistory(event.context === 'new' ? bindTopic(request, 'new', event.historyTurns) : request, event.historyTurns);
+            quiet = performance.now();
             phase.value = target ? '正在生成候选' : '正在理解请求';
             updateProgress();
             record(stage, 'started', trace, counts);
@@ -341,8 +369,9 @@ export function useAiRequest(
             break;
           case 'connected': phase.value = '已连接，等待内容'; break;
           case 'activity': phase.value = '已收到响应，正在处理'; break;
-          case 'candidates': phase.value = '正在接收候选'; break;
+          case 'candidates': quiet = performance.now(); phase.value = '正在接收候选'; break;
           case 'candidate':
+            quiet = performance.now();
             phase.value = '正在接收候选';
             if (!target || retained.length >= target || retained.includes(event.candidate.svg)) return;
             retained.push(event.candidate.svg);
@@ -354,7 +383,9 @@ export function useAiRequest(
             if (event.rule) rules.add(event.rule);
             updateProgress();
             break;
-          case 'reasoning': reasoning = event.text; phase.value = '正在接收公开摘要'; break;
+          case 'process':
+            if (!since.has(event.process.id)) since.set(event.process.id, Date.now());
+            break;
           case 'proposal':
             if (kind !== 'patch' || proposal || options || input.chatOnly) throw new Error('format');
             proposal = event;
@@ -369,7 +400,7 @@ export function useAiRequest(
         receive(event);
       });
       const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
-        body: { ...body, ...(log && logs.value.includes(log) ? { debug: true, debugOutput: true } : {}), modelKey: previous.key,
+        body: { ...body, process: true, ...(log && logs.value.includes(log) ? { debug: true, debugOutput: true } : {}), modelKey: previous.key,
           ...(reasoningEffort ? { reasoningEffort } : {}) },
       });
       chat.value = session;
@@ -384,12 +415,12 @@ export function useAiRequest(
         if (options) {
           // 再次出现数量问题时冻结这一次的主题。原始历史只作上下文，不将旧答复当成新主题的数量。
           let bound = request;
-          if (options.kind === 'count') bound = bindTopic(request, options.context);
-          if (options.kind === 'replace' && options.context === 'new') bound = bindTopic(request, 'new');
+          if (options.kind === 'count') bound = bindTopic(request, options.context, options.historyTurns);
+          if (options.kind === 'replace' && options.context === 'new') bound = bindTopic(request, 'new', options.historyTurns);
           if (options.kind !== 'discussion') bound = bindHistory(bound, options.historyTurns);
           decision.value = { ...options, id: last!.id, request: bound };
         }
-        onReply?.(text, reasoning || undefined);
+        onReply?.(text);
       } else if (done.mode === 'edit' && kind === 'patch' && proposal?.svg && !input.chatOnly) {
         propose(proposal.svg, proposal.summary);
       } else if (done.mode !== 'generate' || kind !== 'create' || !target || target !== retained.length) {
@@ -405,6 +436,7 @@ export function useAiRequest(
         'reason' in e.details ? e.details.reason : undefined;
       outcome = typeof reason === 'string' && Object.hasOwn(generationErrors, reason)
         ? reason as AiGenerationError : e instanceof ApiError ? failureKind(e, signal) : code;
+      failure.value = outcome;
       error.value = e instanceof ApiError || !chat.value ? formatErrorMessage(e)
         : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
         : code === 'incomplete' && target && !retained.length ? '本轮尚未收到有效候选，可重试补齐。'
@@ -467,7 +499,7 @@ export function useAiRequest(
     clearLogs();
   });
   return {
-    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, submitted, clearLogs,
+    chat, blocks, takeBlocks, failure, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, submitted, clearLogs,
     status,
     models,
     model,

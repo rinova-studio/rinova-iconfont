@@ -188,3 +188,15 @@
 - 同步 docs/{接口契约,架构设计}.md、本期开发任务和 develop/上下文用量与容量.md，核对差异和链接。
 - 自检结果：model-specs.test.ts 新增两项，覆盖两个 MiniMax 地址及其后缀、部署配置优先、大小写、登记两次和三次、冲突位置和不回退原厂。在临时副本上，新用例对旧代码和「冲突后又被后续登记恢复」的错误写法都会失败。ai-context、AiConversation 用例同步新文字。相关单测 33 文件 583 项通过，服务端与前端类型检查、构建通过，保留 Fastify 弃用及 Vite 大包提示。用临时页面单独渲染浮层，普通、变黄、警告、超限、总量未知和指令未知六种状态在 1512、390、320 宽度下都不换行、不溢出。未登录真实页面、未请求真实模型、未跑 E2E、未推送。
 - 状态：待验证｜两项均已完成并自检｜真实页面中两个模型来回切换尚未核对，估算校准保留为后续事项｜交独立测试按文档的核对要点复验。context-window 设计稿仍写「已用」「净剩余」，`MiniMax-M4` 按 128K 演示，请设计负责人同步。测试和设计的未提交改动未纳入本次提交。
+
+## 2026-12-26 19:35 上下文标尺、过程展示与未关闭问题集中处理
+
+- 开发 Rina，master，07-ai-sdk-core。18:53 开工。产品需求第 02、06 条与正式设计稿已由 Jove 确认，按稿实施。先核对了代码和已有修复，容量查找与预计值标注已完成并经第 21 轮验收，没有重做。
+- packages/shared/src/{ai-process,ai-stream,ai,ai-context,ai-intent,icons,index}.ts 新增过程记录结构、可选 process 开关、各档推理预留、正文预留的共用计算、复核字段 selfContained 和英文标识建议。
+- apps/server/src/modules/ai/{process,provider,inline-thinking,routes,service,model-action,context,budget,model-specs,catalog,validator}.ts、diagnostics.ts 按实际先后发送思考和工具记录，正文被隔开时另起一段，参数和结果先脱敏。QA07-30、31 由枚数复核同时判断最新输入能否脱离前文，不能时带上全部保留对话，没有用关键词。QA07-15 候选标识不再拼接拼音。QA07-22、34 调整正文提示词。
+- apps/web/src/components/workbench/{AiContextDock,AiProcessItem,AiTurnBody,AiConversation,AiWorkspace,IconSpecimenGrid}.vue、{ai-process,ai-context,ai-canvas,use-ai-request}.ts、ai-workspace.css，views/{ProjectsView,HomeGalleryView,ProjectWorkbenchView}.vue，api/ai.ts、assets/tokens.css、base/toast-position.ts。用量浮层改为内联标尺，过程条目独立折叠。处理 QA07-14、16 至 18、20 文案、21、23、25 至 29、32、33、35、36、38、39 及 24 的入口部分。
+- 同步 docs/{接口契约,架构设计}.md、本期开发任务和 develop/上下文用量与容量.md，核对差异。
+- 自检中发现并修正：新会话输入框误判为只读，校验标识时输入框无法聚焦，已加入草稿的方案把自己的标识报成重复，多选勾选标记错位，展开标尺时静止指针误触高亮，空会话超限时仍建议开始新创作。
+- 自检结果：新增 process、ai-process、ai-context（共享包）单测，更新 chat、icons、api/ai、AiConversation、ai-canvas、ai-context、use-ai-request。受影响单测 87 文件 1019 项、pnpm typecheck、pnpm build 通过，保留 Fastify 弃用及 Vite 大包提示。用独立端口、临时数据和模拟上游在 Chrome 核对桌面主流程、桌面缺陷项、390 宽手机、网络收尾、深色与断流补缺五组，最终均无未通过项。自检进程和临时数据已清理。未请求真实模型、未跑 E2E、未推送。
+- 未复现、未改：QA07-19 开发和构建方式各 3 次请求均正常结束。QA07-37 停止后约 23 毫秒恢复输入。第 19 轮偶发的修改失败没有再现。
+- 状态：待验证｜交独立测试按开发任务「上下文标尺、过程展示与未关闭问题」复验，QA07-30、31、22、15 需用真实模型。m5-planning、m6、m7 的部分定位和文案需测试更新，清单见开发任务｜「添加图标」菜单是否加入 AI 创作、项目「更多」菜单的需求说明待产品决定。平台没有命令行工具，工具条目不显示执行命令。设计规范、设计稿、测试报告、用例、测试日志和 E2E 的未提交改动属于其他角色，未纳入本次提交，开发任务中指向设计规范的链接在其提交后生效。

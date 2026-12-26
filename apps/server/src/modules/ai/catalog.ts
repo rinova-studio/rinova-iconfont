@@ -22,7 +22,7 @@ import { withImmediateTransaction } from '../../db/transaction.js';
 import { AppError } from '../../errors.js';
 import { decryptSecret, encryptSecret, redactSecretFromText } from './crypto.js';
 import { actionPrompt, resolveAction } from './model-action.js';
-import { contextSpec } from './model-specs.js';
+import { contextSpec, reasoningReserves } from './model-specs.js';
 import {
   AiStreamInterrupted, callAiProvider, listAiProviderModels, type AiCompletionRequest,
 } from './provider.js';
@@ -456,7 +456,9 @@ export function createCatalog(
       const state = read();
       const models = availableModels(expose(state)).map(m => {
         const c = state.connections.find(connection => connection.id === m.connectionId);
-        return c ? { ...m, ...contextSpec({ provider: m.provider, model: m.model, baseUrl: endpoint(c.baseUrl) }) } : m;
+        if (!c) return m;
+        const target = { provider: m.provider, model: m.model, baseUrl: endpoint(c.baseUrl) };
+        return { ...m, ...contextSpec(target), reasoningReserve: reasoningReserves(target) };
       });
       const selected = models.find((m) => m.key === state.defaultKey);
       return {

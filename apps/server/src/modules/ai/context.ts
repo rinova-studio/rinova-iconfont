@@ -50,6 +50,8 @@ export async function prepareContext(input: Input, req: Turn, fetchFn?: AiFetchF
   let keep = old.map(row => row.turn);
   let fallback = false;
   emit({ type: 'compressing' });
+  const tool = metrics.process?.tool('context_compact',
+    { fromTurn: prior.through + 1, toTurn: prior.through + remove, trigger: near ? '接近容量上限' : '对话轮次较多' }, req.apiKey);
   try {
     let raw = '';
     await streamAiProvider(task, () => {}, delta => {
@@ -85,6 +87,9 @@ export async function prepareContext(input: Input, req: Turn, fetchFn?: AiFetchF
     memory.limited = true;
     delete memory.summary;
   }
+  const kept = { compactedTurns: remove, keptOriginals: pins.length, recentTurns: count - remove };
+  if (fallback) tool?.fail('摘要没有生成成功，已改为保留早期用户原话。', '已保留原话', kept);
+  else tool?.done(kept, '已整理 ' + remove + ' 轮');
   metrics.compression = fallback ? 'fallback' : 'summary';
   metrics.through = memory.through;
   metrics.summaryRecord = { through: memory.through, compression: metrics.compression,
