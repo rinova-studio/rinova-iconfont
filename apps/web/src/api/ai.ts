@@ -1,4 +1,4 @@
-import { aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
+import { aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -20,6 +20,8 @@ import type {
 import { failureKind, apiGet, apiPost, apiPut, apiRequest } from './client';
 
 export const generationErrors: Record<AiGenerationError, string> = {
+  safety: '回复触发内容安全检查，已停止显示。可改为纯文字说明，避免包含 SVG 或网页标签。',
+  first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐枚补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力。',
   rate_limit: '模型服务限流，请稍后再试。',
   balance: '模型服务提示账户余额不足，请检查账户后再试。',
@@ -36,13 +38,16 @@ export const generationErrors: Record<AiGenerationError, string> = {
 
 type Final = Extract<AiGenerationEvent, { type: 'done' }>;
 const partSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('rechecking') }),
+  z.object({ type: z.literal('debug-request'), request: aiDebugRequestSchema }).strict(),
+  z.object({ type: z.literal('debug-check'), check: aiSvgCheckSchema }).strict(),
   z.object({ type: z.literal('debug-output'), output: aiDebugOutputSchema }).strict(),
   z.object({ type: z.literal('debug'), step: aiDebugStepSchema }).strict(),
   z.object({ type: z.literal('started'), target: z.number().int().min(0).max(4).optional() }),
   z.object({ type: z.literal('connected') }),
   z.object({ type: z.literal('activity') }),
   z.object({ type: z.literal('candidates') }),
-  z.object({ type: z.literal('rejected') }),
+  z.object({ type: z.literal('rejected'), rule: svgRuleSchema.optional() }),
   z.object({ type: z.literal('concept'), text: z.string() }),
   z.object({ type: z.literal('reasoning'), text: z.string() }),
   z.object({ type: z.literal('decision'), decision: aiDecisionSchema }),
@@ -99,8 +104,8 @@ export function createAiChat(
     onData(part) {
       if (part.type !== 'data-rinova') return;
       // SDK 的 transient 数据可直接进入回调。诊断帧必须先通过白名单，异常帧不影响业务终态。
-      if (part.data.type === 'debug-output' && (!('transient' in part) || part.transient !== true)) return;
-      if (part.data.type === 'debug' || part.data.type === 'debug-output') {
+      if (part.data.type.startsWith('debug-') && (!('transient' in part) || part.transient !== true)) return;
+      if (part.data.type.startsWith('debug') || part.data.type === 'rejected') {
         const parsed = partSchema.safeParse(part.data);
         if (parsed.success) onData(parsed.data);
         return;

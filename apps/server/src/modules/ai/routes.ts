@@ -6,6 +6,7 @@ import {
   type AiGenerationEvent,
   ERROR_CODES,
   aiDebugStepSchema,
+  aiSvgCheckSchema,
   aiMutationSchema,
   aiConfigToggleSchema,
   aiConfigUpdateSchema,
@@ -128,32 +129,49 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         } else {
           const id = event.type === 'candidate' ? event.candidate.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
-          const transient = event.type === 'debug' || event.type === 'debug-output';
+          const transient = event.type.startsWith('debug');
           writer!.enqueue({ type: 'data-rinova', id, data: event, transient: transient || undefined });
         }
       }
 
+      let blocked: import('@rinova/shared').AiDebugStep | undefined;
+      const prechecks: import('@rinova/shared').AiSvgCheck[] = [];
       // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
       if (streaming && input.debug) {
         const start = performance.now();
         if (input.debugOutput) {
-          metrics.inspect = createOutputInspector(output => send({ type: 'debug-output', output }));
+          metrics.inspect = createOutputInspector(output => send({ type: 'debug-output', output }),
+            request => send({ type: 'debug-request', request }));
         }
+        metrics.check = check => {
+          const safe = aiSvgCheckSchema.safeParse(check);
+          if (!safe.success) return;
+          if (writer) send({ type: 'debug-check', check: safe.data });
+          else prechecks.push(safe.data);
+        };
         metrics.report = phase => {
-          if (!writer || signal.aborted) return;
+          if (signal.aborted) return;
+          if (writer) for (const check of prechecks.splice(0)) send({ type: 'debug-check', check });
           const m = metrics;
-          if (phase === 'decision' || phase === 'validate' || phase === 'result') {
+          if (phase === 'recheck' || phase === 'decision' || phase === 'validate' || phase === 'result') {
             m.inspect?.flush(m.position);
           }
           const step = aiDebugStepSchema.safeParse({
             phase, at: Math.round(performance.now() - start), task: m.task, protocol: m.protocol,
+            estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody, estimatedReasoning: m.estimatedReasoning,
+            outputLimit: m.outputLimit, contextLimit: m.contextLimit, sharedBudget: m.sharedBudget,
+            sharedAssumed: m.sharedAssumed, retained: m.retained, firstTextMs: m.firstTextMs,
+            firstTextLimit: m.firstTextLimit, limitSource: m.limitSource, evidence: m.evidence, textOffset: m.textOffset, target: m.target,
+            duration: m.callStart === undefined ? undefined : Math.round(performance.now() - m.callStart),
             modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,
             accepted: m.accepted, rejected: m.rejected, frames: m.frames, upstreamStatus: m.upstreamStatus,
             budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
             reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,
             quantity: m.quantity, count: m.count, issue: m.issue, field: m.field, position: m.position, index: m.index,
           });
-          if (step.success) send({ type: 'debug', step: step.data });
+          if (!step.success) return;
+          if (writer) send({ type: 'debug', step: step.data });
+          else blocked = step.data;
         };
       }
       try {
@@ -178,6 +196,13 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         if (code === 'invalid' && !metrics.issue) metrics.issue = 'svg_check';
         metrics.report?.('result');
         request.logGeneration?.(writer ? code : 'request_failed', metrics);
+        if (!writer && blocked && error instanceof AppError) {
+          reply.header('Cache-Control', 'no-store');
+          throw new AppError(error.statusCode, error.code, error.message, {
+            ...(error instanceof AiStreamInterrupted ? { reason: error.reason } : {}),
+            debug: blocked, checks: prechecks,
+          });
+        }
         if (!writer) throw error;
         send({ type: 'error', code });
       } finally {

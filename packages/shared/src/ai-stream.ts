@@ -1,6 +1,8 @@
 import type { AiCandidate } from './ai.js';
 
 export type AiGenerationError =
+  | 'safety'
+  | 'first_text_timeout'
   | 'capability'
   | 'context_limit'
   | 'rate_limit'
@@ -16,6 +18,9 @@ export type AiGenerationError =
 
 export type AiGenerationEvent =
   | { type: 'debug-output'; output: import('./ai-debug.js').AiDebugOutput }
+  | { type: 'debug-request'; request: import('./ai-debug.js').AiDebugRequest }
+  | { type: 'debug-check'; check: import('./ai-debug.js').AiSvgCheck }
+  | { type: 'rechecking' }
   | { type: 'debug'; step: import('./ai-debug.js').AiDebugStep }
   | { type: 'started'; target?: number }
   | { type: 'decision'; decision: import('./ai-intent.js').AiDecision }
@@ -27,7 +32,7 @@ export type AiGenerationEvent =
   | { type: 'candidates' }
   | { type: 'candidate'; candidate: AiCandidate }
   | { type: 'proposal'; svg: string; summary: string; repaired: boolean }
-  | { type: 'rejected' }
+  | { type: 'rejected'; rule?: import('./ai-debug.js').SvgRule }
   | { type: 'done'; rejectedCount: number; mode?: 'generate' | 'edit' | 'reply' }
   | { type: 'error'; code: AiGenerationError };
 

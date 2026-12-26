@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { AiDebugStep, SvgRule } from '@rinova/shared';
+import type { AiRequestLog } from './use-ai-request';
+import AiDebugOutput from './AiDebugOutput.vue';
+
+const props = defineProps<{ row: AiRequestLog; submitted?: string }>();
+const calls = computed(() => props.row.requests.map(request => {
+  const steps = props.row.steps.filter(step => step.modelCalls === request.call && step.task === request.task);
+  return { request, step: steps.at(-1), output: props.row.outputs.find(value => value.call === request.call) };
+}));
+const incomplete = computed(() => props.row.outputs.filter(output =>
+  !props.row.requests.some(request => request.call === output.call)));
+const last = computed(() => props.row.steps.at(-1));
+const tasks = { chat: '意图与对话', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const limits = {
+  context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
+  finish: '渠道结束原因指示输出耗尽', first_text: '候选首段等待超时',
+};
+const evidence: Record<NonNullable<AiDebugStep['evidence']>, string> = {
+  trailing: '完整对象之后还有内容', mixed_candidates: '判断中夹带候选', markup: '受限图形或网页标记',
+  private: '非公开内容标记', embedded: '内嵌协议字段', empty: '无可展示内容',
+};
+const rules: Record<SvgRule, string> = {
+  accepted: '通过', missing_svg: '缺少 SVG 或不是 SVG', missing_name: '缺少名称', unclosed: '没有闭合 SVG',
+  secret: '包含受保护内容', bytes: 'UTF-8 字节数超限', unsafe: '含危险标记或外部引用',
+  SVG_PARSE_ERROR: 'XML 或根节点无效', MULTIPLE_SVGS_NOT_ALLOWED: '多个 SVG 根节点',
+  UNSAFE_SVG_CONTENT: '净化器拒绝不安全元素、属性或引用', EMPTY_SVG_CANVAS: '画布为空或缺少有效尺寸',
+  viewbox: '画板必须为 0 0 24 24', empty_geometry: '无有效图元', primitives: '图元数量超限',
+  path_length: '合并路径字符数超限', outline: '描边轮廓展开失败', path: '轮廓路径无效',
+  bounds: '展开后端点或控制点越界', non_finite: '坐标非有限数', empty_outline: '没有有效轮廓',
+  duplicate: '图形指纹重复', unchanged: '图形及色彩无变化', region: '选区外不一致或选区内无有效变化',
+  unknown: '校验异常，具体规则未知',
+};
+const sources = { candidate: '候选', retained: '保留项', canvas: '原画布', edit: '修改提案' };
+const points = { status: '服务状态检查', submitted: '已发往平台', stream: '已建立工作台流' };
+</script>
+<template>
+  <div class="evidence">
+    <p>{{ row.retry ? '用户重试' : row.source === 'recover' ? '手动补缺' : '本次提交' }} · {{ points[row.point] }}
+      <template v-if="row.cause"> · {{ row.cause }}</template>
+    </p>
+    <details>
+      <summary>{{ row.source === 'recover' ? '补缺原要求' : '本次输入或点选' }}</summary>
+      <pre v-text="submitted ?? '已隔离或未提供'"></pre>
+    </details>
+    <p v-if="last?.target || row.target">目标 {{ last?.target ?? row.target }} 枚 · 原有 {{ last?.retained ?? row.kept ?? '—' }}
+      · 本次新增 {{ last?.accepted ?? '—' }}</p>
+    <p v-if="last?.limitSource" class="issue">{{ limits[last.limitSource] }} · {{ row.outcome }}</p>
+    <p v-if="last?.limitSource === 'context_plan' || last?.limitSource === 'output_plan'">
+      {{ last.task }} 未发送 · 预计输入 {{ last.estimatedInput }} / 正文及收尾 {{ last.estimatedBody }} / 推理 {{ last.estimatedReasoning }}
+      · 配置上下文 {{ last.contextLimit ?? '—' }} / 单次输出 {{ last.outputLimit ?? '—' }}
+    </p>
+    <p v-if="row.steps.some(s => s.phase === 'recheck')" class="issue">
+      首次判断失败，异常内容已丢弃。仅重新判断一次，本轮终态包含恢复结果。
+    </p>
+    <template v-for="{ request, step, output } in calls" :key="request.call">
+      <details class="call">
+        <summary>调用 {{ request.call }} · {{ tasks[request.task] }} · 请求和结果</summary>
+        <p>{{ request.model }} · stream=true · {{ request.outputField }}={{ request.budget }}
+          · {{ request.effortField ? request.effortField + '=' + request.effort : '未指定推理参数' }}
+          <template v-if="request.format"> · format={{ request.format }}</template></p>
+        <p v-if="step">输入估算 {{ step.estimatedInput ?? '—' }} · 正文及收尾 {{ step.estimatedBody ?? '—' }}
+          · 推理预留 {{ step.estimatedReasoning ?? '—' }} · {{ step.sharedBudget == null ? '—' : step.sharedBudget ? '共享' : '分开' }}{{ step.sharedAssumed ? '（估算）' : '' }}<br>
+          部署上限 · 上下文 {{ step.contextLimit ?? '—' }} / 输出 {{ step.outputLimit ?? '—' }}<br>
+          最近阶段 +{{ step.duration ?? '—' }} ms · 首段 {{ step.firstTextMs ?? '—' }} ms
+          <template v-if="step.firstTextLimit"> · 首段等待上限 {{ step.firstTextLimit }} ms</template><br>
+          HTTP {{ step.upstreamStatus ?? '—' }} · 结束 {{ step.stop ?? '—' }}
+          · 实际输入 {{ step.inputTokens ?? '—' }} / 输出 {{ step.outputTokens ?? '—' }} / 推理 {{ step.reasoningTokens ?? '—' }}
+        </p>
+        <p v-if="step?.action || step?.quantity">{{ step.action }} {{ step.quantity }} {{ step.count }}</p>
+        <p v-if="step?.issue" class="issue">{{ step.issue }} · {{ step.field ?? '—' }}
+          <template v-if="step.evidence"> · {{ evidence[step.evidence] }}</template>
+          <template v-if="step.textOffset != null"> · 正文字段内偏移 {{ step.textOffset }}</template>
+          <template v-if="step.position != null"> · 偏移 {{ step.position }}</template></p>
+        <p>实际业务消息 · {{ request.messages?.length ?? '已隔离' }}</p>
+        <template v-for="(message, i) in request.messages" :key="i">
+          <b>{{ i + 1 }} · {{ message.role }}</b>
+          <pre v-text="message.content"></pre>
+        </template>
+      </details>
+      <AiDebugOutput v-if="output" :output="output" />
+      <p v-else>未收到该次输出终帧</p>
+    </template>
+    <AiDebugOutput v-for="output in incomplete" :key="output.call" :output="output" />
+    <div v-for="(item, index) in row.checks" :key="index" class="check">
+      <b :class="{ issue: item.rule !== 'accepted' }">{{ sources[item.source] }}[{{ item.index }}] · {{ rules[item.rule] }}</b>
+      <p>{{ item.call ? '调用 ' + item.call : '发送前' }} · {{ item.rule }}{{ item.repaired ? ' · 已修复' : '' }}</p>
+      <p v-if="item.actual !== undefined || item.min !== undefined || item.max !== undefined">
+        实际 {{ Array.isArray(item.actual) ? item.actual.join(' ') : item.actual ?? '—' }}
+        <template v-if="item.min !== undefined"> · 最小 {{ item.min }}</template>
+        <template v-if="item.max !== undefined"> · 最大 {{ item.max }}</template>
+      </p>
+      <p v-if="item.path !== undefined">轮廓[{{ item.path }}]
+        <template v-if="item.point !== undefined"> · 点[{{ item.point }}].{{ item.axis }}</template></p>
+      <p v-if="item.offset !== undefined">SVG 偏移 {{ item.offset }}</p>
+      <p v-if="item.rule !== 'accepted'">{{ item.source === 'candidate' ? '未计入成果。手动补缺只请求缺项并附本次拒收规则。' : '未覆盖原图，请检查后重试。' }}</p>
+    </div>
+  </div>
+</template>
+<style scoped>
+summary { cursor: pointer; color: var(--ink); }
+.call, .check { border-top: 1px solid var(--line); padding: 6px 0; }
+.issue { color: var(--danger); }
+p { margin: 3px 0; }
+pre { max-height: 32vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  font: 12px/1.6 var(--mono); background: var(--bg); margin: 4px 0; padding: 6px; unicode-bidi: plaintext; }
+</style>

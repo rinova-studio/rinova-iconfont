@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import AiDebugOutput from './AiDebugOutput.vue';
+import AiDebugEvidence from './AiDebugEvidence.vue';
 import type { AiDebugStep } from '@rinova/shared';
 import type { AiRequestLog } from './use-ai-request';
 
-const props = defineProps<{ logs: AiRequestLog[] }>();
+const props = defineProps<{ logs: AiRequestLog[]; submitted: Map<number, string> }>();
 const selected = ref(0);
 watch(() => props.logs.map(row => row.sequence), ids => {
   if (!ids.includes(selected.value)) selected.value = 0;
@@ -13,7 +13,7 @@ const current = computed(() => props.logs.find(row => row.sequence === selected.
 const last = computed(() => current.value?.steps.at(-1));
 const phases = {
   request: '请求模型', headers: '收到响应头', first_text: '首段文本', parse: '解析完成帧',
-  decision: '动作校验', validate: '图形校验', result: '本轮结束',
+  recheck: '首次异常，丢弃并重新判断', decision: '动作校验', validate: '图形校验', result: '本轮结束',
 };
 const sources = {
   chat: '对话', 'edit-icon': '画布', 'edit-region': '选区', recover: '补缺',
@@ -30,7 +30,7 @@ const issues: Record<NonNullable<AiDebugStep['issue']>, string> = {
   region: '选区外变化', unchanged: '图形无变化', network: '上游连接失败',
 };
 const results: Record<string, string> = {
-  pending: '进行中', success: '成功', cancelled: '已停止', format: '解析失败', network: '网络错误',
+  safety: '安全拒绝', first_text_timeout: '候选首段超时', pending: '进行中', success: '成功', cancelled: '已停止', format: '解析失败', network: '网络错误',
   interrupted: '连接中断', output_limit: '输出上限', context_limit: '上下文不足', timeout: '超时',
   invalid: '校验失败', region_violation: '超出选区', incomplete: '候选不足', service_error: '服务错误',
 };
@@ -38,7 +38,7 @@ const results: Record<string, string> = {
 
 <template>
   <section class="debug-panel" aria-label="当前会话诊断">
-    <p v-if="!current">Debug 已开启。从下一次发送开始保留公开输出原文，关闭即清空。</p>
+    <p v-if="!current">Debug 已开启。从下一次发送开始保留输入、业务上下文及公开输出原文，关闭即清空。</p>
     <template v-else>
       <label>请求
         <select v-model="selected" aria-label="查看请求诊断">
@@ -65,7 +65,7 @@ const results: Record<string, string> = {
           <template v-if="last.index != null">[{{ last.index }}]</template>
           <template v-if="last.position != null"> · 偏移 {{ last.position }}</template>
         </p>
-        <AiDebugOutput v-for="item in current.outputs" :key="item.call" :output="item" />
+        <AiDebugEvidence :row="current" :submitted="submitted.get(current.sequence)" />
         <ol>
           <li v-for="(step, i) in current.steps" :key="i">
             <span class="mono">+{{ step.at }} ms</span>

@@ -1,10 +1,11 @@
+import { aiDebugStepSchema, aiSvgCheckSchema } from '@rinova/shared';
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import type {
   AiChatMessage,
   AiChoice,
   AiDecision,
   AiDebugStep,
-  AiDebugOutput,
+  AiDebugOutput, AiDebugRequest, AiSvgCheck, SvgRule,
   AiGenerationError,
   AiGenerationEvent,
   AiRegionSelection,
@@ -25,6 +26,8 @@ export type AiRequest =
       replacePending?: boolean;
       answer?: string;
       retained?: string[];
+      repairRules?: SvgRule[];
+      singleRecovery?: true;
       chatOnly?: boolean;
       prompt: string;
       style?: string;
@@ -52,6 +55,13 @@ export interface AiRequestLog {
   http: number;
   steps: AiDebugStep[];
   outputs: AiDebugOutput[];
+  requests: AiDebugRequest[];
+  checks: AiSvgCheck[];
+  retry: boolean;
+  point: 'status' | 'submitted' | 'stream';
+  target?: number;
+  kept?: number;
+  cause?: string;
 }
 
 export function useAiRequest(
@@ -62,9 +72,14 @@ export function useAiRequest(
   const auth = useAuthStore();
   const debug = ref(false);
   const logs = ref<AiRequestLog[]>([]);
+  const submitted = ref(new Map<number, string>());
+  function release(log: AiRequestLog) {
+    log.outputs.length = log.requests.length = log.checks.length = log.steps.length = 0;
+    submitted.value.delete(log.sequence);
+  }
   let sequence = 0;
   function clearLogs() {
-    for (const log of logs.value) log.outputs.length = 0;
+    for (const log of logs.value) release(log);
     logs.value = [];
     sequence = 0;
   }
@@ -171,7 +186,8 @@ export function useAiRequest(
     error.value = message.value = '';
     chat.value = undefined;
   }
-  async function submit(input: AiRequest, choice?: number) {
+  async function submit(input: AiRequest, choice?: number, retry = false) {
+    const userInput = input.prompt;
     const previous = model.value;
     if (active || loading.value || !previous) return;
     const question = input.kind === 'create' && input.retained ? undefined : decision.value;
@@ -189,7 +205,7 @@ export function useAiRequest(
       } else return;
     } else if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create') {
       input = { ...question.request, command: undefined, count: undefined,
-        answer: input.prompt, messages: input.messages ?? question.request.messages };
+        answer: input.prompt, messages: question.request.messages };
     }
     clearQuestion();
     const token = (active = new AbortController());
@@ -209,10 +225,15 @@ export function useAiRequest(
         sequence: ++sequence, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
         id: trace.requestId, model: previous.model, effort: validEffort(effort.value) ?? 'default',
         source: input.kind === 'patch' ? (input.selection ? 'edit-region' : 'edit-icon') : input.command ?? 'chat',
-        outcome: 'pending', elapsedMs: 0, http: 0, steps: [], outputs: [],
+        outcome: 'pending', elapsedMs: 0, http: 0, steps: [], outputs: [], retry,
+        requests: [], checks: [], point: 'status',
+        target: input.kind === 'create' ? input.count : undefined,
+        kept: input.kind === 'create' ? input.retained?.length : undefined,
       });
-      for (const old of logs.value.splice(30)) old.outputs.length = 0;
+      for (const old of logs.value.splice(30)) release(old);
       log = logs.value[0];
+      if (log && !/(?:Bearer\s|sk-|rin_|api[-_]?key|Authorization:|Cookie:|<think)/i.test(userInput))
+        submitted.value.set(log.sequence, userInput);
       signal.addEventListener('abort', () => finishLog('cancelled'), { once: true });
     }
     function finishLog(result: Outcome) {
@@ -228,6 +249,7 @@ export function useAiRequest(
     let reasoning = '';
     const retained = input.kind === 'create' ? [...(input.retained ?? [])] : [];
     let target = 0;
+    const rules = new Set<SvgRule>();
     error.value = message.value = '';
     if (input.kind === 'create' && !input.retained) resetTurn();
     answering = question;
@@ -237,7 +259,8 @@ export function useAiRequest(
       if (!target || request.kind !== 'create') return;
       const missing = target - retained.length;
       progress.value = `已完成 ${retained.length}/${target}，还缺 ${missing} 枚`;
-      recovery.value = missing ? { ...request, command: 'recover', replacePending: false, count: target, retained: [...retained] } : undefined;
+      recovery.value = missing ? { ...request, command: 'recover', replacePending: false, count: target, retained: [...retained],
+        repairRules: rules.size ? [...rules].slice(0, 32) : undefined } : undefined;
     }
     try {
       const next = await aiApi.getStatus(signal);
@@ -247,8 +270,21 @@ export function useAiRequest(
       const { kind, messages, prompt, ...body } = input;
       const path = input.kind === 'patch' ? (input.selection ? '/api/ai/edit-region' : '/api/ai/edit-icon')
         : input.command ? '/api/ai/generate' : '/api/ai/chat';
+      if (log) log.point = 'submitted';
       const session = createAiChat(path, messages ?? [], trace, event => {
         if (active !== token) return;
+        if (log) log.point = 'stream';
+        if (event.type === 'debug-request') {
+          if (log && logs.value.includes(log) && log.requests.length < 4) {
+            if (!event.request.messages) submitted.value.delete(log.sequence);
+            log.requests.push(event.request);
+          }
+          return;
+        }
+        if (event.type === 'debug-check') {
+          if (log && logs.value.includes(log) && log.checks.length < 36) log.checks.push(event.check);
+          return;
+        }
         if (event.type === 'debug-output') {
           if (debug.value && log && logs.value.includes(log) &&
             event.output.call === log.outputs.length + 1) log.outputs.push(event.output);
@@ -271,6 +307,10 @@ export function useAiRequest(
             updateProgress();
             record(stage, 'started', trace, counts);
             break;
+          case 'rechecking':
+            message.value = '首次判断夹带额外内容，已丢弃并重新判断一次。';
+            phase.value = '正在重新判断';
+            break;
           case 'connected': phase.value = '已连接，等待内容'; break;
           case 'activity': phase.value = '已收到响应，正在处理'; break;
           case 'candidates': phase.value = '正在接收候选'; break;
@@ -281,7 +321,11 @@ export function useAiRequest(
             counts.accepted++;
             updateProgress();
             break;
-          case 'rejected': counts.rejected++; break;
+          case 'rejected':
+            counts.rejected++;
+            if (event.rule) rules.add(event.rule);
+            updateProgress();
+            break;
           case 'reasoning': reasoning = event.text; phase.value = '正在接收公开摘要'; break;
           case 'proposal':
             if (kind !== 'patch' || proposal || options || input.chatOnly) throw new Error('format');
@@ -309,7 +353,17 @@ export function useAiRequest(
       const text = messageText(last);
       if (done?.type !== 'done') throw new Error('interrupted');
       if (done.mode === 'reply' && text.trim() && !proposal && !target && !counts.accepted && !counts.rejected) {
-        if (options) decision.value = { ...options, id: last!.id, request: input };
+        if (options) {
+          // 再次出现数量问题时冻结这一次的主题。原始历史只作上下文，不将旧答复当成新主题的数量。
+          let bound = input;
+          if (options.kind === 'count' && input.kind === 'create' && input.answer) {
+            if (options.context === 'new' || options.context === 'latest') {
+              bound = { ...input, prompt: input.answer, answer: undefined,
+                messages: options.context === 'new' ? undefined : input.messages };
+            } else bound = { ...input, answer: undefined };
+          }
+          decision.value = { ...options, id: last!.id, request: bound };
+        }
         onReply?.(text, reasoning || undefined);
       } else if (done.mode === 'edit' && kind === 'patch' && proposal?.svg && !input.chatOnly) {
         propose(proposal.svg, proposal.summary);
@@ -330,8 +384,29 @@ export function useAiRequest(
         : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
         : code === 'incomplete' && target && !retained.length ? '本轮尚未收到有效候选，可重试补齐。'
         : generationErrors[code];
+      if (code === 'incomplete' && request.kind === 'create' && request.singleRecovery &&
+          counts.accepted === 1 && retained.length < target) {
+        error.value = '';
+        message.value = '本次已补齐 1 枚，剩余缺项可继续逐枚补齐。';
+      }
+      if (log && logs.value.includes(log) && e instanceof ApiError) {
+        const extra = e.details as { debug?: unknown; checks?: unknown } | undefined;
+        const blocked = aiDebugStepSchema.safeParse(extra?.debug);
+        if (blocked.success) log.steps.push(blocked.data);
+        const prechecks = aiSvgCheckSchema.array().max(4).safeParse(extra?.checks);
+        if (prechecks.success) log.checks.push(...prechecks.data);
+        log.cause = ['AI_DISABLED', 'AI_INVALID_CONFIG', 'AI_INVALID_REQUEST', 'AI_SVG_INVALID',
+          'VALIDATION_ERROR', 'AI_PROVIDER_ERROR', 'UNAUTHENTICATED'].includes(e.code) ? e.code : undefined;
+        if (!trace.status) trace.status = e.status;
+      }
+      if ((code === 'first_text_timeout' || code === 'output_limit') && target > 1 && !retained.length &&
+          recovery.value?.kind === 'create') recovery.value = { ...recovery.value, singleRecovery: true };
+      if (log && !chat.value && !(e instanceof ApiError) && e instanceof Error) {
+        if (e.message.startsWith('当前模型已停用')) log.cause = '模型已停用';
+        if (e.message.startsWith('默认强度已变更')) log.cause = '默认强度已变更';
+      }
       if (input.kind === 'patch') message.value = '原图已保留。';
-      if (liveText.value && !target) message.value = '正文未完成，无法可靠续接，可重新生成回复。';
+      if (liveText.value && !target && code !== 'safety') message.value = '正文未完成，无法可靠续接，可重新生成回复。';
       if (question && !target && !liveText.value) decision.value = question;
       if (e instanceof ApiError && ['AI_DISABLED', 'AI_INVALID_CONFIG', 'AI_INVALID_REQUEST'].includes(e.code)) {
         try {
@@ -365,7 +440,7 @@ export function useAiRequest(
     clearLogs();
   });
   return {
-    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, clearLogs,
+    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, submitted, clearLogs,
     status,
     models,
     model,

@@ -38,6 +38,7 @@ import {
 } from './provider.js';
 import {
   type RawAiCandidate,
+  SvgViolation, checkEvidence,
   parseAiTurnFromModelOutput,
   type ParsedAiTurn,
   validateAndRepairAiSvg,
@@ -165,6 +166,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       emit?: (event: AiGenerationEvent) => void,
       metrics?: GenerationMetrics,
     ): Promise<AiGenerateResponse> {
+      metrics ??= { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 };
       const { stored, apiKey } = catalog.ready(input);
       signal.throwIfAborted();
       let referenceSvg: string | null = null;
@@ -200,7 +202,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         reasoningEffort: input.reasoningEffort,
       };
       const userPromptParts = input.answer
-        ? ['待确认原要求：' + input.prompt, '当前答复：' + input.answer]
+        ? ['当前创作主题：' + input.prompt, '最新用户消息：' + input.answer]
         : ['用户输入：' + input.prompt];
       if (input.style) userPromptParts.push('风格偏好（仅在生成图标时参考）：' + input.style);
       if (referenceSvg) userPromptParts.push('风格参考图标（仅参考线宽、圆角、比例与视觉重心）：\n' + referenceSvg);
@@ -221,7 +223,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       } else {
         const action = await resolveAction({
           ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly, stored.provider === 'ollama'),
-          userPrompt: userPromptParts.join('\n\n'),
+          userPrompt: JSON.stringify({ pendingRequest: input.answer ? input.prompt : undefined,
+            latestUserMessage: input.answer ?? input.prompt, answeringCountQuestion: input.answer !== undefined }),
         }, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
         metrics?.report?.('decision');
         if (action.action === 'reply') return respond(action);
@@ -238,16 +241,30 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const seen = new Set<string>();
       const retained = input.retained ?? [];
       try {
-        for (const svg of retained) seen.add(computeGraphicHash(validateAndRepairAiSvg(svg, engine).svg));
+        for (const [index, svg] of retained.entries()) {
+          const sample = { index, source: 'retained' as const, call: 0 };
+          try {
+            const item = validateAndRepairAiSvg(svg, engine);
+            const hash = computeGraphicHash(item.svg);
+            if (seen.has(hash)) throw new SvgViolation({ rule: 'duplicate' }, '保留图形重复');
+            seen.add(hash);
+            metrics.check?.({ ...sample, rule: 'accepted', repaired: item.repaired });
+          } catch (error) {
+            metrics.check?.({ ...sample, ...checkEvidence(error) });
+            throw error;
+          }
+        }
         if (seen.size !== retained.length || (retained.length && retained.length >= target)) throw new Error();
       } catch {
         throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '已保留的候选不符合本轮要求');
       }
-      const count = target - retained.length;
+      const count = input.singleRecovery ? 1 : target - retained.length;
+      metrics.target = target;
       if (metrics) metrics.retained = retained.length;
       userPromptParts.push(
-        '用户已确定本轮共 ' + target + ' 枚。本次只生成 ' + count + ' 枚构图不同的 24x24 SVG 图标候选。数量以本条确认为准，勿再询问。',
+        '用户已确定本轮共 ' + target + ' 枚。本次只生成 ' + count + ' 枚构图不同的 24x24 SVG 图标候选。',
       );
+      if (input.repairRules?.length) userPromptParts.push('上次未通过的规则：' + input.repairRules.join(', '));
       if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
       const request = {
         ...context, task: 'generate' as const, generationCount: count,
@@ -255,25 +272,29 @@ export function createAiService(deps: AiServiceDeps): AiService {
           if (metrics) metrics.requested = count;
           emit?.({ type: 'started', target });
         },
-        systemPrompt: buildIconPrompt('create'),
+        systemPrompt: [buildIconPrompt('create'),
+          '数量以本条确认为准，勿再询问。最新主题优先。在满足用户指定风格和主体数的前提下优先用简洁实心剪影和基本几何，每枚尽量用 1–8 条短路径。重复主体平移简洁轮廓，避免展开密集细节。坐标留出描边和圆角余量，控制点与描边外缘均在画板内。直接依次完成各候选。',
+          ...(input.command === 'recover' ? ['只补缺项。检查缺失字段、闭合、外边界与重复构图。避免复杂变换、尖锐描边和越界控制点，保留原题的主体数与限制。'] : []),
+        ].join('\n'),
         userPrompt: userPromptParts.join('\n\n'),
       };
       const candidates: AiCandidate[] = [];
       const rejectedReasons: string[] = [];
       function accept(raw: RawAiCandidate) {
         let candidate: AiCandidate;
-        let failure: GenerationMetrics['issue'] = 'svg_check';
+        const index = metrics!.accepted + metrics!.rejected;
+        const sample = { source: 'candidate' as const, index, call: metrics!.modelCalls ?? 0 };
         try {
+          if (!raw.svg) throw new SvgViolation({ rule: 'missing_svg' }, '缺少 SVG');
           if (redactSecretFromText(raw.svg, apiKey) !== raw.svg)
-            throw new Error('候选包含敏感内容');
+            throw new SvgViolation({ rule: 'secret' }, '候选包含敏感内容');
           const validated = validateAndRepairAiSvg(raw.svg, engine);
           const hash = computeGraphicHash(validated.svg);
           if (seen.has(hash)) {
-            failure = 'candidate_duplicate';
-            throw new Error('候选重复');
+            throw new SvgViolation({ rule: 'duplicate' }, '候选重复');
           }
-          failure = 'candidate_shape';
-          if (!raw.name.trim() || !/<\/svg\s*>$/i.test(raw.svg)) throw new Error('候选不完整');
+          if (!raw.name.trim()) throw new SvgViolation({ rule: 'missing_name' }, '缺少名称');
+          if (!/<\/svg\s*>$/i.test(raw.svg)) throw new SvgViolation({ rule: 'unclosed' }, '候选不完整');
           seen.add(hash);
           const name =
             !/^[\p{L}\p{N} ·_-]{1,40}$/u.test(raw.name) ||
@@ -296,17 +317,21 @@ export function createAiService(deps: AiServiceDeps): AiService {
             pathLength: validated.pathLength,
             repaired: validated.repaired,
           };
-        } catch {
+        } catch (error) {
+          const detail = checkEvidence(error);
+          metrics?.check?.({ ...sample, ...detail });
           if (metrics) {
-            metrics.issue = failure;
-            metrics.field = failure === 'candidate_shape' && !raw.name.trim() ? 'name' : 'svg';
+            metrics.issue = detail.rule === 'duplicate' ? 'candidate_duplicate'
+              : ['missing_svg', 'missing_name', 'unclosed'].includes(detail.rule) ? 'candidate_shape' : 'svg_check';
+            metrics.field = detail.rule === 'missing_name' ? 'name' : 'svg';
             metrics.index = metrics.accepted + metrics.rejected;
             metrics.rejected++;
           }
           rejectedReasons.push('候选 SVG 校验未通过');
-          emit?.({ type: 'rejected' });
+          emit?.({ type: 'rejected', rule: detail.rule });
           return false;
         }
+        metrics?.check?.({ ...sample, rule: 'accepted', repaired: candidate.repaired });
         if (metrics) metrics.accepted++;
         candidates.push(candidate);
         emit?.({ type: 'candidate', candidate });
@@ -374,7 +399,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const replyText = finalReply ? scrubSecretText(finalReply, apiKey) : undefined;
       if (metrics) metrics.phase = 'validate';
       metrics?.report?.('validate');
-      const missingCount = count - candidates.length;
+      const missingCount = target - retained.length - candidates.length;
       const rejectedCount = rejectedReasons.length;
 
       if (candidates.length === 0) {
@@ -406,6 +431,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       emit?: (event: AiGenerationEvent) => void,
       metrics?: GenerationMetrics,
     ): Promise<AiEditRegionResponse> {
+      metrics ??= { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 };
       const { stored, apiKey } = catalog.ready(input);
       const engine = await initStrokeOutline();
       signal.throwIfAborted();
@@ -413,7 +439,9 @@ export function createAiService(deps: AiServiceDeps): AiService {
       let baseValidated;
       try {
         baseValidated = validateAndRepairAiSvg(input.svg, engine, true);
-      } catch {
+        metrics.check?.({ call: 0, source: 'canvas', index: 0, rule: 'accepted', repaired: baseValidated.repaired });
+      } catch (error) {
+        metrics.check?.({ call: 0, source: 'canvas', index: 0, ...checkEvidence(error) });
         throw new AppError(
           400,
           ERROR_CODES.AI_SVG_INVALID,
@@ -425,16 +453,12 @@ export function createAiService(deps: AiServiceDeps): AiService {
         '只有当用户明确要求修改或为当前图标上色时，才在当前 SVG 基础上按要求修改：支持直接将单色图标改为多色或调整配色，严格保留用户未要求改变的轮廓、比例、内部形状以及透明背景（保留 fill="none"，不要添加背景底板）。',
       ];
       if ('selection' in input) {
-        const { x, y, width, height } = input.selection;
-        instructions.push(
-          `用户框选了局部区域：x=${x}, y=${y}, width=${width}, height=${height}。`,
-          '修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。',
-        );
+        instructions.push('修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。');
       }
       const userPrompt = [
         '当前画布上的 24x24 SVG 原稿如下：',
         baseValidated.svg,
-        ...instructions,
+        ...('selection' in input ? ['用户框选了局部区域：' + JSON.stringify(input.selection)] : []),
         `用户输入：${input.prompt}`,
       ].join('\n\n');
 
@@ -448,7 +472,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         messages: modelHistory(input.messages),
         signal,
         reasoningEffort: input.reasoningEffort,
-        systemPrompt: actionPrompt(true, input.chatOnly, stored.provider === 'ollama') + (input.chatOnly ? '' : '\n' + buildIconPrompt('edit')),
+        systemPrompt: actionPrompt(true, input.chatOnly, stored.provider === 'ollama') + '\n' + instructions.join('\n') + (input.chatOnly ? '' : '\n' + buildIconPrompt('edit')),
         userPrompt,
       };
 
@@ -469,8 +493,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
         metrics.phase = 'validate';
       }
       metrics?.report?.('validate');
+      const sample = { source: 'edit' as const, index: 0, call: metrics.modelCalls ?? 0 };
       const rawEditedSvg = parsedTurn.svg;
       if (!rawEditedSvg || !/<\/svg\s*>$/i.test(rawEditedSvg)) {
+        metrics.check?.({ ...sample, rule: rawEditedSvg ? 'unclosed' : 'missing_svg' });
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,
@@ -480,9 +506,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
       let editedValidated;
       try {
-        if (redactSecretFromText(rawEditedSvg, apiKey) !== rawEditedSvg) throw new Error();
+        if (redactSecretFromText(rawEditedSvg, apiKey) !== rawEditedSvg) throw new SvgViolation({ rule: 'secret' }, '包含受保护内容');
         editedValidated = validateAndRepairAiSvg(rawEditedSvg, engine, true);
-      } catch {
+      } catch (error) {
+        metrics.check?.({ ...sample, ...checkEvidence(error) });
         throw new AppError(
           422,
           ERROR_CODES.AI_SVG_INVALID,
@@ -495,6 +522,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       if ('selection' in input) {
         const integrity = verifyRegionEditIntegrity(before, after, input.selection);
         if (!integrity.ok) {
+          metrics.check?.({ ...sample, rule: 'region' });
           throw new AppError(422, ERROR_CODES.AI_REGION_VIOLATION, integrity.reason!);
         }
       } else {
@@ -502,11 +530,13 @@ export function createAiService(deps: AiServiceDeps): AiService {
         const hashSame =
           computeGraphicHash(baseValidated.svg) === computeGraphicHash(editedValidated.svg);
         if (outlinesSame && hashSame) {
+          metrics.check?.({ ...sample, rule: 'unchanged' });
           if (metrics) metrics.issue = 'unchanged';
           throw new AppError(422, ERROR_CODES.AI_SVG_INVALID, '图形没有有效变化，请调整说明');
         }
       }
 
+      metrics.check?.({ ...sample, rule: 'accepted', repaired: editedValidated.repaired });
       const rawSummary = parsedTurn.summary ?? parsedTurn.reply;
       const cleanSummary = rawSummary ? scrubSecretText(rawSummary, apiKey) : '';
       const summary = cleanSummary

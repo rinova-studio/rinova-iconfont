@@ -40,7 +40,10 @@ export function parseObject(raw: string, metrics?: GenerationMetrics): unknown {
   } catch (error) {
     const match = error instanceof SyntaxError && /\bat position (\d+)(?: \(line \d+ column \d+\))?$/.exec(error.message);
     const position = match ? Number(match[1]) : undefined;
-    if (error instanceof SyntaxError) metrics?.inspect?.syntax(error.message, position);
+    if (error instanceof SyntaxError) {
+      metrics?.inspect?.syntax(error.message, position);
+      if (metrics && error.message.startsWith('Unexpected non-whitespace')) metrics.evidence = 'trailing';
+    }
     return formatFailure(metrics, 'json_syntax', 'root', position);
   }
   // 解析成功后按对象作用域检查重复键，避免后项覆盖动作、数量或候选字段。

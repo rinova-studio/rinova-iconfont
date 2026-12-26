@@ -461,3 +461,76 @@ it('Debug 关闭重开后，即使原请求继续正常完成也不能恢复原�
   expect(r.onReply).toHaveBeenCalledWith('正常聊天', undefined);
   expect(r.logs.value).toEqual([]);
 });
+
+it.each(['new', 'latest'] as const)('QA07-09 多次澄清后绑定最新太阳主题，点选和文字均不夹带星星 %s', async context => {
+  for (const button of [true, false]) {
+    const r = await setup();
+    const star = '生成五枚星星图标';
+    const sun = '生成24像素的太阳图标';
+    const ask = (mode?: string) => stream(started(0), ...reply('这次几枚？'),
+      data({ type: 'decision', decision: { kind: 'count', context: mode, options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply'));
+    r.fetch.mockResolvedValueOnce(ask()).mockResolvedValueOnce(ask('continue')).mockResolvedValueOnce(ask(context))
+      .mockResolvedValueOnce(stream(started(0), started(2), candidate('a'), fail('output_limit')))
+      .mockResolvedValueOnce(stream(started(2), candidate('b'), done('generate')));
+    await r.submit({ ...create, prompt: star });
+    const messages = [{ role: 'user' as const, content: star }, { role: 'assistant' as const, content: '几枚？' }];
+    await r.submit({ ...create, prompt: '两到三枚', messages });
+    expect(r.decision.value?.request.prompt).toBe(star);
+    await r.submit({ ...create, prompt: sun, messages });
+    expect(r.decision.value?.request.prompt).toBe(sun);
+    await r.submit({ ...create, prompt: button ? '2 枚' : '两枚。', messages }, button ? 1 : undefined);
+    expect(r.body(3)).toMatchObject(button ? { prompt: sun, count: 2, command: 'choose-count' } : { prompt: sun, answer: '两枚。' });
+    expect(JSON.stringify(r.body(3))).not.toContain('星星');
+    await r.submit(r.recovery.value!);
+    expect(r.body(4)).toMatchObject({ command: 'recover', count: 2, retained: ['a'], prompt: sun });
+    expect(JSON.stringify(r.body(4))).not.toContain('星星');
+    expect(r.progress.value).toContain('2/2');
+  }
+});
+
+it('QA07-10 零成果首段超时无静默重发，仅手动逐枚恢复，原总数不变', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(2), fail('first_text_timeout')))
+    .mockResolvedValueOnce(stream(started(2), candidate('first'), fail('incomplete')))
+    .mockResolvedValueOnce(stream(started(2), candidate('next'), done('generate')));
+  await r.submit({ ...create, prompt: '两枚图标，每枚各三架飞机。' });
+  expect(r.error.value).toContain('25 秒');
+  expect(r.fetch).toHaveBeenCalledTimes(1);
+  expect(r.recovery.value).toMatchObject({ count: 2, singleRecovery: true });
+  await r.submit(r.recovery.value!);
+  expect(r.error.value).toBe('');
+  expect(r.message.value).toContain('本次已补齐 1 枚');
+  expect(r.progress.value).toContain('1/2');
+  await r.submit(r.recovery.value!);
+  expect(r.body(2)).toMatchObject({ count: 2, retained: ['first'], singleRecovery: true });
+  expect(r.progress.value).toContain('2/2');
+});
+
+it('逐枚规则回传补缺，输入、渠道消息、停止与流前拦截均有独立证据，切换后清理', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  const request = { model: 'unit', task: 'generate', call: 1, messages: [{ role: 'user', content: '本次要求' }],
+    stream: true, outputField: 'max_tokens', budget: 16384 };
+  const check = { source: 'candidate', index: 0, call: 1, rule: 'bounds', actual: 25, min: 0, max: 24 };
+  const transient = (value: object) => ({ ...data(value), transient: true });
+  r.fetch.mockResolvedValueOnce(stream(started(1), transient({ type: 'debug-request', request }),
+    transient({ type: 'debug-check', check }), data({ type: 'rejected', rule: 'bounds' }), fail('invalid')))
+    .mockResolvedValueOnce(Response.json({ error: { code: 'AI_PROVIDER_ERROR', message: '已拦截', details: {
+      reason: 'output_limit', debug: { phase: 'result', at: 2, limitSource: 'output_plan', outputLimit: 100,
+        modelCalls: 0, generationCalls: 0, accepted: 0, rejected: 0, requested: 0, frames: 0 },
+    } } }, { status: 502 }));
+  await r.submit(create);
+  const first = r.logs.value[0]!;
+  expect(first.requests).toEqual([request]);
+  expect(first.checks).toEqual([check]);
+  expect(r.submitted.value.get(first.sequence)).toBe(create.prompt);
+  await r.submit(r.recovery.value!);
+  expect(r.body(1).repairRules).toEqual(['bounds']);
+  expect(r.logs.value[0]).toMatchObject({ source: 'recover', outcome: 'output_limit',
+    steps: [{ limitSource: 'output_plan', modelCalls: 0 }] });
+  expect(first.outcome).toBe('invalid');
+  expect(JSON.stringify(r.chat.value?.messages)).not.toContain('本次要求');
+  r.debug.value = false;
+  expect(first.requests).toHaveLength(0);
+  expect(r.submitted.value.size).toBe(0);
+});

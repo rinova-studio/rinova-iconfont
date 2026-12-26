@@ -81,3 +81,14 @@
 - 单测更新 `test/unit/apps/server/modules/ai/{ai,chat,sdk}.test.ts` 和 `test/unit/apps/web/components/workbench/{AiConversation,use-ai-request}.test.ts`。模拟正常结束后非法控制字符、转义、引号、拼接、围栏与截断，核对原分片、行列、三次调用归属、失败可查、隔离鉴权、敏感内容、迟到、退出及布局契约。初次类型检查发现 SDK 回调类型未包含 transient，已按运行时字段守卫并通过跨端模拟验证。
 - 自检结果为 `pnpm test` 增量 17 文件 409 项通过，含服务端 AI 模块、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。`pnpm typecheck`、`pnpm build` 通过，核对构建产物中的容器和网格样式。保留 Fastify 弃用与 Vite 体积提示（主包 1401.88 kB，gzip 486.11 kB）。未运行 E2E、浏览器或真机，未调用真实模型，未触碰 Edge 作品、独立测试资料或其他未提交改动，未推送。
 - 待验证｜Debug 公开输出及侧边布局开发自检通过｜旧失败根因未确定，QA07-02 另待处理，布局仅做静态与构建核查｜测试角色开启 Debug 后复验原配色、翻译和画布路径，检查宽窄布局、软键盘、滚动、关闭后隔离。仅记录必要的失败类别与位置，调试后关闭。
+
+## 2026-12-26 10:37 第八轮换题、异常判断与候选恢复
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 明确要求按第八轮失败路径修复并增强 Debug。核对最新未交测试报告、专项矩阵 H1–H5 及本地服务诊断白名单字段。保护未提交报告、用例、测试日志、设计改动和 Edge 留存作品。
+- QA07-09 旧数量问题的 prompt 留下星星，换题作为 answer，点击继续携带旧题，文字又会覆盖新答复。工作台现在冻结问题对应历史，在新题重绑要求，展示待画主题，点选、文字答数与补缺沿用同一快照。按模型结构化 context 与数量分类处理，不使用自然语言词表。原问题缺少换题标记及分类或模型误判时仍需真机观察。
+- QA07-08 安全记录核对 #33 和 #44 为 schema/root，仅后者由报告确认夹带候选。#43 位置 94 后跟正文及 SVG。按最小样本模拟两种混入，丢弃全部首答，仅允许一次独立重判，仍须动作、数量复核及权限校验，不复用夹带图形。保留首次异常与最终结果，最多增加一次模型调用。#38 和 #39 命中 unsafe_text/reply，正文安全拒绝单列，并给出校验字段内位置。未放松安全规则。
+- QA07-10 服务端 #52 耗时 46078 ms，12784 帧，3 次模型调用中 1 次候选，max_tokens、输出 12544/12544、合格和拒收均为 0，无首段时间及推理 token 数据，不能断言消耗去向。高推理共享且无自定义推理预留时在部署约束内优先留 16384，简化重复主体几何，候选首段等待上限取 25 秒。该选择可能提前终止慢渠道，不保证整轮耗时。多枚任务触顶或首段超时且零成果时仅手动逐枚补齐，累计目标不变，原成果保留。
+- 夜航纸飞机 #13、#14 仅留 svg_check 和最后一项索引，无法追证旧拒收具体规则。新增逐枚校验明细和补缺规则码，按可得性显示真实数值、限制、图形位置、修复和去重。Debug 按请求展示本地输入、实际出站业务消息及参数、估算、额度、分片、解析输入、触顶来源、阶段耗时和用量，区分流前拒绝、停止和重试。仅当前授权流临时展示，保护指令、密钥和私有推理，关即清空，不持久化原文。
+- 改动范围为 packages/shared/src/{ai,ai-debug,ai-intent,ai-stream}.ts，apps/server/src/diagnostics.ts 和 modules/ai/{budget,debug-output,model-action,output-format,provider,routes,service,validator}.ts，apps/web/src/api/ai.ts 及 components/workbench 下 use-ai-request.ts、AiConversation、AiWorkspace、AiDebugPanel、AiDebugOutput、AiDebugEvidence。同步 docs/{接口契约,架构设计}.md 和本期开发任务，核对工作台消息流、模型预算链接。
+- 单测改动 test/unit/apps/server/modules/ai/{chat,generation,round-eight}.test.ts 及 test/unit/apps/web/components/workbench/use-ai-request.test.ts。pnpm test 增量 18 文件 425 项通过，覆盖服务端 AI、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。pnpm typecheck、pnpm build 通过，保留 Fastify 弃用和 Vite 主包体积提示（1413.34 kB，gzip 490.61 kB）。未跑 E2E、浏览器或真机，未请求真实模型，未推送。
+- 待验证｜第八轮开发自检通过，未验收｜真实渠道输出、语义准确率、首段时限、图形质量和跨会话隔离需独立复验，旧总调用计数口径待协调｜测试角色在当前 Edge 原渠道高推理复验 H1–H5，独立记录首次异常、恢复、候选请求与实际交付。

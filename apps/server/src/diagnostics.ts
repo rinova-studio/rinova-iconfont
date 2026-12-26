@@ -4,6 +4,16 @@ import type { FastifyInstance } from 'fastify';
 import type { AiDebugStep, AiGenerationError, AiProvider, ReasoningEffort } from '@rinova/shared';
 
 export interface GenerationMetrics {
+  check?: (check: import('@rinova/shared').AiSvgCheck) => void;
+  limitSource?: AiDebugStep['limitSource'];
+  firstIssue?: AiDebugStep['issue'];
+  firstEvidence?: AiDebugStep['evidence'];
+  evidence?: AiDebugStep['evidence'];
+  textOffset?: number;
+  target?: number;
+  sharedAssumed?: boolean;
+  callStart?: number;
+  firstTextLimit?: number;
   inspect?: ReturnType<typeof import('./modules/ai/debug-output.js').createOutputInspector>;
   report?: (phase: AiDebugStep['phase']) => void;
   issue?: AiDebugStep['issue'];
@@ -19,7 +29,7 @@ export interface GenerationMetrics {
   effort?: ReasoningEffort | 'default';
   stop?: 'stop' | 'end_turn' | 'stop_sequence' | 'length' | 'max_tokens' | 'other';
   budget?: number;
-  task?: 'test' | 'generate' | 'edit' | 'chat' | 'verify';
+  task?: 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
   estimatedInput?: number;
   estimatedBody?: number;
   estimatedReasoning?: number;
@@ -88,7 +98,8 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
         time: new Date().toISOString(), requestId: request.id, stage, result,
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
-        issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,
+        firstIssue: m.firstIssue, firstEvidence: m.firstEvidence, textOffset: m.textOffset,
+        limitSource: m.limitSource, evidence: m.evidence, issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,
         modelCalls: m.modelCalls, generationCalls: m.generationCalls,
         task: m.task, estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody,
         estimatedReasoning: m.estimatedReasoning, sharedBudget: m.sharedBudget,

@@ -5,10 +5,17 @@ import { aiQuantitySchema } from './ai-intent.js';
 const n = z.number().int().nonnegative();
 export const aiDebugStepSchema = z.object({
   at: n,
-  phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'result']),
-  task: z.enum(['chat', 'verify', 'edit', 'generate', 'test']).optional(),
+  phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'result']),
+  task: z.enum(['chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
   protocol: z.enum(['openai', 'openai-compatible', 'anthropic', 'ollama']).optional(),
   modelCalls: n, generationCalls: n, requested: n, accepted: n, rejected: n,
+  estimatedInput: n.optional(), estimatedBody: n.optional(), estimatedReasoning: n.optional(),
+  outputLimit: n.optional(), contextLimit: n.optional(), sharedBudget: z.boolean().optional(),
+  sharedAssumed: z.boolean().optional(), retained: n.optional(), firstTextMs: n.optional(),
+  firstTextLimit: n.optional(), duration: n.optional(), target: n.optional(),
+  limitSource: z.enum(['context_plan', 'output_plan', 'provider', 'finish', 'first_text']).optional(),
+  textOffset: n.optional(),
+  evidence: z.enum(['trailing', 'mixed_candidates', 'markup', 'private', 'embedded', 'empty']).optional(),
   frames: n, upstreamStatus: n.optional(), budget: n.optional(),
   inputTokens: n.optional(), outputTokens: n.optional(), reasoningTokens: n.optional(),
   stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'other']).optional(),
@@ -25,8 +32,8 @@ export type AiDebugStep = z.infer<typeof aiDebugStepSchema>;
 
 // 与常规诊断分离，仅限当前显式请求公开输出的瞬时流。范围均以 UTF-16 代码单元计。
 const call = {
-  call: n.min(1).max(3),
-  task: z.enum(['chat', 'verify', 'generate', 'edit']),
+  call: n.min(1).max(4),
+  task: z.enum(['chat', 'recheck', 'verify', 'generate', 'edit']),
 };
 export const aiDebugOutputSchema = z.discriminatedUnion('state', [
   z.object({ ...call, state: z.enum(['protected', 'oversize']) }).strict(),
@@ -49,3 +56,29 @@ export const aiDebugOutputSchema = z.discriminatedUnion('state', [
     (position === undefined || (!!input && position <= input.end - input.start));
 });
 export type AiDebugOutput = z.infer<typeof aiDebugOutputSchema>;
+
+export const svgRuleSchema = z.enum([
+  'accepted', 'missing_svg', 'missing_name', 'unclosed', 'secret', 'bytes', 'unsafe',
+  'SVG_PARSE_ERROR', 'MULTIPLE_SVGS_NOT_ALLOWED', 'UNSAFE_SVG_CONTENT', 'EMPTY_SVG_CANVAS',
+  'viewbox', 'empty_geometry', 'primitives', 'path_length', 'outline', 'path',
+  'bounds', 'non_finite', 'empty_outline', 'duplicate', 'unchanged', 'region', 'unknown',
+]);
+export const aiSvgCheckSchema = z.object({
+  call: n, index: n, source: z.enum(['candidate', 'canvas', 'edit', 'retained']),
+  rule: svgRuleSchema, repaired: z.boolean().optional(),
+  actual: z.union([z.number(), z.array(z.number()).max(4)]).optional(),
+  min: z.number().optional(), max: z.number().optional(),
+  offset: n.optional(), path: n.optional(), point: n.optional(), axis: z.enum(['x', 'y']).optional(),
+}).strict();
+export type AiSvgCheck = z.infer<typeof aiSvgCheckSchema>;
+export type SvgRule = AiSvgCheck['rule'];
+
+export const aiDebugRequestSchema = z.object({
+  ...call, model: z.string().max(512),
+  messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(1048576) }).strict()).max(17).optional(),
+  outputField: z.enum(['max_tokens', 'max_completion_tokens', 'options.num_predict']),
+  budget: n, stream: z.literal(true), format: z.literal('json').optional(),
+  effortField: z.enum(['thinking.type', 'output_config.effort', 'think', 'reasoning_effort']).optional(),
+  effort: z.union([z.enum(['low', 'medium', 'high', 'disabled', 'none']), z.literal(false)]).optional(),
+}).strict();
+export type AiDebugRequest = z.infer<typeof aiDebugRequestSchema>;

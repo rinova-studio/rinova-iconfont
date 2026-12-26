@@ -163,7 +163,7 @@ const {
   choose,
   setEffort,
   submit,
-  debug, logs, clearLogs,
+  debug, logs, submitted, clearLogs,
   pending: pendingRequest, decision, clearQuestion, recovery, progress, phase, resetTurn,
   stop,
   cancel,
@@ -656,7 +656,7 @@ function send(supplied?: string, choice?: number, retry = false) {
       prompt: promptText,
       chatOnly: replyOnly || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
-    }, choice);
+    }, choice, retry);
   } else {
     concept.value = '';
     void submit({
@@ -668,7 +668,7 @@ function send(supplied?: string, choice?: number, retry = false) {
       style: style.value.trim() || undefined,
       referenceIconId: reference.value || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
-    }, choice);
+    }, choice, retry);
   }
 }
 function decide(accept: boolean) {
@@ -1185,6 +1185,7 @@ async function save(action: 'save' | 'copy') {
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
+      :pending-topic="decision?.kind === 'count' ? decision.request.prompt : undefined"
       :decision="original || loading || !model ? undefined : decision"
       @answer="answerQuestion"
       :active-prompt="activePrompt"
@@ -1215,7 +1216,7 @@ async function save(action: 'save' | 'copy') {
           :title="debug ? '关闭并清空诊断及原文' : '从下一次请求开始记录公开输出原文'" @click="debug = !debug">
           <span>Debug</span><span aria-hidden="true">{{ debug ? '×' : '›' }}</span>
         </button>
-        <AiDebugPanel v-if="debug" :logs="logs" />
+        <AiDebugPanel v-if="debug" :logs="logs" :submitted="submitted" />
       </template>
       <template #actions>
         <button
@@ -1314,7 +1315,7 @@ async function save(action: 'save' | 'copy') {
           <p v-if="progress && running !== 'patch'" role="status">
             {{ progress }}
             <button v-if="recovery && !running" class="retry-btn"
-              :disabled="frozen || loading || !model || region || original" @click="recover">补齐缺项</button>
+              :disabled="frozen || loading || !model || region || original" @click="recover">{{ recovery.kind === 'create' && recovery.singleRecovery ? '补齐下一枚' : '补齐缺项' }}</button>
           </p>
           <p v-if="message" role="status">{{ message }}</p>
           <p v-if="failedPrompt && draft !== failedPrompt" class="interrupted-prompt">

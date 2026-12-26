@@ -1,6 +1,6 @@
 import type { GenerationMetrics } from '../../diagnostics.js';
 import { formatFailure, parseObject } from './output-format.js';
-import type { AiRegionSelection } from '@rinova/shared';
+import type { AiRegionSelection, AiSvgCheck } from '@rinova/shared';
 import {
   initStrokeOutline,
   outlineWithEngine,
@@ -119,17 +119,24 @@ function readCandidates(record: Record<string, unknown>, preserveInvalid: boolea
   return result;
 }
 
-export function publicText(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const cleaned = raw.replace(/\r\n/g, '\n').trim();
-  if (
-    !cleaned || hasDangerousMarkup(cleaned) ||
-    /<\/?(?:svg|think|thinking|reasoning|analysis|redacted_thinking)\b/i.test(cleaned) ||
-    /\{\s*["'](?:action|mode|reply|candidates|svg|error|reasoning|thinking|encrypted_content|signature)["']\s*:/i.test(cleaned)
-  ) {
-    return undefined;
+// 记录实际匹配的字段内位置。它不等于 JSON 或协议头中的偏移。
+export function publicTextViolation(raw: string) {
+  if (!raw.trim()) return { evidence: 'empty' as const };
+  const rules = [
+    ['private', /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking)\b/i],
+    ['embedded', /\{\s*["'](?:action|mode|reply|candidates|svg|error|reasoning|thinking|encrypted_content|signature)["']\s*:/i],
+    ['markup', /<\/?svg\b/i],
+    ...DANGEROUS_PATTERNS.map(pattern => ['markup', pattern] as const),
+  ] as const;
+  for (const [evidence, rule] of rules) {
+    const textOffset = raw.search(rule);
+    if (textOffset >= 0) return { evidence, textOffset };
   }
-  return cleaned;
+}
+
+export function publicText(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || publicTextViolation(raw)) return undefined;
+  return raw.replace(/\r\n/g, '\n').trim();
 }
 
 // 仅供已确认的候选生成阶段使用。连接检测另用 parseCandidatesFromModelOutput。
@@ -172,16 +179,29 @@ function normalizeViewBoxIfMissing(svg: string): { svg: string; changed: boolean
   return { svg: next, changed: next !== svg };
 }
 
+type Violation = Omit<AiSvgCheck, 'call' | 'source' | 'index'>;
+export class SvgViolation extends Error {
+  constructor(readonly detail: Violation, message: string) { super(message); }
+}
+
+export function checkEvidence(error: unknown): Violation {
+  if (error instanceof SvgViolation) return error.detail;
+  if (error instanceof SvgEngineError) return { rule: error.code };
+  return { rule: 'unknown' };
+}
+
 export function validateAndRepairAiSvg(
   rawSvg: string,
   engine?: Engine,
   _region = false,
 ): ValidatedAiSvg {
-  if (Buffer.byteLength(rawSvg, 'utf8') > MAX_SVG_BYTES) {
-    throw new Error('SVG 体积超过 64KB 上限');
+  const bytes = Buffer.byteLength(rawSvg, 'utf8');
+  if (bytes > MAX_SVG_BYTES) {
+    throw new SvgViolation({ rule: 'bytes', actual: bytes, max: MAX_SVG_BYTES }, 'SVG 体积超过 64KB 上限');
   }
   if (hasDangerousMarkup(rawSvg)) {
-    throw new Error('检测到脚本、网页或外部引用等危险内容，已拒绝');
+    const offset = Math.min(...DANGEROUS_PATTERNS.map(re => rawSvg.search(re)).filter(n => n >= 0));
+    throw new SvgViolation({ rule: 'unsafe', offset }, '检测到脚本、网页或外部引用等危险内容，已拒绝');
   }
 
   let working = rawSvg.trim();
@@ -198,7 +218,7 @@ export function validateAndRepairAiSvg(
     sanitized = sanitizeSvg(working);
   } catch (err) {
     const msg = err instanceof SvgEngineError ? err.message : 'SVG 结构不合法';
-    throw new Error(`SVG 校验失败：${msg}`);
+    throw new SvgViolation(checkEvidence(err), `SVG 校验失败：${msg}`);
   }
 
   if (
@@ -208,17 +228,18 @@ export function validateAndRepairAiSvg(
       .map(Number)
       .join(' ') !== '0 0 24 24'
   )
-    throw new Error('画板须为 24×24');
+    throw new SvgViolation({ rule: 'viewbox',
+      actual: sanitized.viewBox.trim().split(/[\s,]+/).map(Number).filter(Number.isFinite).slice(0, 4) }, '画板须为 24×24');
   const finalSvg = sanitized.sanitizedSvg;
   const complexity = measureSvgComplexity(finalSvg);
   if (complexity.primitiveCount === 0) {
-    throw new Error('SVG 不包含有效几何图形');
+    throw new SvgViolation({ rule: 'empty_geometry', actual: 0, min: 1 }, 'SVG 不包含有效几何图形');
   }
   if (complexity.primitiveCount > MAX_PRIMITIVES) {
-    throw new Error(`图形节点过多（${complexity.primitiveCount} 个，上限 ${MAX_PRIMITIVES}）`);
+    throw new SvgViolation({ rule: 'primitives', actual: complexity.primitiveCount, max: MAX_PRIMITIVES }, `图形节点过多（${complexity.primitiveCount} 个，上限 ${MAX_PRIMITIVES}）`);
   }
   if (complexity.pathLength > MAX_PATH_CHARS) {
-    throw new Error(`合并路径长度超出上限（${complexity.pathLength} / ${MAX_PATH_CHARS} 字符）`);
+    throw new SvgViolation({ rule: 'path_length', actual: complexity.pathLength, max: MAX_PATH_CHARS }, `合并路径长度超出上限（${complexity.pathLength} / ${MAX_PATH_CHARS} 字符）`);
   }
 
   return {
@@ -238,11 +259,17 @@ interface Outline {
 
 function measureOutlines(engine: Engine, svg: string): Outline[] {
   // 与字体导出共用轮廓化，先处理继承、相对曲线、变换与线宽，再对比闭合区域。
-  const outlined = outlineWithEngine(svg, engine, true);
+  let outlined;
+  try {
+    outlined = outlineWithEngine(svg, engine, true);
+  } catch (error) {
+    if (error instanceof SvgEngineError) throw error;
+    throw new SvgViolation({ rule: 'outline' }, '轮廓展开失败');
+  }
   const shapes: Outline[] = [];
   for (const match of outlined.matchAll(/<path d="([^"]+)"[^>]*\/>/g)) {
     const path = engine.pathFromSVG(match[1]!);
-    if (path.error) throw new Error('路径无效');
+    if (path.error) throw new SvgViolation({ rule: 'path', path: shapes.length }, '路径无效');
     const xs: number[] = [],
       ys: number[] = [];
     for (const cmd of path.commands) {
@@ -258,12 +285,19 @@ function measureOutlines(engine: Engine, svg: string): Outline[] {
         ys.push(cmd.c1y, cmd.c2y);
       }
     }
-    if (!xs.length || [...xs, ...ys].some((v) => !Number.isFinite(v) || v < 0 || v > 24))
-      throw new Error('图形超出画板');
+    if (!xs.length) throw new SvgViolation({ rule: 'empty_outline', path: shapes.length }, '无可用轮廓');
+    for (const [axis, values] of [['x', xs], ['y', ys]] as const) {
+      const point = values.findIndex(v => !Number.isFinite(v) || v < 0 || v > 24);
+      if (point < 0) continue;
+      const actual = values[point]!;
+      const where = { path: shapes.length, point, axis, min: 0, max: 24 };
+      throw new SvgViolation(Number.isFinite(actual) ? { ...where, rule: 'bounds', actual }
+        : { ...where, rule: 'non_finite' }, '图形超出画板');
+    }
     shapes.push({ signature: match[0], xs, ys });
   }
   if (!shapes.some((p) => p.xs.some((x) => x !== p.xs[0]) && p.ys.some((y) => y !== p.ys[0])))
-    throw new Error('无可用轮廓');
+    throw new SvgViolation({ rule: 'empty_outline', actual: 0, min: 1 }, '无可用轮廓');
   return shapes;
 }
 

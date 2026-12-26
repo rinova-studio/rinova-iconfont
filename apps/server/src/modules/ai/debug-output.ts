@@ -1,4 +1,4 @@
-import { aiDebugOutputSchema, type AiDebugOutput } from '@rinova/shared';
+import { aiDebugOutputSchema, aiDebugRequestSchema, type AiDebugRequest, type AiDebugOutput } from '@rinova/shared';
 import { redactSecretFromText } from './crypto.js';
 
 type Available = Extract<AiDebugOutput, { state: 'available' }>;
@@ -25,12 +25,13 @@ function protectedText(raw: string, key: string | null | undefined, system: stri
     hex ? String.fromCharCode(parseInt(hex, 16)) : char === 'n' || char === 'r' || char === 't' ? ' ' : char);
   return [raw, decoded].some(text =>
     (key?.trim() && text.includes(key.trim())) || redactSecretFromText(text) !== text ||
-    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|VERIFY)_V1/i.test(text) ||
+    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|VERIFY|RECHECK)_V1/i.test(text) ||
     system.split('\n').some(line => line.length >= 24 && !line.startsWith('{') && text.includes(line)));
 }
 
 // 只绑定一次 HTTP 请求。只消费 Core 的公开 text-delta，不读取渠道原始事件或推理字段。
-export function createOutputInspector(send: (value: AiDebugOutput) => void) {
+export function createOutputInspector(send: (value: AiDebugOutput) => void,
+  request: (value: AiDebugRequest) => void) {
   let active: Available | undefined;
   let guard: ((raw: string) => boolean) | undefined;
   let size = 0;
@@ -39,6 +40,26 @@ export function createOutputInspector(send: (value: AiDebugOutput) => void) {
       active = { state: 'available', task, call, chunks: [] };
       guard = text => protectedText(text, key, system);
       size = 0;
+    },
+    request(body: Record<string, unknown>) {
+      if (!active) return;
+      // 只投影实际发出的业务消息，排除 system、请求地址、请求头和渠道特有的隐藏配置。
+      const messages = (body.messages as { role: string; content: string }[])
+        .filter(m => m.role === 'user' || m.role === 'assistant')
+        .map(({ role, content }) => ({ role, content }));
+      const outputField = body.options ? 'options.num_predict' :
+        'max_completion_tokens' in body ? 'max_completion_tokens' : 'max_tokens';
+      const effortField = body.thinking ? 'thinking.type' : body.output_config ? 'output_config.effort'
+        : 'think' in body ? 'think' : 'reasoning_effort' in body ? 'reasoning_effort' : undefined;
+      const result = aiDebugRequestSchema.safeParse({
+        call: active.call, task: active.task, model: guard?.(String(body.model)) ? '—' : body.model,
+        messages: messages.some(m => guard?.(m.content)) ? undefined : messages,
+        stream: body.stream, format: body.format, outputField,
+        budget: (body.options as { num_predict?: number })?.num_predict ?? body[outputField],
+        effortField, effort: (body.thinking as { type?: string })?.type ??
+          (body.output_config as { effort?: string })?.effort ?? body.think ?? body.reasoning_effort,
+      });
+      if (result.success) request(result.data);
     },
     push(delta: string) {
       if (!active || !delta) return;

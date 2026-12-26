@@ -419,6 +419,8 @@ export async function listAiProviderModels(
 }
 
 const failures = {
+  safety: '正文包含受限标记或不安全内容，请改用纯文字描述。',
+  first_text_timeout: '等待候选正文超过 25 秒，已停止。可手动按缺项补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力',
   context_limit: '上下文空间不足，请缩短对话或更换上下文更大的模型',
   rate_limit: '模型服务限流，请稍后再试',
@@ -450,11 +452,13 @@ function providerFailure(req: AiCompletionRequest, payload: unknown, status?: nu
     throw new AiStreamInterrupted('balance');
   }
   if (/context[_ ](?:length[_ ]exceeded|window|limit)|maximum context length|上下文.{0,8}(?:不足|超)/i.test(message)) {
+    if (req.metrics) req.metrics.limitSource = 'provider';
     throw new AiStreamInterrupted('context_limit');
   }
   if (status === 429 || /rate[_ ]limit|限流/i.test(message)) throw new AiStreamInterrupted('rate_limit');
   if (!status || [400, 422].includes(status)) checkEffortError(req, data);
   if (/max_(?:completion_)?tokens.{0,60}(?:too (?:high|large)|exceed|at most|less than)|output[_ ]limit/i.test(message)) {
+    if (req.metrics) req.metrics.limitSource = 'provider';
     throw new AiStreamInterrupted('output_limit');
   }
   if (/\b(?:stream(?:ing)?|max_(?:completion_)?tokens|num_predict)\b/i.test(message) &&
@@ -482,7 +486,10 @@ function observe(req: AiCompletionRequest, usage: LanguageModelV3Usage, part: Re
     ? part.delta?.stop_reason ?? part.stop_reason ?? part.message?.stop_reason : part.choices?.[0]?.finish_reason;
   if (!raw) return;
   const stop = ['length', 'max_tokens', 'stop', 'end_turn', 'stop_sequence'].includes(raw) ? raw : 'other';
-  if (req.metrics) req.metrics.stop = stop;
+  if (req.metrics) {
+    req.metrics.stop = stop;
+    if (stop === 'max_tokens' || stop === 'length') req.metrics.limitSource = 'finish';
+  }
   const unified = stop === 'length' || stop === 'max_tokens' ? 'length' : stop === 'other' ? 'other' : 'stop';
   return { unified, raw: stop } as LanguageModelV3FinishReason;
 }
@@ -585,6 +592,7 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
       if (stream && req.task && req.task !== 'test') {
         req.metrics.inspect?.start(req.metrics.modelCalls, req.task, req.apiKey, req.systemPrompt);
+        req.metrics.inspect?.request(body);
       }
       if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
     }
@@ -641,7 +649,8 @@ function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
     // 每段预算、结束原因及用量独立，保留整轮调用与候选计数。
     Object.assign(req.metrics, { stop: undefined, upstreamStatus: undefined, inputTokens: undefined,
       outputTokens: undefined, reasoningTokens: undefined, firstTextMs: undefined, encoding: undefined,
-      action: undefined, count: undefined, quantity: undefined });
+      action: undefined, count: undefined, quantity: undefined, issue: undefined, field: undefined,
+      index: undefined, position: undefined, evidence: undefined, textOffset: undefined, firstTextLimit: undefined, callStart: undefined });
   }
   const budget = planBudget(req);
   if (budget.failure) throw new AiStreamInterrupted(budget.failure);
@@ -672,24 +681,38 @@ export async function streamAiProvider(
   onReasoning?: (delta: string) => void,
 ): Promise<void> {
   const start = performance.now();
-  const result = streamText({ ...coreOptions(req, fetchFn), onError: () => {} });
-  for await (const part of result.fullStream) {
+  const options = coreOptions(req, fetchFn);
+  const deadline = new AbortController();
+  const firstTextLimit = req.task === 'generate' ? 25000 : undefined;
+  if (req.metrics) Object.assign(req.metrics, { callStart: start, firstTextLimit });
+  const timer = firstTextLimit ? setTimeout(() => deadline.abort(), firstTextLimit) : undefined;
+  try {
+    const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, deadline.signal]), onError: () => {} });
+    for await (const part of result.fullStream) {
+      req.signal.throwIfAborted();
+      switch (part.type) {
+        case 'start-step': onConnected(); break;
+        case 'reasoning-delta': onReasoning?.(part.text); break;
+        case 'text-delta':
+          clearTimeout(timer);
+          req.metrics?.inspect?.push(part.text);
+          if (req.metrics && req.metrics.firstTextMs === undefined) {
+            req.metrics.firstTextMs = Math.round(performance.now() - start);
+            req.metrics.report?.('first_text');
+          }
+          onDelta(part.text);
+          break;
+        case 'error': throw part.error;
+        case 'finish': requireComplete(part.finishReason); return;
+      }
+    }
     req.signal.throwIfAborted();
-    switch (part.type) {
-      case 'start-step': onConnected(); break;
-      case 'reasoning-delta': onReasoning?.(part.text); break;
-      case 'text-delta':
-        req.metrics?.inspect?.push(part.text);
-        if (req.metrics && req.metrics.firstTextMs === undefined) {
-          req.metrics.firstTextMs = Math.round(performance.now() - start);
-          req.metrics.report?.('first_text');
-        }
-        onDelta(part.text);
-        break;
-      case 'error': throw part.error;
-      case 'finish': requireComplete(part.finishReason); return;
+    throw new AiStreamInterrupted();
+  } finally {
+    clearTimeout(timer);
+    if (deadline.signal.aborted && !req.signal.aborted) {
+      if (req.metrics) req.metrics.limitSource = 'first_text';
+      throw new AiStreamInterrupted('first_text_timeout');
     }
   }
-  req.signal.throwIfAborted();
-  throw new AiStreamInterrupted();
 }

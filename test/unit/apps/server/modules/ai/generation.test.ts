@@ -66,7 +66,7 @@ it('在下一枚到达前发布已净化候选，流式输出公开推理摘要�
       text: '先理解需求，比较正面轮廓与留白方向',
     });
     expect(events).toContainEqual({ type: 'concept', text: '我会用留白勾出虎纹。' });
-    expect(events).toContainEqual({ type: 'rejected' });
+    expect(events).toContainEqual({ type: 'rejected', rule: 'unsafe' });
     expect(JSON.stringify(events)).not.toMatch(/hidden-secret-blob|sk-private-secret|script/);
   } finally {
     sqlite.close();

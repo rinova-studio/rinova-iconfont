@@ -19,6 +19,7 @@ const props = withDefaults(
     subject?: Workspace;
     subjectName?: string;
     preTurns?: ChatTurn[];
+    pendingTopic?: string;
     decision?: { id: string; options: string[] };
     activePrompt?: string;
     liveReasoning?: string;
@@ -422,6 +423,7 @@ onBeforeUnmount(() => {
             <div class="answer-text"><AiMarkdown :text="liveAnswerText" :streaming="busy" /></div>
           </div>
         </article>
+        <p v-if="decision && pendingTopic" class="pending-topic">待画 · {{ pendingTopic }}</p>
         <div v-if="decision" :key="decision.id" role="group" aria-label="回答当前问题" class="decision">
           <button
             v-for="option in decision.options"
@@ -490,6 +492,7 @@ onBeforeUnmount(() => {
   </aside>
 </template>
 <style scoped>
+.pending-topic { color: var(--ink-2); margin-top: 8px; font-size: 12px; }
 .decision {
   display: flex;
   flex-wrap: wrap;

@@ -114,11 +114,12 @@ for (const path of ['generate', 'edit-icon']) {
     '{"action":"reply","reply":"private<svg/>"}',
   ])(path + ' 异常或截断不回显片段、不伪造成功 %#', async text => {
     const res = await send(path, true, text);
-    expect(res.body).toContain('"errorText":"format"');
+    const reason = text === '{"action":"reply","reply":"private<svg/>"}' ? 'safety' : 'format';
+    expect(res.body).toContain('"errorText":"' + reason + '"');
     expect(res.body).not.toMatch(/private|"type":"(?:reply|done|candidate|proposal)"/);
     const json = await send(path, false, text);
     expect(json.statusCode).toBe(502);
-    expect(json.json().error.details.reason).toBe('format');
+    expect(json.json().error.details.reason).toBe(reason);
     expect(json.body).not.toContain('private');
   });
 
@@ -212,7 +213,7 @@ it.each([
 ])('动作解析失败在错误终帧前提供脱敏字段位置 %#', async (raw, issue, field) => {
   const { steps, parts } = await inspectTurn(raw);
   expect(steps.at(-1)).toMatchObject({ phase: 'result', issue, field, generationCalls: 0, stop: 'end_turn' });
-  expect(parts.at(-1)).toMatchObject({ type: 'error', errorText: 'format' });
+  expect(parts.at(-1)).toMatchObject({ type: 'error', errorText: issue === 'unsafe_text' ? 'safety' : 'format' });
   expect(JSON.stringify(parts)).not.toMatch(/PRIVATE|mock-secret-key|业界/);
 });
 
@@ -255,7 +256,9 @@ it('QA07-08 end_turn 后 JSON 非法换行仍可核对原片段、解析输入�
   const { parts, steps } = await inspectTurn(raw, { debugOutput: true });
   const frames = parts.filter(p => p.data?.type === 'debug-output');
   expect(frames).toHaveLength(1);
-  expect(JSON.stringify(parts)).not.toMatch(/HIDDEN_TRACE|mock-secret-key|RINOVA_ACTION_V1|业界/);
+  expect(JSON.stringify(parts)).not.toMatch(/HIDDEN_TRACE|mock-secret-key|RINOVA_ACTION_V1/);
+  expect(JSON.stringify(parts.filter(p => p.data?.type !== 'debug-request'))).not.toContain('业界');
+  expect(parts.find(p => p.data?.type === 'debug-request').data.request.messages.at(-1).content).toContain('业界');
   expect(frames[0].transient).toBe(true);
   const output = frames[0].data.output;
   expect(output).toMatchObject({ call: 1, task: 'chat', state: 'available', syntax: 'control',

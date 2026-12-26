@@ -1,3 +1,4 @@
+import { svgRuleSchema } from './ai-debug.js';
 import { z } from 'zod';
 
 export const aiServiceModeSchema = z.enum(['cloud', 'local', 'custom']);
@@ -272,6 +273,8 @@ export const aiGenerateSchema = z.object({
     .max(400, '图标描述不能超过 400 个字符'),
   style: z.string().trim().max(120, '风格说明不能超过 120 个字符').optional(),
   count: z.number().int().min(1).max(4).optional(),
+  repairRules: z.array(svgRuleSchema).max(32).optional(),
+  singleRecovery: z.literal(true).optional(),
   command: z.enum(['choose-count', 'recover', 'replace']).optional(),
   replacePending: z.boolean().optional(),
   answer: z.string().trim().min(1).max(400).optional(),
@@ -285,7 +288,7 @@ export const aiGenerateSchema = z.object({
   if (input.command === 'replace' && input.replacePending) return false;
   return input.command === 'recover'
     ? !!input.retained && input.retained.length < input.count! && !input.replacePending
-    : input.retained === undefined;
+    : input.retained === undefined && !input.repairRules && !input.singleRecovery;
 }, '确认或补缺参数无效');
 
 export type AiGenerateInput = z.infer<typeof aiGenerateSchema>;
