@@ -168,8 +168,29 @@ export function restoreVersion(w: Workspace, id: number) {
   w.undo = [];
   w.redo = [];
 }
-export function atLatest(el: Pick<HTMLElement, 'scrollHeight' | 'scrollTop' | 'clientHeight'>) {
+type ConversationViewport = Pick<HTMLElement, 'scrollHeight' | 'scrollTop' | 'clientHeight'>;
+export function atLatest(el: ConversationViewport) {
   return el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
+}
+
+// 高度变化和程序定位也会触发 scroll。只有用户主动离开底部才暂停跟随。
+export function conversationScroll() {
+  let reading = false;
+  let interacting = false;
+  let top = 0;
+  return {
+    interact() { interacting = true; },
+    endInteraction() { interacting = false; },
+    update(el?: ConversationViewport, latest = false) {
+      if (latest) reading = interacting = false;
+      if (!el?.clientHeight) return reading;
+      if (atLatest(el)) reading = false;
+      else if (interacting && el.scrollTop < top) reading = true;
+      if (!reading && !atLatest(el)) el.scrollTop = el.scrollHeight - el.clientHeight;
+      top = el.scrollTop;
+      return reading;
+    },
+  };
 }
 export function sendsMessage(
   e: Pick<KeyboardEvent, 'key' | 'isComposing' | 'keyCode' | 'shiftKey'>,

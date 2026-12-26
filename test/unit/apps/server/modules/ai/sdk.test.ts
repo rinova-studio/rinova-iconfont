@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
-import type { AiGenerationEvent } from '@rinova/shared';
+import type { AiChatMessage, AiGenerationEvent } from '@rinova/shared';
 import { openSqliteDatabase, createOrm } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
@@ -69,7 +69,7 @@ it('四类渠道隐藏思考字段不进入公开摘要', async () => {
 // 使用真实 Web 传输与 Fastify 注入，不启动浏览器或访问模型服务。
 it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认、断流、去重与补缺共用一条链路', async () => {
   const { createAiChat } = await vi.importActual<{
-    createAiChat(path: string, history: never[], trace: object, receive: (event: AiGenerationEvent) => void): {
+    createAiChat(path: string, history: AiChatMessage[], trace: object, receive: (event: AiGenerationEvent) => void): {
       sendMessage(message: { text: string }, options: { body: object }): Promise<void>;
       status: string; error?: Error; lastMessage?: { metadata?: { mode?: string }; parts: unknown[] };
     };
@@ -97,9 +97,9 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       return new Response(result.body, { status: result.statusCode, headers: result.headers as Record<string, string> });
     });
     const retained: string[] = [];
-    async function send(prompt: string, params: object = {}, path = 'chat') {
+    async function send(prompt: string, params: object = {}, path = 'chat', history: AiChatMessage[] = []) {
       const events: AiGenerationEvent[] = [];
-      const session = createAiChat('/api/ai/' + path, [], { start: performance.now() }, event => {
+      const session = createAiChat('/api/ai/' + path, history, { start: performance.now() }, event => {
         events.push(event);
         if (event.type === 'candidate') retained.push(event.candidate.svg);
       });
@@ -170,6 +170,29 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(mixed.events.filter(e => e.type === 'rejected')).toHaveLength(2);
     expect(mixed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
     expect(JSON.stringify(mixed.events)).not.toContain('private');
+
+    const history: AiChatMessage[] = [
+      { role: 'user', content: '报平安的按钮用什么图案比较暖，又不像定位？' },
+      { role: 'assistant', content: '可以用亮窗小屋或夜灯。' },
+      { role: 'user', content: '就亮灯的小屋吧，暖色的。可我有点担心它看上去像首页，你会怎么区分？' },
+      { role: 'assistant', content: '推荐圆润小屋、亮窗、右下角对勾。要按这个方向生成吗？' },
+    ];
+    const approved = '好，就按你推荐的画吧，别加文字。';
+    const before = calls.length;
+    output = text('想生成几枚图标？') + end;
+    const question = await send(approved, {}, 'chat', history);
+    expect(question.events).toContainEqual({ type: 'decision', decision: {
+      kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
+    } });
+    expect(calls).toHaveLength(before);
+    output = text(body([4])) + end;
+    const house = await send(approved, { answer: '一枚就好。', count: 1 }, 'generate', history);
+    expect(calls).toHaveLength(before + 1);
+    expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
+    expect(calls.at(-1)!.messages.at(-1)!.content).toContain(approved);
+    expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
+    expect(house.events.filter(e => e.type === 'candidate')).toHaveLength(1);
+    expect(house.events.some(e => e.type === 'decision')).toBe(false);
   } finally {
     sqlite.close();
     await app.close();

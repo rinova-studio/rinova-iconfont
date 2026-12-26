@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
-  atLatest,
+  conversationScroll,
   render,
   sendsMessage,
   type ChatTurn,
@@ -150,22 +150,16 @@ const flow = ref<HTMLElement>(),
 const field = ref<HTMLTextAreaElement>(),
   latest = ref<HTMLButtonElement>();
 const reading = ref(false);
-function onScroll() {
+const scroll = conversationScroll();
+function layout(latestRequested = false) {
   const el = flow.value;
-  if (!el?.clientHeight) return;
-  reading.value = !atLatest(el);
-  if (!reading.value && document.activeElement === latest.value) el.focus({ preventScroll: true });
-}
-function layout() {
-  const el = flow.value;
-  if (!el?.clientHeight) return;
-  if (!reading.value) el.scrollTop = el.scrollHeight;
-  onScroll();
+  reading.value = scroll.update(el, latestRequested);
+  if (!reading.value && document.activeElement === latest.value) el?.focus({ preventScroll: true });
 }
 function toEnd() {
-  reading.value = false;
-  layout();
+  layout(true);
 }
+watch(() => props.busy, busy => layout(busy), { flush: 'post' });
 watch(
   () => props.subject?.candidate.id,
   (id, last) => {
@@ -177,12 +171,12 @@ watch(
     () => props.liveReasoning,
     () => props.liveReply,
     () => props.activePrompt,
+    () => props.decision?.id,
     () => props.preTurns.length,
     () => props.subject?.entries.length,
   ],
-  () => {
-    void nextTick(layout);
-  },
+  () => layout(),
+  { flush: 'post' },
 );
 function suggest(s: string) {
   const text = draft.value.trimEnd();
@@ -237,7 +231,12 @@ onBeforeUnmount(() => {
       </button>
       <slot name="actions" />
     </div>
-    <div ref="flow" class="flow" tabindex="0" aria-label="对话历史" @scroll.passive="onScroll">
+    <div
+      ref="flow" class="flow" tabindex="0" aria-label="对话历史"
+      @wheel.passive="scroll.interact" @touchmove.passive="scroll.interact"
+      @pointerdown="scroll.interact" @keydown="scroll.interact" @focusin="scroll.interact"
+      @scroll.passive="layout()" @scrollend="scroll.endInteraction"
+    >
       <div ref="content" class="messages">
         <slot name="intro" />
         <article v-for="turn in preTurns" :key="turn.id" data-testid="ai-chat-turn">

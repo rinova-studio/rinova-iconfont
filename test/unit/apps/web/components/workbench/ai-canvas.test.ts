@@ -11,6 +11,7 @@ import {
   revise,
   restoreVersion,
   atLatest,
+  conversationScroll,
   sendsMessage,
   acceptPatch,
   board,
@@ -95,6 +96,46 @@ it('返回初稿再续改保留旧分支、各版手调与其他候选', () => {
   expect(other.versions).toHaveLength(1);
   expect(render(other.current)).toBe(item.svg);
 });
+it('长对话发送后跟随新消息、进度和选项，布局重置或迟到的滚动事件不进入回看', () => {
+  const scroll = conversationScroll();
+  const flow = { clientHeight: 400, scrollHeight: 2300, scrollTop: 1900 };
+  flow.scrollHeight += 100;
+  expect(scroll.update(flow, true)).toBe(false);
+  expect(flow.scrollTop).toBe(2000);
+  flow.scrollTop = 0;
+  expect(scroll.update(flow)).toBe(false);
+  expect(atLatest(flow)).toBe(true);
+  for (const height of [2460, 2720, 2850, 2820]) {
+    flow.scrollHeight = height;
+    expect(scroll.update(flow)).toBe(false);
+    expect(atLatest(flow)).toBe(true);
+  }
+});
+
+it('主动回看时流式内容和完成状态不抢位置，回到底部或再次发送后恢复跟随', () => {
+  const scroll = conversationScroll();
+  const flow = { clientHeight: 400, scrollHeight: 2300, scrollTop: 1900 };
+  scroll.update(flow);
+  scroll.interact();
+  flow.scrollTop = 140;
+  expect(scroll.update(flow)).toBe(true);
+  scroll.endInteraction();
+  flow.scrollHeight += 300;
+  expect(scroll.update(flow)).toBe(true);
+  expect(flow.scrollTop).toBe(140);
+  flow.scrollTop = 2200;
+  expect(scroll.update(flow)).toBe(false);
+  flow.scrollHeight += 100;
+  scroll.update(flow);
+  expect(atLatest(flow)).toBe(true);
+  scroll.interact();
+  flow.scrollTop = 0;
+  expect(scroll.update(flow)).toBe(true);
+  expect(scroll.update(flow, true)).toBe(false);
+  expect(atLatest(flow)).toBe(true);
+  expect(scroll.update({ ...flow, clientHeight: 0 })).toBe(false);
+});
+
 it('最新消息使用两像素容差，组字或换行时不发出请求', () => {
   const el = { clientHeight: 100, scrollTop: 98, scrollHeight: 200 };
   expect(atLatest(el)).toBe(true);

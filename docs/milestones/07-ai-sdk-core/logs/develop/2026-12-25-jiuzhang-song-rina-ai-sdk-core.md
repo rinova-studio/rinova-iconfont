@@ -30,3 +30,12 @@
 - 新增回归覆盖 `test/unit/packages/shared/ai-intent.test.ts`、`test/unit/apps/web/components/workbench/use-ai-request.test.ts`、`test/unit/apps/server/modules/ai/sdk.test.ts`。修复前新增检查复现两项问题。修复后“生成24像素的太阳图标”只询问 1–4 枚，无超限提示及上游生成调用，回答后沿用尺寸。“帮我生成三种配色的四枚太阳图标”一次请求保留完整原文，模拟上游指令为四枚，收到四枚。两项开发自检均通过，复验失败计数均为 0/2，独立复验待测试确认。
 - 自检结果：`pnpm test` 增量覆盖服务端 modules/ai、Web 的 api/ai、use-ai-request、ai-canvas、AiConversation、ai-selection 和共享 ai-intent，共 11 文件 205 项通过，含普通聊天、文字回答、超限与断流补缺。保留 Fastify 弃用提示。`pnpm build:packages` 和 shared、server、web 的 typecheck 通过。未执行 E2E、真实模型调用或推送。保留测试角色和其他原有改动。
 - 待验证｜QA07-01、QA07-02 已修复并通过开发自检｜等待独立复验｜测试角色用报告两条原文复验并回归 03、04、05，核对请求次数、上游原文、目标数量及补缺。
+
+## 2026-12-26 08:17 修复桌面多轮对话 QA07-03、QA07-04
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已按第三轮报告限定修复范围，恢复现有数量决策和最新消息跟随，不调整界面方案、其他体验建议或接口契约。两项首次发现均为 0/2。
+- QA07-03：`packages/shared/src/ai-intent.ts` 曾把“推荐”直接当作讨论信号，阻止明确执行指令进入数量决策。修复前共享解析和 SDK 注入单测复现。现区分按推荐方案画图与普通建议、疑问和否定。使用已有数量提问、原请求快照和回答机制。未确定数量时返回 1–4 枚选项，不请求上游。模拟渠道验证回答后只请求一次，保留前两轮方案和无字要求。
+- QA07-04：`apps/web/src/components/workbench/AiConversation.vue` 和同目录 `ai-canvas.ts` 修正任意滚动都进入回看、发送时未重置跟随的问题。发送后在 DOM 更新时定位最新消息，流式增长、决策、进度和完成时保持跟随。用户主动上滚后暂停，返回底部、点击最新消息或再次发送时恢复。单测模拟长对话位置重置与回看，未在原浏览器重演触发位置重置的具体事件。
+- 自检结果：回归单测改动位于 `test/unit/` 下的 `packages/shared/ai-intent.test.ts`、`apps/server/modules/ai/sdk.test.ts` 和 `apps/web/components/workbench/{use-ai-request,ai-canvas}.test.ts`。`pnpm test` 增量覆盖服务端 modules/ai、Web 的 api/ai、use-ai-request、ai-canvas、AiConversation、ai-selection 和共享 ai-intent，11 文件 210 项通过。两项开发自检复验失败计数均为 0/2。
+- `pnpm build:packages`、shared/server/web 类型检查和 Web 构建通过。沿用 Fastify 弃用及 Vite 主包体积提示。未运行 E2E、手机实测或真实模型，未操作 Edge 留存作品。保留测试角色的报告、日志及其他改动，未推送。
+- 待验证｜两项修复和开发自检完成｜桌面真实交互待复验，手机暂缓｜独立测试在新对话复验原话、点选和文字接续、发送等待、流式进度、结束及主动回看，勿覆盖原作品。

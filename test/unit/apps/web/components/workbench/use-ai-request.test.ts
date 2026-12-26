@@ -142,6 +142,25 @@ it.each([
   expect(r.recovery.value).toMatchObject({ retained: ['1'], count });
 });
 
+it.each(['1 枚', '一枚就好。'])('接受推荐后用 %s 确认数量，沿用原方案和附加要求', async answer => {
+  const r = await setup();
+  const prompt = '好，就按你推荐的画吧，别加文字。';
+  const messages = [
+    { role: 'user' as const, content: '就亮灯的小屋吧，暖色的。可我有点担心它看上去像首页，你会怎么区分？' },
+    { role: 'assistant' as const, content: '推荐用圆润小屋、亮窗、右下角对勾。要按这个方向生成吗？' },
+  ];
+  r.fetch.mockResolvedValueOnce(stream(...reply('这次想生成几枚图标？'),
+    data({ type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }),
+    done('reply'))).mockResolvedValueOnce(stream(started(1), candidate('house'), done('generate')));
+  await r.submit({ ...create, prompt, messages });
+  expect(r.decision.value?.options).toHaveLength(4);
+  await r.submit({ ...create, prompt: answer });
+  expect(r.fetch.mock.calls.map(call => call[0])).toEqual(['/api/ai/chat', '/api/ai/generate']);
+  expect(r.body(1)).toMatchObject({ messages, prompt, answer, count: 1 });
+  expect(r.decision.value).toBeUndefined();
+  expect(r.progress.value).toContain('1/1');
+});
+
 it('配色讨论回复只用于聊天，停止并切换时丢弃旧问题', async () => {
   const r = await setup();
   const ask = () => stream(data({ type: 'reasoning', text: '公开摘要' }), ...reply('喜欢哪种？'),

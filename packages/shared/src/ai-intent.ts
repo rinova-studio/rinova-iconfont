@@ -18,10 +18,18 @@ export function countAnswer(text: string): number | undefined {
   return match ? numberOf(match[1]!) : undefined;
 }
 
+// “按你推荐的画吧”是在采纳方案。只接受明确的执行语句，保留“推荐的画法”等讨论。
+function acceptsDrawingPlan(text: string) {
+  const compact = text.replace(/\s/g, '');
+  if (/[?？]|吗[。！!]*$/.test(compact)) return false;
+  return /(?:^|[，,。！!])(?:好[的啊呀]?|那|就|请|直接)*按照?你的?(?:推荐|建议)的?(?:方案|方向|风格)?(?:来|帮我|直接)*(?:画|绘制|生成|做)(?=吧|[一二两三四五六七八九十\d几]|[，,。！!]|$)/.test(compact);
+}
+
 export function isDiscussion(text: string) {
   if (/(?:不要|不用|先不|暂不|不想|无需|别|不必)(?:再|直接|现在|帮我|给我|马上)*(?:生成|制作|设计|创建|做|画|绘制|修改|改|调整|上色)|\b(?:do not|don't)\b/i.test(text)) return true;
   if (/^(?:如果|假如|假设|能否先|怎么看|如何|怎么|为什么|是否|讨论|聊聊|比较|介绍|解释|分析|说说|对比)|区别|什么区别|哪个好|哪种|什么颜色|有什么|有什么用|怎么做|怎么画|怎么生成|设计师|生成式/.test(text)) return true;
   return /(?:建议|推荐|[?？]|吗[。！!]*$)/i.test(text)
+    && !acceptsDrawingPlan(text)
     && !/(?:请|帮我|给我|现在|直接)(?:生成|制作|画|绘制|做|修改|改成|调整|上色)/.test(text);
 }
 
@@ -36,8 +44,8 @@ export function editIntent(prompt: string, history: AiChatMessage[] = []) {
 export function creationIntent(prompt: string, history: AiChatMessage[] = []) {
   const text = prompt.normalize('NFKC').trim();
   const last = history.at(-1);
-  const confirmed = last?.role === 'assistant' && /生成|画图|绘制/.test(last.content)
-    && /[?？]|吗/.test(last.content) && /^(好[的啊呀]?|可以|确认|行|是的|对|开始|嗯)[。！!]*$/.test(text);
+  const confirmed = acceptsDrawingPlan(text) || (last?.role === 'assistant' && /生成|画图|绘制/.test(last.content)
+    && /[?？]|吗/.test(last.content) && /^(好[的啊呀]?|可以|确认|行|是的|对|开始|嗯)[。！!]*$/.test(text));
   if (isDiscussion(text) || /(?:周报|文章|故事|代码|脚本|论文|合同|邮件|视频|简历|菜谱|做饭)/.test(text)) return;
   if (!confirmed && !/(?:生成|绘制|画出|画一|画个|画几|设计(?:一|两|三|四|五|几|个|\d|.*图标)|制作|创建|来[一二两三四五六七八九十\d几]|[帮给]我画|做[一二两三四五六七八九十\d几]|请画|^画(?!布)|^做.*图标|[帮给]我做|按.{0,10}画|\b(?:generate|create|draw|make|design)\b)/i.test(text)) return;
   if (/\d+\.\d+\s*(?:枚|个|款|套|张)|[一二两三四五六七八九十\d]+\s*[-~至到或]\s*[一二两三四五六七八九十\d]+\s*(?:枚|个|款|套|张)/.test(text)) {
