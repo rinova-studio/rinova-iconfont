@@ -8,6 +8,16 @@ interface ReplyNode extends BaseNode {
   content?: string;
   ordered?: boolean;
   alt?: string;
+  header?: ReplyNode | boolean;
+  rows?: ReplyNode[];
+  cells?: ReplyNode[];
+  align?: string;
+}
+// 对齐方式只接受固定的两种，写成类名，不传递模型给出的值。
+function renderRow(row: ReplyNode, tag: 'th' | 'td', depth: number) {
+  return h('tr', row.cells?.map(cell => h(tag,
+    cell.align === 'center' || cell.align === 'right' ? { class: 'at-' + cell.align } : null,
+    cell.children?.map(child => renderNode(child, depth + 2)))));
 }
 function renderNode(node: ReplyNode, depth = 0): VNodeChild {
   if (depth > 24) return node.raw;
@@ -23,6 +33,10 @@ function renderNode(node: ReplyNode, depth = 0): VNodeChild {
     case 'hardbreak': case 'hard_break': return h('br');
     case 'inline_code': return h('code', node.code ?? node.raw);
     case 'code_block': return h('pre', [h('code', node.code ?? node.raw)]);
+    case 'table': return h('div', { class: 'reply-table' }, [h('table', [
+      typeof node.header === 'object' ? h('thead', [renderRow(node.header, 'th', depth)]) : undefined,
+      node.rows?.length ? h('tbody', node.rows.map(row => renderRow(row, 'td', depth))) : undefined,
+    ])]);
     case 'text': return node.content ?? node.raw;
     case 'link': return children();
     case 'image': return node.alt || '（图片）';

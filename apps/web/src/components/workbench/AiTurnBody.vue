@@ -39,7 +39,7 @@ const items = computed<TurnBlock[]>(() => {
 .answer svg { flex: none; margin-top: 3px; color: var(--accent); }
 .answer-text { min-width: 0; white-space: pre-wrap; }
 .answer-text :deep(.reply-markdown) { white-space: normal; overflow-wrap: anywhere; }
-.answer-text :deep(.reply-markdown :is(p, ul, ol, pre, blockquote)) { margin: 0 0 .55em; }
+.answer-text :deep(.reply-markdown :is(p, ul, ol, pre, blockquote, .reply-table)) { margin: 0 0 .55em; }
 .answer-text :deep(.reply-markdown :is(p, li)) { white-space: pre-wrap; }
 .answer-text :deep(.reply-markdown :is(ul, ol)) { padding-left: 1.4em; }
 .answer-text :deep(.reply-markdown ul) { list-style: disc; }
@@ -47,6 +47,12 @@ const items = computed<TurnBlock[]>(() => {
 .answer-text :deep(.reply-markdown li > p) { margin: 0; }
 .answer-text :deep(.reply-markdown code) { background: var(--soft); font-size: .92em; }
 .answer-text :deep(.reply-markdown pre) { white-space: pre-wrap; background: var(--soft); padding: 10px; }
+.answer-text :deep(.reply-table) { max-width: 100%; overflow-x: auto; }
+.answer-text :deep(.reply-table table) { border-collapse: collapse; font-size: .92em; }
+.answer-text :deep(.reply-table :is(th, td)) { min-width: 5em; padding: 5px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.answer-text :deep(.reply-table th) { background: var(--soft); font-weight: 600; }
+.answer-text :deep(.reply-table .at-center) { text-align: center; }
+.answer-text :deep(.reply-table .at-right) { text-align: right; }
 .turn-note { margin: 0 0 9px 25px; font-size: 12px; color: var(--ink-2); }
 @media (max-width: 1150px) { .turn-note { margin-left: 0; } }
 </style>
