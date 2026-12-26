@@ -7,6 +7,7 @@ import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import { streamAiProvider } from '@src/server/modules/ai/provider.js';
 import { planBudget } from '@src/server/modules/ai/budget.js';
+import { outputCeiling } from '@src/server/modules/ai/model-specs.js';
 import { checkEvidence, validateAndRepairAiSvg } from '@src/server/modules/ai/validator.js';
 import { withChatCheck } from './chat-check.js';
 
@@ -80,7 +81,7 @@ it.each(mixed.map(value => [value]))('QA07-08 首次异常单列，重判和复�
     expect(input.budget).toBe(sent[i]!.max_tokens);
     expect(input).toMatchObject({ effort: 'high', effortField: 'output_config.effort', stream: true });
   }
-  expect(r.requests[3].budget).toBe(16384);
+  expect(r.requests[3].budget).toBe(65536);
 });
 
 it('重判再次混入输出即终止，相反结论不执行，不沿用原判的数量', async () => {
@@ -146,7 +147,7 @@ it('QA07-10 渠道 max_tokens 无公开输出，区分实际用量和请求上�
   expect(r.last.errorText).toBe('output_limit');
   expect(r.requests).toHaveLength(3);
   expect(r.steps.at(-1)).toMatchObject({ task: 'generate', limitSource: 'finish', stop: 'max_tokens',
-    requested: 2, generationCalls: 1, accepted: 0, rejected: 0, budget: 16384, outputTokens: 12544, inputTokens: 279 });
+    requested: 2, generationCalls: 1, accepted: 0, rejected: 0, budget: 65536, outputTokens: 12544, inputTokens: 279 });
   expect(r.steps.at(-1).reasoningTokens).toBeUndefined();
   expect(r.steps.at(-1).firstTextMs).toBeUndefined();
   expect(r.outputs.at(-1)).toMatchObject({ call: 3, chunks: [] });
@@ -163,32 +164,32 @@ it('QA07-10 逐枚恢复仅请求一次，未完成原目标不误报成功', as
   expect(next.steps.at(-1)).toMatchObject({ retained: 1, requested: 1, accepted: 1, modelCalls: 1 });
 });
 
-it('QA07-10 共享高推理增加可用余量，已声明上限和分离额度优先', () => {
-  const req = { provider: 'anthropic' as const, task: 'generate' as const, model: 'unit', baseUrl: '', systemPrompt: '', userPrompt: '两枚各三架',
-    generationCount: 2, reasoningEffort: 'high' as const };
-  const plan = (entry: object) => planBudget(req, JSON.stringify({ 'anthropic:unit': entry }));
-  expect(plan({}).maxOutputTokens).toBe(16384);
-  expect(plan({ output: 12999 }).maxOutputTokens).toBe(12999);
-  expect(plan({ shared: false }).maxOutputTokens).toBe(4352);
-  expect(plan({ output: 8192 }).failure).toBe('output_limit');
-});
-
-it('高推理的聊天正文和修改同样多留输出余量，预检要求和其他档位不变', () => {
-  const plan = (task: 'chat' | 'reply' | 'edit', effort: 'medium' | 'high', entry = {}) => planBudget({ provider: 'anthropic', task,
-    model: 'unit', baseUrl: '', systemPrompt: '', userPrompt: '讲讲设计思路', reasoningEffort: effort }, JSON.stringify({ 'anthropic:unit': entry }));
-  for (const [task, reserve] of [['reply', 9984], ['edit', 10496]] as const) {
-    expect(plan(task, 'high')).toMatchObject({ maxOutputTokens: 16384, reserve });
-    expect(plan(task, 'high', { output: 12000 }).maxOutputTokens).toBe(12000);
-    // 容量只够最低要求时照常发送，不因余量被拦下。
+it('QA07-43 请求额度不再按估算收紧，部署配置优先，预检要求不变', () => {
+  const plan = (task: 'generate' | 'reply' | 'edit', effort: 'medium' | 'high' | undefined, entry = {}, provider: 'anthropic' | 'openai' | 'ollama' = 'anthropic') => {
+    const req = { provider, task, model: 'unit', baseUrl: '', systemPrompt: '', userPrompt: '讲讲设计思路', reasoningEffort: effort,
+      generationCount: task === 'generate' ? 2 : undefined };
+    const config = JSON.stringify({ [provider + ':unit']: entry });
+    const budget = planBudget(req, config);
+    return { ...budget, ceiling: outputCeiling(req, budget, config) };
+  };
+  for (const [task, reserve] of [['generate', 12544], ['reply', 9984], ['edit', 10496]] as const) {
+    expect(plan(task, 'high')).toMatchObject({ ceiling: 65536, reserve });
+    expect(plan(task, undefined).ceiling).toBe(65536);
+    expect(plan(task, 'high', { output: 12999 }).ceiling).toBe(12999);
+    // 容量只够最低要求时照常发送，按剩余空间给额度。
     const tight = plan(task, 'high', { context: reserve + 100 });
     expect(tight.failure).toBeUndefined();
-    expect(tight.maxOutputTokens).toBe(reserve + 100 - tight.estimatedInput);
+    expect(tight.ceiling).toBe(reserve + 100 - tight.estimatedInput);
+    expect(plan(task, 'high', { output: 8192 }).failure).toBe('output_limit');
   }
-  expect(plan('chat', 'high').maxOutputTokens).toBe(9984);
-  expect(plan('reply', 'medium').maxOutputTokens).toBe(5888);
+  // 这两种协议不传就是模型自身的上限，部署声明后才传。
+  for (const provider of ['openai', 'ollama'] as const) {
+    expect(plan('generate', 'high', {}, provider).ceiling).toBeUndefined();
+    expect(plan('generate', 'high', { output: 20000 }, provider).ceiling).toBe(20000);
+  }
 });
 
-it('正文开始前没有任何进展 120 秒停止，不把等待上限当作渠道截断', async () => {
+it('连接后一直没有任何数据，30 分钟才停止，不当作渠道截断', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();
   const fetch = vi.fn(async (_: string, init: RequestInit) => new Promise<Response>((_, reject) => {
@@ -197,7 +198,9 @@ it('正文开始前没有任何进展 120 秒停止，不把等待上限当作�
   const pending = streamAiProvider({ provider: 'anthropic', task: 'generate', model: 'unit', baseUrl: 'https://example.invalid',
     systemPrompt: '', userPrompt: '两枚各三架', signal: controller.signal }, vi.fn(), vi.fn(), fetch);
   const checked = expect(pending).rejects.toMatchObject({ reason: 'idle_timeout' });
-  await vi.advanceTimersByTimeAsync(120001);
+  await vi.advanceTimersByTimeAsync(1_799_000);
+  expect(fetch.mock.calls[0]![1].signal!.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1001);
   await checked;
   expect(controller.signal.aborted).toBe(false);
   expect(fetch).toHaveBeenCalledOnce();
@@ -252,7 +255,7 @@ it('增量总结分离用户原话和摘要，保留最新原文，首答、重�
     through: 4, inputTokens: 123, cacheRead: 20, cacheWrite: 3, noCache: 100, outputTokens: 456, cost: 0.002, currency: 'USD' });
   expect(result.steps.at(-1)).toMatchObject({ modelCalls: 5, generationCalls: 1 });
   expect(result.events.filter(e => e.type === 'usage').at(-1).usage).toMatchObject({
-    call: 5, task: 'generate', input: 123, cacheRead: 20, cacheWrite: 3, noCache: 100, reserve: 16384, output: 456,
+    call: 5, task: 'generate', input: 123, cacheRead: 20, cacheWrite: 3, noCache: 100, reserve: 10496, output: 456,
   });
   const follow = await run([{ action: 'reply', reply: '可以继续。' }], {
     messages: history.slice(update.drop), memory: update.memory,
@@ -304,8 +307,8 @@ it('容量临界时提前压缩且每轮仅一次，未开 Debug 仍返回用量
   expect(r.last.messageMetadata.mode).toBe('reply');
 });
 
-it.each(['finish', 'idle', 'total', 'cancel'] as const)(
-  'QA07-11 慢渠道有进展可继续，空心跳不延期，取消与总时限独立 %s', async mode => {
+it.each(['finish', 'long', 'cancel'] as const)(
+  'QA07-43 思考多久都不由平台中断，用户仍可随时停止 %s', async mode => {
     vi.useFakeTimers();
     const controller = new AbortController();
     const metrics: import('@src/server/diagnostics.js').GenerationMetrics = {
@@ -322,36 +325,30 @@ it.each(['finish', 'idle', 'total', 'cancel'] as const)(
     })));
     const pending = streamAiProvider({ provider: 'anthropic', task: 'generate', model: 'unit', baseUrl: 'https://example.invalid',
       systemPrompt: '', userPrompt: '夜航', signal: controller.signal, metrics }, vi.fn(), delta, fetch, summary);
-    const checked = mode === 'finish' ? expect(pending).resolves.toBeUndefined()
-      : mode === 'cancel' ? expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-        : expect(pending).rejects.toMatchObject({ reason: mode + '_timeout' });
+    const checked = mode === 'cancel' ? expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+      : expect(pending).resolves.toBeUndefined();
     const send = (p: object) => stream.enqueue(new TextEncoder().encode(frame(p)));
-    if (mode === 'idle') {
-      await vi.advanceTimersByTimeAsync(0);
-      send({ type: 'content_block_delta', delta: { type: 'text_delta', text: '公开正文' } });
-    }
-    for (let n = 0; n < (mode === 'total' ? 8 : 1); n++) {
-      await vi.advanceTimersByTimeAsync(20000);
-      send(mode === 'idle' ? { type: 'ping' } :
-        { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'PRIVATE_TRACE' } });
+    // long 每 20 分钟才有一次思考增量，合计超过 2 小时。
+    for (let n = 0; n < (mode === 'long' ? 7 : 1); n++) {
+      await vi.advanceTimersByTimeAsync(mode === 'long' ? 1_200_000 : 20000);
+      send({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'PRIVATE_TRACE' } });
       await vi.advanceTimersByTimeAsync(0);
     }
-    if (mode === 'finish') {
+    if (mode !== 'cancel') {
       await vi.advanceTimersByTimeAsync(15000);
       send({ type: 'content_block_delta', delta: { type: 'text_delta', text: '公开正文' } });
       send({ type: 'message_delta', delta: { stop_reason: 'end_turn' } });
       send({ type: 'message_stop' });
       stream.close();
-    } else if (mode === 'cancel') controller.abort();
-    else await vi.advanceTimersByTimeAsync(20001);
+    } else controller.abort();
     await checked;
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).not.toHaveBeenCalled();
     expect(JSON.stringify(metrics)).not.toContain('PRIVATE_TRACE');
-    if (mode === 'finish') {
-      expect(metrics.firstTextMs).toBe(35000);
-      expect(delta).toHaveBeenCalledExactlyOnceWith('公开正文');
-    } else if (mode !== 'cancel') expect(metrics.limitSource).toBe(mode);
+    if (mode === 'cancel') return;
+    expect(metrics.firstTextMs).toBe(mode === 'long' ? 8_415_000 : 35000);
+    expect(metrics.limitSource).toBeUndefined();
+    expect(delta).toHaveBeenCalledExactlyOnceWith('公开正文');
   });
 
 it('摘要失败时原话保护也排除受保护字段，标记不完整', async () => {

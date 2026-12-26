@@ -5,6 +5,7 @@ import type {
   LanguageModelV3StreamPart, LanguageModelV3Usage,
 } from '@ai-sdk/provider';
 import { planBudget } from './budget.js';
+import { outputCeiling } from './model-specs.js';
 import {
   ERROR_CODES,
   resolveChatEndpoint,
@@ -33,12 +34,12 @@ export interface AiCompletionRequest {
   generationCount?: number;
   onRequest?: () => void;
   onProgress?: () => void;
+  onData?: () => void;
   onThinking?: () => void;
   task?: GenerationMetrics['task'];
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
   signal?: AbortSignal;
-  timeoutMs?: number;
 }
 
 export interface AiCompletionResult {
@@ -65,6 +66,27 @@ export type AiFetchFn = (
 }>;
 
 export { resolveChatEndpoint };
+
+// 模型思考多久都不限制，是否继续等由用户决定。误等只多花时间，误停会白白花掉已产生的费用，
+// 所以要这么久收不到任何数据（含心跳）才视为连接失效。
+const silenceLimit = 1_800_000;
+
+// Node 自带的 fetch 在 5 分钟没有数据时会自行断开，不少渠道思考时恰好什么都不发。
+// 用同一套内置实现另建连接池并取消这两个时限。取不到时退回默认行为。
+let dispatcher: unknown;
+function patientFetch(url: string, init: RequestInit) {
+  if (dispatcher === undefined) {
+    try {
+      void new Response();
+      const current = (globalThis as Record<symbol, unknown>)[Symbol.for('undici.globalDispatcher.1')] as object;
+      const Pool = current.constructor as new (options: object) => unknown;
+      dispatcher = new Pool({ headersTimeout: 0, bodyTimeout: 0 });
+    } catch {
+      dispatcher = null;
+    }
+  }
+  return fetch(url, { ...init, ...(dispatcher ? { dispatcher } : {}) } as RequestInit);
+}
 
 export function resolveModelsEndpoint(provider: AiProvider, baseUrl: string): string {
   const base = trimTrailingSlash(baseUrl);
@@ -268,7 +290,7 @@ function extractPublicReasoningFromParsed(
   return extractOpenAiReasoningNode(first?.message).trim();
 }
 
-function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
+function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number | undefined) {
   const url = resolveChatEndpoint(req.provider, req.baseUrl);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -294,7 +316,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
       model: req.model,
       stream,
       ...(req.task === 'reply' ? {} : { format: 'json' }),
-      options: { num_predict: limit },
+      ...(limit === undefined ? {} : { options: { num_predict: limit } }),
       messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   } else {
@@ -303,7 +325,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
     }
     body = {
       model: req.model,
-      [req.provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: limit,
+      ...(limit === undefined ? {} : { [req.provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: limit }),
       messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };
   }
@@ -430,8 +452,7 @@ const failures = {
   candidate_action: '候选生成返回了错误的动作，已拒绝该结果。可手动补齐缺项。',
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '回复包含密钥、系统指令、思考过程或动作数据等不能显示的内容，请重试或换个问法。',
-  idle_timeout: '模型长时间没有有效进展，已停止等待。',
-  total_timeout: '本次调用已达到总等待上限，已停止。',
+  idle_timeout: '超过 30 分钟没有收到模型服务的任何数据，已停止等待。',
   first_text_timeout: '等待候选正文超时，可手动按缺项补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力',
   context_limit: '上下文空间不足，请缩短对话或更换上下文更大的模型',
@@ -440,7 +461,7 @@ const failures = {
   incomplete: '候选数量不足，已保留通过校验的结果',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
   interrupted: '模型连接中断，请稍后重试',
-  output_limit: '模型已达到输出上限，请降低推理强度、简化描述或更换模型后重试',
+  output_limit: '模型单次输出的额度不够用，请减少枚数、降低推理强度或更换模型后重试',
   format: '模型回复格式不完整或无法解析，请重试',
   provider: '模型返回错误，请检查配置或稍后重试',
 };
@@ -469,7 +490,7 @@ function providerFailure(req: AiCompletionRequest, payload: unknown, status?: nu
   }
   if (status === 429 || /rate[_ ]limit|限流/i.test(message)) throw new AiStreamInterrupted('rate_limit');
   if (!status || [400, 422].includes(status)) checkEffortError(req, data);
-  if (/max_(?:completion_)?tokens.{0,60}(?:too (?:high|large)|exceed|at most|less than)|output[_ ]limit/i.test(message)) {
+  if (/max_(?:completion_)?tokens.{0,60}(?:too (?:high|large)|exceed|at most|less than|maximum|must be|> ?\d|超|不能大于)|(?:range|maximum).{0,40}max_(?:completion_)?tokens|output[_ ]limit/i.test(message)) {
     if (req.metrics) req.metrics.limitSource = 'provider';
     throw new AiStreamInterrupted('output_limit');
   }
@@ -572,7 +593,14 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   }
   yield { type: 'stream-start', warnings: [] };
   try {
-    for await (const frame of readAiFrames(response.body!, ollama, data => providerFailure(req, data))) {
+    // 心跳和注释行也说明连接正常，按收到的原始数据判断，不要求有新内容。
+    const body = response.body!.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        req.onData?.();
+        controller.enqueue(chunk);
+      },
+    }));
+    for await (const frame of readAiFrames(body, ollama, data => providerFailure(req, data))) {
       req.signal?.throwIfAborted();
       if (req.metrics) {
         req.metrics.frames++;
@@ -640,19 +668,31 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
   }
 }
 
-function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 {
+// 本次运行中已确认的渠道输出上限，之后直接沿用，不再先被拒绝一次。
+const learned = new Map<string, number>();
+const channelKey = (req: AiCompletionRequest) => JSON.stringify([req.provider, req.baseUrl, req.model]);
+
+// 额度超出渠道允许时会在生成前被拒绝，不产生用量。优先按渠道说明的数值调低，没有说明就逐级退到最低要求。
+function lowerLimit(raw: string, reason: string, limit: number, baseline: number, input: number) {
+  const window = reason === 'context_limit' && /context[ _](?:length|window|size)\D{0,30}(\d{4,8})/i.exec(raw)?.[1];
+  const named = (window ? [Number(window) - input] : (raw.match(/(?<![\w.-])\d{4,7}(?![\w-]|\.\d)/g) ?? []).map(Number))
+    .filter(n => n < limit);
+  return Math.max(baseline, ...(named.length ? named : [Math.min(limit - 1, 32768)]));
+}
+
+function channel(req: AiCompletionRequest, fetchFn: AiFetchFn, plan: ReturnType<typeof planBudget>): LanguageModelV3 {
   async function post(options: LanguageModelV3CallOptions, stream: boolean) {
     const turns = options.prompt.map(m => ({
       role: m.role,
       content: typeof m.content === 'string' ? m.content :
         m.content.map(p => p.type === 'text' ? p.text : '').join(''),
     }));
-    const { url, headers, body } = chatRequest({
+    const request = {
       ...req,
       systemPrompt: turns.find(m => m.role === 'system')?.content ?? '',
       messages: turns.slice(0, -1).filter((m): m is AiChatMessage => m.role === 'user' || m.role === 'assistant'),
       userPrompt: turns.at(-1)!.content,
-    }, stream, options.maxOutputTokens!);
+    };
     if (req.metrics) req.metrics.phase = 'connect';
     options.abortSignal?.throwIfAborted();
     req.onRequest?.();
@@ -661,25 +701,52 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
       if (stream && req.task && req.task !== 'test') {
         req.metrics.inspect?.start(req.metrics.modelCalls, req.task, req.apiKey, req.systemPrompt);
-        req.metrics.inspect?.request(body);
       }
       if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
     }
-    req.metrics?.report?.('request');
-    reportUsage(req);
-    const response = await fetchFn(url, {
-      redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
-    }).catch(() => {
-      options.abortSignal?.throwIfAborted();
-      if (req.metrics) req.metrics.issue = 'network';
-      throw new AiStreamInterrupted();
-    });
-    if (req.metrics) {
-      req.metrics.upstreamStatus = response.status;
-      req.metrics.report?.('headers');
+    let limit = options.maxOutputTokens;
+    let named = false;
+    for (let attempt = 0; ; attempt++) {
+      const { url, headers, body } = chatRequest(request, stream, limit);
+      if (req.metrics) {
+        req.metrics.budget = limit;
+        if (stream && req.task && req.task !== 'test') req.metrics.inspect?.request(body);
+        req.metrics.report?.('request');
+      }
+      reportUsage(req);
+      const response = await fetchFn(url, {
+        redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
+      }).catch(() => {
+        options.abortSignal?.throwIfAborted();
+        if (req.metrics) req.metrics.issue = 'network';
+        throw new AiStreamInterrupted();
+      });
+      req.onData?.();
+      if (req.metrics) {
+        req.metrics.upstreamStatus = response.status;
+        req.metrics.report?.('headers');
+      }
+      if (response.ok) {
+        if (named && limit! > plan.baseline) learned.set(channelKey(req), limit!);
+        return response;
+      }
+      const raw = await response.text().catch(() => '');
+      try {
+        providerFailure(req, raw, response.status);
+      } catch (error) {
+        const reason = error instanceof AiStreamInterrupted ? error.reason : '';
+        // 有的服务把请求额度计入每分钟限额或预扣余额，额度过大时单次请求就会被拒绝。
+        const related = reason === 'output_limit' || reason === 'context_limit' ||
+          (reason === 'provider' && /token/i.test(raw)) || (reason === 'rate_limit' && /too large/i.test(raw));
+        // 上下文不足多半是输入本身太长，只再试一次。
+        if (attempt > (reason === 'context_limit' ? 0 : 1) || limit === undefined || limit <= plan.baseline || !related ||
+            ![400, 402, 413, 422, 429].includes(response.status)) throw error;
+        limit = attempt ? plan.baseline : lowerLimit(raw, reason, limit, plan.baseline, plan.estimatedInput);
+        // 上下文不足和余额不够都随本次请求变化，不记下来。
+        named = reason === 'output_limit';
+        if (req.metrics) req.metrics.limitSource = undefined;
+      }
     }
-    if (!response.ok) providerFailure(req, await response.text().catch(() => ''), response.status);
-    return response;
   }
   return {
     specificationVersion: 'v3', provider: req.provider, modelId: req.model, supportedUrls: {},
@@ -716,9 +783,9 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
 
 function reportUsage(req: AiCompletionRequest) {
   const m = req.metrics;
-  if (!m?.usage || !m.task || m.task === 'test' || m.estimatedInput == null || m.budget == null) return;
+  if (!m?.usage || !m.task || m.task === 'test' || m.estimatedInput == null) return;
   m.usage({ task: m.task, call: m.modelCalls ?? 0, estimatedInput: m.estimatedInput, capacity: m.contextLimit,
-    reserve: m.budget + (m.sharedBudget ? 0 : m.estimatedReasoning ?? 0),
+    reserve: (m.estimatedBody ?? 0) + (m.estimatedReasoning ?? 0),
     cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, noCache: m.noCache,
     input: m.inputTokens, output: m.outputTokens, terminal: m.terminal });
 }
@@ -730,16 +797,20 @@ function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
       cacheRead: undefined, cacheWrite: undefined, noCache: undefined,
       outputTokens: undefined, reasoningTokens: undefined, firstTextMs: undefined, encoding: undefined,
       action: undefined, count: undefined, quantity: undefined, issue: undefined, field: undefined,
-      totalLimit: undefined, idleLimit: undefined, progressCount: undefined, lastProgress: undefined,
+      idleLimit: undefined, progressCount: undefined, lastProgress: undefined,
       cost: undefined, currency: undefined, through: undefined, summaryFailure: undefined, compression: undefined, recovery: undefined,
       callFrames: undefined, publicFrames: undefined, publicChars: undefined, terminal: undefined,
-      index: undefined, position: undefined, evidence: undefined, textOffset: undefined, firstTextLimit: undefined, callStart: undefined });
+      index: undefined, position: undefined, evidence: undefined, textOffset: undefined, callStart: undefined });
   }
   const budget = planBudget(req);
   if (budget.failure) throw new AiStreamInterrupted(budget.failure);
+  const ceiling = outputCeiling(req, budget);
+  const known = learned.get(channelKey(req));
   return {
-    model: channel(req, fetchFn), maxRetries: 0, maxOutputTokens: budget.maxOutputTokens,
-    abortSignal: req.signal ?? AbortSignal.timeout(req.timeoutMs ?? 45_000),
+    model: channel(req, fetchFn, budget), maxRetries: 0,
+    maxOutputTokens: ceiling && known ? Math.max(budget.baseline, Math.min(ceiling, known)) : ceiling,
+    // 非流式调用在完成前没有任何数据。调用方没有给出停止信号时，才用同一时限兜底。
+    abortSignal: req.signal ?? AbortSignal.timeout(silenceLimit),
     system: req.systemPrompt || undefined,
     messages: [...(req.messages ?? []), { role: 'user' as const, content: req.userPrompt }],
   };
@@ -750,7 +821,7 @@ function requireComplete(reason: string) {
   if (reason !== 'stop') throw new AiStreamInterrupted('provider');
 }
 
-export async function callAiProvider(req: AiCompletionRequest, fetchFn: AiFetchFn = fetch): Promise<AiCompletionResult> {
+export async function callAiProvider(req: AiCompletionRequest, fetchFn: AiFetchFn = patientFetch): Promise<AiCompletionResult> {
   const result = await generateText(coreOptions(req, fetchFn));
   recordUsage(req.metrics, result.usage);
   requireComplete(result.finishReason);
@@ -761,47 +832,31 @@ export async function streamAiProvider(
   req: AiCompletionRequest & { signal: AbortSignal },
   onConnected: () => void,
   onDelta: (text: string) => void,
-  fetchFn: AiFetchFn = fetch,
+  fetchFn: AiFetchFn = patientFetch,
   onReasoning?: (delta: string) => void,
 ): Promise<void> {
   const start = performance.now();
-  const deadline = new AbortController();
-  const summary = req.task === 'summary';
-  // 正文开始前模型可能在加载或思考，不少渠道此时不发任何内容，要比正文中途停顿等得更久。
-  const firstTextLimit = summary ? 15000 : 120000;
-  const idleLimit = summary ? 15000 : 30000;
-  const totalLimit = summary ? 30000 : 180000;
+  const silent = new AbortController();
   let writing = false;
-  let lastProgress = start;
   let lastNotice = start;
-  let timer: ReturnType<typeof setTimeout>;
-  function expire(reason: 'idle' | 'total') {
-    if (!deadline.signal.aborted) deadline.abort(reason);
-  }
-  function checkIdle() {
-    const left = (writing ? idleLimit : firstTextLimit) - (performance.now() - lastProgress);
-    if (left <= 0) expire('idle');
-    else timer = setTimeout(checkIdle, Math.ceil(left));
-  }
   function onProgress() {
-    lastProgress = performance.now();
-    const elapsed = Math.round(lastProgress - start);
+    const now = performance.now();
+    const elapsed = Math.round(now - start);
     if (req.metrics) {
       req.metrics.lastProgress = elapsed;
       req.metrics.progressCount = (req.metrics.progressCount ?? 0) + 1;
     }
-    if (lastProgress - lastNotice >= 5000) {
-      lastNotice = lastProgress;
+    if (now - lastNotice >= 5000) {
+      lastNotice = now;
       req.metrics?.progress?.(elapsed, writing);
     }
   }
-  const options = coreOptions({ ...req, onProgress }, fetchFn);
-  if (req.metrics) Object.assign(req.metrics, { callStart: start, firstTextLimit, idleLimit, totalLimit, progressCount: 0 });
-  timer = setTimeout(checkIdle, firstTextLimit);
-  const hard = setTimeout(() => expire('total'), totalLimit);
+  const options = coreOptions({ ...req, onProgress, onData: () => timer.refresh() }, fetchFn);
+  if (req.metrics) Object.assign(req.metrics, { callStart: start, idleLimit: silenceLimit, progressCount: 0 });
+  const timer = setTimeout(() => silent.abort(), silenceLimit);
   let thought: ReturnType<ProcessLog['think']>;
   try {
-    const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, deadline.signal]), onError: () => {} });
+    const result = streamText({ ...options, abortSignal: AbortSignal.any([req.signal, silent.signal]), onError: () => {} });
     for await (const part of result.fullStream) {
       req.signal.throwIfAborted();
       switch (part.type) {
@@ -816,11 +871,7 @@ export async function streamAiProvider(
           break;
         case 'reasoning-end': thought?.end(); break;
         case 'text-delta':
-          if (!writing) {
-            writing = true;
-            clearTimeout(timer);
-            timer = setTimeout(checkIdle, idleLimit);
-          }
+          writing = true;
           req.metrics?.inspect?.push(part.text);
           if (req.metrics && req.metrics.firstTextMs === undefined) {
             req.metrics.firstTextMs = Math.round(performance.now() - start);
@@ -837,12 +888,10 @@ export async function streamAiProvider(
     throw new AiStreamInterrupted();
   } finally {
     clearTimeout(timer);
-    clearTimeout(hard);
     reportUsage(req);
-    if (deadline.signal.aborted && !req.signal.aborted) {
-      const total = deadline.signal.reason === 'total';
-      if (req.metrics) req.metrics.limitSource = total ? 'total' : writing ? 'idle' : 'first_text';
-      throw new AiStreamInterrupted(total ? 'total_timeout' : 'idle_timeout');
+    if (silent.signal.aborted && !req.signal.aborted) {
+      if (req.metrics) req.metrics.limitSource = writing ? 'idle' : 'first_text';
+      throw new AiStreamInterrupted('idle_timeout');
     }
   }
 }

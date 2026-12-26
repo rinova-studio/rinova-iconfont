@@ -218,3 +218,12 @@
 - 同步 docs/接口契约.md 和本期开发任务，核对差异。
 - 自检结果：process、round-eight、ai-canvas、AiConversation 单测补充对应场景，受影响单测 87 文件 1023 项、前后端类型检查和构建通过。用独立端口、临时数据和模拟上游在 Chrome 核对 1440×900、390×844、390×667，空会话标题、超限说明、贴底跟随和 QA07-35 共 12 项通过。自检进程和临时数据已清理。未请求真实模型、未跑 E2E、未推送。
 - 状态：待验证｜交独立测试复验 QA07-40 至 42，用真实模型复验高推理回答、QA07-30、31、22、15。提高输出余量后，较慢的模型可能改为遇到 180 秒总时限，单次费用上限也随之提高。测试和设计的未提交改动未纳入。
+
+## 2026-12-26 21:09 QA07-43 放开思考时限与输出额度
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，用户直接决定放开总时限，并要求解决输出上限造成的空耗。
+- apps/server/src/modules/ai/{budget,model-specs,provider}.ts 发送前估算只用于拦截和展示，请求额度改按模型自身上限，渠道在生成前拒绝时调低重发。取消总时限和思考时限，只在连续 30 分钟没有任何数据时停止，并绕过 Node 自带的 5 分钟断开。routes.ts 每 15 秒发送保活注释，catalog.ts 检测时限改为 5 分钟，debug-output.ts、diagnostics.ts 同步字段。
+- packages/shared/src/{ai-debug,ai-stream}.ts 移除总时限相关字段。apps/web/src/api/ai.ts、components/workbench/{use-ai-request.ts,AiDebugEvidence.vue,AiDebugPanel.vue,ai-workspace.css} 更新提示，等待秒数不再折行。
+- 同步 docs/{接口契约,架构设计,部署与离线运行}.md 和本期开发任务，核对差异。
+- 自检结果：更新 provider、round-eight、generation、catalog、sdk、use-ai-request、model-tests 单测，补充额度回退、长时间静默和保活场景。AI 服务端 467 项、前端 428 项、共享包和图标模块 184 项通过，前后端类型检查和构建通过。用独立端口、临时数据和模拟上游在 Chrome 核对：上游连续 33 秒没有数据、Node 时限压到 2 秒时仍正常出图，额度被拒后自动调低，共 8 项通过。自检进程和临时数据已清理。未请求真实模型、未跑 E2E、未推送。
+- 状态：待验证｜交独立测试用真实模型复验 QA07-43｜真实渠道是否接受 262144 尚未确认，不接受时会自动调低。单次费用不再受平台估算值限制。测试报告中 QA07-43 的状态由测试在复验后更新。测试和设计的未提交改动未纳入。

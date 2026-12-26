@@ -32,6 +32,8 @@ import { parseCandidatesFromModelOutput, validateAndRepairAiSvg } from './valida
 type Connection = Omit<AiConnection, 'hasApiKey'> & { encryptedApiKey: string | null };
 type State = Omit<AiCatalog, 'connections'> & { connections: Connection[]; legacy: boolean };
 const setting = 'ai_config';
+// 检测失败会停用模型，时限要容得下思考较久的模型。后台检测没有停止按钮，所以仍保留上限。
+const testLimit = 300_000;
 const untested = {
   enabled: false,
   lastTestStatus: 'untested' as const,
@@ -219,7 +221,7 @@ export function createCatalog(
     target: Pick<AiCompletionRequest, 'provider' | 'baseUrl' | 'model' | 'apiKey'>,
   ) {
     const question = '用一句话说说图标留白的作用。';
-    const signal = AbortSignal.timeout(60_000);
+    const signal = AbortSignal.timeout(testLimit);
     try {
       const { action } = await resolveAction(
         {
@@ -234,7 +236,7 @@ export function createCatalog(
       );
       return action === 'reply' ? undefined : '模型把普通问题当成了出图要求';
     } catch (error) {
-      if (signal.aborted) return '60 秒内没有完成回答';
+      if (signal.aborted) return '5 分钟内没有完成回答';
       // 失败说明后半句是写给聊天用户的处理建议，检测结果只取原因。
       return (error instanceof AiStreamInterrupted ? error : new AiStreamInterrupted()).message.split('，请')[0];
     }
@@ -251,7 +253,7 @@ export function createCatalog(
           ...target,
           systemPrompt,
           userPrompt: '返回一个极简加号单色 24×24 SVG，按约定 candidates JSON 输出。',
-          timeoutMs: 30000,
+          signal: AbortSignal.timeout(testLimit),
         },
         fetchFn,
       );

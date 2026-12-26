@@ -1,6 +1,6 @@
 import { reasoningEffortSchema, type AiChoice } from '@rinova/shared';
 import snapshot from './model-specs.json' with { type: 'json' };
-import { modelLimits, reasoningReserve } from './budget.js';
+import { modelLimits, reasoningReserve, type planBudget } from './budget.js';
 import type { AiCompletionRequest } from './provider.js';
 
 type Connection = Pick<AiCompletionRequest, 'provider' | 'model' | 'baseUrl'>;
@@ -39,15 +39,35 @@ export function reasoningReserves(req: Connection): AiChoice['reasoningReserve']
     .map(effort => [effort, reasoningReserve(req, effort, limits)])) as NonNullable<AiChoice['reasoningReserve']>;
 }
 
-// 目录不能改变渠道硬限额、出站参数或价格。配置的窗口始终优先。
+function lookup(req: Connection) {
+  const host = hosts.get(endpoint(req.baseUrl));
+  const spec = (host ?? originals).get(req.model);
+  return spec ? { spec, match: host ? 'endpoint' as const : 'publisher' as const } : undefined;
+}
+
+// 目录没有记录时的单次输出请求。渠道不接受会在生成前拒绝，随后按其说明调低。
+const unknownOutput = 65536;
+
+// 思考和正文共用输出额度，按估算值请求会让思考较长的模型用完额度却没有正文。
+// 费用按实际用量计算，额度给足不会多花。返回 undefined 表示不传，由服务自行决定。
+export function outputCeiling(req: Connection, plan: ReturnType<typeof planBudget>, config = process.env.RINOVA_AI_LIMITS) {
+  const declared = modelLimits(req, config)?.output;
+  if (declared) return Math.min(declared, plan.room);
+  // 这两种协议省略时就是模型自身的上限。其余协议必须传，或省略后默认值偏小。
+  if (req.provider === 'openai' || req.provider === 'ollama') return undefined;
+  const spec = lookup(req)?.spec;
+  const space = spec ? spec.context - plan.estimatedInput : Infinity;
+  return Math.max(plan.baseline, Math.min(spec?.output ?? unknownOutput, space, plan.room));
+}
+
+// 目录只提供参考容量和输出额度，不据此拦截请求或推算价格。配置的窗口始终优先。
 export function contextSpec(req: Connection, config = process.env.RINOVA_AI_LIMITS):
   Pick<AiChoice, 'contextLimit' | 'contextReference'> {
   const contextLimit = modelLimits(req, config)?.context;
   if (contextLimit) return { contextLimit };
-  const host = hosts.get(endpoint(req.baseUrl));
-  const spec = (host ?? originals).get(req.model);
-  if (!spec) return {};
+  const found = lookup(req);
+  if (!found) return {};
   return { contextReference: {
-    ...spec, match: host ? 'endpoint' : 'publisher', version: snapshot.sha256.slice(0, 12),
+    ...found.spec, match: found.match, version: snapshot.sha256.slice(0, 12),
   } };
 }

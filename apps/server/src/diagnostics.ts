@@ -13,9 +13,7 @@ export interface GenerationMetrics {
   target?: number;
   sharedAssumed?: boolean;
   callStart?: number;
-  firstTextLimit?: number;
   idleLimit?: number;
-  totalLimit?: number;
   progressCount?: number;
   lastProgress?: number;
   cost?: number;

@@ -61,8 +61,8 @@ export function createOutputInspector(send: (value: AiDebugOutput) => void,
       const messages = (body.messages as { role: string; content: string }[])
         .filter(m => m.role === 'user' || m.role === 'assistant')
         .map(({ role, content }) => ({ role, content }));
-      const outputField = body.options ? 'options.num_predict' :
-        'max_completion_tokens' in body ? 'max_completion_tokens' : 'max_tokens';
+      const outputField = body.options ? 'options.num_predict' : 'max_completion_tokens' in body ? 'max_completion_tokens'
+        : 'max_tokens' in body ? 'max_tokens' : undefined;
       const effortField = body.thinking ? 'thinking.type' : body.output_config ? 'output_config.effort'
         : 'think' in body ? 'think' : 'reasoning_effort' in body ? 'reasoning_effort' : undefined;
       const result = aiDebugRequestSchema.safeParse({
@@ -70,7 +70,7 @@ export function createOutputInspector(send: (value: AiDebugOutput) => void,
         messages: messages.some(m => guard?.(m.content)) ? undefined : messages,
         includeUsage: (body.stream_options as { include_usage?: boolean })?.include_usage,
         stream: body.stream, format: body.format, outputField,
-        budget: (body.options as { num_predict?: number })?.num_predict ?? body[outputField],
+        budget: (body.options as { num_predict?: number })?.num_predict ?? (outputField && body[outputField]),
         effortField, effort: (body.thinking as { type?: string })?.type ??
           (body.output_config as { effort?: string })?.effort ?? body.think ?? body.reasoning_effort,
       });

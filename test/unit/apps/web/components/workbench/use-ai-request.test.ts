@@ -515,7 +515,9 @@ it('逐枚规则回传补缺，输入、渠道消息、停止与流前拦截均�
     stream: true, outputField: 'max_tokens', budget: 16384 };
   const check = { source: 'candidate', index: 0, call: 1, rule: 'bounds', actual: 25, min: 0, max: 24 };
   const transient = (value: object) => ({ ...data(value), transient: true });
-  r.fetch.mockResolvedValueOnce(stream(started(1), transient({ type: 'debug-request', request }),
+  // 渠道拒绝额度后调低重发，同一次调用只留最后一份请求。
+  r.fetch.mockResolvedValueOnce(stream(started(1), transient({ type: 'debug-request', request: { ...request, budget: 262144 } }),
+    transient({ type: 'debug-request', request }),
     transient({ type: 'debug-check', check }), data({ type: 'rejected', rule: 'bounds' }), fail('invalid')))
     .mockResolvedValueOnce(Response.json({ error: { code: 'AI_PROVIDER_ERROR', message: '已拦截', details: {
       reason: 'output_limit', debug: { phase: 'result', at: 2, limitSource: 'output_plan', outputLimit: 100,
@@ -690,7 +692,7 @@ it('还没有内容时照实说明，等久了给出办法，收到正文后才�
   const at = performance.now();
   now.mockReturnValue(at + 30_000);
   live.push(progressed(30_000));
-  await vi.waitFor(() => expect(r.phase.value).toContain('停止后简化描述'));
+  await vi.waitFor(() => expect(r.phase.value).toContain('思考不设时限'));
   live.push({ type: 'text-start', id: 'reply' }, { type: 'text-delta', id: 'reply', delta: '可以' });
   await vi.waitFor(() => expect(r.phase.value).toBe('正在接收正文'));
   live.push(progressed(31_000, true), { type: 'text-end', id: 'reply' }, done('reply'));

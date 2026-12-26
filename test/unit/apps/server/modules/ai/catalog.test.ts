@@ -193,14 +193,15 @@ it.each<[string, (() => Response)[]]>([
   expect(service.getPublicStatus().models).toHaveLength(0);
   expect(JSON.stringify([result, orm.select().from(systemSettings).all()])).not.toContain('private-host');
 });
-it('对话检测最多等 60 秒', async () => {
+it('对话检测最多等 5 分钟，思考较久的模型不会因此停用', async () => {
   const native = AbortSignal.timeout.bind(AbortSignal);
   const timeout = vi.spyOn(AbortSignal, 'timeout')
-    .mockImplementation(ms => ms === 60_000 ? AbortSignal.abort(new DOMException('到时', 'TimeoutError')) : native(ms));
+    .mockImplementation(ms => ms === 300_000 && timeout.mock.calls.length > 1
+      ? AbortSignal.abort(new DOMException('到时', 'TimeoutError')) : native(ms));
   try {
     const { service } = setup(channel(() => stream('{"action":"respond"}')), true, fn => fn);
     const { result } = await service.testAdminConfig();
-    expect(result).toMatchObject({ ok: false, chatCompliant: false, message: '对话检测未通过，60 秒内没有完成回答' });
+    expect(result).toMatchObject({ ok: false, chatCompliant: false, message: '对话检测未通过，5 分钟内没有完成回答' });
   } finally {
     timeout.mockRestore();
   }
@@ -259,7 +260,7 @@ it('M4 管理默认档位同步给成员，局部调整可显式选择或回到�
   });
   await service.editRegion({ ...edit, modelKey: key, reasoningEffort: 'low' });
   const body = () => JSON.parse(String(fetchFn.mock.calls.at(-1)![1].body));
-  expect(body()).toMatchObject({ output_config: { effort: 'low' }, max_tokens: 4096 });
+  expect(body()).toMatchObject({ output_config: { effort: 'low' }, max_tokens: 262144 });
   await service.editRegion({ ...edit, modelKey: key });
   expect(body()).not.toHaveProperty('output_config');
 });

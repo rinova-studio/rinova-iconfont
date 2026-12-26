@@ -29,7 +29,7 @@ it('共享预算只计算一次，独立推理占上下文，长历史和服务�
   const request: AiCompletionRequest = { ...base, task: 'chat', reasoningEffort: 'high' };
   const shared = planBudget(request, limits({ context: 12000, shared: true }));
   const separate = planBudget(request, limits({ context: 12000, shared: false }));
-  expect(shared.maxOutputTokens).toBeGreaterThan(separate.maxOutputTokens);
+  expect(shared.baseline).toBeGreaterThan(separate.baseline);
   expect(shared.failure).toBeUndefined();
   expect(separate.failure).toBeUndefined();
   const long: AiCompletionRequest = { ...request, messages: [{ role: 'user', content: '长'.repeat(2000) }] };
@@ -43,7 +43,7 @@ it('共享预算只计算一次，独立推理占上下文，长历史和服务�
 
 it.each([
   [429, 'overloaded', 'rate_limit'], [429, 'insufficient_balance', 'balance'],
-  [400, 'context_length_exceeded', 'context_limit'], [400, 'streaming not supported', 'capability'], [503, 'private', 'provider'],
+  [400, 'streaming not supported', 'capability'], [503, 'private', 'provider'],
 ] as const)('上游错误按证据区分 %s %s，Core 不自动重试', async (status, code, reason) => {
   const fetch = vi.fn(async () => Response.json({ error: { code } }, { status }));
   await expect(streamAiProvider({ ...base, signal: new AbortController().signal },
@@ -155,12 +155,11 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(decisions.at(-1)!.messages.at(-1)!.content).toContain('做四枚');
     expect(first.session.error?.message).toBe('output_limit');
     expect(retained).toHaveLength(2);
-    const budget = calls.at(-1)!.max_tokens;
     output = text(body([2, 4])) + end;
     const second = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');
     expect(second.session.error?.message).toBe('incomplete');
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 2 枚');
-    expect(calls.at(-1)!.max_tokens).toBeLessThan(budget);
+    expect(calls.at(-1)!.max_tokens).toBe(65536);
     expect(retained).toHaveLength(3);
     output = text(body([5])) + end;
     const final = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');

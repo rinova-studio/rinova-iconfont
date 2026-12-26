@@ -6,7 +6,6 @@ export type AiGenerationError =
   | 'candidate_action'
   | 'refused'
   | 'idle_timeout'
-  | 'total_timeout'
   | 'first_text_timeout'
   | 'capability'
   | 'context_limit'

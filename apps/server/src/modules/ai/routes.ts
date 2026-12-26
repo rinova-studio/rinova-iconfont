@@ -107,21 +107,28 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         if (textId) writer!.enqueue({ type: 'text-end', id: textId });
         textId = undefined;
       }
+      function open() {
+        const stream = new ReadableStream<UIMessageChunk>({ start(c) { writer = c; } });
+        reply.hijack();
+        piping = pipeUIMessageStreamToResponse({
+          response, stream, headers: {
+            'X-Request-Id': request.id, 'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no', Vary: 'Accept',
+          },
+        }).catch(disconnect);
+        writer!.enqueue({ type: 'start', messageId: request.id });
+      }
+      // 模型思考时可能很久没有内容。定时发一行注释，避免代理因空闲断开，白白丢掉已经产生的用量。
+      const beat = streaming ? setInterval(() => {
+        if (signal.aborted || response.destroyed) return;
+        if (!writer) open();
+        if (response.headersSent) response.write(':\n\n');
+      }, 15_000) : undefined;
       function send(event: AiGenerationEvent) {
         if (signal.aborted || response.destroyed) return;
         // 过程记录已带上同一份公开说明，不再重复发送。
         if (event.type === 'reasoning' && metrics.process) return;
-        if (!writer) {
-          const stream = new ReadableStream<UIMessageChunk>({ start(c) { writer = c; } });
-          reply.hijack();
-          piping = pipeUIMessageStreamToResponse({
-            response, stream, headers: {
-              'X-Request-Id': request.id, 'Cache-Control': 'no-store, no-transform',
-              'X-Accel-Buffering': 'no', Vary: 'Accept',
-            },
-          }).catch(disconnect);
-          writer!.enqueue({ type: 'start', messageId: request.id });
-        }
+        if (!writer) open();
         if (event.type === 'connected') request.logGeneration?.('connected', metrics);
         if (event.type === 'reply') {
           if (!event.text.startsWith(text)) {
@@ -187,9 +194,9 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody, estimatedReasoning: m.estimatedReasoning,
             outputLimit: m.outputLimit, contextLimit: m.contextLimit, sharedBudget: m.sharedBudget,
             sharedAssumed: m.sharedAssumed, retained: m.retained, firstTextMs: m.firstTextMs,
-            idleLimit: m.idleLimit, totalLimit: m.totalLimit, progressCount: m.progressCount, lastProgress: m.lastProgress,
+            idleLimit: m.idleLimit, progressCount: m.progressCount, lastProgress: m.lastProgress,
             summaryFailure: m.summaryFailure, cost: m.cost, currency: m.currency, compression: m.compression, through: m.through, recovery: m.recovery,
-            firstTextLimit: m.firstTextLimit, limitSource: m.limitSource, evidence: m.evidence, textOffset: m.textOffset, target: m.target,
+            limitSource: m.limitSource, evidence: m.evidence, textOffset: m.textOffset, target: m.target,
             duration: m.callStart === undefined ? undefined : Math.round(performance.now() - m.callStart),
             modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,
             callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars, terminal: m.terminal,
@@ -243,6 +250,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         if (!writer) throw error;
         send({ type: 'error', code });
       } finally {
+        clearInterval(beat);
         if (!signal.aborted) writer?.close();
         await piping;
         response.off('close', disconnect);

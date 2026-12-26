@@ -36,17 +36,16 @@ export function planBudget(req: AiCompletionRequest, config = process.env.RINOVA
   const expected = body + (shared ? reasoning : 0);
   const room = limits?.context === undefined ? Infinity :
     limits.context - estimatedInput - (shared ? 0 : reasoning);
-  // 高推理与正文共用额度时，思考可能用完全部额度而没有正文。出图、回复和修改在已知限制内多留余量，不抬高通过预检的最低要求。
+  // 渠道不接受模型上限时退回的保守额度。实际请求见 outputCeiling，不抬高通过预检的最低要求。
   const preferred = ['generate', 'reply', 'edit'].includes(task) && effort === 'high' && shared && limits?.reasoning === undefined
     ? 16384 : task === 'scope' || task === 'topic' ? expected : task === 'summary' ? 768 : 4096;
-  const maxOutputTokens = Math.min(Math.max(preferred, expected), limits?.output ?? Infinity, room);
-  const failure = room < expected ? 'context_limit' : maxOutputTokens < expected ? 'output_limit' : undefined;
+  const baseline = Math.min(Math.max(preferred, expected), limits?.output ?? Infinity, room);
+  const failure = room < expected ? 'context_limit' : baseline < expected ? 'output_limit' : undefined;
   if (req.metrics) Object.assign(req.metrics, {
     protocol: req.provider, effort, task, estimatedInput, estimatedBody: body,
     estimatedReasoning: reasoning, sharedBudget: shared, sharedAssumed: limits?.shared === undefined,
     limitSource: failure === 'context_limit' ? 'context_plan' : failure ? 'output_plan' : undefined,
-    contextLimit: limits?.context, outputLimit: limits?.output,
-    budget: failure ? undefined : maxOutputTokens,
+    contextLimit: limits?.context, outputLimit: limits?.output, budget: undefined,
   });
-  return { maxOutputTokens, failure, estimatedInput, capacity: limits?.context, reserve: expected + (shared ? 0 : reasoning) } as const;
+  return { baseline, room, failure, estimatedInput, capacity: limits?.context, reserve: expected + (shared ? 0 : reasoning) } as const;
 }

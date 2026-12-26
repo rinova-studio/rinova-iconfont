@@ -126,7 +126,7 @@ export function useAiRequest(
   let quiet = 0;
   function waitingPhase() {
     return performance.now() - quiet < SLOW_START ? '模型仍在处理，还没有输出内容'
-      : '模型仍在处理，还没有输出内容。可以继续等待，或停止后简化描述';
+      : '模型仍在处理，还没有输出内容。思考不设时限，可随时停止';
   }
   watch(liveText, text => {
     if (active && chat.value?.status === 'streaming' && text) {
@@ -318,9 +318,12 @@ export function useAiRequest(
         if (active !== token) return;
         if (log) log.point = 'stream';
         if (event.type === 'debug-request') {
-          if (log && logs.value.includes(log) && log.requests.length < 5) {
+          if (log && logs.value.includes(log)) {
             if (!event.request.messages) submitted.value.delete(log.sequence);
-            log.requests.push(event.request);
+            // 渠道拒绝额度后会调低重发，同一次调用只保留实际采用的请求。
+            const same = log.requests.findIndex(item => item.call === event.request.call);
+            if (same >= 0) log.requests[same] = event.request;
+            else if (log.requests.length < 5) log.requests.push(event.request);
           }
           return;
         }
@@ -457,7 +460,7 @@ export function useAiRequest(
         if (!trace.status) trace.status = e.status;
       }
       if (target > 1 && !retained.length && recovery.value?.kind === 'create' &&
-          ['idle_timeout', 'total_timeout', 'first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
+          ['idle_timeout', 'first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
         recovery.value = { ...recovery.value, singleRecovery: true };
       }
       if (log && !chat.value && !(e instanceof ApiError) && e instanceof Error) {

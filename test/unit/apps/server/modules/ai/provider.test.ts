@@ -41,60 +41,40 @@ function open(provider: Provider, task: AiCompletionRequest['task'] = 'chat') {
   };
 }
 
-it.each(providers)('正文开始前静默 100 秒仍可继续，开始后静默 30 秒才停止 %s', async provider => {
+it.each(providers)('正文前后静默 29 分钟都继续等，30 分钟没有任何数据才停止 %s', async provider => {
   const slow = open(provider);
-  await slow.wait(100);
-  await slow.send(text(provider, '留白'), end(provider));
+  await slow.wait(1740);
+  await slow.send(text(provider, '留白'));
+  await slow.wait(1740);
+  await slow.send(text(provider, '很重要'), end(provider));
   expect(await slow.result).toBe('done');
-  expect(slow.parts).toEqual(['留白']);
+  expect(slow.parts).toEqual(['留白', '很重要']);
 
   const stuck = open(provider);
   await stuck.send(text(provider, '留白'));
-  await stuck.wait(29);
+  await stuck.wait(1799);
   expect(stuck.metrics.limitSource).toBeUndefined();
   await stuck.wait(2);
   expect(await stuck.result).toBe('idle_timeout');
-  expect(stuck.metrics).toMatchObject({ limitSource: 'idle', firstTextLimit: 120000, idleLimit: 30000, totalLimit: 180000 });
+  expect(stuck.metrics).toMatchObject({ limitSource: 'idle', idleLimit: 1_800_000 });
 });
 
-it('正文开始前 120 秒没有进展即停止，心跳不延期，与正文中途停顿分开记录', async () => {
-  const run = open('anthropic');
-  await run.wait(60);
-  await run.send(line('anthropic', { type: 'message_start', message: { usage: { input_tokens: 9 } } }),
-    line('anthropic', { type: 'ping' }));
-  await run.wait(59);
-  expect(run.metrics.limitSource).toBeUndefined();
-  await run.wait(2);
-  expect(await run.result).toBe('idle_timeout');
-  expect(run.metrics.limitSource).toBe('first_text');
-});
-
-it('Anthropic 不返回思考文字时，思考块内的空增量和心跳都算仍在进行', async () => {
-  const run = open('anthropic');
-  await run.send(line('anthropic', { type: 'content_block_start', content_block: { type: 'thinking', thinking: '' } }));
-  await run.wait(80);
-  await run.send(line('anthropic', { type: 'ping' }));
-  await run.wait(80);
-  await run.send(line('anthropic', { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '' } }),
-    line('anthropic', { type: 'content_block_delta', delta: { type: 'signature_delta', signature: 'PRIVATE' } }),
-    line('anthropic', { type: 'content_block_stop' }), text('anthropic', '留白'), end('anthropic'));
-  expect(await run.result).toBe('done');
-  expect(run.parts).toEqual(['留白']);
-  expect(JSON.stringify(run.metrics)).not.toContain('PRIVATE');
-});
-
-it('思考块结束后，心跳不再延长等待', async () => {
+it('心跳和注释说明连接正常，任何时候收到都重新计时，但不算作进展', async () => {
   const run = open('anthropic');
   await run.send(line('anthropic', { type: 'content_block_start', content_block: { type: 'thinking', thinking: '' } }),
     line('anthropic', { type: 'content_block_stop' }));
-  await run.wait(100);
-  await run.send(line('anthropic', { type: 'ping' }));
-  await run.wait(21);
+  const seen = run.metrics.progressCount;
+  for (const beat of [line('anthropic', { type: 'ping' }), ': keep-alive\n\n', line('anthropic', { type: 'ping' })]) {
+    await run.wait(1500);
+    await run.send(beat);
+  }
+  expect(run.metrics.progressCount).toBe(seen);
+  await run.wait(1801);
   expect(await run.result).toBe('idle_timeout');
   expect(run.metrics.limitSource).toBe('first_text');
 });
 
-it('写在正文里的思考算进展，但不计入正文，也不提前切到 30 秒时限', async () => {
+it('写在正文里的思考算进展，但不计入正文', async () => {
   const run = open('openai-compatible');
   await run.send(text('openai-compatible', '<think>先'));
   await run.wait(70);
@@ -107,11 +87,55 @@ it('写在正文里的思考算进展，但不计入正文，也不提前切到 
   expect(run.metrics).toMatchObject({ firstTextMs: 140000, publicChars: 2 });
 });
 
-it('摘要沿用 15 秒时限', async () => {
-  const run = open('openai', 'summary');
-  await run.wait(16);
-  expect(await run.result).toBe('idle_timeout');
-  expect(run.metrics).toMatchObject({ firstTextLimit: 15000, idleLimit: 15000, totalLimit: 30000 });
+// 额度超出渠道允许时在生成前就被拒绝，不产生用量，可以调低后再发。
+async function limits(replies: [number, string][], model: string, count = 1) {
+  const sent: (number | undefined)[] = [];
+  const metrics: GenerationMetrics = { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 };
+  const result = await streamAiProvider({ provider: 'openai-compatible', task: 'generate', generationCount: count, metrics, model,
+    baseUrl: 'https://example.invalid', systemPrompt: '', userPrompt: '太阳', signal: new AbortController().signal }, () => {}, () => {},
+  async (_, init) => {
+    sent.push(JSON.parse(String(init.body)).max_tokens);
+    const next = replies.shift();
+    return next ? new Response(JSON.stringify({ error: { message: next[1] } }), { status: next[0] })
+      : new Response(text('openai-compatible', '好') + end('openai-compatible'));
+  }).then(() => 'done', error => error.reason);
+  return { sent, result, metrics };
+}
+
+it.each([
+  ['max_tokens: 65536 > 8192, which is the maximum allowed number of output tokens', 400, 8192],
+  ['Invalid max_tokens value, the valid range of max_tokens is [1, 8192]', 400, 8192],
+  ['Range of max_tokens should be [1, 16384]', 400, 16384],
+  ['max_tokens is too large', 400, 32768],
+  ['This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 9000', 402, 9000],
+  ['Request too large for model: Limit 12000, Requested 66000 tokens per minute', 413, 12000],
+] as const)('渠道拒绝额度时按其说明调低后重发 %s', async (message, status, next) => {
+  const model = 'limit-' + message.length;
+  const first = await limits([[status, message]], model);
+  expect(first).toMatchObject({ result: 'done', sent: [65536, next] });
+  expect(first.metrics).toMatchObject({ modelCalls: 1, generationCalls: 1, budget: next, limitSource: undefined });
+  // 渠道的固定上限只需被告知一次。余额和每分钟限额会变，不沿用。
+  const again = await limits([], model);
+  expect(again.sent).toEqual([status === 400 ? next : 65536]);
+});
+
+it('上下文装不下时按剩余空间只再试一次，仍不行就如实报错', async () => {
+  const message = "This model's maximum context length is 32768 tokens. However, you requested 65536 tokens";
+  const fit = await limits([[400, message]], 'window');
+  expect(fit.result).toBe('done');
+  expect(fit.sent[1]).toBe(32768 - fit.metrics.estimatedInput!);
+  const long = await limits([[400, message], [400, message]], 'window');
+  expect(long).toMatchObject({ result: 'context_limit', metrics: { limitSource: 'provider' } });
+  expect(long.sent).toHaveLength(2);
+});
+
+it('最多调低两次，与额度无关的拒绝不重发', async () => {
+  const refused = await limits(Array.from({ length: 4 }, () => [400, 'max_tokens is too large']), 'never', 4);
+  expect(refused).toMatchObject({ result: 'output_limit', sent: [65536, 32768, 10240] });
+  for (const [status, message, reason] of [[429, 'rate limit reached', 'rate_limit'], [400, 'bad request', 'provider'],
+    [402, 'insufficient balance', 'balance'], [500, 'max_tokens is too large', 'output_limit']] as const) {
+    expect(await limits([[status, message]], 'other')).toMatchObject({ result: reason, sent: [65536] });
+  }
 });
 
 it.each(providers)('开头的思考块不进入正文，流式与非流式一致 %s', async provider => {

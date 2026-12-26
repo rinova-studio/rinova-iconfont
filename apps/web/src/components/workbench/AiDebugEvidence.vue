@@ -20,9 +20,9 @@ const recoveries = {
   reply_tail: '仅合并尾随纯正文',
 };
 const limits = {
-  idle: '正文中途空闲超时', total: '本次模型调用达到总等待上限',
+  idle: '正文中途长时间没有数据',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
-  finish: '渠道结束原因指示输出耗尽', first_text: '正文开始前等待超时',
+  finish: '渠道结束原因指示输出耗尽', first_text: '正文开始前长时间没有数据',
 };
 const evidence: Record<NonNullable<AiDebugStep['evidence']>, string> = {
   trailing: '完整对象之后还有内容', mixed_candidates: '判断中夹带候选', markup: '受限图形或网页标记',
@@ -75,7 +75,7 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
     <template v-for="{ request, step, output } in calls" :key="request.call">
       <details class="call">
         <summary>调用 {{ request.call }} · {{ tasks[request.task] }} · 请求和结果</summary>
-        <p>{{ request.model }} · stream=true · {{ request.outputField }}={{ request.budget }}
+        <p>{{ request.model }} · stream=true · {{ request.outputField ? request.outputField + '=' + request.budget : '不限制输出' }}
           · {{ request.effortField ? request.effortField + '=' + request.effort : '未指定推理参数' }}
           <template v-if="request.includeUsage"> · stream_options.include_usage=true</template>
           <template v-if="request.format"> · format={{ request.format }}</template></p>
@@ -83,9 +83,9 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
           · 推理预留 {{ step.estimatedReasoning ?? '—' }} · {{ step.sharedBudget == null ? '—' : step.sharedBudget ? '共享' : '分开' }}{{ step.sharedAssumed ? '（估算）' : '' }}<br>
           部署上限 · 上下文 {{ step.contextLimit ?? '—' }} / 输出 {{ step.outputLimit ?? '—' }}<br>
           最近阶段 +{{ step.duration ?? '—' }} ms · 首段 {{ step.firstTextMs ?? '—' }} ms
-          <template v-if="step.idleLimit"><br>空闲上限 {{ step.idleLimit }} ms · 总保护 {{ step.totalLimit }} ms
+          <template v-if="step.idleLimit"><br>无数据上限 {{ step.idleLimit }} ms
             · 有效进展 {{ step.progressCount ?? '—' }} 次 · 最近 +{{ step.lastProgress ?? '—' }} ms</template>
-          <template v-if="step.firstTextLimit"> · 首段等待上限 {{ step.firstTextLimit }} ms</template><br>
+          <br>
           本次渠道帧 {{ step.callFrames ?? '—' }} · 公开文本 {{ step.publicFrames ?? '—' }} 帧 / {{ step.publicChars ?? '—' }} UTF-16 单元<br>
           协议终止 {{ step.terminal == null ? '—' : step.terminal ? '已确认' : '未确认' }} · HTTP {{ step.upstreamStatus ?? '—' }} · 结束 {{ step.stop ?? '—' }}
           · {{ step.terminal ? '实际' : '最近上报' }}输入 {{ step.inputTokens ?? '—' }} / 输出 {{ step.outputTokens ?? '—' }} / 推理 {{ step.reasoningTokens ?? '—' }}

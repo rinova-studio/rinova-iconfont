@@ -33,7 +33,7 @@ const issues: Record<NonNullable<AiDebugStep['issue']>, string> = {
   region: '选区外变化', unchanged: '图形无变化', network: '上游连接失败',
 };
 const results: Record<string, string> = {
-  idle_timeout: '空闲超时', total_timeout: '总时限', empty_output: '正文为空', candidate_action: '候选动作错误', refused: '渠道拒绝',
+  idle_timeout: '空闲超时', empty_output: '正文为空', candidate_action: '候选动作错误', refused: '渠道拒绝',
   safety: '安全拒绝', first_text_timeout: '候选首段超时', pending: '进行中', success: '成功', cancelled: '已停止', format: '解析失败', network: '网络错误',
   interrupted: '连接中断', output_limit: '输出上限', context_limit: '上下文不足', timeout: '超时',
   invalid: '校验失败', region_violation: '超出选区', incomplete: '候选不足', service_error: '服务错误',
