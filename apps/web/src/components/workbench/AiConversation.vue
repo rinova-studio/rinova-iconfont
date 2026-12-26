@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { PopoverRoot, PopoverContent, PopoverPortal, PopoverTrigger } from 'reka-ui';
 import type { AiChoice, AiMemory } from '@rinova/shared';
-import { tokenLabel, contextMeter, type estimateContext } from './ai-context';
+import { tokenLabel, remainingLabel, usageLabel, contextMeter, type estimateContext } from './ai-context';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
@@ -203,6 +203,9 @@ function viewport() {
   // 桌面输入栏在正常文档流中，手机按可视视口补偿软键盘。
   el.style.bottom = gap + 'px';
   inset.value = el.offsetHeight + gap;
+  const ring = el.querySelector('.context-ring');
+  const box = field.value?.parentElement;
+  if (ring && box) contextOffset.value = ring.getBoundingClientRect().top - box.getBoundingClientRect().top + 8;
 }
 const inset = defineModel<number>('inset', { required: true });
 let observer: ResizeObserver;
@@ -223,9 +226,20 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('scroll', viewport);
 });
 const contextOpen = ref(false);
+const contextOffset = ref(8);
+function exact(value?: number) {
+  return value == null ? '未知' : value.toLocaleString('zh-CN') + ' tokens';
+}
 const hintsOpen = ref(false);
 const reference = computed(() => props.contextLimit ? undefined : props.contextReference);
 const meter = computed(() => contextMeter(props.contextEstimate, props.contextLimit ?? reference.value?.context));
+const capacityTitle = computed(() => {
+  const ref = reference.value;
+  const source = ref ? ['models.dev', ref.provider, ref.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考',
+    ref.updated, ref.version, '标称容量，渠道实际上限未知'].filter(Boolean).join(' · ')
+    : meter.value.total ? '部署配置' : '容量未知';
+  return '估算已用 ' + exact(meter.value.used) + ' / ' + exact(meter.value.total) + ' · ' + source;
+});
 const breakdown = computed(() => [
   { name: '指令与工具', value: meter.value.instructions },
   { name: '对话', value: meter.value.conversation },
@@ -472,11 +486,13 @@ const breakdown = computed(() => [
           <PopoverRoot v-if="!$slots.hints" v-model:open="hintsOpen">
             <PopoverTrigger class="quick" aria-label="快捷建议" title="快捷建议">＋</PopoverTrigger>
             <PopoverPortal>
-              <PopoverContent class="suggestions" side="top" align="start" :collision-padding="10" :side-offset="6"
+              <PopoverContent style="z-index: 140" side="top" align="start" :collision-padding="10" :side-offset="6"
                 aria-label="快捷建议" @close-auto-focus.prevent>
-                <button v-for="s in suggestions" :key="s"
-                  :disabled="busy || blocked || !!comparing || draft.length + s.length >= 400"
-                  @click="hintsOpen = false; suggest(s)">{{ s }}</button>
+                <div class="suggestions">
+                  <button v-for="s in suggestions" :key="s"
+                    :disabled="busy || blocked || !!comparing || draft.length + s.length >= 400"
+                    @click="hintsOpen = false; suggest(s)">{{ s }}</button>
+                </div>
               </PopoverContent>
             </PopoverPortal>
           </PopoverRoot>
@@ -493,40 +509,33 @@ const breakdown = computed(() => [
               </button>
             </PopoverTrigger>
             <PopoverPortal>
-              <PopoverContent class="context-info" side="top" :side-offset="8" :collision-padding="10"
+              <PopoverContent style="z-index: 140" side="top" :side-offset="contextOffset" :collision-padding="10"
                 aria-label="上下文窗口">
-                <b>上下文窗口</b>
-                <div class="usage-line">
-                  <strong>{{ meter.ratio == null ? '占比未知' : '约 ' + Math.round(100 * meter.ratio) + '% 已用' }}</strong>
-                  <span>{{ meter.used == null ? '未知' : '约 ' + tokenLabel(meter.used) }} / {{ tokenLabel(meter.total) }} tokens</span>
-                </div>
-                <div class="segments" aria-hidden="true">
-                  <template v-if="meter.ratio != null">
-                    <i v-for="row in breakdown" :key="row.name" :style="{ flexGrow: row.value }" />
-                  </template>
-                </div>
-                <div v-for="row in breakdown" :key="row.name" class="legend">
-                  <i aria-hidden="true" />{{ row.name }}<span>{{ tokenLabel(row.value) }}</span>
-                </div>
-                <footer>
-                  <p>按下次正常对话估算，含已保留的回复，不含草稿。当前未挂载工具。</p>
-                  <p v-if="reference">标称容量来自 models.dev · {{ reference.provider }} · {{ reference.match === 'endpoint' ? '端点与模型 ID 匹配' : '原厂同名 ID 参考' }}
-                    · 记录更新 {{ reference.updated ?? '未知' }} · 快照 {{ reference.version }}。渠道实际上限未知。</p>
-                  <p v-else>{{ meter.total ? '容量来自部署配置。' : '未提供上下文容量。' }}</p>
-                  <p v-if="meter.instructions == null">指令用量未知。</p>
-                  <p v-if="meter.ratio != null && meter.ratio > 1">估算已超出容量。</p>
-                  <details v-if="contextMemory?.through">
-                    <summary>查看压缩摘要</summary>
-                    <template v-if="contextMemory?.through">
+                <section class="context-info">
+                  <b>上下文窗口</b>
+                  <div class="usage-line">
+                    <strong>{{ usageLabel(meter.ratio) }}</strong>
+                    <span :title="capacityTitle">{{ meter.used == null ? '未知' : '约 ' + tokenLabel(meter.used) }} / {{ tokenLabel(meter.total) }} tokens</span>
+                  </div>
+                  <div class="segments" aria-hidden="true">
+                    <template v-if="meter.ratio != null">
+                      <i v-for="row in breakdown" :key="row.name" :style="{ flexGrow: row.value }" />
+                    </template>
+                  </div>
+                  <div v-for="row in breakdown" :key="row.name" class="legend">
+                    <i aria-hidden="true" />{{ row.name }}<span :title="exact(row.value)">{{ row.name === '剩余' ? remainingLabel(row.value, meter.total) : tokenLabel(row.value) }}</span>
+                  </div>
+                  <footer v-if="contextMemory?.summary || contextMemory?.pins.length">
+                    <details>
+                      <summary>查看压缩摘要</summary>
                       <b>早期对话 · 第 1–{{ contextMemory.through }} 轮</b>
                       <p v-if="contextMemory.limited">部分历史未能完整概括，原始聊天仍可回看。</p>
                       <p v-if="contextMemory.fallback">本次摘要失败，已尽量保留用户原话。</p>
                       <p v-if="contextMemory.summary">{{ contextMemory.summary }}</p>
                       <p v-for="pin in contextMemory.pins" :key="pin.turn">第 {{ pin.turn }} 轮原话 · {{ pin.text }}</p>
-                    </template>
-                  </details>
-                  <p v-else>尚未压缩历史。</p>
-                </footer>
+                    </details>
+                  </footer>
+                </section>
               </PopoverContent>
             </PopoverPortal>
           </PopoverRoot>
@@ -804,15 +813,15 @@ article {
 @media (prefers-reduced-motion: reduce) { .context-arc { transition: none; } }
 :is(.context-ring,.quick):is(:hover,[aria-expanded=true]), .suggestions button:hover { background: var(--bg-subtle); }
 .context-info, .suggestions {
-  z-index: 140; max-height: min(70dvh, var(--reka-popover-content-available-height));
-  overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--bg);
+  box-sizing: border-box; max-height: min(70dvh, var(--reka-popover-content-available-height, 70dvh));
+  overflow: auto; overscroll-behavior: contain; color: var(--ink, #171c26); background-color: var(--bg, #fff);
   border: 1px solid var(--line); border-radius: 14px; padding: 14px;
   box-shadow: 0 8px 30px rgba(var(--shadow-rgb), .16);
   font-size: 13px; line-height: 1.6; overflow-wrap: anywhere;
 }
 .suggestions { display: grid; padding: 5px; }
 .suggestions button { padding: 8px 12px; text-align: left; border-radius: 9px; }
-.context-info { width: min(322px, 100vw - 24px); font-variant-numeric: tabular-nums; }
+.context-info { width: min(318px, 100vw - 24px, var(--reka-popover-content-available-width, 318px)); font-variant-numeric: tabular-nums; }
 .context-info b, .usage-line span, .context-info footer { color: var(--ink-2); }
 .usage-line, .legend, .segments { display: flex; align-items: center; gap: 8px; }
 .usage-line { margin: 10px 0 7px; flex-wrap: wrap; }

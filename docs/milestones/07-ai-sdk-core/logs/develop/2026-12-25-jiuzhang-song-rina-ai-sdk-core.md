@@ -122,3 +122,10 @@
 - apps/web/src/components/workbench/{AiWorkspace.vue,AiConversation.vue,ai-context.ts,ai-workspace.css} 共用圆角容器，快捷建议折入左侧加号，特殊操作保留。右侧连续环、模型、强度与发送停止同排。Reka 浮窗优先上方，保留来源、未知和摘要。
 - 自检结果：首次类型检查指出旧单次口径用例，更新 test/unit/apps/web/components/workbench/{ai-context,AiConversation}.test.ts 和 test/unit/apps/server/modules/ai/catalog.test.ts 后 pnpm test 增量 8 文件 243 项通过，含 70% 和 90% 两侧，pnpm typecheck、pnpm build 通过，Vite 大包提示保留。核对差异及契约。未跑 E2E、未推送。
 - 待验证｜独立测试后续核对 K4、明暗与窄屏、浮窗点外和 Esc、停止与软键盘、跨分支摘要及真实模型。Jove 另授权下一步独立修复 QA07-08。
+
+## 2026-12-26 11:54 上下文浮窗显示修正
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 真机截图及简化要求明确。检查编译后 CSS 和 Reka Popper 属性转发，外层 scoped 规则依赖宿主标记，截图中子元素生效而浮层尺寸、背景和边框失效。原 8px 距离只避开环，未避开输入正文。
+- apps/web/src/components/workbench/{AiConversation.vue,ai-context.ts} 将样式绑定到原生子节点，宽度最多 318px，避开整个输入框。精确值与来源移入悬停提示，摘要或原话存在才有入口。K、M 简写，极低非零占比显示不足 1%，剩余遇舍入相同显示总量减已用。
+- 自检结果：test/unit/apps/web/components/workbench/{AiConversation,ai-context}.test.ts 增量 2 文件 17 项通过，pnpm typecheck、pnpm build 通过，最终去掉多余说明后重跑 17 项和 Web 构建通过。核对差异，保留 Vite 体积提示，按差异分离同文件中尚未提交的协议变更。
+- 待验证｜独立测试复核实际 Portal、深浅色、小屏碰撞、浮窗开关和快捷建议。未操作真机、未跑 E2E、未推送。

@@ -111,7 +111,13 @@ it('用量环和选择器同排，未知容量保留细实线，会话估算叠�
   expect(controls).toContain('上下文容量未知');
   expect(controls.match(/<circle[^>]+\/>/g)?.[0]).not.toContain('dash');
   expect(controls).toContain('meter.ratio != null');
-  expect(controls).toContain('class="context-info" side="top"');
+  expect(controls).toContain('<section class="context-info">');
+  expect(controls).toContain('side="top" :side-offset="contextOffset"');
+  expect(controls).toContain(':title="capacityTitle"');
+  expect(controls).not.toMatch(/估算明细|尚未压缩历史|按下次正常对话|当前未挂载工具/);
+  expect(controls).toContain('contextMemory?.summary || contextMemory?.pins.length');
+  expect(conversationSource).toContain('background-color: var(--bg, #fff)');
+  expect(conversationSource).toContain('width: min(318px, 100vw - 24px');
   expect(controls).toContain('PopoverPortal');
   expect(controls).not.toContain('cacheLabel');
   expect(workspaceSource).not.toContain('requestContext.usage');

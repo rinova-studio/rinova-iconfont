@@ -57,7 +57,24 @@ export function contextMeter(estimate?: ReturnType<typeof estimateContext>, tota
 }
 
 export function tokenLabel(value?: number) {
-  return value == null ? '未知' : value < 1000 ? String(value) : Number((value / 1000).toFixed(1)) + 'K';
+  if (value == null) return '未知';
+  if (value < 1000) return String(value);
+  if (value < 1_000_000) return Number((value / 1000).toFixed(1)) + 'K';
+  return Number((value / 1_000_000).toFixed(1)) + 'M';
+}
+
+export function remainingLabel(remaining?: number, total?: number) {
+  const label = tokenLabel(remaining);
+  if (remaining != null && total != null && remaining < total && label === tokenLabel(total)) {
+    return label + ' − ' + tokenLabel(total - remaining);
+  }
+  return label;
+}
+
+export function usageLabel(ratio?: number) {
+  if (ratio == null) return '占比未知';
+  if (ratio > 0 && ratio < .01) return '已用不足 1%';
+  return '约 ' + Math.round(100 * ratio) + '% 已用';
 }
 
 // 缓存占比的分母为同一次调用的输入总数，不能用上下文窗口或估算值。

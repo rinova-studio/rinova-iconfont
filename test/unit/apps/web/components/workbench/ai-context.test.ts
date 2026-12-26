@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { cacheLabel, estimateContext, tokenLabel, contextMeter, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
+import { cacheLabel, estimateContext, tokenLabel, remainingLabel, usageLabel, contextMeter, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
 
 it('用量按会话两项相加，余量不扣缓存或回复预留，未知不补数字', () => {
   const estimate = { instructions: 24900, conversation: 424700 };
@@ -60,4 +60,15 @@ it('缓存率只用该次上报的输入总数，零与未知明确区分，展�
   expect(cacheLabel({ cacheRead: 0 }, 0)).toContain('输入命中率 未知');
   expect(cacheLabel({ cacheRead: 5 })).not.toContain('%');
   expect(cacheLabel(undefined, 100)).not.toContain('0');
+});
+
+it('紧凑单位、剩余舍入和低占用比例不会掩盖实际使用', () => {
+  expect([0, 34, 999, 1000, 1900, 999900, 1000000, 1048576, 1500000].map(tokenLabel))
+    .toEqual(['0', '34', '999', '1K', '1.9K', '999.9K', '1M', '1M', '1.5M']);
+  expect(remainingLabel(1046676, 1048576)).toBe('1M − 1.9K');
+  expect(remainingLabel(512000, 512000)).toBe('512K');
+  expect(remainingLabel(511999, 512000)).toBe('512K − 1');
+  expect(usageLabel(0.0018)).toBe('已用不足 1%');
+  expect(usageLabel(0.01)).toBe('约 1% 已用');
+  expect(usageLabel(undefined)).toBe('占比未知');
 });
