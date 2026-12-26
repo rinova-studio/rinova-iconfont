@@ -6,7 +6,7 @@ const n = z.number().int().nonnegative();
 export const aiDebugStepSchema = z.object({
   at: n,
   phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'summary', 'result']),
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'verify', 'edit', 'generate', 'test']).optional(),
   protocol: z.enum(['openai', 'openai-compatible', 'anthropic', 'ollama']).optional(),
   modelCalls: n, generationCalls: n, requested: n, accepted: n, rejected: n,
   estimatedInput: n.optional(), estimatedBody: n.optional(), estimatedReasoning: n.optional(),
@@ -41,7 +41,7 @@ export type AiDebugStep = z.infer<typeof aiDebugStepSchema>;
 // 与常规诊断分离，仅限当前显式请求公开输出的瞬时流。范围均以 UTF-16 代码单元计。
 const call = {
   call: n.min(1).max(5),
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'generate', 'edit']),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'verify', 'generate', 'edit']),
 };
 export const aiDebugOutputSchema = z.discriminatedUnion('state', [
   z.object({ ...call, state: z.enum(['protected', 'oversize']) }).strict(),

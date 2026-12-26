@@ -17,7 +17,7 @@ export const aiViewSchema = z.object({
 }).strict();
 export type AiView = z.infer<typeof aiViewSchema>;
 export const aiUsageSchema = z.object({
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'generate', 'edit']),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'verify', 'generate', 'edit']),
   call: n, estimatedInput: n, capacity: n.optional(), reserve: n,
   cacheRead: n.optional(), cacheWrite: n.optional(), noCache: n.optional(),
   input: n.optional(), output: n.optional(), terminal: z.boolean().optional(),

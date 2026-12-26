@@ -137,3 +137,11 @@
 - apps/web/src/components/workbench/{AiDebugEvidence.vue,AiDebugOutput.vue,AiDebugPanel.vue,ai-context.ts} 同步原文历史估算，Debug 区分判断、正文、复核、生成和摘要。同步 docs/{架构设计,接口契约}.md 及本期开发任务，核对差异和链接。
 - 自检结果：test/unit/apps/server/modules/ai/{chat,model-action,round-eight,sdk}.test.ts 增补空画布、画布及选区、多轮、跨片引号、尾随换行、JSON 示例、禁止正文动作、混合判断拒绝、预算中止及 SDK 原生流与非流式路径。pnpm test 增量 14 文件 457 项通过，pnpm typecheck 与 pnpm build 通过。Fastify 弃用及 Vite 大包提示保留。未请求真实模型、未跑 E2E、未推送、未归档。
 - 待验证｜交独立测试按开发任务复验。真实模型可能偏离短动作协议，旧格式仍可能失败。核对首次交付、延迟、安全拒绝和手动恢复，开发自检不替代验收。独立测试未提交记录及其他里程碑改动未纳入。
+
+## 2026-12-26 12:15 QA07-13 多轮咨询误拒与摘要降级诊断
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已授权按第十二轮结果继续开发。对照 L1–L4、报告与本机 46 条终态诊断。#38 客户端关闭、无公开字符。#39、#40 均单次 chat、24 个公开字符、end_turn，面板确认为 unsupported，平台直接返回固定能力提示。#41、#43 成功进入 reply。不能证明由停止引起。#4 为 reply 安全检查 unsafe_text / embedded。#22 摘要偏移 284 见测试记录，终态 edit 没保留先前降级原因。
+- apps/server/src/diagnostics.ts、modules/ai/{model-action,budget,context,debug-output}.ts、packages/shared/src/{ai-context,ai-debug}.ts。区分对话格式和实际作品交付。只在有保留消息、初判 unsupported 时让模型仅看最新消息做一次独立复核，不能授权任何动作。复核正常只可维持限制或进入独立正文。无词表、无循环，追加调用会增加用量和延迟。保留严格摘要解析与原话降级，不修补尾逗号。终态记录首次动作、复核及摘要状态和偏移，排除自由文本。
+- apps/web/src/api/ai.ts、components/workbench/{AiDebugEvidence,AiDebugOutput,AiDebugPanel}.vue 分列能力复核和结果，安全提示涵盖内嵌动作对象。保留浮窗与正文协议。同步 docs/{接口契约,架构设计}.md 及本期开发任务，核对链接和差异。
+- 自检结果：test/unit/apps/server/modules/ai/{generation,model-action,round-eight,sdk}.test.ts 覆盖多轮误拒恢复、维持限制、错误与越权复核、正文安全、摘要失败后成功的终态诊断及脱敏。首次类型检查发现动作联合类型推断过宽，明确 AiAction 后 pnpm typecheck 和 pnpm build 通过，最后补充首次与重复咨询差异后服务端类型检查通过。pnpm test 增量 14 文件 465 项通过。保留 Fastify 弃用及 Vite 包体积提示。未请求真实模型、未跑 E2E、未推送、未归档。
+- 待验证｜交独立测试按 L4 及开发任务复验。判断和能力复核仍可能同时误判，摘要格式仍有失败可能。保持第十二轮测试现场和无关改动。

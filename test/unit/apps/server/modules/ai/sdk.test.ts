@@ -89,6 +89,9 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
       const payload = JSON.parse(String(init.body));
       if (!payload.stream) return Response.json({ choices: [{ message: { content: body([2]) } }] });
+      if (payload.messages[0].content.startsWith('RINOVA_SCOPE_V1')) {
+        return new Response(text(JSON.stringify({ action: 'unsupported' })) + end);
+      }
       if (payload.messages[0].content.startsWith('RINOVA_VERIFY_V1')) {
         reviews.push(payload);
         return new Response(reviewFrames ?? text(JSON.stringify(quantity(reviewed))) + end);

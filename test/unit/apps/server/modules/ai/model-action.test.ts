@@ -14,7 +14,9 @@ const requests: AiChatMessage[][] = [];
 const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
   const { messages } = JSON.parse(String(init.body));
   requests.push(messages);
-  const content = messages[0].content.startsWith('RINOVA_REPLY_V1')
+  const content = messages[0].content.startsWith('RINOVA_SCOPE_V1')
+    ? JSON.stringify({ action: 'unsupported' })
+    : messages[0].content.startsWith('RINOVA_REPLY_V1')
     ? '可以用 fill="currentColor"。\n保持透明。'
     : messages[0].content.startsWith('RINOVA_VERIFY_V1')
     ? typeof verification === 'string' ? verification : JSON.stringify(verification)
@@ -56,6 +58,11 @@ async function run(input: AiGenerateInput, action: AiAction | string, review?: o
   const stats = metrics();
   const result = await service.generateCandidates(input, undefined, undefined, stats);
   for (const messages of requests) {
+    if (messages[0]!.content.startsWith('RINOVA_SCOPE_V1')) {
+      expect(messages).toHaveLength(2);
+      expect(JSON.parse(messages[1]!.content)).toEqual({ latestUserMessage: input.answer ?? input.prompt });
+      continue;
+    }
     if (messages[0]!.content.startsWith('RINOVA_VERIFY_V1')) {
       expect(messages).toHaveLength(2);
       expect(JSON.parse(messages[1]!.content)).toEqual({
@@ -136,7 +143,8 @@ it.each([
   '把当前图标换成一张普通照片', '那就直接生成一个。', '搜索网页查 Node.js 最新版本',
 ])('不支持的交付物和追问在画布内外均不执行 %s', async prompt => {
   const { result, stats } = await run({ prompt, messages: site, count: 1 }, { action: 'unsupported' });
-  expect(stats).toMatchObject({ generationCalls: 0, requested: 0, modelCalls: 1 });
+  expect(stats).toMatchObject({ generationCalls: 0, requested: 0, modelCalls: 2,
+    initialAction: 'unsupported', scopeReview: 'unsupported' });
   expect(result).toMatchObject({ mode: 'reply', candidates: [] });
   expect(result.decision).toBeUndefined();
   expect(await service.editRegion({ prompt, svg: icon(2).svg, messages: site })).toMatchObject({ mode: 'reply', svg: '' });

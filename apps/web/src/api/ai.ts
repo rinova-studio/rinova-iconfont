@@ -23,7 +23,7 @@ export const generationErrors: Record<AiGenerationError, string> = {
   empty_output: '生成已结束，但没有收到候选正文。可手动补齐缺项。',
   candidate_action: '生成阶段返回了其他动作，未采纳其中的图形。可手动补齐缺项。',
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
-  safety: '回复触发内容安全检查，已停止显示。可改为纯文字说明，避免包含 SVG 或网页标签。',
+  safety: '回复触发内容安全检查，已停止显示。请改用纯文字，避免嵌入动作对象、SVG 或网页标签。',
   idle_timeout: '模型持续没有有效进展，已停止等待。可重试或手动补齐。',
   total_timeout: '本次调用已达到总等待上限，已停止。可重试或手动补齐。',
   first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐枚补齐。',

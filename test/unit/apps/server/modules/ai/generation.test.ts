@@ -245,10 +245,14 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
   try {
     runMigrations(sqlite);
     registerDiagnostics(app, dir);
+    const followUp: string[] = [];
     const fetchFn: AiFetchFn = async (_, init) => {
       if (!JSON.parse(String(init.body)).stream) {
         return Response.json({ content: [{ type: 'text', text: JSON.stringify(icon) }] });
       }
+      if (followUp.length) return new Response(
+        frame({ type: 'content_block_delta', delta: { type: 'text_delta', text: followUp.shift() } }) +
+        frame({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) + frame({ type: 'message_stop' }));
       const stream = frame({ type: 'content_block_delta', delta: {
         type: 'text_delta', text: '{"candidates":[' + JSON.stringify(icon) + ',',
       } }) + frame({ type: 'message_delta', delta: { stop_reason: 'max_tokens' },
@@ -282,6 +286,21 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     expect(rows.at(-1)).toMatchObject({
       requestId: response.headers['x-request-id'], stop: 'max_tokens', budget: 16384,
       outputTokens: 16384, accepted: 1, rejected: 0, requested: 4, modelCalls: 1, generationCalls: 1,
+    });
+
+    const broken = '{"summary":"旧摘要","keep":[]},';
+    followUp.push(broken, '{"action":"unsupported"}', '{"action":"respond"}', '仅文字回复。');
+    const chat = await app.inject({ method: 'POST', url: '/api/ai/chat',
+      headers: { accept: 'text/event-stream' },
+      payload: { prompt: '如何配色？', memory: { through: 0, pins: [] },
+        messages: Array.from({ length: 16 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: '旧对话' })) } });
+    expect(chat.body).toContain('仅文字回复。');
+    const logs = readFileSync(join(dir, 'diagnostics/events.jsonl'), 'utf8');
+    expect(logs).not.toMatch(/旧摘要|旧对话|如何配色|仅文字回复|RINOVA_|private/);
+    expect(JSON.parse(logs.trim().split('\n').at(-1)!)).toMatchObject({
+      result: 'success', initialAction: 'unsupported', scopeReview: 'respond', action: 'reply',
+      modelCalls: 4, generationCalls: 0, summaryFailure: 'format',
+      summaryRecord: { through: 4, compression: 'fallback', issue: 'json_syntax', position: broken.length - 1 },
     });
   } finally {
     await app.close();

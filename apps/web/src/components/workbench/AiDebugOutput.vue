@@ -4,7 +4,7 @@ import type { AiDebugOutput } from '@rinova/shared';
 import { inspectOutput, syntaxReasons } from './ai-debug-output';
 
 const props = defineProps<{ output: AiDebugOutput }>();
-const tasks = { reply: '公开正文', summary: '历史摘要', recheck: '异常后重判', chat: '动作判断', verify: '数量复核', generate: '候选生成', edit: '画布判断与编辑' };
+const tasks = { scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', recheck: '异常后重判', chat: '动作判断', verify: '数量复核', generate: '候选生成', edit: '画布判断与编辑' };
 const inputs = { text: '原生正文（未做 JSON 解析）', json: 'JSON', fenced_json: '去围栏 JSON', markdown: '去首行 Markdown 正文', wrapper: '外层格式检查' };
 const details = computed(() => props.output.state === 'available' ? inspectOutput(props.output) : undefined);
 const fault = computed(() => details.value?.error);

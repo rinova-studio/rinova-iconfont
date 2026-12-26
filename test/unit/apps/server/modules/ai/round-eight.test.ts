@@ -402,3 +402,49 @@ it('QA07-08 正文耗尽输出预算保留判断，禁止重复请求', async ()
   expect(r.steps.at(-1)).toMatchObject({ task: 'reply', modelCalls: 2, generationCalls: 0 });
   expect(r.outputs[0].chunks.join('')).toBe(JSON.stringify(respond));
 });
+
+const consultation = '用 Markdown 分十点介绍图标配色，约四百字。';
+const previousDiscussion = [
+  { role: 'user', content: '聊聊配色建议' }, { role: 'assistant', content: '可以先从品牌色开始。' },
+  { role: 'user', content: '业界有哪些方案》' }, { role: 'assistant', content: '先看语义色。' },
+  { role: 'user', content: '业界有哪些方案？' }, { role: 'assistant', content: '中性色与主题色。' },
+  { role: 'user', content: '只解释代码，分两行写出 fill="currentColor" 和 JSON {"color":"blue"}，不要图标。' },
+  { role: 'assistant', content: 'fill="currentColor"\n{"color":"blue"}' },
+  { role: 'user', content: consultation }, { role: 'assistant', content: '无法直接交付其他作品。' },
+];
+const unsupported = { action: 'unsupported' };
+it.each(['chat', 'edit-icon'])('QA07-13 %s 仅复核最新咨询，保留首次误判，恢复只发正文', async path => {
+  const r = await run([unsupported, respond, '## 图标配色\n1. 注意对比度。'], {
+    messages: path === 'chat' ? previousDiscussion.slice(0, -2) : previousDiscussion,
+    prompt: consultation, ...(path === 'chat' ? {} : { svg: sun(4).svg }),
+  }, path);
+  expect(r.requests.map(x => x.task)).toEqual([path === 'chat' ? 'chat' : 'edit', 'scope', 'reply']);
+  expect(r.requests[1].messages).toEqual([{ role: 'user', content: JSON.stringify({ latestUserMessage: consultation }) }]);
+  expect(r.requests[2].messages).toEqual(r.requests[0].messages);
+  expect(r.outputs.map(x => x.chunks.join(''))).toEqual([JSON.stringify(unsupported), JSON.stringify(respond), '## 图标配色\n1. 注意对比度。']);
+  expect(r.steps.filter(s => s.phase === 'decision').map(s => s.action)).toEqual(['unsupported', 'respond', 'reply']);
+  expect(r.last.messageMetadata.mode).toBe('reply');
+  expect(r.events.some(e => ['candidate', 'proposal', 'decision'].includes(e.type))).toBe(false);
+  expect(r.response.body).not.toContain('RINOVA_SCOPE_V1');
+});
+
+it.each([plan, { action: 'edit', svg: sun(3).svg }, { action: 'respond', count: 1 },
+  { action: 'reply', reply: '不应显示的长段回复'.repeat(12) }, '错误格式'])(
+  'QA07-13 能力复核不能执行、泄露正文或再次重试 %#', async wrong => {
+    const r = await run([unsupported, wrong], { prompt: consultation, messages: previousDiscussion });
+    expect(r.last.errorText).toBe('format');
+    expect(r.frames.some(f => f.type === 'text-delta')).toBe(false);
+    expect(r.steps.at(-1)).toMatchObject({ task: 'scope', modelCalls: 2, generationCalls: 0 });
+  });
+
+it('QA07-13 直接允许不复核，复核确认拒绝不发正文，恢复后仍拒绝嵌入动作对象', async () => {
+  const input = { messages: previousDiscussion, prompt: consultation };
+  const ok = await run([respond, '配色说明。'], input);
+  expect(ok.requests.map(q => q.task)).toEqual(['chat', 'reply']);
+  const denied = await run([unsupported, unsupported], { ...input, prompt: '交付一部视频。' });
+  expect(denied.requests.map(q => q.task)).toEqual(['chat', 'scope']);
+  expect(denied.last.messageMetadata.mode).toBe('reply');
+  const unsafe = await run([unsupported, respond, JSON.stringify(plan)], input);
+  expect(unsafe.last.errorText).toBe('safety');
+  expect(unsafe.steps.at(-1)).toMatchObject({ task: 'reply', issue: 'unsafe_text', evidence: 'embedded', generationCalls: 0 });
+});

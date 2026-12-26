@@ -67,7 +67,7 @@ function outcome(row: AiRequestLog) {
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>
         <p class="mono">{{ current.id }}</p>
-        <p>摘要 {{ calls('summary') }} · 判断 {{ calls('chat', 'edit', 'recheck') }} · 正文 {{ calls('reply') }} · 复核 {{ calls('verify') }} · 生成 {{ last?.generationCalls ?? '—' }}
+        <p>摘要 {{ calls('summary') }} · 判断 {{ calls('chat', 'edit', 'recheck') }} · 能力复核 {{ calls('scope') }} · 正文 {{ calls('reply') }} · 数量复核 {{ calls('verify') }} · 生成 {{ last?.generationCalls ?? '—' }}
           <template v-if="last?.task === 'edit'"> · {{ last.action === 'edit' ? (current.outcome === 'success' ? '提案通过' : '提案未确认通过') : '画布对话' }}</template>
           <template v-else> · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</template></p>
         <p v-if="last?.issue" class="issue">

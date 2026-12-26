@@ -13,7 +13,7 @@ const calls = computed(() => props.row.requests.map(request => {
 const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
-const tasks = { reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const tasks = { scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
 const limits = {
   idle: '有效进展空闲超时', total: '本次模型调用达到总等待上限',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
@@ -60,6 +60,12 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
     </p>
     <p v-if="row.steps.some(s => s.phase === 'recheck')" class="issue">
       首次判断失败，异常内容已丢弃。仅重新判断一次，本轮终态包含恢复结果。
+    </p>
+    <p v-if="row.steps.some(s => s.task === 'scope')">
+      首次判断不支持，已单独复核最新消息。
+      <template v-if="row.steps.some(s => s.task === 'scope' && s.action === 'respond')">复核允许文字回答，正文结果单列。</template>
+      <template v-else-if="row.steps.some(s => s.task === 'scope' && s.action === 'unsupported')">复核维持能力限制。</template>
+      <template v-else>尚无有效复核结论。</template>
     </p>
     <template v-for="{ request, step, output } in calls" :key="request.call">
       <details class="call">
