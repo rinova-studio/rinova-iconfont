@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" role="img" aria-label="模块 02：外部图库与服务器副本">
+  <title>模块 02：外部图库与服务器副本</title>
+  <desc>外部图库选图弹窗与服务器副本同步异常恢复可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1020" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">模块 02 · 外部图库选图弹窗与服务器副本同步状态机</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">有可用库时开窗即显示首屏图标；桌面左搜库右搜图、手机窗内切库；副本更新失败严格保留旧版可用图标。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="mod-external-library-ui">
+<rect x="32" y="96" width="1536" height="440" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="126" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、外部图库单窗布局（桌面宽 min(1120px, 92vw) · 高 min(800px, 88dvh) · 手机高 92dvh 贴底）</text>
+<rect x="52" y="146" width="1020" height="368" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="146" width="1020" height="44" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="68" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">外部图库（目标项目：基础界面）</text>
+<text x="1050" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="400" fill="#576477" text-anchor="middle">×</text>
+<rect x="52" y="190" width="280" height="266" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<rect x="64" y="202" width="256" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="74" y="224" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">🔍 筛选外部图库...</text>
+<rect x="64" y="248" width="256" height="56" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+<text x="74" y="270" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">Lucide Icons</text>
+<text x="74" y="290" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">已同步 v2 · 1,420</text>
+<rect x="258" y="260" width="52" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="284" y="280" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">更新</text>
+<rect x="64" y="312" width="256" height="56" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="74" y="334" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26" text-anchor="start">Remix Icon</text>
+<text x="74" y="354" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">限流 · 保留 v1</text>
+<rect x="258" y="324" width="52" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="284" y="344" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">重试</text>
+<rect x="64" y="376" width="256" height="56" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="74" y="398" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26" text-anchor="start">Tabler Icons</text>
+<text x="74" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">未同步 · 可在线</text>
+<rect x="258" y="388" width="52" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="284" y="408" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">同步</text>
+<rect x="332" y="190" width="740" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="348" y="219" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">Lucide Icons · ISC  |  [搜索图标...]   [多选]</text>
+<rect x="348" y="248" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M407.4 274.5 h15.2 v19.0 l-7.6 -5.699999999999999 l-7.6 5.699999999999999 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="415" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-1</text>
+<rect x="490" y="248" width="134" height="88" fill="#eef2f9" stroke="#33599a" stroke-width="2"/>
+<circle cx="555.1" cy="282.1" r="6.6499999999999995" fill="none" stroke="#33599a" stroke-width="1.8"/><line x1="559.85" y1="286.85" x2="565.55" y2="292.55" stroke="#33599a" stroke-width="1.8"/>
+<text x="557" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-2</text>
+<rect x="632" y="248" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M699 274.5 L706.6 291.6 L699 287.8 L691.4 291.6 Z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="699" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-3</text>
+<rect x="774" y="248" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M831.5 277.35 h7 l3 3 h10 v13 h-20 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="841" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-4</text>
+<rect x="916" y="248" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="975.4" y="276.4" width="15.2" height="15.2" fill="none" stroke="#171c26" stroke-width="1.8"/><circle cx="983" cy="284" r="2.8499999999999996" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="983" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-5</text>
+<rect x="348" y="344" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M415 371.45 v12 M410.25 379.05 l5 5 l5 -5 M406.45 387.6 h18" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="415" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-6</text>
+<rect x="490" y="344" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M557 371.45 l10 5 l-10 5 l-10 -5 z M547.5 381.9 l10 5 l10 -5" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="557" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-7</text>
+<rect x="632" y="344" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M691.4 380 h16 M699 372.4 v16" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="699" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-8</text>
+<rect x="774" y="344" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M833.4 370.5 h15.2 v19.0 l-7.6 -5.699999999999999 l-7.6 5.699999999999999 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="841" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-9</text>
+<rect x="916" y="344" width="134" height="88" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="981.1" cy="378.1" r="6.6499999999999995" fill="none" stroke="#171c26" stroke-width="1.8"/><line x1="985.85" y1="382.85" x2="991.55" y2="388.55" stroke="#171c26" stroke-width="1.8"/>
+<text x="983" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">lucide-10</text>
+<rect x="52" y="456" width="1020" height="58" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="68" y="490" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">已选 1 枚  ·  目标分组：[未分组 ▾]  [+ 就地建组]  (建组后自动选中，重名保留选图)</text>
+<rect x="920" y="465" width="134" height="40" fill="#33599a"/>
+<text x="987" y="490" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">加入当前项目</text>
+<rect x="1096" y="146" width="452" height="368" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="1116" y="174" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">操作成本与移动端行为</text>
+<text x="1116" y="210" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 两步完成：开窗默认展示首个可用库图标，点 1 枚</text>
+<text x="1116" y="230" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start"> → 点「加入当前项目」即入未分组</text>
+<text x="1116" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 主动多选：点「多选」才显示勾框，已加入项目项不可</text>
+<text x="1116" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">重复选</text>
+<text x="1116" y="318" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 手机切库：顶部「切换图库」展开库列表，选定后自动</text>
+<text x="1116" y="338" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">收起列表</text>
+<text x="1116" y="372" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 防串台：快速切换图库时取消/丢弃旧请求，绝不混入</text>
+<text x="1116" y="392" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">旧库结果</text>
+<text x="1116" y="426" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 异常空态：无可用库 / 无匹配 / 加载失败 /</text>
+<text x="1116" y="446" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start"> 离线模式分别给可行提示</text>
+  </g>
+  <g id="mod-replica-state-machine">
+<rect x="32" y="556" width="1536" height="430" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="588" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、服务器副本同步状态机（与平台管理「离线同步」实时共用同一结果）</text>
+    <g id="rep-s1">
+<rect x="52" y="616" width="270" height="130" fill="#fafbfd" stroke="#576477" stroke-width="1.5"/>
+<rect x="52" y="616" width="270" height="3" fill="#576477"/>
+<text x="64" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#576477" text-anchor="start">状态 1 · 未同步（在线可用）</text>
+<text x="64" y="662" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 首次须由有权限管理员发起同步</text>
+<text x="64" y="682" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 未同步前仍可在线检索取图</text>
+<text x="64" y="702" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 离线模式下标记不可出站</text>
+    </g>
+<line x1="322" y1="681" x2="362" y2="681" stroke="#33599a" stroke-width="1.8"/><polygon points="368,681 360,677 360,685" fill="#33599a"/>
+    <g id="rep-s2">
+<rect x="368" y="616" width="280" height="130" fill="#eef2f9" stroke="#33599a" stroke-width="1.5"/>
+<rect x="368" y="616" width="280" height="3" fill="#33599a"/>
+<text x="380" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">状态 2 · 同步/更新中</text>
+<text x="380" y="662" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 禁用当前库同步按钮防重入</text>
+<text x="380" y="682" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 合并并发重复请求</text>
+<text x="380" y="702" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 显示进度或忙碌指示 .spin</text>
+    </g>
+<line x1="648" y1="681" x2="688" y2="681" stroke="#33599a" stroke-width="1.8"/><polygon points="694,681 686,677 686,685" fill="#33599a"/>
+    <g id="rep-s3">
+<rect x="694" y="616" width="320" height="130" fill="#edf6f3" stroke="#238869" stroke-width="1.5"/>
+<rect x="694" y="616" width="320" height="3" fill="#238869"/>
+<text x="706" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#238869" text-anchor="start">状态 3 · 已同步有效副本（原子替换）</text>
+<text x="706" y="662" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 完整校验通过后才原子替换旧版</text>
+<text x="706" y="682" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 换浏览器打开优先命中服务器副本</text>
+<text x="706" y="702" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 避免重复访问上游接口</text>
+    </g>
+<line x1="1014" y1="681" x2="1054" y2="681" stroke="#b7761d" stroke-width="1.8"/><polygon points="1060,681 1052,677 1052,685" fill="#b7761d"/>
+    <g id="rep-s4">
+<rect x="1060" y="616" width="488" height="130" fill="#faf4eb" stroke="#b7761d" stroke-width="1.5"/>
+<rect x="1060" y="616" width="488" height="3" fill="#b7761d"/>
+<text x="1072" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b7761d" text-anchor="start">状态 4 · 异常恢复（限流 / 超时 / 校验失败）</text>
+<text x="1072" y="662" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 首次失败：绝不显示「已同步」，显示原因与手动重试</text>
+<text x="1072" y="682" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 更新失败：强制保留旧版副本与可用图标，不中断选图</text>
+<text x="1072" y="702" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 遇到 429 限流：提示稍后重试，禁止前端连续自动重试</text>
+    </g>
+<rect x="52" y="774" width="1496" height="184" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="72" y="804" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">离线模式与权限安全约束</text>
+<text x="72" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">1. 离线模式开启时，服务端与前端禁止一切出站网络请求；本地自定义来源与已有服务器有效副本继续正常检索和加入项目。</text>
+<text x="72" y="866" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">2. 已停用的来源不得通过外部图库弹窗或直连 API 绕过限制；加入项目后核对草稿数量、分组、来源与许可并报告成功/跳过项。</text>
+<text x="72" y="896" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b7761d" text-anchor="start">3. 待拍板边界（见验收对照表）：普通成员能否主动触发单库同步、在线自定义服务是否支持整库副本，评审期暂维持管理员权限。</text>
+  </g>
+</svg>

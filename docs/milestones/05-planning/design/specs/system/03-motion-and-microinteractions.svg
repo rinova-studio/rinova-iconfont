@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" role="img" aria-label="动效系统与微交互规范">
+  <title>动效系统与微交互规范</title>
+  <desc>Rinova Iconfont 第五期磁印时间轴与全站微动效规范</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1080" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">03 · 动效系统规范：首页磁印时间轴与全站微动效</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">所有动效均明确触发条件、时长、缓动函数与 prefers-reduced-motion 回退策略；离页必须撤销 rAF 与监听。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="magnetic-mark-timeline">
+<rect x="32" y="96" width="1536" height="390" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">一、首页「磁印」动效时间轴（magnetic.js · 三层展台 + 384 字面点 · 缓动五次平滑步进）</text>
+<line x1="90" y1="180" x2="1510" y2="180" stroke="#33599a" stroke-width="2"/>
+<line x1="90" y1="172" x2="90" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="90" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">0.00s</text>
+<line x1="197" y1="172" x2="197" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="197" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">0.38s</text>
+<line x1="322" y1="172" x2="322" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="322" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">0.82s</text>
+<line x1="487" y1="172" x2="487" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="487" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">1.40s</text>
+<line x1="851" y1="172" x2="851" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="851" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">2.68s</text>
+<line x1="998" y1="172" x2="998" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="998" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">3.20s</text>
+<line x1="1226" y1="172" x2="1226" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="1226" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">4.00s</text>
+<line x1="1396" y1="172" x2="1396" y2="188" stroke="#33599a" stroke-width="2"/>
+<text x="1396" y="166" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">稳态自转 32s/圈</text>
+<text x="52" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">展台底层 floor</text>
+<rect x="90" y="206" width="355" height="22" fill="#33599a" opacity="0.16"/>
+<rect x="90" y="206" width="355" height="22" fill="none" stroke="#33599a" stroke-width="1.5"/>
+<text x="98" y="221" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="start">位移 (-54,+20)→(0,0) + 显隐 0→1</text>
+<text x="52" y="256" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">展台中层 base</text>
+<rect x="197" y="242" width="384" height="22" fill="#247667" opacity="0.16"/>
+<rect x="197" y="242" width="384" height="22" fill="none" stroke="#247667" stroke-width="1.5"/>
+<text x="205" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#247667" text-anchor="start">位移 (+72,-15)→(0,0) + 显隐 0→1</text>
+<text x="52" y="292" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">展台上盖 die</text>
+<rect x="322" y="278" width="421" height="22" fill="#985034" opacity="0.16"/>
+<rect x="322" y="278" width="421" height="22" fill="none" stroke="#985034" stroke-width="1.5"/>
+<text x="330" y="293" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#985034" text-anchor="start">位移 (-35,-24)→(0,0) + 侧壁实时挤出</text>
+<text x="52" y="328" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">384 字面点五批拼装</text>
+<rect x="487" y="314" width="710" height="22" fill="#33599a" opacity="0.16"/>
+<rect x="487" y="314" width="710" height="22" fill="none" stroke="#33599a" stroke-width="1.5"/>
+<text x="495" y="329" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="start">5 批，间隔 320ms，每批 1.22s，左右交替飞入</text>
+<text x="52" y="364" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">自转加速 → 稳态</text>
+<rect x="998" y="350" width="497" height="22" fill="#2e6b5b" opacity="0.16"/>
+<rect x="998" y="350" width="497" height="22" fill="none" stroke="#2e6b5b" stroke-width="1.5"/>
+<text x="1006" y="365" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#2e6b5b" text-anchor="start">3.2s 起平滑加速至 32s/圈（π/16000 rad/ms），俯视角恒定</text>
+<rect x="52" y="396" width="488" height="72" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="64" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">悬停磁场（pointerenter/move）</text>
+<text x="64" y="438" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">阻尼常数 240ms 减速至停；以指针映射点为中心，exp(-d²/1080) </text>
+<text x="64" y="456" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">半径内圆点向外拨动；离开后 580ms 复位续转。</text>
+<rect x="556" y="396" width="488" height="72" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="568" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">点击 / 轻点 / 键盘重播</text>
+<text x="568" y="438" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">点击或 Enter/Space 触发：先按 0.95s 比例倒带回收（rewin</text>
+<text x="568" y="456" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">d），再从 0 重播 4s 拼装；触屏保留 touch-action: pan-y 纵滚。</text>
+<rect x="1060" y="396" width="488" height="72" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="1072" y="418" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">减弱动效 &amp; 生命周期</text>
+<text x="1072" y="438" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">prefers-reduced-motion: reduce 直接渲染完成态，激</text>
+<text x="1072" y="456" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">活仅显示 320ms 2px 轮廓反馈；同页搜/换色不重播，离页 cancelAnimationFrame。</text>
+  </g>
+  <g id="global-motion-table">
+<rect x="32" y="506" width="1536" height="542" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="538" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">二、全站组件与页面微动效参数总表（统一主缓动 --ease: cubic-bezier(0.16, 1, 0.3, 1)）</text>
+<rect x="52" y="556" width="1496" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">动效名称</text>
+<text x="250" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">触发条件</text>
+<text x="510" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">时长与属性变化</text>
+<text x="850" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">缓动 / 停留</text>
+<text x="1070" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">防闪烁 / 减弱动效回退</text>
+<rect x="52" y="590" width="1496" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">指针光晕 .cell::before</text>
+<text x="250" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">桌面鼠标悬停图标格（hover:hover）</text>
+<text x="510" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">opacity 0→1 (200ms), scale 0.6→1.6 (320ms)</text>
+<text x="850" y="618" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">var(--ease)</text>
+<text x="1070" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">触屏禁用；减弱动效 transition:none</text>
+<rect x="52" y="638" width="1496" height="48" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">快捷操作上浮 .quick</text>
+<text x="250" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">桌面悬停或焦点进入图标格</text>
+<text x="510" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">translateY(4px→0), opacity 0→1 (120ms)</text>
+<text x="850" y="666" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">ease / 120ms</text>
+<text x="1070" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">同步隐去图标名(120ms)；触屏隐藏</text>
+<rect x="52" y="686" width="1496" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="714" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">按钮/链接态切换</text>
+<text x="250" y="714" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">Hover / Active / Focus-visible</text>
+<text x="510" y="714" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">bg/color/box-shadow (160ms)</text>
+<text x="850" y="714" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">ease / 160ms</text>
+<text x="1070" y="714" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">Active 内描边 1px；Focus 2px 外框</text>
+<rect x="52" y="734" width="1496" height="48" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="762" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">批量栏首次入场 .dock</text>
+<text x="250" y="762" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">多选模式下勾选第 1 枚图标</text>
+<text x="510" y="762" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">@keyframes rise: translateY(6px→0), op 0→1 (200ms)</text>
+<text x="850" y="762" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">var(--ease)</text>
+<text x="1070" y="762" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">继续勾选仅更新计数，不重播入场动画</text>
+<rect x="52" y="782" width="1496" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">非模态浮层 panelIn</text>
+<text x="250" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">点击外观、更多操作、添加图标按钮</text>
+<text x="510" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">translateY(-4px→0), opacity 0→1 (150ms)</text>
+<text x="850" y="810" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">var(--ease)</text>
+<text x="1070" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">Esc/外点/再点关闭并还焦原触发按钮</text>
+<rect x="52" y="830" width="1496" height="48" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="858" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">图标篮右抽屉 drawerIn</text>
+<text x="250" y="858" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">点击顶栏图标篮按钮</text>
+<text x="510" y="858" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">translateX(32px→0), opacity 0→1 (320ms)</text>
+<text x="850" y="858" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">var(--ease)</text>
+<text x="1070" y="858" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">非模态右抽屉；Esc 逐层收起</text>
+<rect x="52" y="878" width="1496" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="906" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">模态表单弹窗 openForm</text>
+<text x="250" y="906" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">桌面打开添加成员/服务商/裁剪/导入</text>
+<text x="510" y="906" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">translateY(2%→0) scale(.98→1), op 0→1 (200ms)</text>
+<text x="850" y="906" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">var(--ease)</text>
+<text x="1070" y="906" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">手机 ≤860px 改 sheetIn 上滑 40px (320ms)</text>
+<rect x="52" y="926" width="1496" height="48" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">Toast 堆叠通知 rise</text>
+<text x="250" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">操作成功/失败/可撤销反馈</text>
+<text x="510" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">translateY(6px→0), opacity 0→1 (200ms)</text>
+<text x="850" y="954" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">普通 3.6s / 带操作 6s</text>
+<text x="1070" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">可手动关闭；带撤销按钮仅用于真实可恢复项</text>
+<rect x="52" y="974" width="1496" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="60" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">加载旋转 .spin / 进度条</text>
+<text x="250" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">模型测试中、备份导出/恢复、同步中</text>
+<text x="510" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">spin 800ms linear infinite；bar width 280ms</text>
+<text x="850" y="1002" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">linear / var(--ease)</text>
+<text x="1070" y="1002" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">模型状态圆点 blink 1s；忙碌时禁重复点击</text>
+  </g>
+</svg>

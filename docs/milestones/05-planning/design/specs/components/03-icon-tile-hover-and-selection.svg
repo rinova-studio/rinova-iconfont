@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 920" width="1600" height="920" role="img" aria-label="组件 03：图标单元格与主动多选规范">
+  <title>组件 03：图标单元格与主动多选规范</title>
+  <desc>图标网格单元六态与主动多选边界规范</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="920" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">组件 03 · 连续共边图标单元格（Tile）、悬停快捷操作与主动多选规范</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">默认无勾框，普通点击进入检视；仅主动点击或键盘激活「多选」后显示勾框；桌面悬停光晕 + 上移 4px 快捷操作。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="comp-icon-tile-states">
+<rect x="32" y="96" width="1536" height="410" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、图标单元格六种交互状态（基准尺寸 --cell: 110px · 高 117px · 1px 外阴影右线 + 内阴影底线）</text>
+    <g id="tile-state-default">
+<rect x="52" y="156" width="224" height="210" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="228" y="168" width="38" height="18" fill="#eef2f9"/>
+<text x="247" y="181" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="9.5" font-weight="400" fill="#33599a" text-anchor="middle">仅SVG</text>
+<path d="M150.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#171c26" stroke-width="2.2" stroke-linejoin="miter"/>
+<text x="164.0" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">bookmark-line</text>
+<text x="164.0" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="middle">E014 · 书签</text>
+<text x="52" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">1. 默认态 Default</text>
+<text x="52" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">无勾框，底部显示名称；点击直达检视</text>
+    </g>
+    <g id="tile-state-hover">
+<rect x="302" y="156" width="224" height="210" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="430" cy="246" r="76" fill="#33599a" opacity="0.09"/>
+<path d="M400.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#171c26" stroke-width="2.2" stroke-linejoin="miter"/>
+<rect x="346" y="326" width="42" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="367" y="345" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="middle">复制</text>
+<rect x="392" y="326" width="42" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="413" y="345" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="middle">入篮</text>
+<rect x="438" y="326" width="42" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="459" y="345" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="middle">编辑</text>
+<text x="302" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">2. 桌面悬停 Hover</text>
+<text x="302" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">指针径向光晕 + 名称隐去 + 快捷</text>
+<text x="302" y="428" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">操作上移 4px (120ms)</text>
+    </g>
+    <g id="tile-state-current">
+<rect x="552" y="156" width="224" height="210" fill="#eef2f9" stroke="#dce3ed" stroke-width="1"/>
+<rect x="553" y="157" width="222" height="208" fill="none" stroke="#33599a" stroke-width="2"/>
+<path d="M650.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#33599a" stroke-width="2.2" stroke-linejoin="miter"/>
+<text x="664.0" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#33599a" text-anchor="middle">bookmark-line</text>
+<text x="664.0" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="middle">E014 · 书签</text>
+<text x="552" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">3. 当前检视 Current</text>
+<text x="552" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2px 内描边 --accent +</text>
+<text x="552" y="428" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start"> --soft 底色</text>
+    </g>
+    <g id="tile-state-multi_off">
+<rect x="802" y="156" width="224" height="210" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="814" y="168" width="20" height="20" fill="#ffffff" stroke="#576477" stroke-width="1"/>
+<path d="M900.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#171c26" stroke-width="2.2" stroke-linejoin="miter"/>
+<text x="914.0" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">bookmark-line</text>
+<text x="914.0" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="middle">E014 · 书签</text>
+<text x="802" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">4. 主动多选未勾</text>
+<text x="802" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">激活「多选」后左上露出 18px 勾</text>
+<text x="802" y="428" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">框（手机 22px）</text>
+    </g>
+    <g id="tile-state-multi_on">
+<rect x="1052" y="156" width="224" height="210" fill="#eef2f9" stroke="#dce3ed" stroke-width="1"/>
+<rect x="1064" y="168" width="20" height="20" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+<path d="M1068 178 l3 3 l6 -7" fill="none" stroke="#ffffff" stroke-width="2"/>
+<path d="M1150.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#33599a" stroke-width="2.2" stroke-linejoin="miter"/>
+<text x="1164.0" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#33599a" text-anchor="middle">bookmark-line</text>
+<text x="1164.0" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="middle">E014 · 书签</text>
+<text x="1052" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">5. 主动多选已勾</text>
+<text x="1052" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">勾框实底 --accent + 白勾</text>
+<text x="1052" y="428" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start"> + --soft 底色</text>
+    </g>
+    <g id="tile-state-ink">
+<rect x="1302" y="156" width="224" height="210" fill="#141a24" stroke="#344054" stroke-width="1"/>
+<path d="M1400.0 228 h28 v36 l-14 -10 l-14 10 z" fill="none" stroke="#f7faff" stroke-width="2.2" stroke-linejoin="miter"/>
+<text x="1414.0" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#f7faff" text-anchor="middle">bookmark-line</text>
+<text x="1414.0" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#c0cbdb" text-anchor="middle">E014 · 书签</text>
+<text x="1302" y="390" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">6. 深底预览 .ink</text>
+<text x="1302" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">深色画布 #141a24，用于核对反</text>
+<text x="1302" y="428" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">白/细线字形</text>
+    </g>
+  </g>
+  <g id="comp-tile-rules">
+<rect x="32" y="526" width="1536" height="360" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、网格共边裁剪与交互边界规则</text>
+<text x="52" y="594" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="start">1. 唯一竖线裁切：.collection .grid { overflow: clip }，每格用 box-shadow: 1px 0 var(--line) 绘制右竖线，末列贴齐右侧检视竖线时自动裁切，避免双线加粗。</text>
+<text x="52" y="646" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="start">2. 严禁隐式进入多选：普通点击、Shift+点击、Cmd/Ctrl+点击、长按均不触发多选；仅显式点击或键盘激活工具栏「多选」按钮后为单元格添加 .selecting 并绘制勾框。</text>
+<text x="52" y="698" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="start">3. 触屏适配（≤760px 或 hover:none）：隐藏 .quick 悬停快捷栏，默认不显示未激活勾框；进入多选后勾框放大至 22×22px，整格 3 列均分（每格高 ≥105px）。</text>
+<text x="52" y="750" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="start">4. 局部增量更新：继续勾选或取消勾选时，仅切换目标单元格 class 与批量栏计数，不重建网格 DOM、不重置滚动位置、不重播批量栏入场动效。</text>
+<text x="52" y="802" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="start">5. 作用域一致：草稿、已发布库、外部图库、跨项目导入、图标篮、AI 候选统一遵守「默认单项操作，主动切换多选」原则。</text>
+  </g>
+</svg>

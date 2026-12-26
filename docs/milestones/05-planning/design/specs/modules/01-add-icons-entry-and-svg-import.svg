@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" role="img" aria-label="模块 01：添加图标四项菜单与 SVG 导入">
+  <title>模块 01：添加图标四项菜单与 SVG 导入</title>
+  <desc>添加图标四项菜单与导入 SVG 流程及异常恢复可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1020" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">模块 01 · 添加图标四项菜单与导入 SVG 流程及异常恢复</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">AI 创作只从工作台独立按钮进入整页。添加菜单四项各开单层窗口；取消恢复原筛选、选区、焦点与滚动；导入 SVG 支持文件/粘贴解析与冲突核对。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="mod-five-entries">
+<rect x="32" y="96" width="1536" height="230" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="126" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、工作台独立创作与添加菜单四项</text>
+    <g id="entry-card-1">
+<rect x="52" y="146" width="286" height="156" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="146" width="286" height="3" fill="#33599a"/>
+<text x="64" y="170" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">独立 · AI 创作</text>
+<text x="64" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">工作台独立按钮直达整页</text>
+<text x="64" y="212" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">返回恢复原草稿上下文</text>
+<text x="64" y="232" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">────────────────────</text>
+<text x="64" y="252" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">取消：不写入，恢复原位置</text>
+    </g>
+    <g id="entry-card-2">
+<rect x="354" y="146" width="286" height="156" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="354" y="146" width="286" height="3" fill="#33599a"/>
+<text x="366" y="170" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">1. 导入 SVG</text>
+<text x="366" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">单层弹窗（文件选择/拖拽/粘贴）</text>
+<text x="366" y="212" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">支持净化、重图与标识冲突核对</text>
+<text x="366" y="232" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">────────────────────</text>
+<text x="366" y="252" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">取消：不写入，恢复原位置</text>
+    </g>
+    <g id="entry-card-3">
+<rect x="656" y="146" width="286" height="156" fill="#fafbfd" stroke="#247667" stroke-width="1.5"/>
+<rect x="656" y="146" width="286" height="3" fill="#247667"/>
+<text x="668" y="170" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#247667" text-anchor="start">2. 外部图库</text>
+<text x="668" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">宽弹窗 ≤1120px（开窗即选图）</text>
+<text x="668" y="212" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">默认未分组，支持服务器副本</text>
+<text x="668" y="232" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">────────────────────</text>
+<text x="668" y="252" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">取消：不写入，恢复原位置</text>
+    </g>
+    <g id="entry-card-4">
+<rect x="958" y="146" width="286" height="156" fill="#fafbfd" stroke="#6151a2" stroke-width="1.5"/>
+<rect x="958" y="146" width="286" height="3" fill="#6151a2"/>
+<text x="970" y="170" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#6151a2" text-anchor="start">3. 从其他项目导入</text>
+<text x="970" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">单层弹窗 ≤860px（源项目/版本）</text>
+<text x="970" y="212" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">切源清空失效选区，自动防重名</text>
+<text x="970" y="232" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">────────────────────</text>
+<text x="970" y="252" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">取消：不写入，恢复原位置</text>
+    </g>
+    <g id="entry-card-5">
+<rect x="1260" y="146" width="286" height="156" fill="#fafbfd" stroke="#985034" stroke-width="1.5"/>
+<rect x="1260" y="146" width="286" height="3" fill="#985034"/>
+<text x="1272" y="170" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#985034" text-anchor="start">4. 自定义图库</text>
+<text x="1272" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">菜单末项独立弹窗 ≤580px</text>
+<text x="1272" y="212" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">仅加来源，不直接写入当前项目</text>
+<text x="1272" y="232" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">────────────────────</text>
+<text x="1272" y="252" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">取消：不写入，恢复原位置</text>
+    </g>
+  </g>
+  <g id="mod-svg-import-flow">
+<rect x="32" y="346" width="1536" height="640" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="378" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、导入 SVG 单窗交互与异常恢复状态机（唯一使用核对清单的导入入口）</text>
+<rect x="52" y="400" width="540" height="558" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="400" width="540" height="48" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="70" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">导入 SVG 图标（目标：基础界面）</text>
+<text x="570" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="400" fill="#576477" text-anchor="middle">×</text>
+<rect x="70" y="464" width="504" height="86" fill="#f5f8fb" stroke="#33599a" stroke-width="1" stroke-dasharray="5,4"/>
+<text x="322" y="500" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#33599a" text-anchor="middle">拖拽 .svg 文件到此，或点击选择文件 / 粘贴 SVG 源码</text>
+<text x="322" y="524" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="middle">自动执行安全净化（移除 script/外链/事件属性）</text>
+<text x="70" y="574" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26" text-anchor="start">解析核对清单（共 3 项 · 支持就地改名与单色转换）</text>
+<rect x="70" y="590" width="504" height="56" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<path d="M89.2 609.5 h13.6 v17.0 l-6.8 -5.1 l-6.8 5.1 z" fill="none" stroke="#238869" stroke-width="1.8"/>
+<text x="124" y="614" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">rocket-new.svg</text>
+<text x="124" y="634" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#238869" text-anchor="start">可导入 · 单色</text>
+<text x="558" y="624" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="end">分组：未分组</text>
+<rect x="70" y="656" width="504" height="56" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="94.3" cy="682.3" r="5.95" fill="none" stroke="#33599a" stroke-width="1.8"/><line x1="98.55" y1="686.55" x2="103.65" y2="691.65" stroke="#33599a" stroke-width="1.8"/>
+<text x="124" y="680" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">logo-color.svg</text>
+<text x="124" y="700" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">多色原图 · 仅SVG</text>
+<text x="558" y="690" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="end">[保留多色] / [转单色]</text>
+<rect x="70" y="722" width="504" height="56" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<path d="M96 741.5 L102.8 756.8 L96 753.4 L89.2 756.8 Z" fill="none" stroke="#b7761d" stroke-width="1.8"/>
+<text x="124" y="746" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">bookmark.svg</text>
+<text x="124" y="766" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#b7761d" text-anchor="start">标识冲突 · 历史重名</text>
+<text x="558" y="756" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="end">改名 bookmark-2 / 确认复用</text>
+<rect x="70" y="788" width="504" height="56" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<path d="M87.5 810.05 h7 l3 3 h10 v13 h-20 z" fill="none" stroke="#b63232" stroke-width="1.8"/>
+<text x="124" y="812" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">bad-xss.svg</text>
+<text x="124" y="832" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#b63232" text-anchor="start">不安全内容已拦截</text>
+<text x="558" y="822" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="end">跳过（查看原因）</text>
+<rect x="52" y="894" width="540" height="64" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="70" y="930" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">目标分组：[未分组 ▾] [+ 建组]</text>
+<rect x="370" y="906" width="82" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="411" y="931" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#171c26" text-anchor="middle">取消</text>
+<rect x="462" y="906" width="112" height="40" fill="#33599a"/>
+<text x="518" y="931" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">确认导入 (2)</text>
+    <g id="svg-s1">
+<rect x="626" y="400" width="280" height="118" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="626" y="400" width="280" height="3" fill="#33599a"/>
+<text x="638" y="424" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">1. 输入与解析</text>
+<text x="638" y="446" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 支持多文件选择、拖拽与源码粘贴</text>
+<text x="638" y="466" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 空文件/非 SVG 立即就近报错</text>
+<text x="638" y="486" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 解析失败不清空其余有效项</text>
+    </g>
+<line x1="906" y1="459" x2="944" y2="459" stroke="#33599a" stroke-width="1.8"/><polygon points="950,459 942,455 942,463" fill="#33599a"/>
+    <g id="svg-s2">
+<rect x="950" y="400" width="290" height="118" fill="#ffffff" stroke="#247667" stroke-width="1.5"/>
+<rect x="950" y="400" width="290" height="3" fill="#247667"/>
+<text x="962" y="424" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#247667" text-anchor="start">2. 安全净化与冲突预检</text>
+<text x="962" y="446" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 拦截 script/foreignObject/外链</text>
+<text x="962" y="466" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 检测同项目重图、同标识与历史标识</text>
+<text x="962" y="486" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 多色图默认保留原图（仅 SVG）</text>
+    </g>
+<line x1="1240" y1="459" x2="1278" y2="459" stroke="#33599a" stroke-width="1.8"/><polygon points="1284,459 1276,455 1276,463" fill="#33599a"/>
+    <g id="svg-s3">
+<rect x="1284" y="400" width="260" height="118" fill="#ffffff" stroke="#2e6b5b" stroke-width="1.5"/>
+<rect x="1284" y="400" width="260" height="3" fill="#2e6b5b"/>
+<text x="1296" y="424" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#2e6b5b" text-anchor="start">3. 提交写入草稿</text>
+<text x="1296" y="446" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 防重复点击（提交中禁用按钮）</text>
+<text x="1296" y="466" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 区分：成功 / 跳过 / 失败计数</text>
+<text x="1296" y="486" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 成功后 Toast 反馈并刷新草稿</text>
+    </g>
+<line x1="1095" y1="518" x2="1095" y2="560" stroke="#b63232" stroke-width="1.8"/><polygon points="1095,566 1091,558 1099,558" fill="#b63232"/>
+<line x1="1414" y1="518" x2="1414" y2="560" stroke="#b7761d" stroke-width="1.8"/><polygon points="1414,566 1410,558 1418,558" fill="#b7761d"/>
+    <g id="svg-err-a">
+<rect x="626" y="566" width="444" height="174" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="626" y="566" width="444" height="3" fill="#b63232"/>
+<text x="638" y="590" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">异常分支 A · 冲突 / 不安全 / 规则阻断</text>
+<text x="638" y="612" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 不安全 SVG：标红说明原因，默认跳过，允许修正后重新导入</text>
+<text x="638" y="632" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 标识冲突：提供改名输入或历史标识二次确认</text>
+<text x="638" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 目标项目已归档或权限变更：阻止写入并提示刷新</text>
+<text x="638" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 新建分组重名：保留已解析列表与选图，仅提示重名</text>
+    </g>
+    <g id="svg-err-b">
+<rect x="1094" y="566" width="450" height="174" fill="#faf4eb" stroke="#b7761d" stroke-width="1.5"/>
+<rect x="1094" y="566" width="450" height="3" fill="#b7761d"/>
+<text x="1106" y="590" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b7761d" text-anchor="start">异常分支 B · 部分成功 / 提交失败 / 取消恢复</text>
+<text x="1106" y="612" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 部分成功：展示成功、跳过、失败清单，仅重试剩余失败项</text>
+<text x="1106" y="632" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 网络/服务失败：保留弹窗与可修正输入，不丢失清单</text>
+<text x="1106" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 取消或 Esc：不写入任何图标，原样返回项目工作区</text>
+<text x="1106" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 完整保留：原筛选条件、已选项、输入框焦点与滚动位置</text>
+    </g>
+<rect x="626" y="766" width="918" height="192" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="644" y="796" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">关键边界验收点（对照第五期需求）</text>
+<text x="644" y="828" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">1. 只有「导入 SVG」使用解析核对清单；外部图库与 AI 创作不强制走上传核对清单。</text>
+<text x="644" y="858" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">2. 多色原图未转单色时标记「仅 SVG」，不阻塞版本发布，消费端自动隐藏「复制 HTML」。</text>
+<text x="644" y="888" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">3. 提交防重：点击确认后按钮进入禁用忙碌态，双击或连点绝不造成重复写入。</text>
+<text x="644" y="918" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">4. 未保存保护：若草稿检视区存在未保存修改，触发添加/离开前先走保存守卫。</text>
+  </g>
+</svg>

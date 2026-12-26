@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" role="img" aria-label="组件 02：按钮与表单控件规范">
+  <title>组件 02：按钮与表单控件规范</title>
+  <desc>按钮六态矩阵、表单控件高度、对齐与校验态规范</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1080" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">组件 02 · 按钮家族、表单控件与校验态规范</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">桌面表单控件高 40px、手机 44px，行距 16px；标签高 20px 与星号 * 不拆行；每份表单仅一个实底主操作。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="comp-button-states">
+<rect x="32" y="96" width="1536" height="330" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="126" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、按钮家族与交互状态矩阵（0px 直角 · 常规高 36px / 表单内 40px / 手机 44px · 字号 13px / 500）</text>
+<text x="240" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Default 默认</text>
+<text x="458" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Hover 悬停</text>
+<text x="676" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Focus-visible 键盘聚焦</text>
+<text x="894" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Active 按下</text>
+<text x="1112" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Disabled 禁用 (0.55)</text>
+<text x="1330" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477" text-anchor="middle">Dark 夜间鼠尾草</text>
+<text x="52" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">实底主操作 .primary</text>
+<rect x="178" y="172" width="124" height="40" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+<text x="240.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+<rect x="396" y="172" width="124" height="40" fill="#213e72" stroke="#213e72" stroke-width="1"/>
+<text x="458.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+<rect x="614" y="172" width="124" height="40" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+<rect x="616" y="174" width="120" height="36" fill="none" stroke="#ffffff" stroke-width="2"/>
+<text x="676.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+<rect x="832" y="172" width="124" height="40" fill="#33599a" stroke="#33599a" stroke-width="1"/>
+<rect x="833" y="173" width="122" height="38" fill="none" stroke="#ffffff" stroke-width="1"/>
+<text x="894.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+<rect x="1050" y="172" width="124" height="40" fill="#33599a" stroke="#33599a" stroke-width="1" opacity="0.55"/>
+<text x="1112.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle" opacity="0.55">确定添加</text>
+<rect x="1258" y="168" width="144" height="48" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<rect x="1268" y="172" width="124" height="40" fill="#86c5b4" stroke="#86c5b4" stroke-width="1"/>
+<text x="1330.0" y="197" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#111923" text-anchor="middle">确定添加</text>
+<text x="52" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">描边次操作（默认）</text>
+<rect x="178" y="232" width="124" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="240.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">取消</text>
+<rect x="396" y="232" width="124" height="40" fill="#eef2f9" stroke="#dce3ed" stroke-width="1"/>
+<text x="458.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#33599a" text-anchor="middle">取消</text>
+<rect x="614" y="232" width="124" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="616" y="234" width="120" height="36" fill="none" stroke="#33599a" stroke-width="2"/>
+<text x="676.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">取消</text>
+<rect x="832" y="232" width="124" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="833" y="233" width="122" height="38" fill="none" stroke="#171c26" stroke-width="1"/>
+<text x="894.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">取消</text>
+<rect x="1050" y="232" width="124" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1" opacity="0.55"/>
+<text x="1112.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle" opacity="0.55">取消</text>
+<rect x="1258" y="228" width="144" height="48" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<rect x="1268" y="232" width="124" height="40" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<text x="1330.0" y="257" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#eef2f8" text-anchor="middle">取消</text>
+<text x="52" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">危险操作 .danger</text>
+<rect x="178" y="292" width="124" height="40" fill="#b63232" stroke="#b63232" stroke-width="1"/>
+<text x="240.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确认删除</text>
+<rect x="396" y="292" width="124" height="40" fill="#9e2929" stroke="#9e2929" stroke-width="1"/>
+<text x="458.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确认删除</text>
+<rect x="614" y="292" width="124" height="40" fill="#b63232" stroke="#b63232" stroke-width="1"/>
+<rect x="616" y="294" width="120" height="36" fill="none" stroke="#33599a" stroke-width="2"/>
+<text x="676.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确认删除</text>
+<rect x="832" y="292" width="124" height="40" fill="#b63232" stroke="#b63232" stroke-width="1"/>
+<rect x="833" y="293" width="122" height="38" fill="none" stroke="#ffffff" stroke-width="1"/>
+<text x="894.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确认删除</text>
+<rect x="1050" y="292" width="124" height="40" fill="#b63232" stroke="#b63232" stroke-width="1" opacity="0.55"/>
+<text x="1112.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle" opacity="0.55">确认删除</text>
+<rect x="1258" y="288" width="144" height="48" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<rect x="1268" y="292" width="124" height="40" fill="#ff968f" stroke="#ff968f" stroke-width="1"/>
+<text x="1330.0" y="317" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#111923" text-anchor="middle">确认删除</text>
+<text x="52" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">图标方按钮 .icon</text>
+<rect x="220" y="352" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="240.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">×</text>
+<rect x="438" y="352" width="40" height="40" fill="#eef2f9" stroke="#dce3ed" stroke-width="1"/>
+<text x="458.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#33599a" text-anchor="middle">×</text>
+<rect x="656" y="352" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="658" y="354" width="36" height="36" fill="none" stroke="#33599a" stroke-width="2"/>
+<text x="676.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">×</text>
+<rect x="874" y="352" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="875" y="353" width="38" height="38" fill="none" stroke="#171c26" stroke-width="1"/>
+<text x="894.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">×</text>
+<rect x="1092" y="352" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1" opacity="0.55"/>
+<text x="1112.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle" opacity="0.55">×</text>
+<rect x="1258" y="348" width="144" height="48" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<rect x="1310" y="352" width="40" height="40" fill="#131917" stroke="#35453f" stroke-width="1"/>
+<text x="1330.0" y="377" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#eef2f8" text-anchor="middle">×</text>
+  </g>
+  <g id="comp-form-controls">
+<rect x="32" y="446" width="980" height="600" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="476" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、表单字段规范（--control: 桌面 40px / 手机 44px · --form-gap: 16px · 错误就近显示不挤歪）</text>
+<text x="52" y="516" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">服务商名称 *</text>
+<rect x="52" y="524" width="440" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="64" y="549" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#576477" text-anchor="start">例如：OpenAI 官方接口（Default）</text>
+<text x="522" y="516" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">Base URL *</text>
+<rect x="522" y="524" width="460" height="40" fill="#ffffff" stroke="#33599a" stroke-width="2"/>
+<text x="534" y="549" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#171c26" text-anchor="start">https://api.openai.com/v1（Focus-visible 2px）</text>
+<text x="52" y="608" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">登录名 *</text>
+<rect x="52" y="616" width="440" height="40" fill="#ffffff" stroke="#b63232" stroke-width="1.5"/>
+<text x="64" y="641" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#171c26" text-anchor="start">lin</text>
+<text x="52" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#b63232" text-anchor="start">该登录名已存在，请更换（Error · 12px · #b63232）</text>
+<text x="522" y="608" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">API Key *（附属显隐按钮绝对定位，不挤窄输入框）</text>
+<rect x="522" y="616" width="460" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="534" y="641" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">🔑</text>
+<text x="560" y="641" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#171c26" text-anchor="start">••••••••••••••••••••••••••••</text>
+<rect x="924" y="622" width="50" height="28" fill="#f5f8fb"/>
+<text x="949" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#33599a" text-anchor="middle">显示</text>
+<text x="522" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">padding: 0 64px 0 36px；已保存密钥永不回显</text>
+<text x="52" y="720" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">接口类型 *（独占整行 Select）</text>
+<rect x="52" y="728" width="440" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="64" y="753" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#171c26" text-anchor="start">OpenAI Responses / Chat Completions</text>
+<text x="468" y="753" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#576477" text-anchor="start">▾</text>
+<text x="522" y="720" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">登录名（只读态 Readonly · 背景 --well）</text>
+<rect x="522" y="728" width="460" height="40" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="534" y="753" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#576477" text-anchor="start">lin.zhiyuan</text>
+<text x="52" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">开关 Switch（40×22px · 圆角 20px）</text>
+<rect x="52" y="822" width="40" height="22" fill="#576477" rx="11"/>
+<circle cx="63" cy="833" r="9" fill="#ffffff"/>
+<text x="100" y="837" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">关闭</text>
+<rect x="152" y="822" width="40" height="22" fill="#33599a" rx="11"/>
+<circle cx="181" cy="833" r="9" fill="#ffffff"/>
+<text x="200" y="837" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="start">开启</text>
+<rect x="252" y="822" width="40" height="22" fill="#576477" rx="11" opacity="0.45"/>
+<circle cx="263" cy="833" r="9" fill="#ffffff" opacity="0.8"/>
+<text x="300" y="837" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">禁用</text>
+<text x="522" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">密码强度条 .pf-meter（4 格 · 高 4px · 间距 3px）</text>
+<rect x="522" y="828" width="110" height="6" fill="#238869"/>
+<rect x="636" y="828" width="110" height="6" fill="#238869"/>
+<rect x="750" y="828" width="110" height="6" fill="#238869"/>
+<rect x="864" y="828" width="110" height="6" fill="#f5f8fb"/>
+<text x="522" y="850" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">弱 #b63232 (1格) · 中 #b7761d (2格) · 强 #238869 (3–4格)</text>
+<text x="52" y="900" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">光学微调滑块 .slider（42px 标签 + 1fr 轨道 + 40px 等宽读数）</text>
+<text x="52" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">缩放</text>
+<rect x="106" y="925" width="310" height="4" fill="#dce3ed"/>
+<rect x="106" y="925" width="170" height="4" fill="#33599a"/>
+<circle cx="276" cy="927" r="8" fill="#33599a" stroke="#ffffff" stroke-width="2"/>
+<text x="434" y="932" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">1.12×</text>
+<text x="522" y="900" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">角色 / 选项卡片 .radio-card（等高拉伸，选中描边 --accent）</text>
+<rect x="522" y="910" width="220" height="64" fill="#eef2f9" stroke="#33599a" stroke-width="1.5"/>
+<text x="534" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">普通成员</text>
+<text x="534" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">维护共享项目与草稿发布</text>
+<rect x="758" y="910" width="224" height="64" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="770" y="932" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">平台管理员</text>
+<text x="770" y="954" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">成员、备份、离线同步与 AI 配置</text>
+  </g>
+  <g id="comp-provider-form-alignment">
+<rect x="1036" y="446" width="532" height="600" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1056" y="476" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">三、添加服务商单列对齐规范（需求修订重点）</text>
+<text x="1056" y="498" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#33599a" text-anchor="start">名称、接口类型、Base URL、API Key 依次独占整行（.field.full）</text>
+<rect x="1056" y="514" width="492" height="480" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="1056" y="514" width="492" height="52" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1076" y="546" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26" text-anchor="start">添加 AI 服务商</text>
+<text x="1524" y="546" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" fill="#576477" text-anchor="middle">×</text>
+<text x="1076" y="600" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">服务商名称 *</text>
+<rect x="1076" y="608" width="452" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1088" y="633" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">OpenAI 生产环境</text>
+<text x="1076" y="682" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">接口类型 *</text>
+<rect x="1076" y="690" width="452" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1088" y="715" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">OpenAI Responses ▾</text>
+<text x="1076" y="764" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">Base URL *</text>
+<rect x="1076" y="772" width="452" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1088" y="797" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">https://api.openai.com/v1</text>
+<text x="1076" y="846" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">API Key *</text>
+<rect x="1076" y="854" width="452" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1088" y="879" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#576477" text-anchor="start">sk-••••••••••••••••••••  [显示]</text>
+<rect x="1056" y="930" width="492" height="64" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<rect x="1332" y="942" width="84" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1374" y="967" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#171c26" text-anchor="middle">取消</text>
+<rect x="1426" y="942" width="102" height="40" fill="#33599a"/>
+<text x="1477" y="967" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+<text x="1056" y="1020" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">实测：1440/390/320px 下四字段宽 518/348/278px，距弹窗内边 20px</text>
+  </g>
+</svg>

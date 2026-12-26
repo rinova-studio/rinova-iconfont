@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-label="模块 06：头像裁剪与登录设备状态机">
+  <title>模块 06：头像裁剪与登录设备状态机</title>
+  <desc>头像裁剪压缩与登录设备定向退出状态机可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1040" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">模块 06 · 头像本机裁剪压缩流程与登录设备定向退出状态机</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">头像原图不设字节门槛，确认裁剪后压缩至 512×512 ≤ 1,000,000 字节；登录设备按独立会话精准退出并防越权。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="mod-avatar-crop-flow">
+<rect x="32" y="96" width="1536" height="430" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、头像先裁剪后压缩流程（portrait.js · PNG / JPEG / WebP · 原图无字节门槛）</text>
+    <g id="av-s1">
+<rect x="52" y="154" width="290" height="168" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="154" width="290" height="3" fill="#33599a"/>
+<text x="64" y="178" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">1. 选择本地原图</text>
+<text x="64" y="200" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 接受 PNG / JPEG / WebP</text>
+<text x="64" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 原图不设 2 MB 字节门槛</text>
+<text x="64" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 非法类型直接 Toast 报错</text>
+<text x="64" y="260" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 损坏/无法解码保持原头像</text>
+    </g>
+<line x1="342" y1="238" x2="378" y2="238" stroke="#33599a" stroke-width="1.8"/><polygon points="384,238 376,234 376,242" fill="#33599a"/>
+    <g id="av-s2">
+<rect x="384" y="154" width="340" height="168" fill="#eef2f9" stroke="#33599a" stroke-width="1.5"/>
+<rect x="384" y="154" width="340" height="3" fill="#33599a"/>
+<text x="396" y="178" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">2. 交互裁剪弹窗（512×512）</text>
+<text x="396" y="200" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 指针拖动定位 + 方向键精调（步进 1/50）</text>
+<text x="396" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 1.00× – 4.00× 连续缩放滑块</text>
+<text x="396" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 实时 56px 圆形预览 + 原图尺寸/字节</text>
+<text x="396" y="260" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 取消或 Esc：立即释放解码图，不替换</text>
+    </g>
+<line x1="724" y1="238" x2="760" y2="238" stroke="#33599a" stroke-width="1.8"/><polygon points="766,238 758,234 758,242" fill="#33599a"/>
+    <g id="av-s3">
+<rect x="766" y="154" width="340" height="168" fill="#edf6f3" stroke="#247667" stroke-width="1.5"/>
+<rect x="766" y="154" width="340" height="3" fill="#247667"/>
+<text x="778" y="178" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#247667" text-anchor="start">3. 逐级压缩（≤ 1,000,000 字节）</text>
+<text x="778" y="200" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 必须点「确认裁剪」才开始压缩与上传</text>
+<text x="778" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 依次按 WebP 质量 0.92→0.8→0.65→0.45</text>
+<text x="778" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 期间禁用滑块、画布与提交按钮</text>
+<text x="778" y="260" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 满足 ≤1,000,000B 后执行上传</text>
+    </g>
+<line x1="1106" y1="238" x2="1142" y2="238" stroke="#33599a" stroke-width="1.8"/><polygon points="1148,238 1140,234 1140,242" fill="#33599a"/>
+    <g id="av-s4">
+<rect x="1148" y="154" width="400" height="168" fill="#fafbfd" stroke="#2e6b5b" stroke-width="1.5"/>
+<rect x="1148" y="154" width="400" height="3" fill="#2e6b5b"/>
+<text x="1160" y="178" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#2e6b5b" text-anchor="start">4. 同步生效 / 失败回退</text>
+<text x="1160" y="200" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 成功：顶栏头像、个人页、重新登录后一致</text>
+<text x="1160" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 仍超 1,000,000B / 编码失败 / 上传失败：</text>
+<text x="1160" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">  保留原头像，在弹窗内就近提示调整裁剪或换图</text>
+<text x="1160" y="260" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 实测 4.22 MB 原图压缩后约 80 KB</text>
+    </g>
+<rect x="52" y="344" width="1496" height="156" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="72" y="374" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">裁剪弹窗交互与无障碍要点：</text>
+<text x="72" y="404" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 画布 #cropBoard 设 tabindex=&quot;0&quot; 与 aria-label，支持键盘方向键微移；touch-action: none 防止触屏拖动触发页面滚动。</text>
+<text x="72" y="434" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 矮屏适配（≤640px 高）：画布自动缩至 30dvh，确保缩放滑块与底部「确认裁剪」按钮在首屏完整可见。</text>
+<text x="72" y="464" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">• 内存释放：弹窗关闭时立即调用 image.close() 释放 ImageBitmap，避免超大原图驻留内存。</text>
+  </g>
+  <g id="mod-device-session-flow">
+<rect x="32" y="546" width="1536" height="460" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="578" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、登录设备定向退出状态机与异常分支（第五期新增核心安全模块）</text>
+    <g id="dev-s1">
+<rect x="52" y="606" width="310" height="156" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="606" width="310" height="3" fill="#33599a"/>
+<text x="64" y="630" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">1. 加载本人有效会话列表</text>
+<text x="64" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 仅查询当前登录账号有效会话</text>
+<text x="64" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 多标签页共享同一会话合并 1 条</text>
+<text x="64" y="692" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 同设备不同浏览器按独立会话列出</text>
+<text x="64" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 唯一标记「当前设备」无退出按钮</text>
+    </g>
+<line x1="362" y1="684" x2="398" y2="684" stroke="#33599a" stroke-width="1.8"/><polygon points="404,684 396,680 396,688" fill="#33599a"/>
+    <g id="dev-s2">
+<rect x="404" y="606" width="300" height="156" fill="#faf4eb" stroke="#b7761d" stroke-width="1.5"/>
+<rect x="404" y="606" width="300" height="3" fill="#b7761d"/>
+<text x="416" y="630" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b7761d" text-anchor="start">2. 行内二次确认（非模态）</text>
+<text x="416" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 点击目标项「退出登录」展开行内确认</text>
+<text x="416" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 明确指明设备名与浏览器（如 B·Chrome）</text>
+<text x="416" y="692" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 点「取消」就地收起，不发请求</text>
+<text x="416" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 不影响同设备其他浏览器（如 C·Firefox）</text>
+    </g>
+<line x1="704" y1="684" x2="740" y2="684" stroke="#33599a" stroke-width="1.8"/><polygon points="746,684 738,680 738,688" fill="#33599a"/>
+    <g id="dev-s3">
+<rect x="746" y="606" width="330" height="156" fill="#edf6f3" stroke="#238869" stroke-width="1.5"/>
+<rect x="746" y="606" width="330" height="3" fill="#238869"/>
+<text x="758" y="630" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#238869" text-anchor="start">3. 服务端定向失效与刷新</text>
+<text x="758" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 按精确 session_id 吊销目标会话 B</text>
+<text x="758" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• B 下次访问受保护接口返回 401 需重登</text>
+<text x="758" y="692" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• A（当前）与 C（未选）持续可用</text>
+<text x="758" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 刷新列表移除 B；若仅剩 A 展示空提示</text>
+    </g>
+<line x1="1076" y1="684" x2="1112" y2="684" stroke="#b63232" stroke-width="1.8"/><polygon points="1118,684 1110,680 1110,688" fill="#b63232"/>
+    <g id="dev-s4">
+<rect x="1118" y="606" width="430" height="156" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="1118" y="606" width="430" height="3" fill="#b63232"/>
+<text x="1130" y="630" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">4. 四类异常与安全防护</text>
+<text x="1130" y="652" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 目标已过期/自行退出：提示状态已变化并刷新列表</text>
+<text x="1130" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 目标设备已重新登录：吊销旧会话不影响后续新会话</text>
+<text x="1130" y="692" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 网络/服务失败：不误报成功，保留列表允许刷新重试</text>
+<text x="1130" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 越权/当前会话：服务端强制拒绝，绝不泄露他人信息</text>
+    </g>
+<rect x="52" y="790" width="1496" height="188" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="72" y="820" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">会话失效联动边界矩阵：</text>
+<text x="72" y="852" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 定向退出其他设备：仅失效目标登录会话 → 不撤销任何个人访问令牌（PAT）→ 原顶部「退出登录」入口保持可用。</text>
+<text x="72" y="882" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 本人修改密码 / 管理员重置密码 / 管理员停用账号：沿用现行安全规则，旧登录会话立即全部失效。</text>
+<text x="72" y="912" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">• 权限范围：普通成员与管理员在「个人中心 → 登录设备」中拥有完全相同的本人范围，管理员不可在此查看或踢出他人会话。</text>
+<text x="72" y="942" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b7761d" text-anchor="start">• 交付清理：最终整合 Demo 中折叠的「离线演示」调试面板仅用于评审演示，正式开发实现时移除。</text>
+  </g>
+</svg>

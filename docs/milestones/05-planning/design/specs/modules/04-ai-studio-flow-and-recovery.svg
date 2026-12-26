@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 980" width="1600" height="980" role="img" aria-label="模块 04：AI 创作流程与异常恢复">
+  <title>模块 04：AI 创作流程与异常恢复</title>
+  <desc>AI 创作全流程状态机与异常恢复可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="980" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">模块 04 · AI 创作全流程状态机、多轮续改与异常恢复</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">覆盖单图/批量候选选择、停止生成、断线重连、局部调整、前后对比、历史回退与仅选中加入草稿防重规则。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="mod-ai-state-machine">
+<rect x="32" y="96" width="1536" height="850" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、AI 创作主流程与状态流转（全部视觉色跟随全站主题 --accent）</text>
+    <g id="ai-s1">
+<rect x="52" y="156" width="260" height="148" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="156" width="260" height="3" fill="#33599a"/>
+<text x="64" y="180" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">1. 准备与配置</text>
+<text x="64" y="202" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 选择已测试启用的模型</text>
+<text x="64" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 选择模型支持的推理强度</text>
+<text x="64" y="242" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 可选附 1 张参考图</text>
+<text x="64" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 候选数 1–4 枚（默认 1）</text>
+    </g>
+<line x1="312" y1="230" x2="350" y2="230" stroke="#33599a" stroke-width="1.8"/><polygon points="356,230 348,226 348,234" fill="#33599a"/>
+    <g id="ai-s2">
+<rect x="356" y="156" width="270" height="148" fill="#eef2f9" stroke="#33599a" stroke-width="1.5"/>
+<rect x="356" y="156" width="270" height="3" fill="#33599a"/>
+<text x="368" y="180" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">2. 生成中（流式/等待）</text>
+<text x="368" y="202" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 对话区显示思考/生成进度</text>
+<text x="368" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 输入区提交按钮切为「停止」</text>
+<text x="368" y="242" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 禁止并发重复发送新轮次</text>
+<text x="368" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 手机端画布/记录均可感知</text>
+    </g>
+<line x1="626" y1="230" x2="664" y2="230" stroke="#33599a" stroke-width="1.8"/><polygon points="670,230 662,226 662,234" fill="#33599a"/>
+    <g id="ai-s3">
+<rect x="670" y="156" width="300" height="148" fill="#edf6f3" stroke="#247667" stroke-width="1.5"/>
+<rect x="670" y="156" width="300" height="3" fill="#247667"/>
+<text x="682" y="180" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#247667" text-anchor="start">3. 候选检视与多轮微调</text>
+<text x="682" y="202" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 默认单选：点整卡预览并选中</text>
+<text x="682" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 再点已选卡取消；「多选」可累加</text>
+<text x="682" y="242" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 支持：追问 / 框选局部调整 / 对比</text>
+<text x="682" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 历史版本支持「从此版续改」</text>
+    </g>
+<line x1="970" y1="230" x2="1008" y2="230" stroke="#33599a" stroke-width="1.8"/><polygon points="1014,230 1006,226 1006,234" fill="#33599a"/>
+    <g id="ai-s4">
+<rect x="1014" y="156" width="534" height="148" fill="#edf6f3" stroke="#2e6b5b" stroke-width="1.5"/>
+<rect x="1014" y="156" width="534" height="3" fill="#2e6b5b"/>
+<text x="1026" y="180" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#2e6b5b" text-anchor="start">4. 仅将确认选中项加入草稿</text>
+<text x="1026" y="202" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 仅写入明确选中并点击「加入草稿」的候选，未选候选绝不写入</text>
+<text x="1026" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 历史标识复用需二次确认；已成功写入项防重复提交</text>
+<text x="1026" y="242" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 已加入草稿的图标独立落库，不随 AI 会话历史回退而撤销</text>
+<text x="1026" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 返回草稿页恢复原搜索、分组、选区、检视与滚动位置</text>
+    </g>
+<line x1="491" y1="304" x2="491" y2="358" stroke="#b63232" stroke-width="1.8"/><polygon points="491,364 487,356 495,356" fill="#b63232"/>
+<line x1="820" y1="304" x2="820" y2="358" stroke="#b7761d" stroke-width="1.8"/><polygon points="820,364 816,356 824,356" fill="#b7761d"/>
+<line x1="1281" y1="304" x2="1281" y2="358" stroke="#b63232" stroke-width="1.8"/><polygon points="1281,364 1277,356 1285,356" fill="#b63232"/>
+    <g id="ai-err-a">
+<rect x="52" y="364" width="480" height="224" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="52" y="364" width="480" height="3" fill="#b63232"/>
+<text x="64" y="388" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">异常恢复 A · 停止 / 超时 / 断线重连</text>
+<text x="64" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 用户主动停止：立即中断请求，保留用户输入与已有历史版本</text>
+<text x="64" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 连接断开 / SSE 中断：展示「重连」入口，支持恢复未完成任务</text>
+<text x="64" y="450" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 上游模型报错/限流：在对话流就近展示明确原因与「重试」按钮</text>
+<text x="64" y="470" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 管理员中途关闭 AI 服务：提示服务已关闭，禁止继续生成，保留查看已生成项</text>
+    </g>
+    <g id="ai-err-b">
+<rect x="556" y="364" width="480" height="224" fill="#faf4eb" stroke="#b7761d" stroke-width="1.5"/>
+<rect x="556" y="364" width="480" height="3" fill="#b7761d"/>
+<text x="568" y="388" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b7761d" text-anchor="start">交互细节 B · 单多选切换与手机端布局</text>
+<text x="568" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 退出多选模式：AI 候选区自动回到当前单项预览态，清空多选勾框</text>
+<text x="568" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 多选态下点击另一张已选卡：仅切换主画布预览，不误取消选中</text>
+<text x="568" y="450" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 局部调整：在画布框选目标区域（26% 虚线框），发送后仅针对局部迭代</text>
+<text x="568" y="470" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 手机端 ≤760px：顶部「画布 / 对话记录」双标签切换，输入区首屏可达</text>
+    </g>
+    <g id="ai-err-c">
+<rect x="1060" y="364" width="488" height="224" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="1060" y="364" width="488" height="3" fill="#b63232"/>
+<text x="1072" y="388" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">异常恢复 C · 加入草稿部分成功 / 结果未知</text>
+<text x="1072" y="410" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 批量加入部分成功：标记已成功项（禁用防重），仅提供「重试剩余项」</text>
+<text x="1072" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 网络超时导致结果未知：提示先核对项目草稿是否已落库，避免盲目重复写入</text>
+<text x="1072" y="450" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 从单图「AI 局部调整」进入：默认携带该图标作为底图上下文，返回回到原检视</text>
+    </g>
+<rect x="52" y="622" width="1496" height="290" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="72" y="654" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">二、AI 创作视觉与尺寸验收对照（取代第三期独立紫色方案）</text>
+<rect x="72" y="686" width="1456" height="42" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="88" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">桌面左对话栏</text>
+<text x="240" y="712" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">clamp(360px, 32vw, 490px)，独立纵滚，底部输入区固定（flex: none）</text>
+<rect x="72" y="738" width="1456" height="42" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="88" y="764" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">桌面右画布区</text>
+<text x="240" y="764" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">24px 网格底 + 1:1 构图板（内含 8.33% 安全圆与 12×12 参考线），支持深浅底与纯底切换</text>
+<rect x="72" y="790" width="1456" height="42" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="88" y="816" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">手机首屏输入</text>
+<text x="240" y="816" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">实测 390×844 下输入框位于 y=694 / 418，高 44px，字号 16px，软键盘弹出不遮挡发送按钮</text>
+<rect x="72" y="842" width="1456" height="42" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="88" y="868" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">色彩继承</text>
+<text x="240" y="868" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">输入外框、用户气泡底色、局部框选虚线框、候选选中边框、主按钮全部使用 var(--accent) / var(--soft)</text>
+  </g>
+</svg>

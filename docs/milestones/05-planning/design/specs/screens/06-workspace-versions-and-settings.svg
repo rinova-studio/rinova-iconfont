@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1060" width="1640" height="1060" role="img" aria-label="页面 06：版本管理与项目设置">
+  <title>页面 06：版本管理与项目设置</title>
+  <desc>工作台版本管理与项目设置桌面、手机及夜间可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1640" height="1060" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1640" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1640" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1640" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">页面 06 · 项目工作台：版本管理与项目设置（桌面 / 手机 / 夜间）</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">版本管理主从时间轴 + 不可变快照 + 变更明细；项目设置四分类含字体实时 CSS 预览与永久删除危险区。</text>
+    <rect x="1390" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1499" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+<text x="32" y="104" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">桌面端 1440px · 版本管理（倒序时间轴 + 变更明细 + 冻结快照）</text>
+  <g id="desktop-light-versions">
+<rect x="32" y="114" width="770" height="520" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <g id="ver-mast-light">
+<rect x="32" y="114" width="770" height="50" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="32" y="114" width="770" height="3" fill="#33599a"/>
+<g id="ver-mast-light-brand">
+<g class="brand-dot-r"><circle cx="50.85" cy="124.25" r="0.65" fill="#33599a"/><circle cx="52.55" cy="124.25" r="0.65" fill="#33599a"/><circle cx="54.25" cy="124.25" r="0.65" fill="#33599a"/><circle cx="55.95" cy="124.25" r="0.65" fill="#33599a"/><circle cx="57.65" cy="124.25" r="0.65" fill="#33599a"/><circle cx="59.35" cy="124.25" r="0.65" fill="#33599a"/><circle cx="61.05" cy="124.25" r="0.65" fill="#33599a"/><circle cx="62.75" cy="124.25" r="0.65" fill="#33599a"/><circle cx="50.85" cy="125.95" r="0.65" fill="#33599a"/><circle cx="52.55" cy="125.95" r="0.65" fill="#33599a"/><circle cx="54.25" cy="125.95" r="0.65" fill="#33599a"/><circle cx="55.95" cy="125.95" r="0.65" fill="#33599a"/><circle cx="57.65" cy="125.95" r="0.65" fill="#33599a"/><circle cx="59.35" cy="125.95" r="0.65" fill="#33599a"/><circle cx="61.05" cy="125.95" r="0.65" fill="#33599a"/><circle cx="62.75" cy="125.95" r="0.65" fill="#33599a"/><circle cx="64.45" cy="125.95" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="66.15" cy="125.95" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="50.85" cy="127.65" r="0.65" fill="#33599a"/><circle cx="52.55" cy="127.65" r="0.65" fill="#33599a"/><circle cx="64.45" cy="127.65" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="66.15" cy="127.65" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="50.85" cy="129.35" r="0.65" fill="#33599a"/><circle cx="52.55" cy="129.35" r="0.65" fill="#33599a"/><circle cx="64.45" cy="129.35" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="66.15" cy="129.35" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="50.85" cy="131.05" r="0.65" fill="#33599a"/><circle cx="52.55" cy="131.05" r="0.65" fill="#33599a"/><circle cx="54.25" cy="131.05" r="0.65" fill="#33599a"/><circle cx="55.95" cy="131.05" r="0.65" fill="#33599a"/><circle cx="57.65" cy="131.05" r="0.65" fill="#33599a"/><circle cx="59.35" cy="131.05" r="0.65" fill="#33599a"/><circle cx="61.05" cy="131.05" r="0.65" fill="#33599a"/><circle cx="62.75" cy="131.05" r="0.65" fill="#33599a"/><circle cx="64.45" cy="131.05" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="66.15" cy="131.05" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="50.85" cy="132.75" r="0.65" fill="#33599a"/><circle cx="52.55" cy="132.75" r="0.65" fill="#33599a"/><circle cx="54.25" cy="132.75" r="0.65" fill="#33599a"/><circle cx="55.95" cy="132.75" r="0.65" fill="#33599a"/><circle cx="57.65" cy="132.75" r="0.65" fill="#33599a"/><circle cx="59.35" cy="132.75" r="0.65" fill="#33599a"/><circle cx="61.05" cy="132.75" r="0.65" fill="#33599a"/><circle cx="62.75" cy="132.75" r="0.65" fill="#33599a"/><circle cx="64.45" cy="132.75" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="66.15" cy="132.75" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="50.85" cy="134.45" r="0.65" fill="#33599a"/><circle cx="52.55" cy="134.45" r="0.65" fill="#33599a"/><circle cx="55.95" cy="134.45" r="0.65" fill="#33599a"/><circle cx="57.65" cy="134.45" r="0.65" fill="#33599a"/><circle cx="59.35" cy="134.45" r="0.65" fill="#33599a"/><circle cx="50.85" cy="136.15" r="0.65" fill="#33599a"/><circle cx="52.55" cy="136.15" r="0.65" fill="#33599a"/><circle cx="57.65" cy="136.15" r="0.65" fill="#33599a"/><circle cx="59.35" cy="136.15" r="0.65" fill="#33599a"/><circle cx="61.05" cy="136.15" r="0.65" fill="#33599a"/><circle cx="50.85" cy="137.85" r="0.65" fill="#33599a"/><circle cx="52.55" cy="137.85" r="0.65" fill="#33599a"/><circle cx="59.35" cy="137.85" r="0.65" fill="#33599a"/><circle cx="61.05" cy="137.85" r="0.65" fill="#33599a"/><circle cx="62.75" cy="137.85" r="0.65" fill="#33599a"/><circle cx="50.85" cy="139.55" r="0.65" fill="#33599a"/><circle cx="52.55" cy="139.55" r="0.65" fill="#33599a"/><circle cx="62.75" cy="139.55" r="0.65" fill="#33599a"/><circle cx="64.45" cy="139.55" r="0.65" fill="#33599a"/><circle cx="66.15" cy="139.55" r="0.65" fill="#33599a"/></g>
+<text x="70.4" y="138.7" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15.3" font-weight="800" fill="#171c26" text-anchor="start">inova</text>
+<text x="50" y="151.45" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="8.1" font-weight="600" fill="#576477" text-anchor="start">ICONFONT</text>
+<rect x="104.4" y="146.3" width="5.1" height="5.1" fill="#33599a" opacity="1"/>
+<rect x="112.1" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="1"/>
+<rect x="119.7" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="1"/>
+<rect x="127.4" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="0.38"/>
+<rect x="135.0" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="0.38"/>
+</g>
+<text x="221" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#576477" text-anchor="middle">首页</text>
+<rect x="264" y="161" width="66" height="3" fill="#33599a"/>
+<text x="297" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">项目管理</text>
+<text x="373" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#576477" text-anchor="middle">平台管理</text>
+<text x="592" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">图标篮 [3]</text>
+<text x="668" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">外观 ▾</text>
+<line x1="714" y1="126" x2="714" y2="152" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="734" cy="139" r="11" fill="#171c26"/>
+<text x="734" y="143" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#ffffff" text-anchor="middle">林</text>
+<text x="752" y="143" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">林知远</text>
+    </g>
+<rect x="32" y="164" width="210" height="470" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="48" y="192" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">历史发布版本 (4)</text>
+<rect x="42" y="208" width="190" height="54" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+<text x="54" y="230" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#33599a" text-anchor="start">v2.4.0</text>
+<text x="54" y="250" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2026-12-23 · 林知远</text>
+<rect x="42" y="272" width="190" height="54" fill="none" stroke="#dce3ed" stroke-width="1"/>
+<text x="54" y="294" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">v2.3.1</text>
+<text x="54" y="314" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2026-12-18 · 周晚晴</text>
+<rect x="42" y="336" width="190" height="54" fill="none" stroke="#dce3ed" stroke-width="1"/>
+<text x="54" y="358" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">v2.3.0</text>
+<text x="54" y="378" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2026-12-10 · 林知远</text>
+<rect x="42" y="400" width="190" height="54" fill="none" stroke="#dce3ed" stroke-width="1"/>
+<text x="54" y="422" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">v2.2.0</text>
+<text x="54" y="442" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2026-12-01 · 陈墨</text>
+<text x="262" y="198" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26" text-anchor="start">v2.4.0 · 正式快照（不可变）</text>
+<rect x="632" y="176" width="148" height="34" fill="#33599a"/>
+<text x="706" y="198" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#ffffff" text-anchor="middle">下载冻结 ZIP ↓</text>
+<rect x="262" y="222" width="518" height="96" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="276" y="246" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">变更明细（含最后修改人与时间）：</text>
+<text x="276" y="270" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#238869" text-anchor="start">+ 新增 3 枚：rocket-launch, shield-check, spark-grid（林知远 · 12-23）</text>
+<text x="276" y="294" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#33599a" text-anchor="start">~ 调整 1 枚：bookmark-line 光学微调 +1px（周晚晴 · 12-22）</text>
+<rect x="262" y="338" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M315.0 370.0 h16.0 v20.0 l-8.0 -6.0 l-8.0 6.0 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="323" y="416" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-1</text>
+<rect x="392" y="338" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="451.0" cy="378.0" r="7.0" fill="none" stroke="#171c26" stroke-width="1.8"/><line x1="456.0" y1="383.0" x2="462.0" y2="389.0" stroke="#171c26" stroke-width="1.8"/>
+<text x="453" y="416" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-2</text>
+<rect x="522" y="338" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M583 370.0 L591.0 388.0 L583 384.0 L575.0 388.0 Z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="583" y="416" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-3</text>
+<rect x="652" y="338" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M703.0 373.0 h7 l3 3 h10 v13 h-20 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="713" y="416" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-4</text>
+<rect x="262" y="440" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="315.0" y="474.0" width="16.0" height="16.0" fill="none" stroke="#171c26" stroke-width="1.8"/><circle cx="323" cy="482" r="3.0" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="323" y="518" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-5</text>
+<rect x="392" y="440" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M453 473.0 v12 M448.0 481.0 l5 5 l5 -5 M444.0 490.0 h18" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="453" y="518" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-6</text>
+<rect x="522" y="440" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M583 473.0 l10 5 l-10 5 l-10 -5 z M573.0 484.0 l10 5 l10 -5" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="583" y="518" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-7</text>
+<rect x="652" y="440" width="122" height="94" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M705.0 482 h16 M713 474.0 v16" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="713" y="518" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="middle">v24-icon-8</text>
+  </g>
+<text x="832" y="104" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">桌面端 1440px · 项目设置（基础 / 字体实时 CSS / 归档备份 / 危险区）</text>
+  <g id="desktop-light-settings">
+<rect x="832" y="114" width="776" height="520" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <g id="set-mast-light">
+<rect x="832" y="114" width="776" height="50" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="832" y="114" width="776" height="3" fill="#33599a"/>
+<g id="set-mast-light-brand">
+<g class="brand-dot-r"><circle cx="850.85" cy="124.25" r="0.65" fill="#33599a"/><circle cx="852.55" cy="124.25" r="0.65" fill="#33599a"/><circle cx="854.25" cy="124.25" r="0.65" fill="#33599a"/><circle cx="855.95" cy="124.25" r="0.65" fill="#33599a"/><circle cx="857.65" cy="124.25" r="0.65" fill="#33599a"/><circle cx="859.35" cy="124.25" r="0.65" fill="#33599a"/><circle cx="861.05" cy="124.25" r="0.65" fill="#33599a"/><circle cx="862.75" cy="124.25" r="0.65" fill="#33599a"/><circle cx="850.85" cy="125.95" r="0.65" fill="#33599a"/><circle cx="852.55" cy="125.95" r="0.65" fill="#33599a"/><circle cx="854.25" cy="125.95" r="0.65" fill="#33599a"/><circle cx="855.95" cy="125.95" r="0.65" fill="#33599a"/><circle cx="857.65" cy="125.95" r="0.65" fill="#33599a"/><circle cx="859.35" cy="125.95" r="0.65" fill="#33599a"/><circle cx="861.05" cy="125.95" r="0.65" fill="#33599a"/><circle cx="862.75" cy="125.95" r="0.65" fill="#33599a"/><circle cx="864.45" cy="125.95" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="866.15" cy="125.95" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="850.85" cy="127.65" r="0.65" fill="#33599a"/><circle cx="852.55" cy="127.65" r="0.65" fill="#33599a"/><circle cx="864.45" cy="127.65" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="866.15" cy="127.65" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="850.85" cy="129.35" r="0.65" fill="#33599a"/><circle cx="852.55" cy="129.35" r="0.65" fill="#33599a"/><circle cx="864.45" cy="129.35" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="866.15" cy="129.35" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="850.85" cy="131.05" r="0.65" fill="#33599a"/><circle cx="852.55" cy="131.05" r="0.65" fill="#33599a"/><circle cx="854.25" cy="131.05" r="0.65" fill="#33599a"/><circle cx="855.95" cy="131.05" r="0.65" fill="#33599a"/><circle cx="857.65" cy="131.05" r="0.65" fill="#33599a"/><circle cx="859.35" cy="131.05" r="0.65" fill="#33599a"/><circle cx="861.05" cy="131.05" r="0.65" fill="#33599a"/><circle cx="862.75" cy="131.05" r="0.65" fill="#33599a"/><circle cx="864.45" cy="131.05" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="866.15" cy="131.05" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="850.85" cy="132.75" r="0.65" fill="#33599a"/><circle cx="852.55" cy="132.75" r="0.65" fill="#33599a"/><circle cx="854.25" cy="132.75" r="0.65" fill="#33599a"/><circle cx="855.95" cy="132.75" r="0.65" fill="#33599a"/><circle cx="857.65" cy="132.75" r="0.65" fill="#33599a"/><circle cx="859.35" cy="132.75" r="0.65" fill="#33599a"/><circle cx="861.05" cy="132.75" r="0.65" fill="#33599a"/><circle cx="862.75" cy="132.75" r="0.65" fill="#33599a"/><circle cx="864.45" cy="132.75" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="866.15" cy="132.75" r="0.65" fill="#33599a" opacity="0.72"/><circle cx="850.85" cy="134.45" r="0.65" fill="#33599a"/><circle cx="852.55" cy="134.45" r="0.65" fill="#33599a"/><circle cx="855.95" cy="134.45" r="0.65" fill="#33599a"/><circle cx="857.65" cy="134.45" r="0.65" fill="#33599a"/><circle cx="859.35" cy="134.45" r="0.65" fill="#33599a"/><circle cx="850.85" cy="136.15" r="0.65" fill="#33599a"/><circle cx="852.55" cy="136.15" r="0.65" fill="#33599a"/><circle cx="857.65" cy="136.15" r="0.65" fill="#33599a"/><circle cx="859.35" cy="136.15" r="0.65" fill="#33599a"/><circle cx="861.05" cy="136.15" r="0.65" fill="#33599a"/><circle cx="850.85" cy="137.85" r="0.65" fill="#33599a"/><circle cx="852.55" cy="137.85" r="0.65" fill="#33599a"/><circle cx="859.35" cy="137.85" r="0.65" fill="#33599a"/><circle cx="861.05" cy="137.85" r="0.65" fill="#33599a"/><circle cx="862.75" cy="137.85" r="0.65" fill="#33599a"/><circle cx="850.85" cy="139.55" r="0.65" fill="#33599a"/><circle cx="852.55" cy="139.55" r="0.65" fill="#33599a"/><circle cx="862.75" cy="139.55" r="0.65" fill="#33599a"/><circle cx="864.45" cy="139.55" r="0.65" fill="#33599a"/><circle cx="866.15" cy="139.55" r="0.65" fill="#33599a"/></g>
+<text x="870.4" y="138.7" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15.3" font-weight="800" fill="#171c26" text-anchor="start">inova</text>
+<text x="850" y="151.45" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="8.1" font-weight="600" fill="#576477" text-anchor="start">ICONFONT</text>
+<rect x="904.4" y="146.3" width="5.1" height="5.1" fill="#33599a" opacity="1"/>
+<rect x="912.0" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="1"/>
+<rect x="919.7" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="1"/>
+<rect x="927.4" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="0.38"/>
+<rect x="935.0" y="146.3" width="5.1" height="5.1" fill="#171c26" opacity="0.38"/>
+</g>
+<text x="1021" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#576477" text-anchor="middle">首页</text>
+<rect x="1064" y="161" width="66" height="3" fill="#33599a"/>
+<text x="1097" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">项目管理</text>
+<text x="1173" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#576477" text-anchor="middle">平台管理</text>
+<text x="1398" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">图标篮 [3]</text>
+<text x="1474" y="144" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">外观 ▾</text>
+<line x1="1520" y1="126" x2="1520" y2="152" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="1540" cy="139" r="11" fill="#171c26"/>
+<text x="1540" y="143" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#ffffff" text-anchor="middle">林</text>
+<text x="1558" y="143" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">林知远</text>
+    </g>
+<rect x="832" y="164" width="184" height="470" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="842" y="182" width="164" height="36" fill="none"/>
+<text x="852" y="205" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">基础信息</text>
+<rect x="842" y="224" width="164" height="36" fill="#eef2f9"/>
+<text x="852" y="247" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="start">字体与样式</text>
+<rect x="842" y="266" width="164" height="36" fill="none"/>
+<text x="852" y="289" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">备份与归档</text>
+<rect x="842" y="308" width="164" height="36" fill="none"/>
+<text x="852" y="331" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#b63232" text-anchor="start">永久删除（管理员）</text>
+<text x="1036" y="196" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26" text-anchor="start">字体与样式配置</text>
+<text x="1036" y="228" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">Font Family *</text>
+<rect x="1036" y="236" width="250" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1046" y="261" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">rinova-base-ui</text>
+<text x="1306" y="228" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">CSS 类前缀 *</text>
+<rect x="1306" y="236" width="250" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1316" y="261" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">ri-</text>
+<rect x="1036" y="298" width="520" height="124" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<rect x="1036" y="298" width="3" height="124" fill="#33599a"/>
+<text x="1050" y="322" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#576477" text-anchor="start">/* 实时 CSS 预览 */</text>
+<text x="1050" y="344" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">@font-face { font-family: &quot;rinova-base-ui&quot;; src: url(&quot;font.woff2&quot;); }</text>
+<text x="1050" y="366" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#33599a" text-anchor="start">.ri-bookmark::before { content: &quot;\e014&quot;; }</text>
+<text x="1050" y="392" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">提示：永久编码从 E001 递增分配且永不释放。</text>
+<rect x="1036" y="446" width="520" height="96" fill="#faefef" stroke="#b63232" stroke-width="1"/>
+<text x="1052" y="472" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#b63232" text-anchor="start">危险区：永久删除已归档项目（仅管理员）</text>
+<text x="1052" y="496" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">须先归档项目，并输入完整项目名称二次确认，操作不可撤销。</text>
+<rect x="1052" y="562" width="130" height="40" fill="#33599a"/>
+<text x="1117" y="587" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">保存字体设置</text>
+  </g>
+<text x="32" y="658" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">手机端 390px（单列表单与横排分类）+ 夜间模式对照</text>
+  <g id="mobile-and-dark-ver-set">
+<rect x="32" y="668" width="1576" height="356" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+<text x="60" y="708" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#eef2f8" text-anchor="start">发布版本弹窗 &amp; 手机端设置（夜间模式）</text>
+<rect x="60" y="732" width="520" height="260" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+<text x="80" y="764" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#eef2f8" text-anchor="start">发布新版本（单层弹窗）</text>
+<text x="80" y="796" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="400" fill="#91b6f4" text-anchor="start">目标版本号：v2.5.0（自动递增建议）</text>
+<text x="80" y="824" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#eef2f8" text-anchor="start">变更核对：+3 新增 · ~1 调整 · 0 删除 · 1 枚仅 SVG（不阻塞发布）</text>
+<text x="80" y="852" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#ebc584" text-anchor="start">若存在失效引用，须勾选二次确认后方可编译发布。</text>
+<rect x="392" y="934" width="164" height="40" fill="#91b6f4"/>
+<text x="474" y="959" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#111923" text-anchor="middle">确认编译并发布</text>
+<text x="622" y="764" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#91b6f4" text-anchor="start">手机端 ≤760px 布局规范：</text>
+<text x="622" y="796" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#eef2f8" text-anchor="start">• 设置左栏自动转为顶部横排标签，无残余竖线</text>
+<text x="622" y="824" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#eef2f8" text-anchor="start">• 字体表单自动收为单列，输入框高度 44px，字号 16px 防缩放</text>
+<text x="622" y="852" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#eef2f8" text-anchor="start">• 离开有未保存修改的设置页时触发未保存保护提示</text>
+  </g>
+</svg>

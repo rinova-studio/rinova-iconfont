@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" role="img" aria-label="排版体系与响应式壳层规范">
+  <title>排版体系与响应式壳层规范</title>
+  <desc>Rinova Iconfont 第五期字号层级、100dvh 壳层与响应式断点规范</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1080" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">02 · 排版体系、视口锁定壳层与响应式栅格规范</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">100dvh 固定导航 + 唯一主内容纵滚区；左右栏 1px 分隔线上下贯通；覆盖 1440 / 960 / 760 / 390 / 320px 断点。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="typography-scale">
+<rect x="32" y="96" width="620" height="470" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">一、字号层级与字体族（数字标识强制等宽 tabular-nums）</text>
+<line x1="52" y1="200" x2="632" y2="200" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="172" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">Hero 标题</text>
+<text x="52" y="190" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">clamp(36px, 3.6vw, 56px) · 650 · -2px</text>
+<text x="260" y="180" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="650" fill="#171c26" text-anchor="start">搜索即用，活字成库</text>
+<line x1="52" y1="256" x2="632" y2="256" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="228" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">页面 H1</text>
+<text x="52" y="246" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">28px（手机 23px）· 650 · lh 1.28</text>
+<text x="260" y="236" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="650" fill="#171c26" text-anchor="start">项目管理 / 平台管理</text>
+<line x1="52" y1="312" x2="632" y2="312" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">区块 H2</text>
+<text x="52" y="302" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">19px（弹窗 17px）· 650 · lh 1.28</text>
+<text x="260" y="292" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="650" fill="#171c26" text-anchor="start">已发布图标库 · 成员账号</text>
+<line x1="52" y1="368" x2="632" y2="368" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="340" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">卡片 H3</text>
+<text x="52" y="358" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">16px–17px · 650 · lh 1.28</text>
+<text x="260" y="348" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="650" fill="#171c26" text-anchor="start">基础界面 / 图标名称</text>
+<line x1="52" y1="424" x2="632" y2="424" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="396" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">正文 Body</text>
+<text x="52" y="414" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">14px · 400 · lh 1.55（手机输入 16px）</text>
+<text x="260" y="404" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#171c26" text-anchor="start">正文说明与表单输入默认字号，防止 iOS 聚焦缩放</text>
+<line x1="52" y1="480" x2="632" y2="480" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="452" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">控件/标签</text>
+<text x="52" y="470" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">13px · 500/600 · lh 1.35（标签高 20px）</text>
+<text x="260" y="460" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">按钮、表头、表单标签与必填星号 * 同行不拆行</text>
+<line x1="52" y1="536" x2="632" y2="536" stroke="#eef2f9" stroke-width="1"/>
+<text x="52" y="508" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">辅助/等宽</text>
+<text x="52" y="526" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">12px / 11px · SF Mono · tabular-nums</text>
+<text x="260" y="516" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">v2.4.0 · E001 · 384 glyphs · 2026-12-24 07:09</text>
+  </g>
+  <g id="viewport-shell-architecture">
+<rect x="676" y="96" width="892" height="470" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="696" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">二、100dvh 壳层锁定与唯一主内容纵滚结构（无整页横向溢出）</text>
+<rect x="706" y="148" width="832" height="394" fill="#f5f8fb" stroke="#33599a" stroke-width="2"/>
+<rect x="707" y="149" width="830" height="46" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="707" y="149" width="830" height="3" fill="#33599a"/>
+<text x="722" y="177" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">固定顶栏 .mast（桌面 66px / 手机 56px · flex-shrink: 0 · padding-inline: var(--edge)）</text>
+<rect x="707" y="195" width="830" height="42" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="722" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477" text-anchor="start">页面头 / 工作台头 .workhead / .heading（64px · 固定或 sticky top:0）</text>
+<rect x="707" y="237" width="830" height="240" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="707" y="237" width="168" height="240" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="720" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">左侧栏 .rail / .side</text>
+<text x="720" y="282" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">clamp(194px,15vw,248px)</text>
+<text x="720" y="302" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">sticky top:0/64px</text>
+<text x="720" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#33599a" text-anchor="start">≤960px 改顶部横排</text>
+<text x="892" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">主滚动区 .content（flex: 1; overflow: auto; overscroll-behavior: contain）</text>
+<text x="892" y="286" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 短页：1px 分隔竖线撑至视口底端，不截断</text>
+<text x="892" y="306" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 长页：滚到底部时竖线贯通至末项，末行可完整滚出</text>
+<text x="892" y="326" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 检视打开时：桌面 CSS Subgrid 令工具栏与检视标题同高，十字交点无断线叠边</text>
+<rect x="1318" y="237" width="219" height="240" fill="#ffffff" stroke="#33599a" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="1332" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">右侧检视 .inspector</text>
+<text x="1332" y="282" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">宽 334px（≤1140px: 305px）</text>
+<text x="1332" y="302" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#33599a" text-anchor="start">仅检视左侧画 1px 竖线</text>
+<text x="1332" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#576477" text-anchor="start">≤960px 切换为全宽单栏</text>
+<rect x="786" y="487" width="672" height="42" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="786" y="487" width="672" height="2" fill="#33599a"/>
+<text x="802" y="512" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#33599a" text-anchor="start">底部批量栏 main &gt; .dock（独立占位不盖末行 · 桌面留底 20px / 手机 16px + env(safe-area-inset-bottom)）</text>
+  </g>
+  <g id="responsive-breakpoints">
+<rect x="32" y="588" width="1536" height="460" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="620" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26" text-anchor="start">三、全站响应式断点矩阵（桌面 1440 · 过渡 960/860 · 手机 760/390/320）</text>
+<rect x="52" y="638" width="1496" height="36" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">断点区间</text>
+<text x="242" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">通栏边距 --edge</text>
+<text x="412" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">顶栏与导航</text>
+<text x="642" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">网格与分栏规则</text>
+<text x="982" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">表单与控件尺寸</text>
+<text x="1252" y="661" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">浮层与安全区</text>
+<rect x="52" y="674" width="1496" height="70" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">≥ 1141px（1440 标准）</text>
+<text x="242" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">clamp(16px,2vw,40px)</text>
+<text x="412" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">高 66px，字标 128×48，账号左右各 13px</text>
+<text x="642" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">广场 3 列卡片；工作台三栏 Subgrid；管理左右分栏</text>
+<text x="982" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">控件高 40px；检视按钮 36px；双列表单</text>
+<text x="1252" y="704" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">图标篮 560px 右抽屉；弹窗居中 ≤1120px；批量栏底距</text>
+<text x="1252" y="724" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start"> 20px</text>
+<rect x="52" y="744" width="1496" height="70" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">961–1140px（紧凑桌面）</text>
+<text x="242" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">clamp(16px,2vw,40px)</text>
+<text x="412" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">顶栏 padding 2vw，导航项紧凑化</text>
+<text x="642" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">左栏 158px，检视 305px，列表隐藏简介列</text>
+<text x="982" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">控件高 40px；AI 服务主从 1100px 下转单栏</text>
+<text x="1252" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">居中弹窗宽 min(92vw, 目标宽)</text>
+<rect x="52" y="814" width="1496" height="70" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">761–960px（平板/窄屏）</text>
+<text x="242" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">clamp(16px,2vw,40px)</text>
+<text x="412" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">隐藏次要桌面标签，工作台导航折行居中</text>
+<text x="642" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">广场 2 列；磁印移至搜索下方；侧栏改顶部横排；检视占满单栏</text>
+<text x="982" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">860px 下控件升至 44px；表格转卡片 .adm-card</text>
+<text x="982" y="864" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">s</text>
+<text x="1252" y="844" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">表单弹窗转底部抽屉 92dvh；无残余竖线</text>
+<rect x="52" y="884" width="1496" height="70" fill="#fafbfd" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">390–760px（标准手机）</text>
+<text x="242" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">12px</text>
+<text x="412" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">高 56px，字标 106.67×40，汉堡菜单，账号各 5px</text>
+<text x="642" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">广场 1 列；图标网格 3 列；AI 切为画布/记录双标签</text>
+<text x="982" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">控件高 44px；输入字号 16px 防缩放；单列表单</text>
+<text x="1252" y="914" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">图标篮全宽；批量栏底距 16px+安全区，次操作收图标</text>
+<rect x="52" y="954" width="1496" height="70" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="62" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">320–380px（极窄手机）</text>
+<text x="242" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">12px</text>
+<text x="412" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">隐藏计数徽标，字标缩放 11px，无横向溢出</text>
+<text x="642" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">项目切换限宽 48%/42vw；操作按钮可换行；末行距底栏 ≥8</text>
+<text x="642" y="1004" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">px</text>
+<text x="982" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">控件高 44px；主操作高 44px 两列 136×44</text>
+<text x="1252" y="984" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#3c4758" text-anchor="start">400px 下批量主操作也仅显图标 44×44，确保不换行挤爆</text>
+  </g>
+</svg>

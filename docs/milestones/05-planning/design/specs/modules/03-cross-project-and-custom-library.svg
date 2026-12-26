@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" role="img" aria-label="模块 03：跨项目导入与自定义图库">
+  <title>模块 03：跨项目导入与自定义图库</title>
+  <desc>跨项目导入与自定义图库三入口校验及异常恢复可编辑矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1020" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">模块 03 · 跨项目导入与自定义图库三入口校验及异常恢复</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">跨项目导入切换来源立即清空失效选区；自定义图库仅支持在线 JSON 服务地址 / 本地 JSON / 本地 SVG ZIP 严格校验。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="mod-cross-project">
+<rect x="32" y="96" width="756" height="890" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、从其他项目导入（单层弹窗 ≤860px · 手机 94dvh）</text>
+<rect x="52" y="148" width="716" height="420" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="148" width="716" height="44" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="68" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">从其他项目导入（目标：基础界面）</text>
+<text x="68" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#576477" text-anchor="start">来源项目</text>
+<rect x="68" y="224" width="220" height="38" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="78" y="248" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">商业金融 ▾</text>
+<text x="300" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#576477" text-anchor="start">来源版本/草稿</text>
+<rect x="300" y="224" width="220" height="38" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="310" y="248" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">正式版 v1.8.2 ▾</text>
+<text x="532" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#576477" text-anchor="start">目标分组</text>
+<rect x="532" y="224" width="220" height="38" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="542" y="248" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">未分组 ▾</text>
+<rect x="68" y="276" width="430" height="38" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="80" y="300" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">按名称或标识搜索来源图标...</text>
+<rect x="510" y="276" width="92" height="38" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+<text x="556" y="300" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">多选 (2)</text>
+<rect x="68" y="328" width="164" height="96" fill="#eef2f9" stroke="#33599a" stroke-width="2"/>
+<path d="M150 354.5 L157.6 371.6 L150 367.8 L142.4 371.6 Z" fill="none" stroke="#33599a" stroke-width="1.8"/>
+<text x="150" y="406" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">fin-icon-1</text>
+<rect x="242" y="328" width="164" height="96" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M314.5 357.35 h7 l3 3 h10 v13 h-20 z" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="324" y="406" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">fin-icon-2</text>
+<rect x="416" y="328" width="164" height="96" fill="#eef2f9" stroke="#33599a" stroke-width="2"/>
+<rect x="490.4" y="356.4" width="15.2" height="15.2" fill="none" stroke="#33599a" stroke-width="1.8"/><circle cx="498" cy="364" r="2.8499999999999996" fill="none" stroke="#33599a" stroke-width="1.8"/>
+<text x="498" y="406" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">fin-icon-3</text>
+<rect x="590" y="328" width="164" height="96" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<path d="M672 355.45 v12 M667.25 363.05 l5 5 l5 -5 M663.45 371.6 h18" fill="none" stroke="#171c26" stroke-width="1.8"/>
+<text x="672" y="406" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="middle">fin-icon-4</text>
+<rect x="68" y="438" width="684" height="58" fill="#faf4eb" stroke="#b7761d" stroke-width="1"/>
+<text x="80" y="462" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">改名与冲突预检：fin-icon-1 与当前项目重名，将自动改名为 fin-icon-1-2（不修改源项目）</text>
+<text x="80" y="484" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#b7761d" text-anchor="start">历史标识复用须确认；重图给出提示。</text>
+<rect x="52" y="510" width="716" height="58" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<rect x="610" y="519" width="142" height="40" fill="#33599a"/>
+<text x="681" y="544" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">确认导入 (2 枚)</text>
+    <g id="cross-rules">
+<rect x="52" y="594" width="716" height="174" fill="#fafbfd" stroke="#33599a" stroke-width="1.5"/>
+<rect x="52" y="594" width="716" height="3" fill="#33599a"/>
+<text x="64" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">跨项目导入流程与防串选机制</text>
+<text x="64" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">1. 选择来源项目 → 自动加载可读草稿或指定正式发布版本，无需先搜索即可选图</text>
+<text x="64" y="660" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">2. 切换来源项目或切换版本/草稿 → 立即清空已失效选择，防止误导入其他版本图标</text>
+<text x="64" y="680" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">3. 权限隔离：仅列出有读取权限的来源，绝不扩大读取权限，绝不修改源项目数据</text>
+<text x="64" y="700" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">4. 取消/Esc：关闭弹窗并完整恢复原工作区已选项与滚动位置（实测 0 / 1195 / 1450px 保持不变）</text>
+    </g>
+    <g id="cross-err">
+<rect x="52" y="790" width="716" height="174" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="52" y="790" width="716" height="3" fill="#b63232"/>
+<text x="64" y="814" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">异常恢复（目标归档 / 分组失效 / 并发变更）</text>
+<text x="64" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 目标项目在开窗期间被归档或权限变更 → 提交时阻断写入并提示刷新项目状态</text>
+<text x="64" y="856" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 目标分组失效 → 阻止错误写入，提示重新选择分组或退回「未分组」</text>
+<text x="64" y="876" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 确认导入后核对草稿数量、分组、来源与许可，明确报告成功与跳过数量</text>
+    </g>
+  </g>
+  <g id="mod-custom-library">
+<rect x="812" y="96" width="756" height="890" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="832" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、自定义图库独立弹窗（菜单末项 · 仅三类合法来源 · 不直接写项目）</text>
+    <g id="custom-tab-1">
+<rect x="832" y="148" width="716" height="134" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+<rect x="832" y="148" width="716" height="3" fill="#33599a"/>
+<text x="844" y="172" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#33599a" text-anchor="start">入口 1 · 在线 JSON 服务地址</text>
+<text x="844" y="194" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 按现行服务根地址校验（SSRF/协议安全限制）</text>
+<text x="844" y="214" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 必须提供有效 manifest.json 与搜索接口能力</text>
+<text x="844" y="234" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 不承诺任意 JSON 直链兼容</text>
+    </g>
+    <g id="custom-tab-2">
+<rect x="832" y="298" width="716" height="134" fill="#ffffff" stroke="#247667" stroke-width="1.5"/>
+<rect x="832" y="298" width="716" height="3" fill="#247667"/>
+<text x="844" y="322" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#247667" text-anchor="start">入口 2 · 本地 JSON 文件</text>
+<text x="844" y="344" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 支持 Rinova 数组格式及满足元数据要求的 Iconify 对象</text>
+<text x="844" y="364" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 必须校验文件正文结构，不能仅凭 .json 扩展名通过</text>
+<text x="844" y="384" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 不承诺通用 Iconfont JSON 格式兼容</text>
+    </g>
+    <g id="custom-tab-3">
+<rect x="832" y="448" width="716" height="134" fill="#ffffff" stroke="#985034" stroke-width="1.5"/>
+<rect x="832" y="448" width="716" height="3" fill="#985034"/>
+<text x="844" y="472" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#985034" text-anchor="start">入口 3 · 本地 SVG ZIP 压缩包</text>
+<text x="844" y="494" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• ZIP 根目录必须包含有效 manifest.json</text>
+<text x="844" y="514" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 强制校验解压大小/文件数限制（防 Zip Bomb）</text>
+<text x="844" y="534" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 逐枚校验 SVG 安全性并执行净化</text>
+    </g>
+    <g id="custom-ok">
+<rect x="832" y="594" width="716" height="174" fill="#edf6f3" stroke="#238869" stroke-width="1.5"/>
+<rect x="832" y="594" width="716" height="3" fill="#238869"/>
+<text x="844" y="618" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#238869" text-anchor="start">成功闭环与去耦边界</text>
+<text x="844" y="640" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">1. 添加自定义图库仅注册平台级/外部可用来源，绝不直接向当前项目写入图标</text>
+<text x="844" y="660" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">2. 注册成功后，立即可在「外部图库」弹窗中查找选用，并在「平台管理 → 离线同步」管理</text>
+<text x="844" y="680" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">3. 本地导入来源直接使用已有上传数据，离线模式下无需出站即可浏览选用</text>
+    </g>
+    <g id="custom-err">
+<rect x="832" y="790" width="716" height="174" fill="#faefef" stroke="#b63232" stroke-width="1.5"/>
+<rect x="832" y="790" width="716" height="3" fill="#b63232"/>
+<text x="844" y="814" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#b63232" text-anchor="start">校验失败与重试恢复</text>
+<text x="844" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 空值 / URL 非法 / 缺少 manifest.json / 正文结构不符 / SVG 含脚本 → 就近标红说明精确原因</text>
+<text x="844" y="856" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 保留用户已填写的名称、地址与选项，允许直接修正并重试</text>
+<text x="844" y="876" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">• 取消关闭不产生脏来源记录</text>
+    </g>
+  </g>
+</svg>

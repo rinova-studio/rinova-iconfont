@@ -3,7 +3,7 @@
 - 当前里程碑：07-ai-sdk-core · 全量接入 Vercel AI SDK
 - 更新时间：2026-12-25
 
-[第五期归档与保留事项](05-planning/README.md) · [第五轮测试报告](05-planning/测试报告.md) · [独立候选需求 · Docker 按最新正式标签一键在线升级](05-planning/需求文档.md)
+[第五期归档与保留事项](05-planning/README.md) · [第五轮测试报告](05-planning/测试报告.md) · [独立候选需求 · Docker 按最新正式标签一键在线升级](05-planning/需求文档.md) · [第五期设计索引](05-planning/design/README.md) · [打开新版图标广场](05-planning/design/final-demo/index.html)
 
 [第四期产品签收与待跟踪项](04-optimization/需求文档.md#产品签收) · [独立测试报告](04-optimization/测试报告.md)
 

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" role="img" aria-label="组件 06：数据表、卡片、徽标与空态规范">
+  <title>组件 06：数据表、卡片、徽标与空态规范</title>
+  <desc>桌面数据表与手机卡片切换、状态条、徽标与空态规范</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="960" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">组件 06 · 数据表与移动端卡片切换、通知条、徽标与空态规范</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">桌面 ≥861px 使用 1px 边框数据表；≤860px 自动切换为 .adm-cards 卡片列表；无匹配保留查询与清除入口。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第五期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="comp-table-and-cards">
+<rect x="32" y="96" width="1536" height="360" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="128" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">一、平台管理数据表（桌面 .adm-table）与 ≤860px 移动端卡片（.adm-cards）</text>
+<rect x="52" y="148" width="960" height="280" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<rect x="52" y="148" width="960" height="40" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="66" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">成员 / 登录名</text>
+<text x="342" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">角色</text>
+<text x="472" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">状态</text>
+<text x="602" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">最近活跃</text>
+<text x="862" y="173" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#576477" text-anchor="start">操作</text>
+<line x1="52" y1="264" x2="1012" y2="264" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="82" cy="226" r="15" fill="#171c26"/>
+<text x="82" y="231" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">林</text>
+<text x="108" y="220" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">林知远</text>
+<text x="108" y="240" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">lin.zhiyuan</text>
+<text x="342" y="230" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">管理员</text>
+<rect x="472" y="214" width="56" height="24" fill="#edf6f3"/>
+<text x="500" y="230" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#238869" text-anchor="middle">正常</text>
+<text x="602" y="230" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#576477" text-anchor="start">2026-12-24 07:02</text>
+<text x="862" y="230" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">本人（不可停用）</text>
+<line x1="52" y1="340" x2="1012" y2="340" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="82" cy="302" r="15" fill="#171c26"/>
+<text x="82" y="307" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">周</text>
+<text x="108" y="296" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">周晚晴</text>
+<text x="108" y="316" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">zhou.wanqing</text>
+<text x="342" y="306" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">成员</text>
+<rect x="472" y="290" width="56" height="24" fill="#edf6f3"/>
+<text x="500" y="306" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#238869" text-anchor="middle">正常</text>
+<text x="602" y="306" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#576477" text-anchor="start">2026-12-23 19:40</text>
+<text x="862" y="306" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#33599a" text-anchor="start">重置密码   停用</text>
+<line x1="52" y1="416" x2="1012" y2="416" stroke="#dce3ed" stroke-width="1"/>
+<circle cx="82" cy="378" r="15" fill="#171c26"/>
+<text x="82" y="383" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">陈</text>
+<text x="108" y="372" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">陈墨</text>
+<text x="108" y="392" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">chen.mo</text>
+<text x="342" y="382" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#171c26" text-anchor="start">成员</text>
+<rect x="472" y="366" width="56" height="24" fill="#faefef"/>
+<text x="500" y="382" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#b63232" text-anchor="middle">已停用</text>
+<text x="602" y="382" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#576477" text-anchor="start">2026-12-10 11:15</text>
+<text x="862" y="382" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#33599a" text-anchor="start">重置密码   启用</text>
+<rect x="1044" y="148" width="504" height="280" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1060" y="176" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#33599a" text-anchor="start">≤860px 移动端卡片 .adm-card（padding: 14px）</text>
+<rect x="1060" y="190" width="472" height="104" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1076" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#171c26" text-anchor="start">周晚晴  zhou.wanqing</text>
+<rect x="1464" y="200" width="52" height="22" fill="#edf6f3"/>
+<text x="1490" y="215" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#238869" text-anchor="middle">正常</text>
+<text x="1076" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">角色：成员  ·  最近活跃：2026-12-23 19:40</text>
+<rect x="1076" y="252" width="88" height="32" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1120" y="273" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="middle">重置密码</text>
+<rect x="1172" y="252" width="68" height="32" fill="#ffffff" stroke="#b63232" stroke-width="1"/>
+<text x="1206" y="273" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#b63232" text-anchor="middle">停用</text>
+<text x="1060" y="326" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">• 统计卡 .adm-stats：桌面 4 列，≤860px 转为 2×2 网格</text>
+<text x="1060" y="352" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">• 行内操作按钮最小高度：桌面 32px / 手机 44px</text>
+  </g>
+  <g id="comp-notes-tags-empty">
+<rect x="32" y="476" width="756" height="450" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="52" y="508" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">二、状态提示条 .adm-note 与标签徽标 .tag / .count</text>
+<rect x="52" y="532" width="716" height="48" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="68" y="552" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#576477" text-anchor="start">默认信息 .adm-note</text>
+<text x="68" y="571" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">只写入目标项目草稿，不修改来源项目与已发布版本。</text>
+<rect x="52" y="594" width="716" height="48" fill="#edf6f3" stroke="#238869" stroke-width="1"/>
+<text x="68" y="614" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#238869" text-anchor="start">成功提示 .adm-note.ok</text>
+<text x="68" y="633" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">已同步服务器副本 v2（2026-12-24 06:50），共 1,420 枚图标。</text>
+<rect x="52" y="656" width="716" height="48" fill="#faf4eb" stroke="#b7761d" stroke-width="1"/>
+<text x="68" y="676" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#b7761d" text-anchor="start">警告提示 .adm-note.warn</text>
+<text x="68" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">当前项目已归档，仅支持只读浏览与历史版本下载。</text>
+<rect x="52" y="718" width="716" height="48" fill="#faefef" stroke="#b63232" stroke-width="1"/>
+<text x="68" y="738" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#b63232" text-anchor="start">危险提示 .adm-note.danger</text>
+<text x="68" y="757" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">上游接口限流（429），已保留上次可用副本，请稍后重试。</text>
+<rect x="52" y="780" width="716" height="48" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+<text x="68" y="800" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#33599a" text-anchor="start">主题/AI 提示 .adm-note.ai</text>
+<text x="68" y="819" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">AI 创作与服务配置统一继承当前全站主题色。</text>
+<rect x="52" y="852" width="84" height="26" fill="#eef2f9"/>
+<text x="94.0" y="869" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">v2.4.0</text>
+<rect x="148" y="852" width="54" height="26" fill="#faf4eb"/>
+<text x="175.0" y="869" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b7761d" text-anchor="middle">已归档</text>
+<rect x="214" y="852" width="64" height="26" fill="#eef2f9"/>
+<text x="246.0" y="869" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">仅SVG</text>
+<rect x="290" y="852" width="64" height="26" fill="#eef2f9"/>
+<text x="322.0" y="869" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">当前设备</text>
+<rect x="366" y="852" width="54" height="26" fill="#faefef"/>
+<text x="393.0" y="869" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232" text-anchor="middle">已停用</text>
+<rect x="432" y="852" width="44" height="26" fill="#eef2f9"/>
+<text x="454.0" y="869" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#33599a" text-anchor="middle">46</text>
+<rect x="812" y="476" width="756" height="450" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="832" y="508" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26" text-anchor="start">三、空态与无匹配态（强制保留查询条件与恢复入口）</text>
+<rect x="832" y="532" width="716" height="210" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+<text x="1190" y="596" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26" text-anchor="middle">未找到匹配「rocket-3d」的图标</text>
+<text x="1190" y="626" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#576477" text-anchor="middle">当前筛选：基础界面 · 全部分组。可清除关键词、切换图库或使用 AI 创作。</text>
+<rect x="1068" y="654" width="112" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+<text x="1124" y="679" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#171c26" text-anchor="middle">清除搜索</text>
+<rect x="1196" y="654" width="116" height="40" fill="#33599a"/>
+<text x="1254" y="679" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">AI 创作此图</text>
+<text x="832" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">异常与空态统一约束：</text>
+<text x="832" y="808" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">• 搜索无结果：不清空用户输入，提供一键「清除搜索」与上下文可行操作（如切库/AI 创作）</text>
+<text x="832" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">• 图标篮空态：引导「去首页挑选」</text>
+<text x="832" y="864" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">• 仅当前登录设备：明确提示「当前没有其他已登录设备」，保留顶部原退出登录入口</text>
+<text x="832" y="892" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">• 加载/忙碌态：使用 12px .spin 旋转环 + 明确文案（排队中 / 测试中 / 同步中），禁用重复提交</text>
+  </g>
+</svg>
