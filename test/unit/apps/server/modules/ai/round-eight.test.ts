@@ -81,7 +81,7 @@ it.each(mixed.map(value => [value]))('QA07-08 首次异常单列，重判和复�
     expect(input.budget).toBe(sent[i]!.max_tokens);
     expect(input).toMatchObject({ effort: 'high', effortField: 'output_config.effort', stream: true });
   }
-  expect(r.requests[3].budget).toBe(65536);
+  expect(r.requests[3].budget).toBe(131072);
 });
 
 it('重判再次混入输出即终止，相反结论不执行，不沿用原判的数量', async () => {
@@ -147,7 +147,7 @@ it('QA07-10 渠道 max_tokens 无公开输出，区分实际用量和请求上�
   expect(r.last.errorText).toBe('output_limit');
   expect(r.requests).toHaveLength(3);
   expect(r.steps.at(-1)).toMatchObject({ task: 'generate', limitSource: 'finish', stop: 'max_tokens',
-    requested: 2, generationCalls: 1, accepted: 0, rejected: 0, budget: 65536, outputTokens: 12544, inputTokens: 279 });
+    requested: 2, generationCalls: 1, accepted: 0, rejected: 0, budget: 131072, outputTokens: 12544, inputTokens: 279 });
   expect(r.steps.at(-1).reasoningTokens).toBeUndefined();
   expect(r.steps.at(-1).firstTextMs).toBeUndefined();
   expect(r.outputs.at(-1)).toMatchObject({ call: 3, chunks: [] });
@@ -173,8 +173,8 @@ it('QA07-43 请求额度不再按估算收紧，部署配置优先，预检要�
     return { ...budget, ceiling: outputCeiling(req, budget, config) };
   };
   for (const [task, reserve] of [['generate', 12544], ['reply', 9984], ['edit', 10496]] as const) {
-    expect(plan(task, 'high')).toMatchObject({ ceiling: 65536, reserve });
-    expect(plan(task, undefined).ceiling).toBe(65536);
+    expect(plan(task, 'high')).toMatchObject({ ceiling: 131072, reserve });
+    expect(plan(task, undefined).ceiling).toBe(131072);
     expect(plan(task, 'high', { output: 12999 }).ceiling).toBe(12999);
     // 容量只够最低要求时照常发送，按剩余空间给额度。
     const tight = plan(task, 'high', { context: reserve + 100 });

@@ -159,7 +159,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     const second = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');
     expect(second.session.error?.message).toBe('incomplete');
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 2 枚');
-    expect(calls.at(-1)!.max_tokens).toBe(65536);
+    expect(calls.at(-1)!.max_tokens).toBe(131072);
     expect(retained).toHaveLength(3);
     output = text(body([5])) + end;
     const final = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');

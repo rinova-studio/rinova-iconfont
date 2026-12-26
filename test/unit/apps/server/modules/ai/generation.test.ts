@@ -189,7 +189,7 @@ function frame(part: object) {
 
 it.each([
   ['MiniMax-M4', 4, 262144], ['MiniMax-M4', 1, 262144],
-  ['MiniMax-M4', undefined, 262144], ['MiniMax-M4-other', 4, 65536], ['claude', 4, 65536],
+  ['MiniMax-M4', undefined, 262144], ['MiniMax-M4-other', 4, 131072], ['claude', 4, 131072],
 ] as const)('额度按模型自身的单次上限给足，目录没有记录时给通用值 %s %s', async (model, generationCount, limit) => {
   const fetchFn: AiFetchFn = async (url, init) => {
     expect(url).toBe(minimax.baseUrl + '/v1/messages');

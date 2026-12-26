@@ -45,8 +45,9 @@ function lookup(req: Connection) {
   return spec ? { spec, match: host ? 'endpoint' as const : 'publisher' as const } : undefined;
 }
 
-// 目录没有记录时的单次输出请求。渠道不接受会在生成前拒绝，随后按其说明调低。
-const unknownOutput = 65536;
+// 目录没有记录时的单次输出请求。画两枚图标实测会用到 6.6 万 token，65536 仍可能不够。
+// 渠道不接受会在生成前拒绝，随后按其说明调低。
+const unknownOutput = 131072;
 
 // 思考和正文共用输出额度，按估算值请求会让思考较长的模型用完额度却没有正文。
 // 费用按实际用量计算，额度给足不会多花。返回 undefined 表示不传，由服务自行决定。

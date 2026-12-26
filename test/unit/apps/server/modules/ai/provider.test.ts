@@ -103,24 +103,24 @@ async function limits(replies: [number, string][], model: string, count = 1) {
 }
 
 it.each([
-  ['max_tokens: 65536 > 8192, which is the maximum allowed number of output tokens', 400, 8192],
+  ['max_tokens: 131072 > 8192, which is the maximum allowed number of output tokens', 400, 8192],
   ['Invalid max_tokens value, the valid range of max_tokens is [1, 8192]', 400, 8192],
   ['Range of max_tokens should be [1, 16384]', 400, 16384],
-  ['max_tokens is too large', 400, 32768],
-  ['This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 9000', 402, 9000],
-  ['Request too large for model: Limit 12000, Requested 66000 tokens per minute', 413, 12000],
+  ['max_tokens is too large', 400, 65536],
+  ['This request requires more credits, or fewer max_tokens. You requested up to 131072 tokens, but can only afford 9000', 402, 9000],
+  ['Request too large for model: Limit 12000, Requested 132000 tokens per minute', 413, 12000],
 ] as const)('渠道拒绝额度时按其说明调低后重发 %s', async (message, status, next) => {
   const model = 'limit-' + message.length;
   const first = await limits([[status, message]], model);
-  expect(first).toMatchObject({ result: 'done', sent: [65536, next] });
+  expect(first).toMatchObject({ result: 'done', sent: [131072, next] });
   expect(first.metrics).toMatchObject({ modelCalls: 1, generationCalls: 1, budget: next, limitSource: undefined });
   // 渠道的固定上限只需被告知一次。余额和每分钟限额会变，不沿用。
   const again = await limits([], model);
-  expect(again.sent).toEqual([status === 400 ? next : 65536]);
+  expect(again.sent).toEqual([status === 400 ? next : 131072]);
 });
 
 it('上下文装不下时按剩余空间只再试一次，仍不行就如实报错', async () => {
-  const message = "This model's maximum context length is 32768 tokens. However, you requested 65536 tokens";
+  const message = "This model's maximum context length is 32768 tokens. However, you requested 131072 tokens";
   const fit = await limits([[400, message]], 'window');
   expect(fit.result).toBe('done');
   expect(fit.sent[1]).toBe(32768 - fit.metrics.estimatedInput!);
@@ -129,12 +129,15 @@ it('上下文装不下时按剩余空间只再试一次，仍不行就如实报�
   expect(long.sent).toHaveLength(2);
 });
 
-it('最多调低两次，与额度无关的拒绝不重发', async () => {
-  const refused = await limits(Array.from({ length: 4 }, () => [400, 'max_tokens is too large']), 'never', 4);
-  expect(refused).toMatchObject({ result: 'output_limit', sent: [65536, 32768, 10240] });
+it('没有说明数值时逐级调低，最多三次，与额度无关的拒绝不重发', async () => {
+  const refused = await limits(Array.from({ length: 5 }, () => [400, 'max_tokens is too large']), 'never', 4);
+  expect(refused).toMatchObject({ result: 'output_limit', sent: [131072, 65536, 32768, 10240] });
+  // 目录里有更高上限的模型也从中间档位试起，不直接退到保守额度。
+  const known = await limits([[400, 'max_tokens is too large']], 'MiniMax-M4');
+  expect(known).toMatchObject({ result: 'done', sent: [262144, 131072] });
   for (const [status, message, reason] of [[429, 'rate limit reached', 'rate_limit'], [400, 'bad request', 'provider'],
     [402, 'insufficient balance', 'balance'], [500, 'max_tokens is too large', 'output_limit']] as const) {
-    expect(await limits([[status, message]], 'other')).toMatchObject({ result: reason, sent: [65536] });
+    expect(await limits([[status, message]], 'other')).toMatchObject({ result: reason, sent: [131072] });
   }
 });
 

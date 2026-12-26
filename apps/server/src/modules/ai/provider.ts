@@ -677,7 +677,7 @@ function lowerLimit(raw: string, reason: string, limit: number, baseline: number
   const window = reason === 'context_limit' && /context[ _](?:length|window|size)\D{0,30}(\d{4,8})/i.exec(raw)?.[1];
   const named = (window ? [Number(window) - input] : (raw.match(/(?<![\w.-])\d{4,7}(?![\w-]|\.\d)/g) ?? []).map(Number))
     .filter(n => n < limit);
-  return Math.max(baseline, ...(named.length ? named : [Math.min(limit - 1, 32768)]));
+  return Math.max(baseline, ...(named.length ? named : [[131072, 65536, 32768].find(n => n < limit) ?? 0]));
 }
 
 function channel(req: AiCompletionRequest, fetchFn: AiFetchFn, plan: ReturnType<typeof planBudget>): LanguageModelV3 {
@@ -739,9 +739,9 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn, plan: ReturnType<
         const related = reason === 'output_limit' || reason === 'context_limit' ||
           (reason === 'provider' && /token/i.test(raw)) || (reason === 'rate_limit' && /too large/i.test(raw));
         // 上下文不足多半是输入本身太长，只再试一次。
-        if (attempt > (reason === 'context_limit' ? 0 : 1) || limit === undefined || limit <= plan.baseline || !related ||
+        if (attempt > (reason === 'context_limit' ? 0 : 2) || limit === undefined || limit <= plan.baseline || !related ||
             ![400, 402, 413, 422, 429].includes(response.status)) throw error;
-        limit = attempt ? plan.baseline : lowerLimit(raw, reason, limit, plan.baseline, plan.estimatedInput);
+        limit = attempt > 1 ? plan.baseline : lowerLimit(raw, reason, limit, plan.baseline, plan.estimatedInput);
         // 上下文不足和余额不够都随本次请求变化，不记下来。
         named = reason === 'output_limit';
         if (req.metrics) req.metrics.limitSource = undefined;
