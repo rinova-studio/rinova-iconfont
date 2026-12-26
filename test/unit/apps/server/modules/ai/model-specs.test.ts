@@ -34,3 +34,40 @@ it('部署限额优先，端点覆盖协议通用设置；未知名称、大小�
     expect(contextSpec({ ...req, model }, '{}')).toEqual({});
   }
 });
+
+it('同一端点重复登记同一模型，容量一致时正常取值，部署配置仍优先，大小写不同仍留空', () => {
+  for (const [host, provider] of [['api.minimax.cn', 'minimax-cn'], ['api.minimax.io', 'minimax']]) {
+    for (const path of ['/anthropic', '/anthropic/', '/anthropic/v1/messages']) {
+      const minimax = { ...req, model: 'MiniMax-M4', baseUrl: 'https://' + host + path };
+      expect(contextSpec(minimax, '{}')).toEqual({ contextReference: { provider, match: 'endpoint', context: 1000000,
+        output: 262144, updated: '2026-12-03', version: expect.stringMatching(/^[0-9a-f]{12}$/) } });
+      expect(contextSpec(minimax, JSON.stringify({ 'anthropic:MiniMax-M4': { context: 9000 } }))).toEqual({ contextLimit: 9000 });
+      expect(contextSpec({ ...minimax, model: 'minimax-m4' }, '{}')).toEqual({});
+    }
+  }
+});
+
+it('重复登记的容量冲突时留空，不受次数和顺序影响，也不改用原厂同名记录', async () => {
+  const plan = (provider: string, sizes: Record<string, number>) =>
+    [provider, 'https://plan.invalid/v1', Object.entries(sizes).map(([id, size]) => [size, null, null, [id]])];
+  vi.resetModules();
+  vi.doMock('@src/server/modules/ai/model-specs.json', () => ({ default: { sha256: '0'.repeat(64), providers: [
+    ['minimax', 'https://origin.invalid', [[1000, null, null, ['MiniMax-M4']]]],
+    plan('a', { same: 1000, last: 1000, middle: 1000, first: 2000, 'MiniMax-M4': 1000 }),
+    plan('b', { same: 1000, last: 1000, middle: 2000, first: 1000, 'MiniMax-M4': 2000 }),
+    plan('c', { same: 1000, last: 2000, middle: 1000, first: 1000 }),
+  ] } }));
+  try {
+    const { contextSpec: lookup } = await import('@src/server/modules/ai/model-specs.js');
+    const find = (model: string, baseUrl = 'https://plan.invalid', config = '{}') => lookup({ ...req, model, baseUrl }, config);
+    expect(find('same').contextReference).toMatchObject({ provider: 'a', match: 'endpoint', context: 1000 });
+    for (const model of ['last', 'middle', 'first', 'MiniMax-M4']) {
+      expect(find(model)).toEqual({});
+      expect(find(model, undefined, JSON.stringify({ ['anthropic:' + model]: { context: 9000 } }))).toEqual({ contextLimit: 9000 });
+    }
+    expect(find('MiniMax-M4', 'https://relay.invalid').contextReference).toMatchObject({ match: 'publisher', context: 1000 });
+  } finally {
+    vi.doUnmock('@src/server/modules/ai/model-specs.json');
+    vi.resetModules();
+  }
+});

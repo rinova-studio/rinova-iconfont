@@ -14,8 +14,11 @@ const publishers = new Map<string, string[]>([
   ['moonshotai', ['kimi-', 'moonshot-']], ['minimax', ['MiniMax-']], ['alibaba', ['qwen']], ['zhipuai', ['glm-']],
 ]);
 const endpoint = (s: string) => s.replace(/\/+$/, '').replace(/\/(?:messages|chat\/completions)$/, '').replace(/\/v1$/, '');
+// 普通与套餐渠道会在同一端点重复登记同一模型。容量一致时沿用先登记的记录，一旦冲突就始终留空。
 function index(table: Map<string, Spec | null>, id: string, spec: Spec) {
-  table.set(id, table.has(id) ? null : spec);
+  const prev = table.get(id);
+  if (prev === undefined) table.set(id, spec);
+  else if (prev?.context !== spec.context) table.set(id, null);
 }
 for (const [provider, url, groups] of snapshot.providers as Row[]) {
   const key = endpoint(url);
