@@ -71,3 +71,13 @@
 - 增量单测修改 `test/unit/apps/server/modules/ai/{ai,chat,model-action,sdk}.test.ts` 与 `test/unit/apps/web/components/workbench/use-ai-request.test.ts`。自检发现 SDK 回调可能把未授权字段传给面板，已在回调显式校验，回归通过。模拟 Anthropic 的正常结束、配色追问两个标点版本、公开正文、围栏、非法动作和候选，模拟 SDK 跨端复核不一致、格式失败、截断、补缺和 Debug 隔离。数量样本包括画一架飞机、两架同框、两枚各有三架、24px、三色四枚、推荐和默认、中文与英文自然数量。
 - 自检结果为 `pnpm test` 增量 17 文件 390 项通过，含服务端 AI 模块、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。`pnpm typecheck` 与 `pnpm build` 通过，保留 Fastify 弃用和 Vite 主包体积提示（1395.16 kB，gzip 483.49 kB）。未执行正式 E2E、真实模型或真机操作，未动 Edge 作品，未推送。
 - 待验证｜第六轮开发自检通过，模拟输出只验证协议和执行边界｜同一模型可能两次误判一致，复核增加延迟和用量，旧日志无法确认全部失败同因｜测试角色按开发任务复验原配色、夜航、数量边界、生成与补缺，检查 Debug 和跨会话隔离。分别记录判断与生成，文字确认通常总计 3 次模型调用、1 次候选请求，保留旧上游计数口径待协调。
+
+## 2026-12-26 10:04 第七轮公开正文与侧边 Debug
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已明确要求增加当前请求公开正文、错误定位和侧边悬浮入口。核对第七轮报告及专项矩阵。QA07-08 有 4/65 次 end_turn 后 json_syntax/root，偏移 42、63、81、35。未记录历史原文，无法追溯失败字符。本步只增加诊断，不调整正常解析、意图、数量、动作或恢复规则。QA07-08 复验 1/2、QA07-02 回归 1/2、QA07-03 清零 0/2 均沿用测试结论。
+- 共享包 `src/{ai,ai-debug,ai-stream}.ts` 定义双开关和独立瞬时输出。服务端 `src/diagnostics.ts` 与 `src/modules/ai/{debug-output,provider,model-action,output-format,routes}.ts` 仅在当前授权流显式订阅后，按调用收集 Core 公开 text-delta。记录真实解析范围和固定语法原因，输出与阶段分离。私有推理不参与采集，不回传系统输入、凭据、请求头或异常对象。对受保护或超容量结果整段隔离，未做片内替换。连接中断、主动停止可能无最终诊断。原文不写持久存储或日志。
+- Web 的 `src/api/ai.ts` 与 `src/components/workbench/{use-ai-request.ts,AiDebugPanel.vue,AiDebugOutput.vue,ai-debug-output.ts}` 按请求和调用展示原文、实际解析输入与有序片段，纯文本显示非法 HTML 和 SVG。位置按 UTF-16 对齐，区分解析器偏移和缺失时的推算值。阶段用量按调用标注，等待时间提示最近事件，画布编辑单列提案状态。关闭、换用户、切批次或销毁后清理并拒绝迟到数据。原请求继续按原流程执行。
+- `src/components/workbench/{AiWorkspace.vue,AiConversation.vue,ai-workspace.css}` 移除顶部入口。按钮使用独立悬浮侧轨。宽度按工作区容器计算，满 1160px 展开独立面板列，窄屏使用消息与输入之间独立滚动行。同步 `docs/{接口契约,架构设计}.md`、本期开发任务并核对工作台消息流链接。
+- 单测更新 `test/unit/apps/server/modules/ai/{ai,chat,sdk}.test.ts` 和 `test/unit/apps/web/components/workbench/{AiConversation,use-ai-request}.test.ts`。模拟正常结束后非法控制字符、转义、引号、拼接、围栏与截断，核对原分片、行列、三次调用归属、失败可查、隔离鉴权、敏感内容、迟到、退出及布局契约。初次类型检查发现 SDK 回调类型未包含 transient，已按运行时字段守卫并通过跨端模拟验证。
+- 自检结果为 `pnpm test` 增量 17 文件 409 项通过，含服务端 AI 模块、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。`pnpm typecheck`、`pnpm build` 通过，核对构建产物中的容器和网格样式。保留 Fastify 弃用与 Vite 体积提示（主包 1401.88 kB，gzip 486.11 kB）。未运行 E2E、浏览器或真机，未调用真实模型，未触碰 Edge 作品、独立测试资料或其他未提交改动，未推送。
+- 待验证｜Debug 公开输出及侧边布局开发自检通过｜旧失败根因未确定，QA07-02 另待处理，布局仅做静态与构建核查｜测试角色开启 Debug 后复验原配色、翻译和画布路径，检查宽窄布局、软键盘、滚动、关闭后隔离。仅记录必要的失败类别与位置，调试后关闭。

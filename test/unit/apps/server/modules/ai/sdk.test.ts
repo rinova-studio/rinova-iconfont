@@ -168,11 +168,16 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(calls).toHaveLength(3);
     const colorPrompt = '帮我生成三种配色的四枚太阳图标';
     output = text(body([2, 3, 4, 5])) + end;
-    const colors = await send(colorPrompt, { debug: true });
+    const colors = await send(colorPrompt, { debug: true, debugOutput: true });
     const details = colors.events.flatMap(e => e.type === 'debug' ? [e.step] : []);
     expect(details.filter(d => d.phase === 'request').map(d => d.task)).toEqual(['chat', 'verify', 'generate']);
     expect(details.at(-1)).toMatchObject({ modelCalls: 3, generationCalls: 1, accepted: 4, requested: 4 });
-    expect(JSON.stringify(colors.session.lastMessage)).not.toContain('generationCalls');
+    const outputs = colors.events.flatMap(e => e.type === 'debug-output' ? [e.output] : []);
+    expect(outputs.map(o => [o.call, o.task])).toEqual([[1, 'chat'], [2, 'verify'], [3, 'generate']]);
+    expect(outputs.map(o => o.state === 'available' && o.chunks.join(''))).toEqual([
+      JSON.stringify(action), JSON.stringify(quantity(4)), body([2, 3, 4, 5]),
+    ]);
+    expect(JSON.stringify(colors.session.lastMessage)).not.toMatch(/generationCalls|debug-output|explicit_candidates/);
     expect(decisions).toHaveLength(10);
     expect(reviews).toHaveLength(2);
     expect(calls).toHaveLength(4);

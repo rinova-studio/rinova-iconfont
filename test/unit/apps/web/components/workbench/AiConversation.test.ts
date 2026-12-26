@@ -71,3 +71,34 @@ describe('AiConversation, AiWorkspace & AiGlyph M6 07–09 contract', () => {
     expect(html).not.toContain('fill="currentColor"');
   });
 });
+
+it('Debug 使用独立侧轨和自适应面板，原文只通过文本节点展示', () => {
+  const view = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/AiDebugOutput.vue', import.meta.url), 'utf8');
+  expect(view).toContain('v-text="text"');
+  expect(view).not.toMatch(/v-html|innerHTML|Markstream|<iframe|<img/);
+  expect(workspaceSource.split('<template #actions>')[1]!.split('</template>')[0]).not.toContain('Debug');
+  expect(workspaceSource).toContain('aria-expanded="debug"');
+  expect(conversationSource).toContain('@container ai-studio (min-width: 1160px)');
+  expect(conversationSource).toContain('grid-template-columns: minmax(0, 1fr) var(--rail) var(--panel)');
+  expect(conversationSource).toContain(':slotted(.debug-toggle) { grid-area: 2 / 2 / 4 / 3; }');
+  expect(conversationSource).toContain(':slotted(.debug-panel) { grid-area: 3 / 1 / 4 / 2; }');
+  expect(conversationSource).toContain(':slotted(.debug-panel) { grid-area: 1 / 3 / -1 / 4; }');
+});
+
+it('按 UTF-16 对齐围栏和 CRLF 换行后的行列，分片边界定位下一片，允许末尾错误', async () => {
+  const { inspectOutput } = await import('@src/web/components/workbench/ai-debug-output');
+  const prefix = '\uFEFF\r\n```json\r\n';
+  const part = '{\r\n"x":"🚀';
+  const body = part + '\n"}';
+  const value = { state: 'available' as const, call: 1, task: 'chat' as const, chunks: [prefix, part, '\n"}\r\n```'],
+    input: { kind: 'fenced_json' as const, start: prefix.length, end: prefix.length + body.length } };
+  const result = inspectOutput({ ...value, position: part.length });
+  expect(result.body).toBe(body);
+  expect(result.error).toMatchObject({ body: { line: 2, column: 8 }, raw: { line: 4, column: 8 },
+    symbol: '"\\n"', chunk: 2, within: 0 });
+  expect(inspectOutput({ ...value, position: body.length }).error?.symbol).toBe('输入末尾');
+  const invalid = '{"s":"no", "x":no}';
+  const estimated = inspectOutput({ ...value, chunks: [invalid], syntax: 'token',
+    input: { kind: 'json', start: 0, end: invalid.length } });
+  expect(estimated.error).toMatchObject({ estimated: true, raw: { offset: invalid.lastIndexOf('o') } });
+});

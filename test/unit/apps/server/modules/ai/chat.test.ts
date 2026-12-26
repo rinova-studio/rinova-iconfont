@@ -26,6 +26,8 @@ beforeAll(async () => {
       lastPrompt = system + messages.at(-1).content;
       if (!stream) return Response.json({ content: [{ type: 'text', text: output }], stop_reason: stop });
       return new Response(
+        frame({ type: 'content_block_start', content_block: { type: 'thinking', thinking: 'HIDDEN_TRACE' } }) +
+        frame({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'HIDDEN_TRACE' } }) +
         frame({ type: 'content_block_start', content_block: { type: 'text', text: output.slice(0, 2) } }) +
         (output.slice(2).match(/[\s\S]{1,5}/g) ?? []).map(text =>
           frame({ type: 'content_block_delta', delta: { type: 'text_delta', text } })).join('') +
@@ -243,4 +245,74 @@ it('候选字段错误、危险 SVG 与截断分开记录，不能携带原始�
   expect(bad.steps.at(-1)).toMatchObject({ issue: 'svg_check', field: 'svg', index: 0, rejected: 1, accepted: 0 });
   expect(bad.parts.at(-1).errorText).toBe('invalid');
   expect(JSON.stringify([wrong.steps, bad.steps])).not.toMatch(/PRIVATE|<script/);
+});
+
+it('QA07-08 end_turn 后 JSON 非法换行仍可核对原片段、解析输入和偏移', async () => {
+  const fence = '`'.repeat(3);
+  const prefix = '\uFEFF \r\n' + fence + 'json\r\n';
+  const body = '{"action":"reply",\r\n"reply":"引号\\"和反斜杠\\\\原文\n第二行"}';
+  const raw = prefix + body + '\r\n' + fence + '\n ';
+  const { parts, steps } = await inspectTurn(raw, { debugOutput: true });
+  const frames = parts.filter(p => p.data?.type === 'debug-output');
+  expect(frames).toHaveLength(1);
+  expect(JSON.stringify(parts)).not.toMatch(/HIDDEN_TRACE|mock-secret-key|RINOVA_ACTION_V1|业界/);
+  expect(frames[0].transient).toBe(true);
+  const output = frames[0].data.output;
+  expect(output).toMatchObject({ call: 1, task: 'chat', state: 'available', syntax: 'control',
+    input: { kind: 'fenced_json', start: prefix.length, end: prefix.length + body.length },
+    position: body.indexOf('\n第二行') });
+  expect(output.chunks).toEqual([raw.slice(0, 2), ...raw.slice(2).match(/[\s\S]{1,5}/g)!]);
+  expect(output.chunks.join('').slice(output.input.start, output.input.end)).toBe(body);
+  expect(steps.at(-1)).toMatchObject({ position: output.position, issue: 'json_syntax', stop: 'end_turn' });
+  expect(JSON.stringify(steps)).not.toContain('第二行');
+  expect(parts.at(-1).errorText).toBe('format');
+});
+
+it.each([
+  ['{"action":"reply","reply":"abc\\q"}', 'escape'],
+  ['{"action":"reply","reply":"abc\\u0ggg"}', 'unicode'],
+  ['{"action":"reply","reply":"abc" "bad":0}', 'separator'],
+  ['{"action":"reply","reply":"abc"}{}', 'extra'],
+  ['{"action":"reply","reply":"abc', 'string'],
+])('诊断语法原因与异常文本分离 %#', async (raw, syntax) => {
+  const { parts } = await inspectTurn(raw, { debugOutput: true });
+  const result = parts.find(p => p.data?.type === 'debug-output').data.output;
+  expect(result.syntax).toBe(syntax);
+  expect(result.chunks.join('')).toBe(raw);
+  expect(result).not.toHaveProperty('message');
+  expect(parts.at(-1).errorText).toBe('format');
+});
+
+it('只向显式开启原文的当前请求返回正文，关闭或仅开启旧诊断不会得到原文', async () => {
+  const raw = '{"action":"reply","format":"markdown"}\r\n**公开**\r\n第二行';
+  for (const [debug, debugOutput] of [[false, true], [true, false], [false, false]] as const) {
+    const { parts } = await inspectTurn(raw, { debugOutput }, debug);
+    expect(parts.some(p => p.data?.type === 'debug-output')).toBe(false);
+  }
+  const { parts } = await inspectTurn(raw, { debugOutput: true });
+  const result = parts.find(p => p.data?.type === 'debug-output').data.output;
+  expect(result.chunks.join('')).toBe(raw);
+  expect(raw.slice(result.input.start, result.input.end)).toBe('**公开**\r\n第二行');
+  expect(result.input.kind).toBe('markdown');
+  const cut = await inspectTurn('{"action":"reply","reply":"还有', { debugOutput: true }, true, 'max_tokens');
+  const partial = cut.parts.find(p => p.data?.type === 'debug-output').data.output;
+  expect(partial.chunks.join('')).toBe('{"action":"reply","reply":"还有');
+  expect(partial.input).toBeUndefined();
+  expect(cut.parts.at(-1).errorText).toBe('output_limit');
+});
+
+it.each(['mock-secret-key', 'mock-\\u0073ecret-key', '<think>隐藏</think>', '{"reasoning_content":"隐藏"}',
+  'Authorization: Bearer private-value', 'RINOVA_ACTION_V1'])('受保护内容跨片段时不传任何原文 %#', async value => {
+  const { parts } = await inspectTurn(value, { debugOutput: true });
+  const item = parts.find(p => p.data?.type === 'debug-output');
+  expect(item.data.output).toEqual({ state: 'protected', task: 'chat', call: 1 });
+});
+
+it('危险 SVG 仅在 Debug 原文内以文本保留，不生成候选', async () => {
+  const raw = JSON.stringify({ candidates: [{ name: '测试', svg: '<svg><script>never()</script></svg>' }] });
+  const { parts } = await inspectTurn(raw, { command: 'recover', count: 1, retained: [], debugOutput: true });
+  const item = parts.find(p => p.data?.type === 'debug-output');
+  expect(item.data.output.chunks.join('')).toBe(raw);
+  expect(parts.at(-1).errorText).toBe('invalid');
+  expect(parts.some(p => p.data?.type === 'candidate')).toBe(false);
 });

@@ -1,0 +1,70 @@
+import { aiDebugOutputSchema, type AiDebugOutput } from '@rinova/shared';
+import { redactSecretFromText } from './crypto.js';
+
+type Available = Extract<AiDebugOutput, { state: 'available' }>;
+type Syntax = NonNullable<Available['syntax']>;
+
+// 仅取错误类别。V8 错误消息本身可能带有模型片段，不能传输或记录。
+function syntaxReason(message: string): Syntax {
+  if (message.startsWith('Bad control character')) return 'control';
+  if (message.startsWith('Bad escaped character') || message.startsWith('Unterminated escape')) return 'escape';
+  if (message.startsWith('Bad Unicode escape')) return 'unicode';
+  if (message.startsWith('Unterminated string')) return 'string';
+  if (message.startsWith('Expected property') || message.startsWith('Expected double-quoted')) return 'key';
+  if (message.startsWith("Expected ':'")) return 'colon';
+  if (message.startsWith("Expected ','")) return 'separator';
+  if (message.startsWith('Unexpected non-whitespace')) return 'extra';
+  if (message.startsWith('Unexpected end')) return 'end';
+  if (/^(No number|Missing digits|Unterminated fractional)/.test(message)) return 'number';
+  return 'token';
+}
+
+// 正文必须整段原样传送或整段拒绝。合并后再检查跨分片和 JSON 转义的敏感标记。
+function protectedText(raw: string, key: string | null | undefined, system: string) {
+  const decoded = raw.replace(/\\u([\da-f]{4})|\\(["\\/nrt])/gi, (_, hex, char) =>
+    hex ? String.fromCharCode(parseInt(hex, 16)) : char === 'n' || char === 'r' || char === 't' ? ' ' : char);
+  return [raw, decoded].some(text =>
+    (key?.trim() && text.includes(key.trim())) || redactSecretFromText(text) !== text ||
+    /<\/?(?:think|thinking|reasoning|analysis|redacted_thinking|system)\b|["'](?:thinking|reasoning(?:_content)?|analysis|redacted_thinking|encrypted_content|signature|system|api[_-]?key|authorization)["']\s*:|\b(?:authorization|x-api-key|cookie)\s*:|RINOVA_(?:ACTION|VERIFY)_V1/i.test(text) ||
+    system.split('\n').some(line => line.length >= 24 && !line.startsWith('{') && text.includes(line)));
+}
+
+// 只绑定一次 HTTP 请求。只消费 Core 的公开 text-delta，不读取渠道原始事件或推理字段。
+export function createOutputInspector(send: (value: AiDebugOutput) => void) {
+  let active: Available | undefined;
+  let guard: ((raw: string) => boolean) | undefined;
+  let size = 0;
+  return {
+    start(call: number, task: Available['task'], key: string | null | undefined, system: string) {
+      active = { state: 'available', task, call, chunks: [] };
+      guard = text => protectedText(text, key, system);
+      size = 0;
+    },
+    push(delta: string) {
+      if (!active || !delta) return;
+      size += delta.length;
+      if (size <= 2097152) active.chunks.push(delta);
+    },
+    input(kind: NonNullable<Available['input']>['kind'], start: number, length: number) {
+      if (active) active.input = { kind, start, end: start + length };
+    },
+    syntax(message: string, position: number | undefined) {
+      if (!active) return;
+      active.syntax = syntaxReason(message);
+      active.position = position ?? (active.syntax === 'end' && active.input
+        ? active.input.end - active.input.start : undefined);
+    },
+    flush(position?: number) {
+      if (!active) return;
+      const value = active;
+      active = undefined;
+      const { task, call } = value;
+      if (position !== undefined && value.input) value.position = position;
+      const candidate = size > 2097152 ? { task, call, state: 'oversize' }
+        : guard?.(value.chunks.join('')) ? { task, call, state: 'protected' } : value;
+      guard = undefined;
+      const result = aiDebugOutputSchema.safeParse(candidate);
+      if (result.success) send(result.data);
+    },
+  };
+}

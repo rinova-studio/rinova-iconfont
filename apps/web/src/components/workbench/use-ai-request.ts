@@ -4,6 +4,7 @@ import type {
   AiChoice,
   AiDecision,
   AiDebugStep,
+  AiDebugOutput,
   AiGenerationError,
   AiGenerationEvent,
   AiRegionSelection,
@@ -50,6 +51,7 @@ export interface AiRequestLog {
   elapsedMs: number;
   http: number;
   steps: AiDebugStep[];
+  outputs: AiDebugOutput[];
 }
 
 export function useAiRequest(
@@ -62,6 +64,7 @@ export function useAiRequest(
   const logs = ref<AiRequestLog[]>([]);
   let sequence = 0;
   function clearLogs() {
+    for (const log of logs.value) log.outputs.length = 0;
     logs.value = [];
     sequence = 0;
   }
@@ -206,9 +209,9 @@ export function useAiRequest(
         sequence: ++sequence, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
         id: trace.requestId, model: previous.model, effort: validEffort(effort.value) ?? 'default',
         source: input.kind === 'patch' ? (input.selection ? 'edit-region' : 'edit-icon') : input.command ?? 'chat',
-        outcome: 'pending', elapsedMs: 0, http: 0, steps: [],
+        outcome: 'pending', elapsedMs: 0, http: 0, steps: [], outputs: [],
       });
-      logs.value.splice(30);
+      for (const old of logs.value.splice(30)) old.outputs.length = 0;
       log = logs.value[0];
       signal.addEventListener('abort', () => finishLog('cancelled'), { once: true });
     }
@@ -246,6 +249,11 @@ export function useAiRequest(
         : input.command ? '/api/ai/generate' : '/api/ai/chat';
       const session = createAiChat(path, messages ?? [], trace, event => {
         if (active !== token) return;
+        if (event.type === 'debug-output') {
+          if (debug.value && log && logs.value.includes(log) &&
+            event.output.call === log.outputs.length + 1) log.outputs.push(event.output);
+          return;
+        }
         if (event.type === 'debug') {
           if (log && logs.value.includes(log) && log.steps.length < 32) {
             log.id = trace.requestId;
@@ -289,7 +297,7 @@ export function useAiRequest(
         receive(event);
       });
       const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
-        body: { ...body, ...(log && logs.value.includes(log) ? { debug: true } : {}), modelKey: previous.key,
+        body: { ...body, ...(log && logs.value.includes(log) ? { debug: true, debugOutput: true } : {}), modelKey: previous.key,
           ...(reasoningEffort ? { reasoningEffort } : {}) },
       });
       chat.value = session;
@@ -352,7 +360,10 @@ export function useAiRequest(
     clearQuestion();
   }
 
-  onScopeDispose(cancel);
+  onScopeDispose(() => {
+    cancel();
+    clearLogs();
+  });
   return {
     chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, clearLogs,
     status,

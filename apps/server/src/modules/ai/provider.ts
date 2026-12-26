@@ -583,6 +583,9 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
     req.onRequest?.();
     if (req.metrics) {
       req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
+      if (stream && req.task && req.task !== 'test') {
+        req.metrics.inspect?.start(req.metrics.modelCalls, req.task, req.apiKey, req.systemPrompt);
+      }
       if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
     }
     req.metrics?.report?.('request');
@@ -676,6 +679,7 @@ export async function streamAiProvider(
       case 'start-step': onConnected(); break;
       case 'reasoning-delta': onReasoning?.(part.text); break;
       case 'text-delta':
+        req.metrics?.inspect?.push(part.text);
         if (req.metrics && req.metrics.firstTextMs === undefined) {
           req.metrics.firstTextMs = Math.round(performance.now() - start);
           req.metrics.report?.('first_text');

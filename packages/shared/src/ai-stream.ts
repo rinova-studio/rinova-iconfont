@@ -15,6 +15,7 @@ export type AiGenerationError =
   | 'region_violation';
 
 export type AiGenerationEvent =
+  | { type: 'debug-output'; output: import('./ai-debug.js').AiDebugOutput }
   | { type: 'debug'; step: import('./ai-debug.js').AiDebugStep }
   | { type: 'started'; target?: number }
   | { type: 'decision'; decision: import('./ai-intent.js').AiDecision }

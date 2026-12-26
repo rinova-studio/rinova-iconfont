@@ -398,3 +398,66 @@ it('停止时保留本次状态，迟到诊断不能进入关闭后重开的面�
   await task;
   expect(r.logs.value).toEqual([]);
 });
+
+const debugOutput = (value: string, extra: object = {}) => ({
+  ...data({ type: 'debug-output', output: { state: 'available', call: 1, task: 'chat', chunks: [value], ...extra } }),
+  transient: true,
+});
+
+it('原文在失败后仍可查看，独立于聊天、消息历史、持久诊断，关闭后释放', async () => {
+  const r = await setup();
+  const raw = '<img src="NO_LOAD">\r\n**PRIVATE**\\';
+  const storage = { setItem: vi.fn(), getItem: vi.fn() };
+  vi.stubGlobal('localStorage', storage);
+  r.fetch.mockResolvedValueOnce(stream(started(0), debugOutput(raw), fail('format')))
+    .mockResolvedValueOnce(stream(started(0), debugOutput(raw), fail('format')));
+  await r.submit(create);
+  expect(r.body(0)).not.toHaveProperty('debugOutput');
+  expect(r.logs.value).toEqual([]);
+  r.debug.value = true;
+  await r.submit(create);
+  expect(r.body(1)).toMatchObject({ debug: true, debugOutput: true });
+  const log = r.logs.value[0]!;
+  expect(log.outcome).toBe('format');
+  expect(log.outputs).toMatchObject([{ chunks: [raw] }]);
+  expect(JSON.stringify([storage.setItem.mock.calls, r.chat.value?.messages, r.receive.mock.calls])).not.toContain('PRIVATE');
+  r.debug.value = false;
+  expect(log.outputs).toEqual([]);
+  expect(r.logs.value).toEqual([]);
+});
+
+it('拒绝越界、额外字段与错序输出，换用户或销毁后清除引用', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  r.fetch.mockResolvedValueOnce(stream(started(0), debugOutput('bad', { call: 2 }),
+    debugOutput('bad', { secret: 'SECRET' }), debugOutput('bad', { input: { kind: 'json', start: 0, end: 8 } }),
+    debugOutput('ok'), ...reply('公开'), done('reply')));
+  await r.submit(create);
+  const log = r.logs.value[0]!;
+  expect(log.outputs).toEqual([{ state: 'available', call: 1, task: 'chat', chunks: ['ok'] }]);
+  const auth = useAuthStore();
+  auth.user = { id: 'new-account' } as NonNullable<typeof auth.user>;
+  expect(log.outputs).toEqual([]);
+  r.debug.value = true;
+  r.fetch.mockResolvedValueOnce(stream(started(0), debugOutput('output'), fail('format')));
+  await r.submit(create);
+  const last = r.logs.value[0]!;
+  expect(last.outputs).toHaveLength(1);
+  scope.stop();
+  expect(last.outputs).toEqual([]);
+});
+
+it('Debug 关闭重开后，即使原请求继续正常完成也不能恢复原文', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  let late!: (response: Response) => void;
+  r.fetch.mockImplementationOnce(() => new Promise(resolve => { late = resolve; }));
+  const task = r.submit(create);
+  await vi.waitFor(() => expect(r.fetch).toHaveBeenCalledOnce());
+  r.debug.value = false;
+  r.debug.value = true;
+  late(stream(started(0), debugOutput('PRIVATE'), ...reply('正常聊天'), done('reply')));
+  await task;
+  expect(r.onReply).toHaveBeenCalledWith('正常聊天', undefined);
+  expect(r.logs.value).toEqual([]);
+});

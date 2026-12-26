@@ -161,7 +161,7 @@ describe('AI config routes & lifecycle guards', () => {
     expect(genRes.statusCode).toBe(400);
     const unauthenticated = await app.inject({
       method: 'POST', url: '/api/ai/chat', headers: { accept: 'text/event-stream' },
-      payload: { prompt: '诊断', debug: true },
+      payload: { prompt: '诊断', debug: true, debugOutput: true },
     });
     expect(unauthenticated.statusCode).toBe(401);
     expect(unauthenticated.body).not.toContain('data-rinova');

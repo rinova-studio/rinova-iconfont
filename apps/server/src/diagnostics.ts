@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AiDebugStep, AiGenerationError, AiProvider, ReasoningEffort } from '@rinova/shared';
 
 export interface GenerationMetrics {
+  inspect?: ReturnType<typeof import('./modules/ai/debug-output.js').createOutputInspector>;
   report?: (phase: AiDebugStep['phase']) => void;
   issue?: AiDebugStep['issue'];
   field?: AiDebugStep['field'];

@@ -25,18 +25,23 @@ export function knownField(value: unknown): NonNullable<AiDebugStep['field']> {
 // 只接受包裹整个对象的完整围栏，不能从说明、碎片或多个对象中截取动作。
 export function parseObject(raw: string, metrics?: GenerationMetrics): unknown {
   const text = raw.trim();
+  const offset = raw.length - raw.trimStart().length;
+  metrics?.inspect?.input('wrapper', offset, text.length);
   if (!text) return formatFailure(metrics, 'empty');
   const wrapped = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
   if (text.startsWith('```') && !wrapped) return formatFailure(metrics, 'unclosed_fence');
   const body = wrapped?.[1] ?? text;
+  metrics?.inspect?.input(wrapped ? 'fenced_json' : 'json', offset + (wrapped ? text.indexOf('\n') + 1 : 0), body.length);
   if (!body.trimStart().startsWith('{')) return formatFailure(metrics, 'not_object');
   if (metrics) metrics.encoding = wrapped ? 'fenced_json' : 'json';
   let value: unknown;
   try {
     value = JSON.parse(body);
   } catch (error) {
-    const match = error instanceof SyntaxError && /\bposition (\d+)\b/.exec(error.message);
-    return formatFailure(metrics, 'json_syntax', 'root', match ? Number(match[1]) : undefined);
+    const match = error instanceof SyntaxError && /\bat position (\d+)(?: \(line \d+ column \d+\))?$/.exec(error.message);
+    const position = match ? Number(match[1]) : undefined;
+    if (error instanceof SyntaxError) metrics?.inspect?.syntax(error.message, position);
+    return formatFailure(metrics, 'json_syntax', 'root', position);
   }
   // 解析成功后按对象作用域检查重复键，避免后项覆盖动作、数量或候选字段。
   const stack: Set<string>[] = [];

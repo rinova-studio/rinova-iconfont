@@ -17,6 +17,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '../../errors.js';
 import { AiStreamInterrupted } from './provider.js';
+import { createOutputInspector } from './debug-output.js';
 import { parseInput } from '../../validation.js';
 import type { AiService } from './service.js';
 
@@ -127,16 +128,23 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         } else {
           const id = event.type === 'candidate' ? event.candidate.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
-          writer!.enqueue({ type: 'data-rinova', id, data: event, transient: event.type === 'debug' || undefined });
+          const transient = event.type === 'debug' || event.type === 'debug-output';
+          writer!.enqueue({ type: 'data-rinova', id, data: event, transient: transient || undefined });
         }
       }
 
       // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
       if (streaming && input.debug) {
         const start = performance.now();
+        if (input.debugOutput) {
+          metrics.inspect = createOutputInspector(output => send({ type: 'debug-output', output }));
+        }
         metrics.report = phase => {
           if (!writer || signal.aborted) return;
           const m = metrics;
+          if (phase === 'decision' || phase === 'validate' || phase === 'result') {
+            m.inspect?.flush(m.position);
+          }
           const step = aiDebugStepSchema.safeParse({
             phase, at: Math.round(performance.now() - start), task: m.task, protocol: m.protocol,
             modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,

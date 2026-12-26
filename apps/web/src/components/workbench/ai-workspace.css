@@ -22,6 +22,7 @@
   font-size: 13px;
   color: var(--ink);
 }
+.studio.chatting { grid-template-columns: auto minmax(0, 1fr); }
 .ai-mobile-tabs {
   display: none;
 }
@@ -714,6 +715,7 @@ button:disabled {
     overflow: visible;
   }
   .studio.mobile-canvas :deep(.talk .topic),
+  .studio.mobile-canvas :deep(.talk .debug-toggle),
   .studio.mobile-canvas :deep(.talk .debug-panel),
   .studio.mobile-canvas :deep(.talk .flow) {
     display: none;
@@ -758,6 +760,7 @@ button:disabled {
   }
 }
 @media (min-width: 761px) {
+  .studio { container: ai-studio / inline-size; }
   .studio:not(.focus) .canvas-stop {
     display: none;
   }
@@ -864,14 +867,28 @@ button:disabled {
 }
 
 .talk .debug-toggle {
+  place-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 34px;
+  height: min(88px, 100%);
+  min-height: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 7px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: 0 3px 10px rgba(var(--shadow-rgb), .12);
   font-size: 12px;
   color: var(--ink-2);
 }
-.talk .debug-toggle[aria-pressed="true"] {
+.debug-toggle span:first-child { writing-mode: vertical-rl; }
+.debug-toggle span:last-child { font-size: 17px; line-height: 1; }
+.talk .debug-toggle:hover, .talk .debug-toggle[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: currentColor;
 }
+.talk .debug-toggle:focus-visible { outline: 2px solid var(--accent); }

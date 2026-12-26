@@ -229,7 +229,6 @@ onBeforeUnmount(() => {
       </button>
       <slot name="actions" />
     </div>
-    <slot name="diagnostics" />
     <div
       ref="flow" class="flow" tabindex="0" aria-label="对话历史"
       @wheel.passive="scroll.interact" @touchmove.passive="scroll.interact"
@@ -436,6 +435,7 @@ onBeforeUnmount(() => {
         <slot name="feedback" />
       </div>
     </div>
+    <slot name="diagnostics" />
     <div class="composer" ref="composer">
       <div class="hints">
         <slot name="hints">
@@ -511,13 +511,32 @@ onBeforeUnmount(() => {
   outline-offset: 1px;
 }
 .talk {
+  --rail: 42px;
+  --panel: 0px;
   grid-row: 1/-1;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  width: calc(var(--side) + var(--rail) + var(--panel));
+  grid-template-columns: minmax(0, 1fr) var(--rail) var(--panel);
+  grid-template-rows: auto minmax(0, 1fr) 0 auto;
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--bg);
+}
+/* 消息、侧边按钮、诊断和输入分别占有网格轨道，展开时不覆盖交互区。 */
+.topic, .composer { grid-column: 1 / 3; min-width: 0; }
+.topic { grid-row: 1; }
+.flow { grid-area: 2 / 1; min-width: 0; }
+.composer { grid-row: 4; }
+:slotted(.debug-toggle) { grid-area: 2 / 2 / 4 / 3; }
+:slotted(.debug-panel) { grid-area: 3 / 1 / 4 / 2; }
+.talk:has(.debug-panel) { grid-template-rows: auto minmax(0, 1fr) min(29%, 260px) auto; }
+@container ai-studio (min-width: 1160px) {
+  .talk:has(.debug-panel) {
+    --panel: clamp(300px, 26cqi, 440px);
+    grid-template-rows: auto minmax(0, 1fr) 0 auto;
+  }
+  :slotted(.debug-panel) { grid-area: 1 / 3 / -1 / 4; }
 }
 .topic,
 .answer,
@@ -790,6 +809,7 @@ textarea:focus-visible,
 }
 @media (max-width: 760px) {
   .talk {
+    width: 100%;
     flex: 1;
     min-height: 0;
     border-right: 0;

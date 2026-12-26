@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import AiDebugOutput from './AiDebugOutput.vue';
 import type { AiDebugStep } from '@rinova/shared';
 import type { AiRequestLog } from './use-ai-request';
 
@@ -37,7 +38,7 @@ const results: Record<string, string> = {
 
 <template>
   <section class="debug-panel" aria-label="当前会话诊断">
-    <p v-if="!current">Debug 已开启。从下一次发送开始记录，关闭后清空。</p>
+    <p v-if="!current">Debug 已开启。从下一次发送开始保留公开输出原文，关闭即清空。</p>
     <template v-else>
       <label>请求
         <select v-model="selected" aria-label="查看请求诊断">
@@ -47,22 +48,24 @@ const results: Record<string, string> = {
           </option>
         </select>
       </label>
-      <details open :key="current.sequence">
+      <details open :key="current.id">
         <summary>
           #{{ current.sequence }} · {{ current.time }} · {{ sources[current.source] }} ·
           <strong :class="{ failed: !['success', 'pending'].includes(current.outcome) }">
             {{ results[current.outcome] ?? current.outcome }}
-          </strong> · {{ current.elapsedMs || last?.at || 0 }} ms
+          </strong> · {{ current.outcome === 'pending' ? '最近事件 +' : '' }}{{ current.elapsedMs || last?.at || 0 }} ms
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>
         <p class="mono">{{ current.id }}</p>
         <p>判断 {{ last ? last.modelCalls - last.generationCalls : '—' }} · 生成 {{ last?.generationCalls ?? '—' }}
-          · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</p>
+          <template v-if="last?.task === 'edit'"> · {{ last.action === 'edit' ? (current.outcome === 'success' ? '提案通过' : '提案未确认通过') : '画布对话' }}</template>
+          <template v-else> · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</template></p>
         <p v-if="last?.issue" class="issue">
           {{ issues[last.issue] }} · {{ last.issue }}<template v-if="last.field"> · {{ last.field }}</template>
           <template v-if="last.index != null">[{{ last.index }}]</template>
           <template v-if="last.position != null"> · 偏移 {{ last.position }}</template>
         </p>
+        <AiDebugOutput v-for="item in current.outputs" :key="item.call" :output="item" />
         <ol>
           <li v-for="(step, i) in current.steps" :key="i">
             <span class="mono">+{{ step.at }} ms</span>
@@ -73,7 +76,7 @@ const results: Record<string, string> = {
               <template v-if="step.phase === 'decision'"> · {{ step.task === 'verify' ? '数量复核' : step.action }} · {{ step.encoding }}
                 <template v-if="step.quantity"> · {{ step.quantity }} {{ step.count }}</template></template>
               <template v-if="step.phase === 'parse' || step.phase === 'result'">
-                · {{ step.stop ?? '—' }} · 入 {{ step.inputTokens ?? '—' }} / 出 {{ step.outputTokens ?? '—' }}
+                · {{ step.stop ?? '—' }} · 本次 {{ step.task }} 入 {{ step.inputTokens ?? '—' }} / 出 {{ step.outputTokens ?? '—' }}
                 / 推理 {{ step.reasoningTokens ?? '—' }}
               </template>
             </span>
@@ -88,14 +91,16 @@ const results: Record<string, string> = {
 
 <style scoped>
 .debug-panel {
-  flex: none;
-  max-height: min(32%, 270px);
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 8px 14px;
   color: var(--ink-2);
   background: var(--bg-subtle);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 4px;
   font-size: 12px;
   line-height: 1.65;
   overflow-wrap: anywhere;

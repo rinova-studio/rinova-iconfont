@@ -41,7 +41,10 @@ type Result =
 
 function decode(text: string, metrics?: GenerationMetrics) {
   const body = markdownBody(text);
-  if (body !== undefined && metrics) metrics.encoding = 'markdown';
+  if (body !== undefined && metrics) {
+    metrics.encoding = 'markdown';
+    metrics.inspect?.input('markdown', text.length - body.length, body.length);
+  }
   const json = body === undefined ? parseObject(text, metrics) : { action: 'reply', reply: body };
   const parsed = aiActionSchema.safeParse(json);
   if (parsed.success) return parsed.data;

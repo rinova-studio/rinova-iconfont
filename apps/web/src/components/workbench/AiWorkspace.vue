@@ -1210,11 +1210,14 @@ async function save(action: 'save' | 'copy') {
       @restore="restore"
     >
       <template #diagnostics>
+        <button type="button" class="debug-toggle" :aria-pressed="debug" :aria-expanded="debug"
+          :aria-label="debug ? '关闭 Debug 并清空当前诊断' : '开启 Debug 查看后续模型公开输出原文'"
+          :title="debug ? '关闭并清空诊断及原文' : '从下一次请求开始记录公开输出原文'" @click="debug = !debug">
+          <span>Debug</span><span aria-hidden="true">{{ debug ? '×' : '›' }}</span>
+        </button>
         <AiDebugPanel v-if="debug" :logs="logs" />
       </template>
       <template #actions>
-        <button type="button" class="debug-toggle" :aria-pressed="debug"
-          :title="debug ? '关闭并清空当前诊断' : '从下次请求开始记录脱敏诊断'" @click="debug = !debug">Debug</button>
         <button
           v-if="!editing && active"
           class="minor"
