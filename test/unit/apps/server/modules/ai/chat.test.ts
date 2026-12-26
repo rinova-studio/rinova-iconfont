@@ -183,7 +183,7 @@ async function inspectTurn(text: string, extra: object = {}, debug = true, reaso
   };
 }
 
-it.each(['业界有哪些方案》', '业界有哪些方案？'])('QA07-08 对话历史封装，首行标记后保留 Markdown 正文 %s', async prompt => {
+it.each(['业界有哪些方案》', '业界有哪些方案？'])('QA07-08 历史原文不示范旧协议，兼容首行标记后保留 Markdown 正文 %s', async prompt => {
   const messages = [
     { role: 'user', content: '聊聊配色建议' },
     { role: 'assistant', content: '**对比度**\n- 蓝黄\n- 黑白\n需要小稿吗？请告诉我枚数。' },
@@ -193,7 +193,7 @@ it.each(['业界有哪些方案》', '业界有哪些方案？'])('QA07-08 对�
     { messages, prompt });
   expect(reply).toBe(markdown);
   expect(parts.at(-1).messageMetadata.mode).toBe('reply');
-  expect(JSON.parse(lastMessages[1]!.content)).toEqual({ action: 'reply', reply: messages[1]!.content });
+  expect(lastMessages[1]).toEqual(messages[1]);
   expect(lastMessages.at(-1)!.content).toContain(prompt);
   expect(steps.map(s => s.phase)).toEqual(['request', 'headers', 'first_text', 'parse', 'decision', 'result']);
   expect(steps.at(-1)).toMatchObject({ action: 'reply', encoding: 'markdown', stop: 'end_turn',

@@ -13,7 +13,7 @@ const calls = computed(() => props.row.requests.map(request => {
 const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
-const tasks = { summary: '历史摘要', chat: '意图与对话', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const tasks = { reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
 const limits = {
   idle: '有效进展空闲超时', total: '本次模型调用达到总等待上限',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',

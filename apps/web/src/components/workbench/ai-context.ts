@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { background, canvasPrompt, conversationPrompt, estimateMessage, modelHistory,
+import { background, canvasPrompt, conversationPrompt, estimateMessage,
   type AiChatMessage, type AiMemory, type AiUsage, type AiChoice, type AiRegionSelection, type AiView } from '@rinova/shared';
 
 export interface ConversationContext {
@@ -38,7 +38,7 @@ export function estimateContext(history: AiChatMessage[], memory: AiMemory, toke
   canvas?: { svg: string; view: AiView; selection?: AiRegionSelection }) {
   // 在副本上模拟发送时的滑窗，不提前推进会话的摘要范围。
   const snapshot = { memory };
-  const messages = modelHistory(recentMessages(history, snapshot))!;
+  const messages = recentMessages(history, snapshot);
   const mode = canvas ? canvas.selection ? 'region' : 'canvas' : 'create';
   const prompt = canvas ? canvasPrompt(canvas.svg, '', canvas.selection) : conversationPrompt('');
   const conversation = messages.reduce((sum, m) => sum + estimateMessage(m.content),

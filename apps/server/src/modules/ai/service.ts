@@ -1,7 +1,7 @@
 import { prepareContext } from './context.js';
 import { actionPrompt, resolveAction } from './model-action.js';
 import {
-  background, modelHistory, canvasPrompt, conversationPrompt, estimateMessage,
+  background, canvasPrompt, conversationPrompt, estimateMessage,
   ERROR_CODES,
   replacementQuestion,
   type AiDecision,
@@ -154,25 +154,25 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
 
 const TEST_ICON_SYSTEM_PROMPT = buildIconPrompt('test');
 
-function canvasInstructions(jsonOnly: boolean, region: boolean, chatOnly = false) {
+function canvasInstructions(region: boolean, chatOnly = false) {
   const instructions = chatOnly ? ['当前仅讨论，不修改画布。'] : [
     '只有当用户明确要求修改或为当前图标上色时，才在当前 SVG 基础上按要求修改：支持直接将单色图标改为多色或调整配色，严格保留用户未要求改变的轮廓、比例、内部形状以及透明背景（保留 fill="none"，不要添加背景底板）。',
   ];
   if (region) {
     instructions.push('修改图形时，选区之外的所有既有 SVG 元素、坐标和颜色必须原封不动保留，仅修改选区内的局部图形。');
   }
-  return actionPrompt(true, chatOnly, jsonOnly) + '\n' + instructions.join('\n') + (chatOnly ? '' : '\n' + buildIconPrompt('edit'));
+  return actionPrompt(true, chatOnly) + '\n' + instructions.join('\n') + (chatOnly ? '' : '\n' + buildIconPrompt('edit'));
 }
 
 // 只公开正常对话各模式的估算量，系统指令始终留在服务端。
-function instructionTokens(jsonOnly: boolean) {
+function instructionTokens() {
   return {
-    create: estimateMessage(actionPrompt(false, false, jsonOnly)),
-    discussion: estimateMessage(actionPrompt(false, true, jsonOnly)),
-    canvas: estimateMessage(canvasInstructions(jsonOnly, false)),
-    region: estimateMessage(canvasInstructions(jsonOnly, true)),
-    canvasDiscussion: estimateMessage(canvasInstructions(jsonOnly, false, true)),
-    regionDiscussion: estimateMessage(canvasInstructions(jsonOnly, true, true)),
+    create: estimateMessage(actionPrompt(false)),
+    discussion: estimateMessage(actionPrompt(false, true)),
+    canvas: estimateMessage(canvasInstructions(false)),
+    region: estimateMessage(canvasInstructions(true)),
+    canvasDiscussion: estimateMessage(canvasInstructions(false, true)),
+    regionDiscussion: estimateMessage(canvasInstructions(true, true)),
   };
 }
 
@@ -183,10 +183,9 @@ export function createAiService(deps: AiServiceDeps): AiService {
     ...catalog,
     getPublicStatus() {
       const status = catalog.getPublicStatus();
-      const standard = instructionTokens(false);
-      const jsonOnly = instructionTokens(true);
+      const counts = instructionTokens();
       return { ...status, models: status.models?.map(m => ({
-        ...m, instructionTokens: m.provider === 'ollama' ? jsonOnly : standard,
+        ...m, instructionTokens: counts,
       })) };
     },
     async generateCandidates(
@@ -227,7 +226,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         provider: stored.provider,
         baseUrl: stored.baseUrl,
         model: stored.model,
-        messages: modelHistory(input.messages),
+        messages: input.messages,
         reasoningEffort: input.reasoningEffort,
       };
       const userPromptParts = input.answer
@@ -252,7 +251,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
         target = input.count;
       } else {
         const decisionRequest = await prepareContext(input, {
-          ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly, stored.provider === 'ollama'),
+          ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly),
           userPrompt: conversationPrompt(input.prompt, input.answer),
         }, fetchFn, emit);
         const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined);
@@ -500,10 +499,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
         baseUrl: stored.baseUrl,
         model: stored.model,
         apiKey,
-        messages: modelHistory(input.messages),
+        messages: input.messages,
         signal,
         reasoningEffort: input.reasoningEffort,
-        systemPrompt: canvasInstructions(stored.provider === 'ollama', 'selection' in input, !!input.chatOnly),
+        systemPrompt: canvasInstructions('selection' in input, !!input.chatOnly),
         userPrompt,
       };
 

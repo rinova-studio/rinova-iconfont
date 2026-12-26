@@ -129,3 +129,11 @@
 - apps/web/src/components/workbench/{AiConversation.vue,ai-context.ts} 将样式绑定到原生子节点，宽度最多 318px，避开整个输入框。精确值与来源移入悬停提示，摘要或原话存在才有入口。K、M 简写，极低非零占比显示不足 1%，剩余遇舍入相同显示总量减已用。
 - 自检结果：test/unit/apps/web/components/workbench/{AiConversation,ai-context}.test.ts 增量 2 文件 17 项通过，pnpm typecheck、pnpm build 通过，最终去掉多余说明后重跑 17 项和 Web 构建通过。核对差异，保留 Vite 体积提示，按差异分离同文件中尚未提交的协议变更。
 - 待验证｜独立测试复核实际 Portal、深浅色、小屏碰撞、浮窗开关和快捷建议。未操作真机、未跑 E2E、未推送。
+
+## 2026-12-26 11:56 QA07-08 独立正文调用
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 明确解除 2/2 暂停并指定协议分离。核对第十、十一轮与 J1–J3、K1–K4。第十一轮 #15 正常结束，公开 JSON 字符串内 fill 属性未转义，第 707–708 片交界、偏移 1261 失败。旧提示同时提供两种格式，历史反复示范带正文的动作。无法据此断定上游原始传输。
+- apps/server/src/diagnostics.ts、modules/ai/{budget,debug-output,model-action,output-format,provider,public-reply,service}.ts 与 packages/shared/src/{ai-context,ai-debug,ai-intent}.ts。历史按角色保留原文，正常聊天动作只要求 respond，严格通过才单独调用同模型原生正文。正文不走 JSON、执行、重判或出图路径，保留结束帧、保护、预算、停止和前缀检查。Ollama 仅正文移除强制 JSON。旧合法回复及限定恢复兼容，不增加引号修补或自动重试。普通聊天通常两次调用，增加等待与输入成本。
+- apps/web/src/components/workbench/{AiDebugEvidence.vue,AiDebugOutput.vue,AiDebugPanel.vue,ai-context.ts} 同步原文历史估算，Debug 区分判断、正文、复核、生成和摘要。同步 docs/{架构设计,接口契约}.md 及本期开发任务，核对差异和链接。
+- 自检结果：test/unit/apps/server/modules/ai/{chat,model-action,round-eight,sdk}.test.ts 增补空画布、画布及选区、多轮、跨片引号、尾随换行、JSON 示例、禁止正文动作、混合判断拒绝、预算中止及 SDK 原生流与非流式路径。pnpm test 增量 14 文件 457 项通过，pnpm typecheck 与 pnpm build 通过。Fastify 弃用及 Vite 大包提示保留。未请求真实模型、未跑 E2E、未推送、未归档。
+- 待验证｜交独立测试按开发任务复验。真实模型可能偏离短动作协议，旧格式仍可能失败。核对首次交付、延迟、安全拒绝和手动恢复，开发自检不替代验收。独立测试未提交记录及其他里程碑改动未纳入。

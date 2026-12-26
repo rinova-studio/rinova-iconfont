@@ -14,7 +14,9 @@ const requests: AiChatMessage[][] = [];
 const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
   const { messages } = JSON.parse(String(init.body));
   requests.push(messages);
-  const content = messages[0].content.startsWith('RINOVA_VERIFY_V1')
+  const content = messages[0].content.startsWith('RINOVA_REPLY_V1')
+    ? '可以用 fill="currentColor"。\n保持透明。'
+    : messages[0].content.startsWith('RINOVA_VERIFY_V1')
     ? typeof verification === 'string' ? verification : JSON.stringify(verification)
     : messages[0].content.startsWith('RINOVA_ACTION_V1')
     ? typeof plan === 'string' ? plan : JSON.stringify(plan)
@@ -46,9 +48,6 @@ const metrics = (): GenerationMetrics => ({
 const agreed = (count: number) => ({ count, quantity: 'explicit_candidates' as const, currentUserConfirmed: true });
 const confirmed = (count: number): AiAction => ({ action: 'generate', ...agreed(count) });
 
-const structured = (messages: AiChatMessage[]) => messages.map(m => m.role === 'assistant'
-  ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
-
 async function run(input: AiGenerateInput, action: AiAction | string, review?: object | string) {
   verification = review ?? (typeof action === 'object' && action.action === 'generate' && action.count
     ? agreed(action.count) : { quantity: 'unspecified', currentUserConfirmed: false, count: null });
@@ -70,7 +69,7 @@ async function run(input: AiGenerateInput, action: AiAction | string, review?: o
       expect(messages).toHaveLength(2);
       if (input.messages) expect(messages[1]!.content).toContain(JSON.stringify(input.messages));
       expect(messages[1]!.content).not.toContain('"action":"reply"');
-    } else if (input.messages) expect(messages.slice(1, -1)).toEqual(structured(input.messages));
+    } else if (input.messages) expect(messages.slice(1, -1)).toEqual(input.messages);
   }
   expect(requests).toHaveLength(stats.modelCalls!);
   return { result, stats };
@@ -150,7 +149,7 @@ it.each(['把单色图标改为三色', '把圆章改成深橙色，房子不动
     const messages: AiChatMessage[] = [...site, { role: 'assistant', content: '现在上色吗？' }];
     expect(await service.editRegion({ prompt, svg: icon(2).svg, messages }, undefined, undefined, stats))
       .toMatchObject({ mode: 'edit', summary: '修改预览' });
-    expect(requests.at(-1)!.slice(1, -1)).toEqual(structured(messages));
+    expect(requests.at(-1)!.slice(1, -1)).toEqual(messages);
     expect(requests.at(-1)!.at(-1)!.content).toContain(prompt);
     expect(stats).toMatchObject({ generationCalls: 0, requested: 1, modelCalls: 1 });
   },
@@ -272,4 +271,13 @@ it('首次或复核缺确认、枚数冲突与复核格式异常都禁止执行'
     await expect(run(input, confirmed(2), invalid)).rejects.toMatchObject({ reason: 'format' });
     expect(requests).toHaveLength(2);
   }
+});
+
+it('非流式 SDK 同样将正文当作纯文本，严格分开判断与编辑', async () => {
+  plan = { action: 'respond' };
+  requests.length = 0;
+  const result = await service.generateCandidates({ prompt: '举个例子', messages: history });
+  expect(result).toMatchObject({ mode: 'reply', reply: '可以用 fill="currentColor"。\n保持透明。', candidates: [] });
+  expect(requests).toHaveLength(2);
+  expect(requests[1]!.slice(1)).toEqual(requests[0]!.slice(1));
 });

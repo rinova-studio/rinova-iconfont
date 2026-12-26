@@ -46,7 +46,7 @@ export interface GenerationMetrics {
   terminal?: boolean;
   svgRule?: import('@rinova/shared').SvgRule;
   budget?: number;
-  task?: 'summary' | 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
+  task?: 'reply' | 'summary' | 'test' | 'generate' | 'edit' | 'chat' | 'recheck' | 'verify';
   estimatedInput?: number;
   estimatedBody?: number;
   estimatedReasoning?: number;

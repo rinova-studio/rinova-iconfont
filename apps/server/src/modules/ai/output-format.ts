@@ -63,7 +63,6 @@ export function parseObject(raw: string, metrics?: GenerationMetrics): unknown {
 }
 
 // 独立的正文帧避免长段 Markdown 在 JSON 字符串中二次转义。只允许公开回复。
-export const markdownHeader = '{"action":"reply","format":"markdown"}';
 export function markdownBody(raw: string): string | undefined {
   const newline = raw.indexOf('\n');
   if (newline < 0 || newline > 128) return;

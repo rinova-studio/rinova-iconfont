@@ -324,6 +324,24 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       expect(JSON.stringify(result.events)).not.toContain('PRIVATE');
     }
     expect(calls).toHaveLength(countBeforeReview);
+
+    action = { action: 'respond' };
+    output = text('配色可以先从属性 fill="') + text('currentColor" 入手。\n保留主题色。') + end;
+    const native = await send('业界有哪些方案》', { debug: true, debugOutput: true }, 'chat', history);
+    expect(native.session.error).toBeUndefined();
+    expect(native.session.lastMessage?.metadata?.mode).toBe('reply');
+    expect(native.session.lastMessage?.parts).toContainEqual(expect.objectContaining({
+      type: 'text', text: '配色可以先从属性 fill="currentColor" 入手。\n保留主题色。',
+    }));
+    const raw = native.events.flatMap(e => e.type === 'debug-output' ? [e.output] : []);
+    expect(raw.map(o => o.task)).toEqual(['chat', 'reply']);
+    expect(raw[1]).toMatchObject({ state: 'available', input: { kind: 'text' } });
+    expect(native.events.some(e => e.type === 'candidate' || e.type === 'proposal')).toBe(false);
+
+    output = text('部分回复') + frame({ choices: [{ finish_reason: 'length' }] });
+    const interrupted = await send('再补充一下');
+    expect(interrupted.session.error?.message).toBe('output_limit');
+    expect(JSON.stringify(interrupted.session.lastMessage)).toContain('部分回复');
   } finally {
     sqlite.close();
     await app.close();
@@ -400,5 +418,17 @@ it('仅原生 OpenAI 流请求用量尾帧，结束原因之后的空 choices �
       });
     expect(body.stream_options).toEqual(provider === 'openai' ? { include_usage: true } : undefined);
     expect(metrics).toMatchObject({ inputTokens: 100, cacheRead: 75, noCache: 25 });
+  }
+});
+
+it('Ollama 动作使用 JSON，原生正文不强制 JSON', async () => {
+  for (const task of ['chat', 'reply'] as const) {
+    let body: { format?: string } | undefined;
+    await streamAiProvider({ ...base, provider: 'ollama', task, signal: new AbortController().signal },
+      vi.fn(), vi.fn(), async (_, init) => {
+        body = JSON.parse(String(init.body));
+        return new Response('{"message":{"content":"你好"},"done":true}\n');
+      });
+    expect(body?.format).toBe(task === 'chat' ? 'json' : undefined);
   }
 });

@@ -348,3 +348,57 @@ it('答数不二次压缩绑定历史，独立主题不携带早期摘要', asyn
   expect(answer.requests.map(m => m.task)).toEqual(['chat', 'verify', 'generate']);
   expect(JSON.stringify(sent)).not.toContain('被替换的旧话题');
 });
+
+const respond = { action: 'respond' };
+it.each(['chat', 'edit-icon', 'edit-region'])('QA07-08 %s 分离判断和正文，跨片属性引号、换行与多轮历史完整交付', async path => {
+  const messages = [
+    { role: 'user', content: '聊聊配色建议' },
+    { role: 'assistant', content: '**品牌色**\n可以用 fill="none"。' },
+    { role: 'user', content: '再说说单色' },
+    { role: 'assistant', content: '单色可以跟随主题。' },
+  ];
+  const body = '配色建议'.repeat(18) + '\n\nfill="currentColor"\n\n尾随正文\n```json\n{"color":"#009988"}\n```';
+  const r = await run([respond, body], { prompt: '业界有哪些方案》', messages,
+    ...(path !== 'chat' ? { svg: sun(4).svg } : {}),
+    ...(path === 'edit-region' ? { selection: { x: 1, y: 1, width: 12, height: 12 } } : {}) }, path);
+  expect(r.requests.map(q => q.task)).toEqual([path === 'chat' ? 'chat' : 'edit', 'reply']);
+  expect(sent[0]!.system).toContain('{"action":"respond"}');
+  expect(sent[0]!.system).not.toContain('{"action":"reply"');
+  expect(sent[1]!.system).toContain('RINOVA_REPLY_V1');
+  expect(sent[1]!.messages).toEqual(sent[0]!.messages);
+  expect(sent[1]!.messages.slice(0, -1)).toEqual(messages);
+  expect(r.outputs[1].chunks.join('')).toBe(body);
+  expect(r.outputs[1].input).toEqual({ kind: 'text', start: 0, end: body.length });
+  expect(r.steps.find(s => s.phase === 'decision')).toMatchObject({ action: 'respond', encoding: 'json' });
+  expect(r.steps.at(-1)).toMatchObject({ task: 'reply', encoding: 'text', modelCalls: 2, generationCalls: 0 });
+  const deltas = r.frames.filter(f => f.type === 'text-delta');
+  expect(deltas.length).toBeGreaterThan(1);
+  expect(deltas.map(f => f.delta).join('')).toBe(body);
+  expect(r.last.messageMetadata.mode).toBe('reply');
+  expect(r.response.body).not.toContain('RINOVA_REPLY_V1');
+});
+
+it.each(['{"action":"respond","count":2}', '{"action":"respond","action":"edit"}',
+  '{"action":"respond"}\n后续内容'])('QA07-08 不完整或混合的路由不发第二次请求 %#', async raw => {
+  const r = await run([raw]);
+  expect(r.last.errorText).toBe('format');
+  expect(r.outputs).toHaveLength(1);
+  expect(sent).toHaveLength(1);
+});
+
+it.each([JSON.stringify(plan), '```json\n{"action":"edit","svg":"test"}\n```', '<svg/>',
+  '<think>敏感内容</think>', 'RINOVA_REPLY_V1'])('QA07-08 正文不能执行动作或暴露保护内容 %#', async text => {
+  const r = await run([respond, text]);
+  expect(r.last.errorText).toBe('safety');
+  expect(r.steps.at(-1)).toMatchObject({ issue: 'unsafe_text', task: 'reply', generationCalls: 0 });
+  expect(r.frames.some(f => f.type === 'text-delta')).toBe(false);
+  expect(r.events.some(e => ['candidate', 'proposal', 'decision'].includes(e.type))).toBe(false);
+  expect(sent).toHaveLength(2);
+});
+
+it('QA07-08 正文耗尽输出预算保留判断，禁止重复请求', async () => {
+  const r = await run([respond, 'limit-without-text']);
+  expect(r.last.errorText).toBe('output_limit');
+  expect(r.steps.at(-1)).toMatchObject({ task: 'reply', modelCalls: 2, generationCalls: 0 });
+  expect(r.outputs[0].chunks.join('')).toBe(JSON.stringify(respond));
+});

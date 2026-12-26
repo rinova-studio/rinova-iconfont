@@ -10,7 +10,9 @@ watch(() => props.logs.map(row => row.sequence), ids => {
   if (!ids.includes(selected.value)) selected.value = 0;
 });
 const current = computed(() => props.logs.find(row => row.sequence === selected.value) ?? props.logs[0]);
-const summaryCalls = computed(() => current.value?.steps.filter(s => s.task === 'summary' && s.phase === 'request').length ?? 0);
+function calls(...tasks: AiDebugStep['task'][]) {
+  return current.value?.steps.filter(s => s.phase === 'request' && tasks.includes(s.task)).length ?? 0;
+}
 const last = computed(() => current.value?.steps.at(-1));
 const phases = {
   summary: '整理旧对话', request: '请求模型', headers: '收到响应头', first_text: '首段文本', parse: '解析完成帧',
@@ -65,7 +67,7 @@ function outcome(row: AiRequestLog) {
         </summary>
         <p>{{ current.model }} · {{ current.effort }} · {{ last?.protocol ?? '—' }} · HTTP {{ current.http || '—' }}</p>
         <p class="mono">{{ current.id }}</p>
-        <p>摘要 {{ summaryCalls }} · 判断 {{ last ? last.modelCalls - last.generationCalls - summaryCalls : '—' }} · 生成 {{ last?.generationCalls ?? '—' }}
+        <p>摘要 {{ calls('summary') }} · 判断 {{ calls('chat', 'edit', 'recheck') }} · 正文 {{ calls('reply') }} · 复核 {{ calls('verify') }} · 生成 {{ last?.generationCalls ?? '—' }}
           <template v-if="last?.task === 'edit'"> · {{ last.action === 'edit' ? (current.outcome === 'success' ? '提案通过' : '提案未确认通过') : '画布对话' }}</template>
           <template v-else> · 候选 {{ last?.accepted ?? '—' }}/{{ last?.requested ?? '—' }} · 拒收 {{ last?.rejected ?? '—' }}</template></p>
         <p v-if="last?.issue" class="issue">

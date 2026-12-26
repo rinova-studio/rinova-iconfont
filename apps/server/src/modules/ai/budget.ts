@@ -24,7 +24,7 @@ export function planBudget(req: AiCompletionRequest, config = process.env.RINOVA
   // 估算正文、结构收尾和推理分别占用的空间，保持模型配置可覆盖。
   const body = task === 'generate' ? 2048 * (req.generationCount ?? 1)
     : task === 'edit' ? Math.max(2048, Math.ceil(Buffer.byteLength(req.userPrompt) / 2))
-    : task === 'chat' || task === 'recheck' ? 1536 : task === 'verify' ? 256 : task === 'summary' ? 512 : 1024;
+    : task === 'reply' || task === 'chat' || task === 'recheck' ? 1536 : task === 'verify' ? 256 : task === 'summary' ? 512 : 1024;
   const effort = req.reasoningEffort ?? 'default';
   const reasoning = effort === 'off' ? 0 : limits?.reasoning ??
     ({ low: 1024, medium: 4096, high: 8192, default: /^MiniMax-M4$/i.test(req.model) ? 7936 : 1792 })[effort];

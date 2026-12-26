@@ -290,7 +290,7 @@ function chatRequest(req: AiCompletionRequest, stream: boolean, limit: number) {
     body = {
       model: req.model,
       stream,
-      format: 'json',
+      ...(req.task === 'reply' ? {} : { format: 'json' }),
       options: { num_predict: limit },
       messages: buildStandardMessages(req.systemPrompt, req.messages, req.userPrompt),
     };

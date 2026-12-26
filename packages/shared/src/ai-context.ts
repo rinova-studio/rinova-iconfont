@@ -1,4 +1,4 @@
-import type { AiChatMessage, AiRegionSelection } from './ai.js';
+import type { AiRegionSelection } from './ai.js';
 import { z } from 'zod';
 
 // 会话业务上下文不含调试原文。through 为已处理的完整问答数，保留的原话单独编号。
@@ -17,7 +17,7 @@ export const aiViewSchema = z.object({
 }).strict();
 export type AiView = z.infer<typeof aiViewSchema>;
 export const aiUsageSchema = z.object({
-  task: z.enum(['summary', 'chat', 'recheck', 'verify', 'generate', 'edit']),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'generate', 'edit']),
   call: n, estimatedInput: n, capacity: n.optional(), reserve: n,
   cacheRead: n.optional(), cacheWrite: n.optional(), noCache: n.optional(),
   input: n.optional(), output: n.optional(), terminal: z.boolean().optional(),
@@ -28,12 +28,6 @@ export type AiUsage = z.infer<typeof aiUsageSchema>;
 const encoder = new TextEncoder();
 export function estimateMessage(text: string) {
   return 6 + Math.ceil(encoder.encode(text).length / 2);
-}
-
-// 对话和编辑共用公开历史，避免裸 Markdown 被当作上游输出范例。
-export function modelHistory(messages?: AiChatMessage[]) {
-  return messages?.map(m => m.role === 'assistant'
-    ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
 }
 
 export function background(memory?: AiMemory, view?: AiView) {

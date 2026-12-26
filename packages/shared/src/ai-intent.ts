@@ -43,6 +43,7 @@ export const aiCountReviewSchema = z.object({
   currentUserConfirmed: z.boolean(),
 }).strict();
 export const aiActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('respond') }).strict(),
   z.object({ action: z.literal('reply'), ...discussion }).strict(),
   z.object({ action: z.literal('clarify'), ...discussion }).strict(),
   z.object({ action: z.literal('unsupported'), reply: reply.optional() }).strict(),

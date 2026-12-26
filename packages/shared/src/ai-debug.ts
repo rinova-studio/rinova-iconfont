@@ -6,7 +6,7 @@ const n = z.number().int().nonnegative();
 export const aiDebugStepSchema = z.object({
   at: n,
   phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'summary', 'result']),
-  task: z.enum(['summary', 'chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'edit', 'generate', 'test']).optional(),
   protocol: z.enum(['openai', 'openai-compatible', 'anthropic', 'ollama']).optional(),
   modelCalls: n, generationCalls: n, requested: n, accepted: n, rejected: n,
   estimatedInput: n.optional(), estimatedBody: n.optional(), estimatedReasoning: n.optional(),
@@ -27,9 +27,9 @@ export const aiDebugStepSchema = z.object({
   cacheRead: n.optional(), cacheWrite: n.optional(), noCache: n.optional(),
   inputTokens: n.optional(), outputTokens: n.optional(), reasoningTokens: n.optional(),
   stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'refusal', 'content_filter', 'other']).optional(),
-  action: z.enum(['reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
+  action: z.enum(['respond', 'reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
   quantity: aiQuantitySchema.optional(), count: n.max(4).optional(),
-  encoding: z.enum(['json', 'fenced_json', 'markdown']).optional(),
+  encoding: z.enum(['json', 'fenced_json', 'text', 'markdown']).optional(),
   issue: z.enum(['frame', 'empty', 'not_object', 'json_syntax', 'unclosed_fence', 'duplicate_key', 'schema',
     'unsafe_text', 'options', 'scope', 'count_evidence', 'count_disagreement', 'count_range', 'size', 'prefix',
     'candidate_shape', 'candidate_duplicate', 'svg_check', 'region', 'unchanged', 'network']).optional(),
@@ -41,7 +41,7 @@ export type AiDebugStep = z.infer<typeof aiDebugStepSchema>;
 // 与常规诊断分离，仅限当前显式请求公开输出的瞬时流。范围均以 UTF-16 代码单元计。
 const call = {
   call: n.min(1).max(5),
-  task: z.enum(['summary', 'chat', 'recheck', 'verify', 'generate', 'edit']),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'verify', 'generate', 'edit']),
 };
 export const aiDebugOutputSchema = z.discriminatedUnion('state', [
   z.object({ ...call, state: z.enum(['protected', 'oversize']) }).strict(),
@@ -49,7 +49,7 @@ export const aiDebugOutputSchema = z.discriminatedUnion('state', [
     ...call, state: z.literal('available'),
     chunks: z.array(z.string().min(1)).max(2097152),
     input: z.object({
-      kind: z.enum(['json', 'fenced_json', 'markdown', 'wrapper']),
+      kind: z.enum(['json', 'fenced_json', 'text', 'markdown', 'wrapper']),
       start: n, end: n,
     }).strict().optional(),
     position: n.optional(),
