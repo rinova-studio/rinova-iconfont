@@ -3,18 +3,25 @@ import type { CopyAnalyzeItemResult, IconSourceItem } from '@rinova/shared';
 export type AddIconModalKind = 'svg' | 'external' | 'cross' | 'custom';
 
 export interface AddIconMenuItem {
-  kind: AddIconModalKind;
+  kind: AddIconModalKind | 'ai';
   label: string;
-  icon: 'upload' | 'tiles' | 'folder' | 'archive';
+  icon: 'upload' | 'tiles' | 'folder' | 'archive' | 'sparkle';
   testId: string;
 }
 
-export const ADD_ICON_MENU_ITEMS: readonly AddIconMenuItem[] = [
+const ADD_ICON_MENU_ITEMS: readonly AddIconMenuItem[] = [
   { kind: 'svg', label: '导入 SVG', icon: 'upload', testId: 'add-menu-svg' },
   { kind: 'external', label: '外部图库', icon: 'tiles', testId: 'add-menu-external' },
   { kind: 'cross', label: '从其他项目导入', icon: 'folder', testId: 'add-menu-cross' },
   { kind: 'custom', label: '自定义图库', icon: 'archive', testId: 'add-menu-custom' },
-] as const;
+];
+
+// AI 创作进入整页工作区，不是弹窗，排在各导入来源之后。服务未启用时不列出。
+export function addIconMenuItems(aiEnabled: boolean): readonly AddIconMenuItem[] {
+  return aiEnabled
+    ? [...ADD_ICON_MENU_ITEMS, { kind: 'ai', label: 'AI 创作', icon: 'sparkle', testId: 'add-menu-ai' }]
+    : ADD_ICON_MENU_ITEMS;
+}
 
 export function pickSingleOrMulti(
   picked: string[],

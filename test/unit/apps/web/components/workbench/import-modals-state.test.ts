@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ADD_ICON_MENU_ITEMS,
+  addIconMenuItems,
   createCleanCrossSelectionState,
   formatSourceReplicaStatus,
   pickSingleOrMulti,
 } from '@src/web/components/workbench/import-modals-state';
 
 describe('import-modals-state', () => {
-  it('添加图标菜单严格只列四项且按顺序排列，不重复包含 AI 创作', () => {
-    expect(ADD_ICON_MENU_ITEMS.map((item) => item.kind)).toEqual([
-      'svg',
-      'external',
-      'cross',
-      'custom',
+  it('添加图标菜单依次列出四个导入来源，AI 创作排在最后', () => {
+    expect(addIconMenuItems(true).map(({ kind, label }) => [kind, label])).toEqual([
+      ['svg', '导入 SVG'],
+      ['external', '外部图库'],
+      ['cross', '从其他项目导入'],
+      ['custom', '自定义图库'],
+      ['ai', 'AI 创作'],
     ]);
-    expect(ADD_ICON_MENU_ITEMS.map((item) => item.label)).toEqual([
-      '导入 SVG',
-      '外部图库',
-      '从其他项目导入',
-      '自定义图库',
-    ]);
+  });
+
+  it('AI 服务未启用时菜单只有四个导入来源', () => {
+    expect(addIconMenuItems(false).map((item) => item.kind)).toEqual(['svg', 'external', 'cross', 'custom']);
   });
 
   it('默认单选模式点击切换单项，再次点击取消；多选模式累加并遵守上限', () => {

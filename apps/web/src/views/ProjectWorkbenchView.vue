@@ -42,7 +42,7 @@ import InlineBatchCopyBar, {
   type BatchCopySourceItem,
 } from '../components/workbench/InlineBatchCopyBar.vue';
 import {
-  ADD_ICON_MENU_ITEMS,
+  addIconMenuItems,
   type AddIconModalKind,
 } from '../components/workbench/import-modals-state';
 import PublishWizardModal from '../components/workbench/PublishWizardModal.vue';
@@ -62,6 +62,8 @@ import { canManageProjectArchive } from '../utils/project-admin';
 import { registerUnsavedGuard } from '../utils/unsaved-guard';
 
 type WorkbenchTab = 'draft' | 'versions' | 'settings';
+// 退出 AI 创作后，焦点回到进入时用的入口。
+type AiOpener = 'toolbar-ai' | 'add-menu' | 'inspector-ai';
 
 interface SavedDraftContext {
   activeGroupId: string;
@@ -72,7 +74,7 @@ interface SavedDraftContext {
   multiSelect: boolean;
   selectedIds: string[];
   scrollTop: number;
-  opener: 'toolbar-ai' | 'inspector-ai';
+  opener: AiOpener;
 }
 
 const auth = useAuthStore();
@@ -469,7 +471,7 @@ function guardStay(): void {
   pendingAction.value = null;
 }
 
-function snapshotDraftContext(opener: 'toolbar-ai' | 'inspector-ai'): void {
+function snapshotDraftContext(opener: AiOpener): void {
   savedDraftContext.value = {
     activeGroupId: activeGroupId.value,
     search: search.value,
@@ -483,10 +485,13 @@ function snapshotDraftContext(opener: 'toolbar-ai' | 'inspector-ai'): void {
   };
 }
 
-function openAiStudio(targetIcon: IconItem | null = null): void {
+function openAiStudio(
+  targetIcon: IconItem | null = null,
+  opener: AiOpener = targetIcon ? 'inspector-ai' : 'toolbar-ai',
+): void {
   addMenuOpen.value = false;
   runWithUnsavedGuard(() => {
-    snapshotDraftContext(targetIcon ? 'inspector-ai' : 'toolbar-ai');
+    snapshotDraftContext(opener);
     aiStudioTargetIcon.value = targetIcon;
     aiStudioOpen.value = true;
   });
@@ -533,6 +538,8 @@ async function closeAiStudio(reload = false): Promise<void> {
     document
       .querySelector<HTMLElement>('[data-testid="inspector-ai-adjust-btn"]')
       ?.focus({ preventScroll: true });
+  } else if (ctx?.opener === 'add-menu') {
+    addMenuAnchor.value?.focus({ preventScroll: true });
   } else {
     aiCreateBtnRef.value?.focus({ preventScroll: true });
   }
@@ -1431,7 +1438,7 @@ onBeforeUnmount(() => {
       </div>
     </NearPopover>
 
-    <!-- Nearby Non-Modal 4-Item Add Icon Menu (excludes AI Creation!) -->
+    <!-- Nearby Non-Modal Add Icon Menu -->
     <NearPopover
       :open="addMenuOpen"
       :anchor-el="addMenuAnchor"
@@ -1443,13 +1450,13 @@ onBeforeUnmount(() => {
     >
       <div class="pop-head">添加图标</div>
       <button
-        v-for="item in ADD_ICON_MENU_ITEMS"
+        v-for="item in addIconMenuItems(aiEnabled)"
         :key="item.kind"
         type="button"
         class="pop-item add-menu-item"
         role="menuitem"
         :data-testid="item.testId"
-        @click="openAddModal(item.kind)"
+        @click="item.kind === 'ai' ? openAiStudio(null, 'add-menu') : openAddModal(item.kind)"
       >
         <span class="add-menu-label">
           <AppIcon :name="item.icon" :size="15" />
