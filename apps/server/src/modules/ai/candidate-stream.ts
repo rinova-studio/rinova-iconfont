@@ -6,17 +6,11 @@ import {
   type RawAiCandidate,
 } from './validator.js';
 
-export interface CandidateStreamOptions {
-  allowCandidates?: boolean;
-}
-
 export function candidateStream(
   count: number,
   emit: (event: AiGenerationEvent) => void,
   accept: (raw: RawAiCandidate) => boolean | void,
-  options: CandidateStreamOptions = {},
 ) {
-  const allowCandidates = options.allowCandidates !== false;
   let text = '';
   let depth = 0;
   let quoted = false;
@@ -52,7 +46,6 @@ export function candidateStream(
   }
 
   function publish(parsed: ParsedAiTurn) {
-    if (!allowCandidates || parsed.mode === 'reply') return;
     for (const raw of parsed.candidates.slice(inspected, 32)) {
       if (delivered >= count) break;
       inspected++;
@@ -87,25 +80,23 @@ export function candidateStream(
         if (
           depth === 1 &&
           i < 128 &&
-          /^\s*(?:```(?:json)?\s*)?\{\s*"concept"\s*:\s*$/i.test(text.slice(0, i))
+          /^\s*\{\s*"concept"\s*:\s*$/i.test(text.slice(0, i))
         ) {
           conceptStart = i;
         }
       } else if (c === '{' || c === '[') {
         if (
-          allowCandidates &&
           c === '[' &&
           depth === 1 &&
           !receivingCandidates &&
           /"candidates"\s*:\s*$/.test(text.slice(Math.max(0, i - 64), i))
         ) {
           // 只对已声明生成或旧版以构思/候选开头的结构逐枚推送。其余顺序等完整判定。
-          const prefix = text.slice(0, i).trimStart().replace(/^```(?:json)?\s*/i, '');
+          const prefix = text.slice(0, i).trimStart();
           try {
             const head = JSON.parse(prefix + '[]}');
-            const kind = head.action ?? head.mode ?? head.type;
-            receivingCandidates = kind === 'generate' ||
-              (kind == null && Object.keys(head).every(key => key === 'concept' || key === 'candidates'));
+            receivingCandidates = (!('action' in head) || head.action === 'generate') &&
+              Object.keys(head).every(key => ['action', 'reply', 'concept', 'candidates'].includes(key));
             if (receivingCandidates) emit({ type: 'candidates' });
           } catch {
             // 由 finish 统一判定格式。
@@ -115,9 +106,9 @@ export function candidateStream(
       } else if (c === '}' || c === ']') {
         depth--;
         if (receivingCandidates && c === '}' && depth === 2 && delivered < count && ++boundaries <= 32) {
-          const prefix = text.slice(0, i + 1).trimStart().replace(/^```(?:json)?\s*/i, '');
+          const prefix = text.slice(0, i + 1).trimStart();
           const partial = parseAiTurnFromModelOutput(prefix + ']}');
-          if (partial?.mode === 'generate') publish(partial);
+          if (partial) publish(partial);
         }
       }
     }
@@ -127,7 +118,7 @@ export function candidateStream(
   function finish() {
     // 回复只能来自正常结束、完整解析的一轮，不能直接向下游转发上游字符串前缀。
     turn = parseAiTurnFromModelOutput(text);
-    if (!turn || (turn.mode === 'reply' && delivered)) throw new AiStreamInterrupted('format');
+    if (!turn) throw new AiStreamInterrupted('format');
     publish(turn);
     return delivered;
   }

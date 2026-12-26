@@ -11,6 +11,8 @@ import {
   revise,
   previewEdit,
   resolvePreview,
+  versionFeature,
+  revisionTitle,
   restoreVersion,
   atLatest,
   conversationScroll,
@@ -239,4 +241,22 @@ it('待确认图形可以接着讨论和修改，接受时只提交最终预览�
   resolvePreview(w, discarded, false);
   expect(render(w.current)).toContain('r="5"');
   expect(w.versions).toHaveLength(2);
+});
+
+it('连续预览仅在接受后切换说明与配色，放弃及恢复按实际版本显示', () => {
+  const svg = '<svg viewBox="0 0 24 24"><path fill="#2563EB" d="M2 14Q12 0 22 14Z"/><circle fill="#FACC15" cx="12" cy="19" r="2"/></svg>';
+  const w = workspace({ ...item, svg, name: '蓝雨伞', feature: '蓝伞黄雨' });
+  const purple = previewEdit(w, svg.replace('#2563EB', '#8233CC'), '改伞', '紫色伞面');
+  const pink = previewEdit(w, purple.svg.replace('#FACC15', '#FF4477'), '再改雨', '粉色雨滴', undefined, undefined, purple);
+  expect(versionFeature(w)).toBe('蓝伞黄雨');
+  resolvePreview(w, pink, true);
+  expect(revisionTitle(w.versions[1]!)).toBe('紫色伞面 · 粉色雨滴');
+  expect(versionFeature(w)).toBe('当前配色 #8233CC · #FF4477');
+  resolvePreview(w, previewEdit(w, svg, '改回去', '蓝伞'), false);
+  expect(versionFeature(w)).toBe('当前配色 #8233CC · #FF4477');
+  restoreVersion(w, 1);
+  expect(versionFeature(w)).toBe('蓝伞黄雨');
+  restoreVersion(w, 2);
+  expect(w.current.svg).toBe(pink.svg);
+  expect(versionFeature(w)).not.toContain('蓝');
 });

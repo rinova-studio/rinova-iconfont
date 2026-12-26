@@ -8,7 +8,6 @@ import type {
   AiRegionSelection,
   AiStatusResponse,
 } from '@rinova/shared';
-import { countAnswer, creationIntent, editIntent, isCountRange } from '@rinova/shared';
 import { beginTrace, record, type Outcome } from '../../api/diagnostics';
 import { aiApi, createAiChat, generationErrors, messageText } from '../../api/ai';
 import { ApiError, failureKind } from '../../api/client';
@@ -20,6 +19,8 @@ export type AiRequest =
   | {
       kind: 'create';
       count?: number;
+      command?: 'choose-count' | 'recover' | 'replace';
+      replacePending?: boolean;
       answer?: string;
       retained?: string[];
       chatOnly?: boolean;
@@ -145,17 +146,25 @@ export function useAiRequest(
     error.value = message.value = '';
     chat.value = undefined;
   }
-  async function submit(input: AiRequest) {
+  async function submit(input: AiRequest, choice?: number) {
     const previous = model.value;
     if (active || loading.value || !previous) return;
     const question = input.kind === 'create' && input.retained ? undefined : decision.value;
-    const answer = countAnswer(input.prompt);
-    if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create' &&
-        (answer !== undefined || isCountRange(input.prompt))) {
-      input = { ...question.request, answer: input.prompt, count: undefined };
-    } else if (question?.kind === 'discussion' && (question.options.includes(input.prompt) ||
-        (!creationIntent(input.prompt, input.messages) && !editIntent(input.prompt, input.messages)))) {
-      input = { ...input, chatOnly: true };
+    if (choice !== undefined) {
+      if (!question || question.options[choice] !== input.prompt || question.request.kind !== input.kind) return;
+      if (question.kind === 'discussion') {
+        input = { ...input, chatOnly: true };
+      } else if (question.request.kind === 'create') {
+        if (question.kind === 'replace') {
+          if (choice !== 0) return clearQuestion();
+          input = { ...question.request, command: 'replace', count: question.count, replacePending: false };
+        } else {
+          input = { ...question.request, command: 'choose-count', count: choice + 1 };
+        }
+      } else return;
+    } else if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create') {
+      input = { ...question.request, command: undefined, count: undefined,
+        answer: input.prompt, messages: input.messages ?? question.request.messages };
     }
     clearQuestion();
     const token = (active = new AbortController());
@@ -186,7 +195,7 @@ export function useAiRequest(
       if (!target || request.kind !== 'create') return;
       const missing = target - retained.length;
       progress.value = `已完成 ${retained.length}/${target}，还缺 ${missing} 枚`;
-      recovery.value = missing ? { ...request, count: target, retained: [...retained] } : undefined;
+      recovery.value = missing ? { ...request, command: 'recover', replacePending: false, count: target, retained: [...retained] } : undefined;
     }
     try {
       const next = await aiApi.getStatus(signal);
@@ -194,19 +203,16 @@ export function useAiRequest(
       update(next, previous);
       phase.value = '正在发送请求';
       const { kind, messages, prompt, ...body } = input;
-      const natural = input.kind === 'create' && !input.chatOnly
-        ? (input.answer ? countAnswer(input.answer) : creationIntent(prompt, messages)?.count ?? input.count)
-        : undefined;
-      const count = natural && natural >= 1 && natural <= 4 ? natural : undefined;
       const path = input.kind === 'patch' ? (input.selection ? '/api/ai/edit-region' : '/api/ai/edit-icon')
-        : count ? '/api/ai/generate' : '/api/ai/chat';
+        : input.command ? '/api/ai/generate' : '/api/ai/chat';
       const session = createAiChat(path, messages ?? [], trace, event => {
         if (active !== token) return;
         switch (event.type) {
           case 'started':
-            phase.value = '请求已受理';
-            if (event.target && (kind !== 'create' || event.target !== count)) throw new Error('format');
-            target = event.target ?? count ?? 0;
+            if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
+                (request.command && request.count !== event.target)))) throw new Error('format');
+            target = event.target ?? 0;
+            phase.value = target ? '正在生成候选' : '正在理解请求';
             updateProgress();
             record(stage, 'started', trace, counts);
             break;
@@ -223,15 +229,20 @@ export function useAiRequest(
           case 'rejected': counts.rejected++; break;
           case 'reasoning': reasoning = event.text; phase.value = '正在接收公开摘要'; break;
           case 'proposal':
-            if (kind !== 'patch' || proposal || input.chatOnly) throw new Error('format');
+            if (kind !== 'patch' || proposal || options || input.chatOnly) throw new Error('format');
             proposal = event;
             break;
-          case 'decision': options = event.decision; break;
+          case 'decision':
+            if (options || proposal || target || (event.decision.kind !== 'discussion' &&
+              (request.kind !== 'create' || request.chatOnly ||
+                (event.decision.kind === 'replace' && !request.replacePending)))) throw new Error('format');
+            options = event.decision;
+            break;
         }
         receive(event);
       });
       const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
-        body: { ...body, modelKey: previous.key, ...(count ? { count } : {}),
+        body: { ...body, modelKey: previous.key,
           ...(reasoningEffort ? { reasoningEffort } : {}) },
       });
       chat.value = session;
@@ -259,6 +270,7 @@ export function useAiRequest(
       outcome = e instanceof ApiError ? failureKind(e, signal) : code;
       error.value = e instanceof ApiError || !chat.value ? formatErrorMessage(e)
         : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
+        : code === 'incomplete' && target && !retained.length ? '本轮尚未收到有效候选，可重试补齐。'
         : generationErrors[code];
       if (input.kind === 'patch') message.value = '原图已保留。';
       if (liveText.value && !target) message.value = '正文未完成，无法可靠续接，可重新生成回复。';

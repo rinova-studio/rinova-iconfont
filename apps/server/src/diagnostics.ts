@@ -22,6 +22,8 @@ export interface GenerationMetrics {
   retained?: number;
   outputTokens?: number;
   upstreamStatus?: number;
+  modelCalls?: number;
+  generationCalls?: number;
   requested: number;
   accepted: number;
   rejected: number;
@@ -76,6 +78,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
         time: new Date().toISOString(), requestId: request.id, stage, result,
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
+        modelCalls: m.modelCalls, generationCalls: m.generationCalls,
         task: m.task, estimatedInput: m.estimatedInput, estimatedBody: m.estimatedBody,
         estimatedReasoning: m.estimatedReasoning, sharedBudget: m.sharedBudget,
         contextLimit: m.contextLimit, outputLimit: m.outputLimit, retained: m.retained,

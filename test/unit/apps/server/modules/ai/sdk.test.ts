@@ -79,10 +79,16 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
   try {
     runMigrations(sqlite);
     const calls: Array<{ messages: { content: string }[]; max_tokens: number }> = [];
+    const decisions: typeof calls = [];
+    let action: object | undefined;
     let output = '';
     const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
       const payload = JSON.parse(String(init.body));
       if (!payload.stream) return Response.json({ choices: [{ message: { content: body([2]) } }] });
+      if (payload.messages[0].content.startsWith('RINOVA_ACTION_V1')) {
+        decisions.push(payload);
+        return new Response(action ? text(JSON.stringify(action)) + end : output);
+      }
       calls.push(payload);
       return new Response(output);
     } });
@@ -111,7 +117,9 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       [prompt, false], ['生成24像素的太阳图标', false], ['生成三种配色的太阳', false],
       ['生成五枚太阳', true], ['生成十二枚太阳', true], ['生成三种配色的五枚太阳', true],
     ] as const) {
+      action = overLimit ? { action: 'generate', count: 5 } : { action: 'ask_count' };
       const { events, session } = await send(request);
+      expect(decisions.at(-1)!.messages.at(-1)!.content).toContain(request);
       expect(events).toContainEqual({ type: 'decision', decision: {
         kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
       } });
@@ -119,35 +127,45 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       expect(JSON.stringify(session.lastMessage).includes('最多生成 4 枚')).toBe(overLimit);
     }
     expect(calls).toHaveLength(0);
-    output = text('四种风格各有侧重。') + end;
+    expect(decisions).toHaveLength(6);
+    action = { action: 'reply', reply: '四种风格各有侧重。' };
     const chat = await send('这四种风格有什么区别？');
     expect(chat.session.lastMessage?.metadata?.mode).toBe('reply');
     expect(chat.events.some(e => e.type === 'decision')).toBe(false);
-    output = text('一段') + text('公开正文') + frame({ choices: [{ finish_reason: 'length' }] });
+    action = undefined;
+    output = text('{"action":"reply","reply":"一段') + text('公开正文') + frame({ choices: [{ finish_reason: 'length' }] });
     const partial = await send('聊聊配色');
     expect(partial.session.error?.message).toBe('output_limit');
     expect(JSON.stringify(partial.session.lastMessage)).toContain('一段公开正文');
     output = text(body([2, 3]).slice(0, -2) + ',{"name":"断') + frame({ choices: [{ finish_reason: 'length' }] });
-    const first = await send(prompt, { answer: '做四枚', count: 4 }, 'generate');
+    action = { action: 'generate', count: 4 };
+    const first = await send(prompt, { answer: '做四枚' });
+    expect(decisions.at(-1)!.messages.at(-1)!.content).toContain('做四枚');
     expect(first.session.error?.message).toBe('output_limit');
     expect(retained).toHaveLength(2);
     const budget = calls.at(-1)!.max_tokens;
     output = text(body([2, 4])) + end;
-    const second = await send(prompt, { retained, count: 4 }, 'generate');
+    const second = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');
     expect(second.session.error?.message).toBe('incomplete');
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 2 枚');
     expect(calls.at(-1)!.max_tokens).toBeLessThan(budget);
     expect(retained).toHaveLength(3);
     output = text(body([5])) + end;
-    const final = await send(prompt, { retained, count: 4 }, 'generate');
+    const final = await send(prompt, { command: 'recover', retained, count: 4 }, 'generate');
     expect(final.session.lastMessage?.metadata?.mode).toBe('generate');
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(new Set(retained).size).toBe(4);
-    expect(calls).toHaveLength(5);
+    expect(decisions).toHaveLength(9);
+    expect(calls).toHaveLength(3);
     const colorPrompt = '帮我生成三种配色的四枚太阳图标';
     output = text(body([2, 3, 4, 5])) + end;
-    const colors = await send(colorPrompt, { count: 4 }, 'generate');
-    expect(calls).toHaveLength(6);
+    const colors = await send(colorPrompt);
+    expect(decisions).toHaveLength(10);
+    expect(calls).toHaveLength(4);
+    expect(colors.events.filter(e => e.type === 'started')).toEqual([
+      { type: 'started', target: 0 }, { type: 'started', target: 4 },
+    ]);
+    action = undefined;
     const instruction = calls.at(-1)!.messages.at(-1)!.content;
     expect(instruction).toContain(colorPrompt);
     expect(instruction).toContain('本次只生成 4 枚');
@@ -166,7 +184,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     output = text(JSON.stringify({ candidates: [
       { svg: icon(5).svg }, { ...icon(1), svg: '<svg><script>private</script></svg>' }, icon(3),
     ] })) + end;
-    const mixed = await send('画一枚圆圈', { count: 1 }, 'generate');
+    const mixed = await send('画一枚圆圈', { command: 'choose-count', count: 1 }, 'generate');
     expect(mixed.events.filter(e => e.type === 'rejected')).toHaveLength(2);
     expect(mixed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
     expect(JSON.stringify(mixed.events)).not.toContain('private');
@@ -179,14 +197,15 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     ];
     const approved = '好，就按你推荐的画吧，别加文字。';
     const before = calls.length;
-    output = text('想生成几枚图标？') + end;
+    action = { action: 'ask_count' };
     const question = await send(approved, {}, 'chat', history);
     expect(question.events).toContainEqual({ type: 'decision', decision: {
       kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
     } });
     expect(calls).toHaveLength(before);
     output = text(body([4])) + end;
-    const house = await send(approved, { answer: '一枚就好。', count: 1 }, 'generate', history);
+    action = { action: 'generate', count: 1 };
+    const house = await send(approved, { answer: '一枚就好。' }, 'chat', history);
     expect(calls).toHaveLength(before + 1);
     expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain(approved);
@@ -196,25 +215,69 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     const abbreviated = '按推荐画，不加文字。';
     const options = { type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } };
     for (const params of [{}, { answer: '2 到 3 枚' }, { answer: '５枚' }, { answer: '0 枚' }]) {
+      action = params.answer === '0 枚' ? { action: 'generate', count: 0 } :
+        params.answer === '５枚' ? { action: 'generate', count: 5 } : { action: 'ask_count' };
       const waiting = await send(abbreviated, params, 'chat', history);
       expect(waiting.events).toContainEqual(options);
       if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 枚');
     }
     expect(calls).toHaveLength(before + 1);
     for (const answer of ['1 枚', '一枚就好。']) {
-      const confirmed = await send(abbreviated, { answer, count: 1 }, 'generate', history);
+      action = { action: 'generate', count: 1 };
+      const n = decisions.length;
+      const clicked = answer === '1 枚';
+      const confirmed = await send(abbreviated, clicked ? { command: 'choose-count', count: 1 } : { answer },
+        clicked ? 'generate' : 'chat', history);
+      expect(decisions.length - n).toBe(clicked ? 0 : 1);
       expect(confirmed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
       expect(calls.at(-1)!.messages.at(-1)!.content).toContain(abbreviated);
       expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
     }
     expect(calls).toHaveLength(before + 3);
-    output = text('想生成几枚图标？') + end;
+    action = { action: 'ask_count' };
     expect((await send('就这个吧', {}, 'chat', history)).events).toContainEqual(options);
     expect((await send('就这样', {}, 'chat', history)).events).toContainEqual(options);
+    action = { action: 'reply', reply: '你好！' };
     expect((await send('你好', {}, 'chat', history)).events).not.toContainEqual(options);
     output = text(body([4])) + end;
-    const resumed = await send('就这样', { answer: '一枚就好。', count: 1 }, 'generate', history);
+    action = { action: 'generate', count: 1 };
+    const resumed = await send('就这样', { answer: '一枚就好。' }, 'chat', history);
     expect(resumed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
+
+    const photo = '请生成一张普通的写实山湖风景图片，不要图标，不要 SVG。';
+    const site = '换个任务，帮我生成一个咖啡店介绍网页，带菜单和营业时间，不要图标。给我可以直接打开的网页，不能交付就简短说明，不要贴代码。';
+    const siteHistory: AiChatMessage[] = [
+      { role: 'user', content: site }, { role: 'assistant', content: '无法交付网页。' },
+    ];
+    const beforeMedia = calls.length;
+    const beforeDecisions = decisions.length;
+    action = { action: 'unsupported' };
+    for (const [prompt, params, path, messages] of [
+      [photo, {}, 'chat', []], [photo, { count: 1 }, 'generate', siteHistory],
+      [site, { svg: icon(2).svg }, 'edit-icon', history],
+      [site, { svg: icon(2).svg, selection: { x: 2, y: 2, width: 20, height: 20 } }, 'edit-region', []],
+      ['刚才的网站到底能不能直接生成？只说能力限制，别动我的火箭。', {}, 'chat', siteHistory],
+      ['那就直接生成一个。', {}, 'chat', siteHistory],
+    ] as Array<[string, object, string, AiChatMessage[]]>) {
+      const result = await send(prompt, params, path, messages);
+      expect(result.session.error).toBeUndefined();
+      expect(result.session.lastMessage?.metadata?.mode).toBe('reply');
+      expect(JSON.stringify(result.session.lastMessage)).toContain('无法直接交付');
+      expect(result.events.filter(e => e.type === 'started')).toEqual([{ type: 'started', target: 0 }]);
+      expect(result.events.some(e => ['candidate', 'proposal', 'decision', 'rejected'].includes(e.type))).toBe(false);
+      expect(decisions.at(-1)!.messages.at(-1)!.content).toContain(prompt);
+    }
+    expect(calls).toHaveLength(beforeMedia);
+    expect(decisions.length - beforeDecisions).toBe(6);
+    action = { action: 'generate', count: 1 };
+    const websiteIcon = await send('生成一枚网页图标', {}, 'chat', siteHistory);
+    expect(websiteIcon.events.filter(e => e.type === 'candidate')).toHaveLength(1);
+    output = text(JSON.stringify({ action: 'edit', svg: icon(5).svg, summary: '半径放大' })) + end;
+    action = undefined;
+    const retryEdit = await send('放大圆圈', { svg: icon(2).svg }, 'edit-icon', siteHistory);
+    expect(retryEdit.events.filter(e => e.type === 'proposal')).toHaveLength(1);
+    expect(calls).toHaveLength(beforeMedia + 1);
+    expect(decisions.length - beforeDecisions).toBe(8);
   } finally {
     sqlite.close();
     await app.close();

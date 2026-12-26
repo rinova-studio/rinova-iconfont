@@ -50,3 +50,14 @@
 - 自检结果：`pnpm test` 增量 15 文件 232 项通过，覆盖 server/modules/ai、Web 的 api/ai、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView、ProjectWorkbenchView、共享 ai-intent。回归改动位于 `test/unit/` 的 apps/server/modules/ai/sdk、apps/web/components/workbench/{ai-canvas,ai-markdown,use-ai-request} 和 packages/shared/ai-intent。模拟验证两种原句、无上游提问、点选与文字一次接续、连续非法数量、迟到隔离、公开摘要、预览接受和放弃、输入保留、长对话跟随及 Markdown 安全边界。
 - `pnpm typecheck` 和 `pnpm build` 通过。独立 Markdown 文件 460.66 kB，gzip 152.77 kB。主包 1388.21 kB，gzip 481.25 kB，仍有 Vite 分块及 Fastify 弃用提示。未运行 E2E、真实模型或手机实测，未操作 Edge 留存作品，未推送。
 - 待验证｜本步实现、增量自检与契约同步完成｜独立桌面复验及真实渠道表现待核对，手机真机暂缓｜测试在新会话复验 D1–D4、连续编辑与放弃、Markdown 流式跟随和资源隔离，保留原作品。
+
+## 2026-12-26 09:10 第五轮缺陷与结构化动作
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已明确确认全面移除自由文本判断规则并处理第五轮三项反馈。核对第五轮报告与专项矩阵。QA07-05、QA07-06、QA07-07 均为首次 0/2，独立复验前保留计数。
+- QA07-05、QA07-06 原来由前后端分别按文字推断创作、枚数或改图，造成普通照片进入 0/1 补缺、已有画布的网页交付被当作编辑失败。废弃词表与数量问句补猜。共享包 `src/{ai-intent,ai}.ts` 定义动作、当前问题与显式事件校验。服务端 `src/modules/ai/{model-action,service,validator,candidate-stream,public-reply}.ts` 通过现有 Core 与私有渠道取得完整动作，校验适用范围、参数、终止原因和 SVG。只展示公开正文与摘要。聊天和编辑同轮复用，文字明确数量后重新核算候选预算。模型不能确认替换、入稿、发布或接受版本。
+- 服务端 `src/diagnostics.ts` 和 `src/modules/ai/{provider,routes}.ts` 分别统计模型调用与其中的候选请求。Web 的 `src/api/ai.ts` 与 `src/components/workbench/{use-ai-request.ts,AiWorkspace.vue}` 传递上下文和用户事件，文字答复交模型判断。只有实际候选请求建立进度，等待期间无补缺。替换首枚前保留原批次和手调，点击确认才执行替换请求。
+- QA07-07 原来沿用 V1 造型描述，接受连续预览时仅保留末次标题。Web 的 `src/utils/svg.ts` 和 `src/components/workbench/{ai-canvas.ts,AiWorkspace.vue,AiConversation.vue}` 按当前图形提取配色，版本标题保留连续摘要，不修改用户设置的名称、标识及原版本。
+- 同步 `docs/{架构设计,接口契约}.md` 与本期开发任务。单测更新 `test/unit/packages/shared/ai-intent.test.ts`、`test/unit/apps/server/modules/ai/{ai,catalog,chat,generation,model-action,sdk}.test.ts` 及 `test/unit/apps/web/components/workbench/{ai-canvas,use-ai-request}.test.ts`。原语句移入模拟协议矩阵。初次类型检查提示旧规则导入，已迁移。提示格式调整时单测发现缺明确生成字段，已修正。
+- 自检结果为 `pnpm test` 增量 17 文件 353 项通过。范围含上述测试及 Web 的 api/ai、utils/svg、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView、ProjectWorkbenchView。覆盖照片、网页、换题再创作、讨论和编辑、越权或截断动作、数量与预算、正文分片脱敏、点击和文字、延迟响应、替换、补缺、版本接受与恢复。模拟渠道验证协议与执行边界，真实语义判断仍需复验。
+- `pnpm typecheck`、`pnpm build` 通过。沿用 Fastify 弃用和 Vite 主包体积提示（1387.62 kB，gzip 480.42 kB）。未执行 E2E、真实模型或手机实测。未操作 Edge 原作品，保留测试报告、用例、测试日志及其余无关改动，未推送。
+- 待验证｜结构化动作与第五轮三项开发自检通过｜旧用例 03、QA07-01、QA07-02 统计所有上游请求，与文字需模型判断冲突，未修改验收标准｜测试角色协调计数口径后复验，分别记录模型总调用和候选请求，核实真实渠道、否定与追问、换题、版本保护和恢复。

@@ -10,9 +10,11 @@ import {
   type IconTransform,
   type Matrix2D,
 } from '@rinova/shared';
+import { collectAiPreviewColors } from '../../utils/svg';
 
 export interface Revision {
   id: number;
+  changes?: string[];
   parent?: number;
   prompt: string;
   summary: string;
@@ -94,12 +96,13 @@ export interface EditPreview {
   svg: string;
   summary: string;
   turn: ChatTurn;
+  changes: string[];
 }
 
 // 待确认图形只参与下一轮预览。聊天记录与待确认修改分别保存，避免后续回复改写版本信息。
-export function previewEdit(w: Workspace, svg: string, prompt: string, summary: string, reply?: string, reasoning?: string): EditPreview {
+export function previewEdit(w: Workspace, svg: string, prompt: string, summary: string, reply?: string, reasoning?: string, previous?: EditPreview): EditPreview {
   const turn = appendChatTurn(w, { prompt, reply: reply || summary, reasoning });
-  return { svg, summary, turn };
+  return { svg, summary, turn, changes: [...(previous?.changes ?? []), summary.trim() || prompt] };
 }
 
 export function resolvePreview(w: Workspace, preview: EditPreview, accept: boolean) {
@@ -111,9 +114,22 @@ export function resolvePreview(w: Workspace, preview: EditPreview, accept: boole
     return;
   }
   const length = w.entries.length;
-  revise(w, prompt, preview.summary, preview.svg, { reply, reasoning });
+  revise(w, prompt, preview.summary, preview.svg, { reply, reasoning, changes: preview.changes });
   // 用版本卡替换对应的预览回复，保留随后交流的时间顺序。
   if (w.entries.length > length) w.entries[index] = w.entries.pop()!;
+}
+
+export function revisionTitle(revision: Revision) {
+  return revision.changes?.join(' · ') || revision.prompt;
+}
+
+// 初稿的名称和特征只描述 V1。后续版本从当前 SVG 读取实际色值，不回写显示名或标识。
+export function versionFeature(w: Workspace) {
+  const version = w.current.version ?? 1;
+  if (version === 1) return w.candidate.feature;
+  const { colors } = collectAiPreviewColors(w.current.svg);
+  if (colors.size) return '当前配色 ' + [...colors].map(color => color.toUpperCase()).join(' · ');
+  return w.versions[version - 1]?.summary || '已修改';
 }
 
 export function recoveryPrompt(count: number, retained: number) {
@@ -180,7 +196,7 @@ export function revise(
   prompt: string,
   summary: string,
   svg: string,
-  extra?: { reasoning?: string; reply?: string },
+  extra?: { reasoning?: string; reply?: string; changes?: string[] },
 ) {
   const id = w.versions.length + 1;
   const next = { ...acceptPatch(svg, w.current.transform), version: id };
@@ -188,6 +204,7 @@ export function revise(
   w.versions.push({
     id,
     parent: w.current.version ?? 1,
+    changes: extra?.changes,
     prompt,
     summary,
     ...(extra?.reasoning ? { reasoning: extra.reasoning } : {}),

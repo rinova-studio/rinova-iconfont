@@ -103,8 +103,8 @@ it.each([1, 2, 3, 4])('自然语言指定 %i 枚时直接生成', async count =>
     ...Array.from({ length: count }, (_, i) => candidate(String(i))), done('generate')));
   await r.submit({ ...create, prompt: '请生成' + count + '枚山峰' });
   expect(r.fetch).toHaveBeenCalledOnce();
-  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/generate');
-  expect(r.body(0).count).toBe(count);
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/chat');
+  expect(r.body(0).count).toBeUndefined();
   expect(r.recovery.value).toBeUndefined();
   expect(r.error.value).toBe('');
 });
@@ -115,8 +115,9 @@ it('配色数不改变四枚目标，原始需求只发送一次', async () => {
   r.fetch.mockResolvedValueOnce(stream(started(4), ...['a', 'b', 'c', 'd'].map(candidate), done('generate')));
   await r.submit({ ...create, prompt });
   expect(r.fetch).toHaveBeenCalledOnce();
-  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/generate');
-  expect(r.body(0)).toMatchObject({ prompt, count: 4 });
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/chat');
+  expect(r.body(0).prompt).toBe(prompt);
+  expect(r.body(0).count).toBeUndefined();
   expect(r.progress.value).toContain('4/4');
   expect(r.recovery.value).toBeUndefined();
   expect(r.error.value).toBe('');
@@ -134,9 +135,11 @@ it.each([
   expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/chat');
   expect(r.body(0)).not.toHaveProperty('count');
   expect(r.decision.value?.options).toHaveLength(4);
-  await Promise.all([r.submit({ ...create, prompt: answer }), r.submit({ ...create, prompt: answer })]);
+  const choice = answer === '2 枚' ? 1 : undefined;
+  await Promise.all([r.submit({ ...create, prompt: answer }, choice), r.submit({ ...create, prompt: answer }, choice)]);
   expect(r.fetch).toHaveBeenCalledTimes(2);
-  expect(r.body(1)).toMatchObject({ prompt, count, answer });
+  expect(r.body(1)).toMatchObject(choice === undefined ? { prompt, answer } : { prompt, count, command: 'choose-count' });
+  if (choice === undefined) expect(r.body(1).count).toBeUndefined();
   expect(r.decision.value).toBeUndefined();
   expect(r.progress.value).toContain('1/' + count);
   expect(r.recovery.value).toMatchObject({ retained: ['1'], count });
@@ -154,9 +157,10 @@ it.each(['1 枚', '一枚就好。'])('接受推荐后用 %s 确认数量，沿�
     done('reply'))).mockResolvedValueOnce(stream(started(1), candidate('house'), done('generate')));
   await r.submit({ ...create, prompt, messages });
   expect(r.decision.value?.options).toHaveLength(4);
-  await r.submit({ ...create, prompt: answer });
-  expect(r.fetch.mock.calls.map(call => call[0])).toEqual(['/api/ai/chat', '/api/ai/generate']);
-  expect(r.body(1)).toMatchObject({ messages, prompt, answer, count: 1 });
+  const clicked = answer === '1 枚';
+  await r.submit({ ...create, prompt: answer }, clicked ? 0 : undefined);
+  expect(r.fetch.mock.calls.map(call => call[0])).toEqual(['/api/ai/chat', clicked ? '/api/ai/generate' : '/api/ai/chat']);
+  expect(r.body(1)).toMatchObject(clicked ? { messages, prompt, command: 'choose-count', count: 1 } : { messages, prompt, answer });
   expect(r.decision.value).toBeUndefined();
   expect(r.progress.value).toContain('1/1');
 });
@@ -168,7 +172,7 @@ it('配色讨论回复只用于聊天，停止并切换时丢弃旧问题', asyn
   r.fetch.mockResolvedValueOnce(ask()).mockResolvedValueOnce(ask());
   await r.submit({ ...input, prompt: '这四种风格有什么区别' });
   expect(r.onReply).toHaveBeenCalledExactlyOnceWith('喜欢哪种？', '公开摘要');
-  await r.submit({ ...input, prompt: '改成红色' });
+  await r.submit({ ...input, prompt: '改成红色' }, 0);
   expect(r.body(1).chatOnly).toBe(true);
   r.cancel();
   expect(r.decision.value).toBeUndefined();
@@ -228,8 +232,8 @@ it('省略人称时连续调整范围、全角超限和零枚，最终仍使用�
   }
   r.fetch.mockResolvedValueOnce(stream(started(1), candidate('lamp'), done('generate')));
   await r.submit({ ...create, prompt: '一枚就好。' });
-  expect(r.fetch.mock.calls.map(call => call[0])).toEqual([...Array(4).fill('/api/ai/chat'), '/api/ai/generate']);
-  expect(r.body(4)).toMatchObject({ prompt, messages, count: 1, answer: '一枚就好。' });
+  expect(r.fetch.mock.calls.map(call => call[0])).toEqual(Array(5).fill('/api/ai/chat'));
+  expect(r.body(4)).toMatchObject({ prompt, messages, answer: '一枚就好。' });
   expect(r.decision.value).toBeUndefined();
 });
 
@@ -259,4 +263,61 @@ it('提交时显示真实阶段，确认后连接前停止可重选，退出后�
   expect(r.progress.value).toBe('');
   expect(r.onReply).toHaveBeenLastCalledWith('新会话', undefined);
   expect(r.receive.mock.calls.some(([event]) => event.type === 'candidate')).toBe(false);
+});
+
+it('同名文字仍走模型判断，不能冒充点选或沿用旧数量', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('几枚？'),
+    data({ type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }), done('reply')))
+    .mockResolvedValueOnce(stream(started(0), started(2), candidate('a'), candidate('b'), done('generate')));
+  await r.submit(create);
+  await r.submit({ ...create, prompt: '2 枚' });
+  expect(r.body(1)).toMatchObject({ prompt: create.prompt, answer: '2 枚' });
+  expect(r.body(1)).not.toHaveProperty('command');
+  expect(r.body(1)).not.toHaveProperty('count');
+  expect(r.progress.value).toContain('2/2');
+  expect(r.recovery.value).toBeUndefined();
+});
+
+it.each(['确认生成', '取消', '文字'])('原批次替换需要明确按钮，保留真实原题 %s', async mode => {
+  const r = await setup();
+  const input = { ...create, replacePending: true, prompt: '画一枚星星' };
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('确认替换吗？'),
+    data({ type: 'decision', decision: { kind: 'replace', options: ['确认生成', '取消'], count: 1 } }), done('reply')));
+  await r.submit(input);
+  expect(r.progress.value).toBe('');
+  expect(r.decision.value?.kind).toBe('replace');
+  if (mode === '取消') {
+    await r.submit({ ...input, prompt: mode }, 1);
+    expect(r.fetch).toHaveBeenCalledOnce();
+    expect(r.decision.value).toBeUndefined();
+  } else if (mode === '文字') {
+    r.fetch.mockResolvedValueOnce(stream(started(0), started(1), candidate('unconfirmed'), done('generate')));
+    await r.submit({ ...input, prompt: '确认生成' });
+    expect(r.body(1)).not.toHaveProperty('command');
+    expect(r.error.value).not.toBe('');
+    expect(r.receive.mock.calls.some(([item]) => item.type === 'candidate')).toBe(false);
+    expect(r.recovery.value).toBeUndefined();
+  } else {
+    r.fetch.mockResolvedValueOnce(stream(started(1), candidate('star'), done('generate')));
+    await r.submit({ ...input, prompt: mode }, 0);
+    expect(r.body(1)).toMatchObject({ command: 'replace', count: 1, prompt: input.prompt, replacePending: false });
+    expect(r.progress.value).toContain('1/1');
+  }
+});
+
+it.each([create, input])('能力说明和判断失败都不产生补缺或编辑提案 %#', async context => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('仅支持 SVG 图标'), done('reply')))
+    .mockResolvedValueOnce(stream(started(0), fail('format')));
+  const prompt = '请生成一张普通照片，不要图标。';
+  await r.submit({ ...context, prompt });
+  expect(r.onReply).toHaveBeenCalledOnce();
+  expect(r.body(0).prompt).toBe(prompt);
+  expect(r.error.value).toBe('');
+  await r.submit({ ...context, prompt: '换个话题' });
+  expect(r.error.value).toContain('格式');
+  expect(r.propose).not.toHaveBeenCalled();
+  expect(r.recovery.value).toBeUndefined();
+  expect(r.progress.value).toBe('');
 });

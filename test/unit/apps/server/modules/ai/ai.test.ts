@@ -17,7 +17,6 @@ import {
 } from '@src/server/modules/ai/provider.js';
 import {
   hasDangerousMarkup,
-  isOffTopicIconPrompt,
   parseCandidatesFromModelOutput,
   validateAndRepairAiSvg,
 } from '@src/server/modules/ai/validator.js';
@@ -84,10 +83,7 @@ describe('AI crypto & SVG validator', () => {
     expect(redactSecretFromText(`Upstream failed with ${rawKey} and Bearer tok_123456789`, rawKey)).not.toContain(rawKey);
   });
 
-  it('rejects off-topic prompts and dangerous SVG payloads, while accepting clean 24x24 icons', () => {
-    expect(isOffTopicIconPrompt('帮我写一篇季度工作周报')).toBe(true);
-    expect(isOffTopicIconPrompt('搜索放大镜线性图标')).toBe(false);
-
+  it('rejects dangerous SVG payloads, while accepting clean 24x24 icons', () => {
     expect(hasDangerousMarkup('<svg><script>alert(1)</script></svg>')).toBe(true);
     expect(() =>
       validateAndRepairAiSvg('<svg viewBox="0 0 24 24"><script>alert(1)</script><path d="M0 0"/></svg>'),

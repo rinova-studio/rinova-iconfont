@@ -409,7 +409,7 @@ function normalizePreviewColorToken(raw: string): string | null {
   return trimmed.replace(/\s+/g, ' ');
 }
 
-function collectAiPreviewColors(svg: string): { hasGradient: boolean; colors: Set<string> } {
+export function collectAiPreviewColors(svg: string): { hasGradient: boolean; colors: Set<string> } {
   const hasGradient =
     /<(?:lineargradient|radialgradient)\b/i.test(svg) ||
     /\b(?:fill|stroke)\s*[:=]\s*["']?\s*url\(\s*['"]?#/i.test(svg);

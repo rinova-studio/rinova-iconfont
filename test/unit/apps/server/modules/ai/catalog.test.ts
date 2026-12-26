@@ -16,7 +16,7 @@ const changed = original.replace('r="2"', 'r="3"');
 const selection = { x: 8, y: 8, width: 8, height: 8 };
 const edit = { prompt: '加大圆圈', svg: original, selection };
 const answer = (svg: string) =>
-  Response.json({ choices: [{ message: { content: JSON.stringify({ svg }) } }] });
+  Response.json({ choices: [{ message: { content: JSON.stringify({ action: 'edit', svg }) } }] });
 let db: SqliteDatabase;
 function setup(fetchFn: AiFetchFn = async () => answer(changed), enabled = true) {
   db = openSqliteDatabase(':memory:');
@@ -92,7 +92,10 @@ it('两家同名模型按 key 路由，启用、默认和失效彼此隔离', as
   expect(service.getPublicStatus().defaultKey).toBe('legacy');
   await change({ action: 'default', key });
   await expect(change({ action: 'enable', key, enabled: false })).rejects.toThrow('平台默认');
-  await service.generateCandidates({ prompt: '圆形按钮', count: 1, modelKey: key });
+  fetchFn.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: JSON.stringify({
+    action: 'generate', candidates: [{ name: '圆形', svg: changed }],
+  }) } }] }));
+  await service.generateCandidates({ prompt: '圆形按钮', command: 'choose-count', count: 1, modelKey: key });
   expect(fetchFn.mock.calls.at(-1)?.[0]).toContain('localhost');
   await service.editRegion({ ...edit, modelKey: 'legacy', reasoningEffort: 'high' });
   const [url, options] = fetchFn.mock.calls.at(-1)!;
@@ -176,7 +179,7 @@ it.each([
 
 it('M4 管理默认档位同步给成员，局部调整可显式选择或回到供应商默认', async () => {
   const fetchFn = vi.fn<AiFetchFn>(async () =>
-    Response.json({ content: [{ type: 'text', text: JSON.stringify({ svg: changed }) }] }));
+    Response.json({ content: [{ type: 'text', text: JSON.stringify({ action: 'edit', svg: changed }) }] }));
   const { service, change } = setup(fetchFn);
   const state = await change({
     action: 'connection', name: 'M4', provider: 'anthropic', mode: 'cloud',

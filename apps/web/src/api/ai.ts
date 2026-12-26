@@ -1,3 +1,4 @@
+import { aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -42,9 +43,7 @@ const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rejected') }),
   z.object({ type: z.literal('concept'), text: z.string() }),
   z.object({ type: z.literal('reasoning'), text: z.string() }),
-  z.object({ type: z.literal('decision'), decision: z.object({
-    kind: z.enum(['count', 'discussion']), options: z.array(z.string().min(1).max(32)).min(2).max(6),
-  }) }),
+  z.object({ type: z.literal('decision'), decision: aiDecisionSchema }),
   z.object({ type: z.literal('candidate'), candidate: z.object({
     id: z.string().min(1), name: z.string().min(1), svg: z.string().min(1), suggestedSlug: z.string(),
     feature: z.string().optional(), repaired: z.boolean(), pathLength: z.number(),

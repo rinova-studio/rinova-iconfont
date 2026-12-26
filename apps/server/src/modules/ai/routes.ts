@@ -82,7 +82,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       const controller = new AbortController();
       const { signal } = controller;
       const metrics: GenerationMetrics = {
-        phase: 'prepare', requested: 'svg' in input ? 1 : input.count ?? 0,
+        phase: 'prepare', requested: 0, modelCalls: 0, generationCalls: 0,
         accepted: 0, rejected: 0, frames: 0,
       };
       request.logGeneration?.('started', metrics);

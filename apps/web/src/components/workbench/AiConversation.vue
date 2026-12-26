@@ -4,6 +4,7 @@ import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
 import {
   conversationScroll,
+  revisionTitle,
   render,
   sendsMessage,
   type ChatTurn,
@@ -350,13 +351,13 @@ onBeforeUnmount(() => {
               >
                 <AiGlyph :svg="render(entry.rev.working)" :size="36" />
                 <span
-                  ><b
+                  ><b :title="revisionTitle(entry.rev)"
                     >V{{ entry.rev.id }}　{{
                       entry.rev.id === 1
                         ? editing
                           ? '草稿副本'
                           : resolvedSubjectName + ' · 初稿'
-                        : entry.rev.prompt
+                        : revisionTitle(entry.rev)
                     }}</b
                   >
                   <small

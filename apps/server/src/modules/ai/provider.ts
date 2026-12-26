@@ -28,6 +28,7 @@ export interface AiCompletionRequest {
   userPrompt: string;
   messages?: AiChatMessage[];
   generationCount?: number;
+  onRequest?: () => void;
   task?: GenerationMetrics['task'];
   metrics?: GenerationMetrics;
   reasoningEffort?: ReasoningEffort;
@@ -579,6 +580,11 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
     }, stream, options.maxOutputTokens!);
     if (req.metrics) req.metrics.phase = 'connect';
     options.abortSignal?.throwIfAborted();
+    req.onRequest?.();
+    if (req.metrics) {
+      req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
+      if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
+    }
     const response = await fetchFn(url, {
       redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
     }).catch(() => {

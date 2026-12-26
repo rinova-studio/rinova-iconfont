@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import {
   DEFAULT_TRANSFORM,
-  creationIntent,
-  countAnswer,
-  editIntent,
   type AiRegionSelection,
   type IconItem,
   type IconTransform,
@@ -46,6 +43,7 @@ import {
   buildConversationMessages,
   previewEdit,
   resolvePreview,
+  versionFeature,
   recoveryPrompt,
   composeMessage,
   type EditPreview,
@@ -81,9 +79,7 @@ const slugInputRef = ref<HTMLInputElement | null>(null);
 const slugServerError = ref('');
 const slugHistoryReuse = ref<SlugHistoryInfo | null>(null);
 const confirmHistoryReuse = ref(false);
-const replacing = ref(''),
-  retainedConcept = ref(''),
-  batchConfirmed = ref(false);
+const retainedConcept = ref('');
 const sessionTurns = ref<ChatTurn[]>([]),
   pendingBatchTurns = ref<ChatTurn[]>([]);
 const activePrompt = ref(''),
@@ -208,7 +204,6 @@ const {
         savedBatch = undefined;
         sessionTurns.value = [...pendingBatchTurns.value];
         pendingBatchTurns.value = [];
-        batchConfirmed.value = false;
       }
       resetSelection();
       items.value = [];
@@ -238,7 +233,7 @@ const {
   },
   (svg, text) => {
     if (!subject.value) return;
-    proposal.value = previewEdit(subject.value, svg, activePrompt.value, text, liveReply.value, liveReasoning.value);
+    proposal.value = previewEdit(subject.value, svg, activePrompt.value, text, liveReply.value, liveReasoning.value, proposal.value);
     activePrompt.value = liveReasoning.value = liveReply.value = '';
     mobileTab.value = 'canvas';
     showCanvas();
@@ -305,7 +300,6 @@ function initialize() {
   failedPrompt.value = '';
   recovering.value = false;
   retainedConcept.value = '';
-  replacing.value = '';
   added.value.clear();
   savedBatch = undefined;
   partial.value = undefined;
@@ -334,7 +328,6 @@ function initialize() {
   proposal.value = undefined;
   compareId.value = undefined;
   previous.value = false;
-  batchConfirmed.value = false;
   sessionTurns.value = [];
   pendingBatchTurns.value = [];
   activePrompt.value = '';
@@ -398,6 +391,7 @@ watch([svg, index, () => props.manual], () => {
 const candidates = computed(() =>
   items.value.map(w => render(w.current)),
 );
+const features = computed(() => items.value.map(versionFeature));
 const subject = computed(() => (previous.value ? undefined : active.value));
 const currentNameFallback = computed(() =>
   editing.value
@@ -487,6 +481,9 @@ const renameDisabled = computed(() => frozen.value || isCurrentCandidateAdded.va
 function candidateLabel(i: number): string {
   const w = items.value[i];
   if (!w) return '方案 0' + (i + 1);
+  if ((w.current.version ?? 1) > 1 && (!w.candidate.name.trim() || w.candidate.name === w.initialName)) {
+    return '方案 ' + (i + 1);
+  }
   return resolveIconDisplayName(w.candidate.name, w.initialName || '方案 0' + (i + 1));
 }
 watch(index, () => {
@@ -562,11 +559,9 @@ function newBatch() {
     retainedConcept.value = concept.value;
     concept.value = '';
     pendingBatchTurns.value = [];
-    batchConfirmed.value = false;
   } else returnToBatch();
   partial.value = undefined;
   failedPrompt.value = '';
-  replacing.value = '';
   previous.value = !previous.value;
   if (previous.value) {
     mobileTab.value = 'talk';
@@ -597,7 +592,6 @@ watch(
   [() => props.visible, () => props.manual],
   () => {
     end();
-    replacing.value = '';
     cancel();
     focus.value = false;
     original.value = false;
@@ -612,12 +606,14 @@ watch(
 );
 function answerQuestion(id: string, value: string) {
   if (decision.value?.id !== id || running.value || conversationBlocked.value || loading.value || !model.value ||
-      !props.visible || props.manual || original.value || drag.value ||
-      !decision.value.options.includes(value)) return;
-  send(false, value);
+      !props.visible || props.manual || original.value || drag.value) return;
+  const choice = decision.value.options.findIndex(option => option === value);
+  if (choice < 0) return;
+  if (decision.value.kind === 'replace' && choice === 1) return clearQuestion();
+  send(value, choice);
 }
 function retryLast() {
-  if (failedPrompt.value) send(false, failedPrompt.value);
+  if (failedPrompt.value) send(failedPrompt.value, undefined, true);
 }
 function recover() {
   const request = recovery.value;
@@ -631,23 +627,14 @@ function recover() {
   createdInTurn.value = false;
   void submit(request);
 }
-function send(confirmed = false, supplied?: string) {
+function send(supplied?: string, choice?: number, retry = false) {
   if (!sendReady.value || drag.value || !props.visible || props.manual) return;
   const outgoing = composeMessage(draft.value, supplied);
   if (!outgoing) return;
   const promptText = outgoing.prompt;
   const contextMessages = buildConversationMessages(visiblePreTurns.value, subject.value);
-  const intent = creationIntent(promptText, contextMessages);
-  const target = decision.value?.kind === 'count' ? countAnswer(promptText) ?? intent?.count : intent?.count;
-  const discussionChoice = decision.value?.kind === 'discussion' && decision.value.options.includes(promptText);
-  if (previous.value && target && target <= 4 && !confirmed && !batchConfirmed.value && !discussionChoice) {
-    replacing.value = promptText;
-    return;
-  }
-  replacing.value = '';
-  if (confirmed) batchConfirmed.value = true;
   saveError.value = '';
-  if (partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
+  if (!retry || partial.value?.prompt !== promptText || !partial.value?.incomplete) partial.value = undefined;
   const replyOnly = !!partial.value;
   turnStart = 0;
   activePrompt.value = promptText;
@@ -662,20 +649,21 @@ function send(confirmed = false, supplied?: string) {
       svg: proposal.value?.svg ?? svg.value,
       selection: selection.value ? { ...selection.value } : undefined,
       prompt: promptText,
-      chatOnly: replyOnly || (proposal.value && !editIntent(promptText, contextMessages)) || undefined,
+      chatOnly: replyOnly || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
-    });
+    }, choice);
   } else {
     concept.value = '';
     void submit({
       kind: 'create',
+      replacePending: previous.value || undefined,
       chatOnly: replyOnly || undefined,
       projectId: props.projectId,
       prompt: promptText,
       style: style.value.trim() || undefined,
       referenceIconId: reference.value || undefined,
       ...(contextMessages.length ? { messages: contextMessages } : {}),
-    });
+    }, choice);
   }
 }
 function decide(accept: boolean) {
@@ -702,7 +690,6 @@ function select(i: number) {
     if (previous.value) returnToBatch();
     clearQuestion();
     failedPrompt.value = '';
-    replacing.value = '';
     partial.value = undefined;
   }
   if (!running.value) message.value = error.value = '';
@@ -912,14 +899,14 @@ function end(e?: PointerEvent) {
 }
 function escape(e: KeyboardEvent) {
   if (props.visible && !editing.value && /^[1-4]$/.test(e.key) && !e.isComposing &&
-      !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !replacing.value &&
+      !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && decision.value?.kind !== 'replace' &&
       !(e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable],[role="combobox"]') &&
       !document.querySelector('[role="dialog"],[role="listbox"]')) {
     select(Number(e.key) - 1);
     return;
   }
   if (!props.visible || !shouldCloseOverlayOnEscape(e, 'drawer')) return;
-  if (replacing.value) replacing.value = '';
+  if (decision.value?.kind === 'replace') clearQuestion();
   else if (drag.value) end();
   else if (compared.value) compareId.value = undefined;
   else if (focus.value) focus.value = false;
@@ -1193,7 +1180,7 @@ async function save(action: 'save' | 'copy') {
       :subject="subject"
       :subject-name="currentDisplayName"
       :pre-turns="visiblePreTurns"
-      :decision="replacing || original || loading || !model ? undefined : decision"
+      :decision="original || loading || !model ? undefined : decision"
       @answer="answerQuestion"
       :active-prompt="activePrompt"
       :live-reasoning="liveReasoning"
@@ -1308,11 +1295,6 @@ async function save(action: 'save' | 'copy') {
       </template>
       <template #feedback>
         <div class="feedback">
-          <div v-if="replacing" role="group" aria-label="确认替换上批方案">
-            <p>首枚新方案通过校验后，将替换上批对话、分支和手调。已加入的草稿会保留。</p>
-            <button class="btn" @click="replacing = ''">取消</button>
-            <button class="btn btn-blue" :disabled="!sendReady" @click="send(true, replacing)">确认生成</button>
-          </div>
           <p v-if="running" class="request-phase" role="status">
             <span>{{ phase }}</span> <span class="mono">{{ elapsed }} 秒</span>
           </p>
@@ -1393,9 +1375,9 @@ async function save(action: 'save' | 'copy') {
                   ? '版本对比'
                   : proposal
                     ? '前后对比'
-                    : currentDisplayName || '图标画布'
+                    : active && !editing ? candidateLabel(index) + ' · ' + versionLabel(index) : currentDisplayName || '图标画布'
             }}</b>
-            <span>{{ region ? '拖动框选完整图形' : active?.candidate.feature }}</span>
+            <span :title="proposal?.summary || features[index]">{{ region ? '拖动框选完整图形' : proposal?.summary || features[index] }}</span>
           </div>
           <div class="tools">
             <button v-if="compared" @click="compareId = undefined">关闭对比</button>
@@ -1575,9 +1557,9 @@ async function save(action: 'save' | 'copy') {
           <small>{{ index === i ? '当前画布' : '0' + (i + 1) }}</small
           ><AiGlyph v-if="image" :svg="image" :size="58" />
           <span
-            ><b>{{ candidateLabel(i) }}</b>
-            <span>{{
-              items[i]?.candidate.feature ||
+            ><b>{{ candidateLabel(i) }} · {{ versionLabel(i) }}</b>
+            <span :title="features[i]">{{
+              features[i] ||
               (image
                 ? isMulticolorAiSvg(image)
                   ? '彩色图标'

@@ -60,10 +60,10 @@ function send(path: string, stream: boolean, text: string, reason = 'end_turn', 
   });
 }
 
-it('Anthropic 上游普通聊天直接返回文本，生成与选区编辑仍要求专用 JSON', async () => {
+it('Anthropic 上游统一使用结构化动作，前端只收到公开正文', async () => {
   for (const path of ['generate', 'edit-region']) {
-    const res = await send(path, true, '可以先聊聊。');
-    expect(lastPrompt).toContain('直接返回给用户的纯文字正文');
+    const res = await send(path, true, JSON.stringify({ action: 'reply', reply: '可以先聊聊。' }));
+    expect(lastPrompt).toContain('RINOVA_ACTION_V1');
     expect(lastPrompt).toContain('普通聊天不要附带选项');
     expect(lastPrompt).toContain(path === 'generate' ? '"action":"generate"' : '"action":"edit"');
     expect(res.body).toContain('"mode":"reply"');
@@ -73,16 +73,10 @@ it('Anthropic 上游普通聊天直接返回文本，生成与选区编辑仍要
 
 for (const path of ['generate', 'edit-icon']) {
   it.each([
-    ['你好！', '你好！'],
-    ['[微笑]', '[微笑]'],
-    ['早上好！\n今天聊点什么？', '早上好！\n今天聊点什么？'],
-    ['{"role":"assistant","content":"你好呀"}', '你好呀'],
-    ['[微笑] 今天很好！', '[微笑] 今天很好！'],
-    ['{"action":"reply","content":"很好呀！"}', '很好呀！'],
-    ['{"mode":"reply","text":"先聊聊吧。"}', '先聊聊吧。'],
-    ['```json\n{"action":"chat","message":"第一行\\n第二行"}\n```', '第一行\n第二行'],
-    [JSON.stringify({ action: 'reply', reply: '很棒！'.repeat(800) }), '很棒！'.repeat(800)],
-  ])(path + ' 公开聊天文本完整到达 JSON 和 SSE，空画布和编辑态均不出图 %#', async (text, reply) => {
+    '你好！', '[微笑]', '早上好！\n今天聊点什么？', '你好呀', '[微笑] 今天很好！', '很好呀！',
+    '先聊聊吧。', '第一行\n第二行', '很棒！'.repeat(800),
+  ])(path + ' 公开聊天文本完整到达 JSON 和 SSE，空画布和编辑态均不出图 %#', async reply => {
+    const text = JSON.stringify({ action: 'reply', reply });
     const res = await send(path, true, text);
     expect(res.headers['x-vercel-ai-ui-message-stream']).toBe('v1');
     const events = res.body.trim().split('\n\n').slice(0, -1).map(row => JSON.parse(row.slice(6)));
@@ -95,7 +89,9 @@ for (const path of ['generate', 'edit-icon']) {
   });
 
   it.each([
-    '',
+    '', '普通裸文本', '{"role":"assistant","content":"你好呀"}', '{"action":"reply","content":"很好呀！"}',
+    '{"mode":"reply","text":"先聊聊吧。"}', '{"action":"chat","message":"第一行"}',
+    '{"action":"reply","action":"generate","count":1}', '{"action":"accept"}', '{"action":"generate","count":"2"}',
     '{"action":"reply"}',
     '{"action":"reply","summary":"private"}',
     '{"type":"redacted_thinking","text":"private"}',
@@ -141,6 +137,28 @@ it('回复动作不能提前发出候选，跨帧密钥和正文以外的字段�
     action: 'reply', reply: '你好 mock-secret-key', reasoning: 'private', candidates: [{ svg }],
   }));
   expect(res.body).not.toMatch(/"type":"candidates?"|private|mock-sec|<svg/);
-  expect(res.body).toContain('你好');
-  expect(res.body).toContain('"mode":"reply"');
+  expect(res.body).toContain('"errorText":"format"');
+  const safe = await send('generate', true, JSON.stringify({ action: 'reply', reply: '你好 mock-secret-key' }));
+  expect(safe.body).toContain('你好');
+  expect(safe.body).not.toContain('mock-sec');
+  expect(safe.body).toContain('"mode":"reply"');
+});
+
+it('生成动作即使已闭合，上游截断或缺少结束帧也不能启动候选阶段', async () => {
+  const plan = JSON.stringify({ action: 'generate', count: 1 });
+  for (const result of [await send('generate', true, plan, 'max_tokens'), await send('generate', true, plan, 'end_turn', false)]) {
+    expect(result.body).toContain('"target":0');
+    expect(result.body).not.toMatch(/"target":1|"type":"(?:candidate|done|proposal)"/);
+    expect(result.body).toMatch(/"errorText":"(?:output_limit|interrupted)"/);
+  }
+});
+
+it('结构化公开正文持续分片，Markdown 和跨帧密钥只下发脱敏结果', async () => {
+  const reply = '**建议**\n\n- 蓝色\n- 暖色\n\n' + '方案细节'.repeat(12) + ' mock-secret-key';
+  const result = await send('generate', true, JSON.stringify({ action: 'reply', reply }));
+  const parts = result.body.trim().split('\n\n').slice(0, -1).map(row => JSON.parse(row.slice(6)))
+    .filter(chunk => chunk.type === 'text-delta');
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.map(part => part.delta).join('')).toBe(reply.replace('mock-secret-key', '[已隐藏密钥]'));
+  expect(result.body).not.toContain('mock-sec');
 });

@@ -46,7 +46,7 @@ it('在下一枚到达前发布已净化候选，流式输出公开推理摘要�
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
     const events: AiGenerationEvent[] = [];
-    const pending = service.generateCandidates({ prompt: '虎头', count: 2 }, request.signal,
+    const pending = service.generateCandidates({ prompt: '虎头', command: 'choose-count', count: 2 }, request.signal,
       event => events.push(event));
     const send = (s: string) => writer.enqueue(new TextEncoder().encode(s));
     send('data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.encrypted","data":"hidden-secret-blob"}]}}]}\n\n');
@@ -270,7 +270,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     app.register(aiRoutes, { aiService: service });
     const response = await app.inject({
       method: 'POST', url: '/api/ai/generate?name=private',
-      headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎', count: 4 },
+      headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎', command: 'choose-count', count: 4 },
     });
     expect(response.body).toContain('"type":"candidate"');
     expect(response.body).toContain('"errorText":"output_limit"');
@@ -281,7 +281,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
     expect(rows.map(r => r.result)).toEqual(['started', 'connected', 'output_limit']);
     expect(rows.at(-1)).toMatchObject({
       requestId: response.headers['x-request-id'], stop: 'max_tokens', budget: 16384,
-      outputTokens: 16384, accepted: 1, rejected: 0, requested: 4,
+      outputTokens: 16384, accepted: 1, rejected: 0, requested: 4, modelCalls: 1, generationCalls: 1,
     });
   } finally {
     await app.close();
@@ -373,9 +373,8 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
         );
       }
       if (lastContent.includes('写一篇季度工作周报')) {
-        // 即使上游模型违规返回了候选或代码块，服务端也必须拦截并仅输出纯文字边界说明
         return new Response(
-          delta(JSON.stringify({ action: 'generate', candidates: [icon] })) + 'data: [DONE]\n\n',
+          delta(JSON.stringify({ action: 'unsupported' })) + 'data: [DONE]\n\n',
         );
       }
       return new Response(
@@ -439,7 +438,7 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
       url: '/api/ai/generate',
       headers: { accept: 'text/event-stream' },
       payload: {
-        prompt: '好', count: 1,
+        prompt: '好', command: 'choose-count', count: 1,
         messages: [
           { role: 'user', content: '太阳图标用什么颜色好？' },
           { role: 'assistant', content: '可以用暖橙圆心搭配明黄光芒，需要现在生成吗？' },

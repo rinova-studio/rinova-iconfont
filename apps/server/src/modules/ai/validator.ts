@@ -10,14 +10,6 @@ const MAX_SVG_BYTES = 64 * 1024;
 const MAX_PATH_CHARS = 3000;
 const MAX_PRIMITIVES = 48;
 
-const NON_ICON_TASK_PATTERNS: RegExp[] = [
-  /写一篇|写文章|写论文|写周报|写邮件|写故事|写小说|写诗歌|写检讨|写演讲稿/i,
-  /翻译成|总结这段|帮我改简历|写一份合同|写代码|写一个函数|写一段\s*(?:代码|脚本|程序)|写\s*sql|写\s*python|写\s*javascript|写\s*typescript/i,
-  /(?:帮我|替我|立即|直接)(?:删除|清空|归档|永久删除).*(?:项目|所有图标|全部图标|草稿|成员|账号)/i,
-  /(?:帮我|替我|立即|直接)(?:发布|导出|恢复|还原).*(?:版本|备份|整站)/i,
-  /\b(write\s+an?\s+(article|essay|blog|email|story|poem|report)|summarize\s+this|translate\s+into)\b/i,
-];
-
 const DANGEROUS_PATTERNS: RegExp[] = [
   /<script\b/i,
   /<iframe\b/i,
@@ -45,29 +37,9 @@ export interface ValidatedAiSvg {
 }
 
 export interface ParsedAiTurn {
-  askCount?: boolean;
-  mode: 'reply' | 'generate' | 'edit';
   reply?: string;
   concept?: string;
-  summary?: string;
-  svg?: string;
   candidates: RawAiCandidate[];
-}
-
-export function isNonIconTaskPrompt(prompt: string): boolean {
-  const normalized = prompt.trim();
-  if (!normalized) {
-    return false;
-  }
-  return NON_ICON_TASK_PATTERNS.some((pattern) => pattern.test(normalized));
-}
-
-export function isOffTopicIconPrompt(prompt: string): boolean {
-  const normalized = prompt.trim();
-  if (normalized.length < 2) {
-    return true;
-  }
-  return isNonIconTaskPrompt(normalized);
 }
 
 export function hasDangerousMarkup(content: string): boolean {
@@ -145,9 +117,7 @@ function readCandidates(record: Record<string, unknown>, preserveInvalid: boolea
   return result;
 }
 
-const REPLY_ACTIONS = new Set(['reply', 'chat', 'clarify', 'ask', 'refuse']);
-
-function publicText(raw: unknown): string | undefined {
+export function publicText(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const cleaned = raw.replace(/\r\n/g, '\n').trim();
   if (
@@ -160,75 +130,19 @@ function publicText(raw: unknown): string | undefined {
   return cleaned;
 }
 
-function chatReply(raw: unknown): ParsedAiTurn | undefined {
-  const reply = publicText(raw);
-  return reply ? { mode: 'reply', reply, candidates: [] } : undefined;
-}
-
-// 仅接受完整的一轮。不能从残缺的外层对象中截取内层对象，也不能把解析失败的协议片段当正文。
-export function parseAiTurnFromModelOutput(
-  rawText: string,
-  expected: 'generate' | 'edit' = 'generate',
-): ParsedAiTurn | undefined {
-  const text = rawText.trim();
-  if (!text || text.length > 524288) return undefined;
-  let body = text;
-  let jsonFence = false;
-  if (text.startsWith('```')) {
-    if (text.length < 6 || !text.endsWith('```')) return undefined;
-    const inner = text.slice(3, -3);
-    jsonFence = /^json\b/i.test(inner);
-    body = inner.replace(/^(?:json|text|plaintext)\b/i, '').trim();
-  }
-  let parsed: unknown;
+// 仅供已确认的候选生成阶段使用。连接检测另用 parseCandidatesFromModelOutput。
+export function parseAiTurnFromModelOutput(rawText: string): ParsedAiTurn | undefined {
+  if (rawText.length > 524288) return undefined;
   try {
-    parsed = JSON.parse(body);
+    const record = JSON.parse(rawText);
+    if (!record || !Array.isArray(record.candidates) || !record.candidates.length ||
+        ('action' in record && record.action !== 'generate') ||
+        Object.keys(record).some(key => !['action', 'reply', 'concept', 'candidates'].includes(key))) return undefined;
+    return { reply: publicText(record.reply), concept: publicText(record.concept),
+      candidates: readCandidates(record, true) };
   } catch {
-    if (jsonFence || /```|^["{]|\{\s*["']|"(?:action|reply|candidates|svg)"\s*:/i.test(body)) {
-      return undefined;
-    }
-    // 方括号表情和 Markdown 链接不是 JSON 数组。
-    if (body.startsWith('[') && !/^\[[^\[\]{}"\n]+\]/.test(body)) return undefined;
-    return chatReply(body);
-  }
-  if (typeof parsed === 'string') return chatReply(parsed);
-  if (typeof parsed === 'number' || typeof parsed === 'boolean') return chatReply(body);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
-
-  const record = parsed as Record<string, unknown>;
-  if ('error' in record || 'encrypted_content' in record || 'redacted_thinking' in record) return undefined;
-  if (record.role !== undefined && record.role !== 'assistant') return undefined;
-  if (typeof record.type === 'string' && /thinking|reasoning|signature|encrypted|error/i.test(record.type)) {
     return undefined;
   }
-  const action = record.action ?? record.mode ?? (record.type === 'message' ? 'reply' : record.type) ?? '';
-  if (typeof action !== 'string') return undefined;
-  const kind = action.trim().toLowerCase();
-  const reply = publicText(record.reply ?? record.message);
-  const concept = publicText(record.concept);
-  const summary = publicText(record.summary);
-  const chatText = record.reply ?? record.message ?? record.content ?? record.text;
-  if (kind === 'ask_count' && expected === 'generate' && reply) {
-    return { mode: 'reply', askCount: true, reply, candidates: [] };
-  }
-  if (REPLY_ACTIONS.has(kind) || kind === 'text') {
-    // 显式聊天优先，忽略模型夹带的绘图字段。缺少可公开正文时不代写回复。
-    return chatReply(chatText);
-  }
-  if (kind && kind !== expected) return undefined;
-  if (kind === 'generate' || (kind === '' && 'candidates' in record)) {
-    if (!Array.isArray(record.candidates)) return undefined;
-    if (!record.candidates.length) return kind ? undefined : chatReply(chatText);
-    return { mode: 'generate', reply, concept, candidates: readCandidates(record, expected === 'generate') };
-  }
-  if (kind === 'edit' || 'svg' in record) {
-    if (typeof record.svg !== 'string' || !record.svg.trim()) return undefined;
-    return {
-      mode: 'edit', reply, summary: summary ?? reply, svg: record.svg.trim(),
-      candidates: readCandidates(record, expected === 'generate'),
-    };
-  }
-  return chatReply(chatText);
 }
 
 function measureSvgComplexity(svg: string): { pathLength: number; primitiveCount: number } {

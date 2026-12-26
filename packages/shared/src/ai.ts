@@ -269,14 +269,22 @@ export const aiGenerateSchema = z.object({
     .min(1, '请输入对话内容或图标描述')
     .max(400, '图标描述不能超过 400 个字符'),
   style: z.string().trim().max(120, '风格说明不能超过 120 个字符').optional(),
-  count: z.coerce.number().int().min(1).max(4).optional(),
+  count: z.number().int().min(1).max(4).optional(),
+  command: z.enum(['choose-count', 'recover', 'replace']).optional(),
+  replacePending: z.boolean().optional(),
   answer: z.string().trim().min(1).max(400).optional(),
   retained: z.array(z.string().min(1).max(65536)).max(3).optional(),
   chatOnly: z.boolean().optional(),
   projectId: z.string().trim().min(1).optional(),
   referenceIconId: z.string().trim().min(1).optional(),
   messages: z.array(aiChatMessageSchema).max(16, '上下文对话轮次过多').optional(),
-});
+}).refine(input => {
+  if (input.command && (!input.count || input.chatOnly)) return false;
+  if (input.command === 'replace' && input.replacePending) return false;
+  return input.command === 'recover'
+    ? !!input.retained && input.retained.length < input.count! && !input.replacePending
+    : input.retained === undefined;
+}, '确认或补缺参数无效');
 
 export type AiGenerateInput = z.infer<typeof aiGenerateSchema>;
 
@@ -333,6 +341,7 @@ export type AiEditIconInput = z.infer<typeof aiEditIconSchema>;
 export type AiEditRegionInput = z.infer<typeof aiEditRegionSchema>;
 
 export interface AiEditRegionResponse {
+  decision?: import('./ai-intent.js').AiDecision;
   mode?: 'edit' | 'reply';
   reply?: string;
   reasoning?: string;
