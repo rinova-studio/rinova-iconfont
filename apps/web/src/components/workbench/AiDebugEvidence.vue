@@ -14,6 +14,11 @@ const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
 const tasks = { scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const recoveries = {
+  plain_reply: '判断直接返回文章，整段校验后仅交付文字',
+  reply_lines: '仅规范正文换行',
+  reply_tail: '仅合并尾随纯正文',
+};
 const limits = {
   idle: '有效进展空闲超时', total: '本次模型调用达到总等待上限',
   context_plan: '发送前上下文不足', output_plan: '发送前单次输出额度不足', provider: '渠道拒绝额度',
@@ -89,7 +94,7 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
         <p>渠道上报费用 {{ step?.cost ?? '未知' }} {{ step?.cost != null ? step.currency ?? '币种未知' : '' }}</p>
         <p v-if="step?.compression">第 1–{{ step.through }} 轮 · {{ step.compression === 'summary' ? '摘要已更新' : '摘要失败，回退原话' }}
           {{ step.summaryFailure }} {{ step.limitSource ? limits[step.limitSource] : '' }}</p>
-        <p v-if="step?.recovery">首次解析异常 · {{ step.recovery === 'reply_lines' ? '仅规范正文换行' : '仅合并尾随纯正文' }}，未执行动作</p>
+        <p v-if="step?.recovery">首次解析异常 {{ step.firstIssue }} · {{ recoveries[step.recovery] }}，未执行动作</p>
         <p v-if="step?.action || step?.quantity">{{ step.action }} {{ step.quantity }} {{ step.count }}</p>
         <p v-if="step?.issue" class="issue">{{ step.issue }} · {{ step.field ?? '—' }}
           <template v-if="step.evidence"> · {{ evidence[step.evidence] }}</template>

@@ -89,3 +89,14 @@ export function recoverPublicReply(raw: string) {
     if (text) return { text, kind: tail ? 'reply_tail' as const : 'reply_lines' as const };
   } catch { /* 其他非法转义仍按原异常终止 */ }
 }
+
+// 仅区分文章和协议外形，不读取用户意图，也不提取或执行正文中的任何对象。
+export function isPlainArticle(raw: string) {
+  const text = raw.trim();
+  if (!text || /^[{[<"'`\\]|^~~~/.test(text) || !/\p{L}/u.test(text)) return false;
+  // 拒绝残缺、转义或混入文字的控制字段。完整动作只允许由严格对象解析器处理。
+  if (/\b(?:action|mode|reply|options|quantity|count|currentUserConfirmed|historyTurns|candidates|svg|error|role|tool_calls)\b["'\\]*\s*[:=]/i.test(text)
+    || /\\u[0-9a-f]{4}/i.test(text) || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) return false;
+  // 单个裸值或字段碎片没有明确的正文结构，继续报告格式异常。
+  return /[。！？!?]|\.(?:\s|$)|\n\s*\S/.test(text) || /^(?:#{1,6}\s|[-*+]\s|\d+[.)、]\s*|\*\*.+\*\*)/.test(text);
+}

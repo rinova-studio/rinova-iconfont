@@ -302,6 +302,19 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
       modelCalls: 4, generationCalls: 0, summaryFailure: 'format',
       summaryRecord: { through: 4, compression: 'fallback', issue: 'json_syntax', position: broken.length - 1 },
     });
+
+    followUp.push('业界有多套配色方案。', '{"action":"ask_count","quantity":"conflict"}');
+    for (const [prompt, expected] of [
+      ['继续介绍', { action: 'reply', firstIssue: 'not_object', recovery: 'plain_reply' }],
+      ['帮我生成三种配色的四枚太阳图标', { action: 'ask_count', quantity: 'conflict' }],
+    ] as const) {
+      await app.inject({ method: 'POST', url: '/api/ai/chat', headers: { accept: 'text/event-stream' }, payload: { prompt } });
+      const entries = readFileSync(join(dir, 'diagnostics/events.jsonl'), 'utf8');
+      expect(entries).not.toMatch(/业界|配色|太阳图标|继续介绍/);
+      expect(JSON.parse(entries.trim().split('\n').at(-1)!)).toMatchObject({
+        ...expected, result: 'success', modelCalls: 1, generationCalls: 0,
+      });
+    }
   } finally {
     await app.close();
     sqlite.close();

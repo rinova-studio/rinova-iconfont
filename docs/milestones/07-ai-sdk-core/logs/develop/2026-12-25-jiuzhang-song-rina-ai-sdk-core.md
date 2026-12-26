@@ -145,3 +145,11 @@
 - apps/web/src/api/ai.ts、components/workbench/{AiDebugEvidence,AiDebugOutput,AiDebugPanel}.vue 分列能力复核和结果，安全提示涵盖内嵌动作对象。保留浮窗与正文协议。同步 docs/{接口契约,架构设计}.md 及本期开发任务，核对链接和差异。
 - 自检结果：test/unit/apps/server/modules/ai/{generation,model-action,round-eight,sdk}.test.ts 覆盖多轮误拒恢复、维持限制、错误与越权复核、正文安全、摘要失败后成功的终态诊断及脱敏。首次类型检查发现动作联合类型推断过宽，明确 AiAction 后 pnpm typecheck 和 pnpm build 通过，最后补充首次与重复咨询差异后服务端类型检查通过。pnpm test 增量 14 文件 465 项通过。保留 Fastify 弃用及 Vite 包体积提示。未请求真实模型、未跑 E2E、未推送、未归档。
 - 待验证｜交独立测试按 L4 及开发任务复验。判断和能力复核仍可能同时误判，摘要格式仍有失败可能。保持第十二轮测试现场和无关改动。
+
+## 2026-12-26 12:29 QA07-08 普通文章只读交付与多数字判断
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已授权第十三轮后继续修复。对照 L4、测试记录和服务端诊断，#2、3、21 均单次 chat 正常 end_turn，1217、1818、1618 个公开字符，not_object。报告记录原文直接为文章，旧路径只接受结构化动作或带标记回复。#31 初判 ask_count，conflict 来自面板记录，之前落盘未含分类。
+- apps/server/src/modules/ai/{model-action,output-format,routes,service}.ts、diagnostics.ts 首次判断正常结束后，仅对明确自然文章做整段保护与公开文本检查，直接交付无选项文字。无语义词表，不执行、不补发、不预览未校验文章。数量判断与复核强调不同数字的限定对象，出图提示按总数分配不同配色，保留数量一致性和歧义追问。落盘记录当前调用的数量分类及可用数量。
+- packages/shared/src/ai-debug.ts、apps/web/src/components/workbench/{AiDebugEvidence,AiDebugOutput}.vue 同步 firstIssue、plain_reply 与整段证据。同步 docs/{接口契约,架构设计}.md 和本期开发任务，核对差异及引用。
+- 自检结果：test/unit/apps/server/modules/ai/{chat,generation,model-action,round-eight,sdk}.test.ts 覆盖模拟同长度文章、原生 SDK、断流、安全拒绝、混合动作、复核与摘要隔离、日志脱敏和多数字。首轮旧用例将普通问句与畸形对象同判失败，拆分为只读交付且无数量授权，以及畸形字段拒绝。最终 pnpm test 增量 14 文件 483 项、pnpm typecheck、pnpm build 通过，保留 Fastify 弃用及 Vite 大包提示。未跑 E2E、未推送、未归档，独立测试现场未改。
+- 待验证｜交独立测试复验两种标点、画布和多数字。原文只在临时面板，本次仅模拟结构和长度。只读恢复要等终帧，结构不明确仍可能失败，模型可能继续多问或配色分配不符，未做真机验收。

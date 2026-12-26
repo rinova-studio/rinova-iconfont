@@ -431,3 +431,42 @@ it('QA07-08 画布上完整回复后续纯文本只交付一次，不能触发�
   const cut = await send('edit-icon', true, head + '\n\n续文', 'max_tokens');
   expect(cut.body).toContain('"errorText":"output_limit"');
 });
+
+it.each([['业界有哪些方案》', 1217], ['业界有哪些方案？', 1818], ['业界有哪些方案》', 1618]] as const)(
+  'QA07-08 首次判断直接写文章 %s，模拟 %i 单位的跨片回复仅交付正文', async (prompt, size) => {
+    const messages = [{ role: 'user', content: '聊聊配色建议' }, { role: 'assistant', content: '可以从主题色开始。' }];
+    const article = '业界常用语义色。\n\n## 颜色层级\n- fill="currentColor"\n- {"color":"blue"}\n'.padEnd(size - 1, '色') + '。';
+    const { parts, steps, reply } = await inspectTurn(article, { messages, prompt, debugOutput: true });
+    expect(reply).toBe(article);
+    expect(parts.at(-1).messageMetadata.mode).toBe('reply');
+    expect(steps.at(-1)).toMatchObject({ issue: 'not_object', field: 'root', firstIssue: 'not_object',
+      recovery: 'plain_reply', encoding: 'text', task: 'chat', stop: 'end_turn', modelCalls: 1, generationCalls: 0 });
+    const evidence = parts.find(p => p.data?.type === 'debug-output').data.output;
+    expect(evidence.chunks.join('')).toBe(article);
+    expect(evidence.input).toEqual({ kind: 'text', start: 0, end: size });
+    expect(parts.filter(p => p.type === 'text-delta')).toHaveLength(1);
+    expect(parts.some(p => ['candidate', 'proposal', 'decision'].includes(p.data?.type))).toBe(false);
+  });
+
+it.each(['generate', 'edit-icon', 'edit-region'])('QA07-08 %s 原生文章必须完整到达并通过整段检查', async path => {
+  const article = '## 建议\n\n- 明暗对比\n- 透明背景';
+  const json = await send(path, false, article);
+  expect(json.json()).toMatchObject({ mode: 'reply', reply: article });
+  const valid = await send(path, true, article);
+  expect(valid.body).toContain('"mode":"reply"');
+  expect(valid.body).not.toMatch(/"type":"(?:proposal|candidate|decision)"/);
+  for (const bad of [await send(path, true, article, 'max_tokens'), await send(path, true, article, 'end_turn', false)]) {
+    expect(bad.body).not.toMatch(/明暗对比|text-delta|"type":"finish"/);
+    expect(bad.body).toMatch(/output_limit|interrupted/);
+  }
+});
+
+it.each(['\n{"action":"generate","count":2}', '\n```json\n{"action":"edit"}\n```', '\naction: generate',
+  '\n{"action":"generate"', '\n<svg/>', '\n<script>bad()</script>', '\n<think>私密</think>', 'mock-secret-key',
+  'RINOVA_ACTION_V1'])('QA07-08 末尾混入动作、畸形对象、受限或受保护内容不回显任何正文 %#', async suffix => {
+    const { parts, reply, steps } = await inspectTurn('业界常见做法如下。\n' + '一段设计说明。'.repeat(12) + suffix);
+    expect(reply).toBe('');
+    expect(parts.at(-1).type).toBe('error');
+    expect(steps.at(-1).generationCalls).toBe(0);
+    expect(steps.at(-1).recovery).toBeUndefined();
+  });

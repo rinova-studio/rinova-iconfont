@@ -345,6 +345,17 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     const interrupted = await send('再补充一下');
     expect(interrupted.session.error?.message).toBe('output_limit');
     expect(JSON.stringify(interrupted.session.lastMessage)).toContain('部分回复');
+
+    action = undefined;
+    const article = '业界常见两种方案。\n\n- 使用主题色\n- 区分状态色';
+    output = text(article.slice(0, 3)) + text(article.slice(3)) + end;
+    const direct = await send('业界有哪些方案》', { debug: true, debugOutput: true }, 'chat', history);
+    expect(direct.session.error).toBeUndefined();
+    expect(direct.session.lastMessage?.metadata?.mode).toBe('reply');
+    expect(direct.session.lastMessage?.parts).toContainEqual(expect.objectContaining({ type: 'text', text: article }));
+    const recovered = direct.events.flatMap(e => e.type === 'debug' ? [e.step] : []);
+    expect(recovered.at(-1)).toMatchObject({ issue: 'not_object', firstIssue: 'not_object', recovery: 'plain_reply',
+      encoding: 'text', modelCalls: 1, generationCalls: 0 });
   } finally {
     sqlite.close();
     await app.close();

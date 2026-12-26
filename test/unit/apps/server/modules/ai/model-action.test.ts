@@ -193,7 +193,7 @@ it.each([
   '{"action":"generate","count":1,"count":2}', '{"action":"generate","count":"1"}',
   '{"action":"generate","candidates":[]}', '{"action":"accept"}', '{"action":"replace","count":1}',
   '{"action":"edit","svg":"<svg/>"}', '{"action":"reply","reply":"ok","options":["a","a"]}',
-  '想生成几枚图标？', '一枚', '好', '{"action":"reply","reply":"ok","candidates":[]}',
+  'action: generate, count: 1。', '一枚', '好', '{"action":"reply","reply":"ok","candidates":[]}',
 ])('无效动作不触发生成或隐式回退 %#', async value => {
   await expect(run({ prompt: '生成一枚', count: 1 }, value)).rejects.toMatchObject({ reason: 'format' });
   expect(requests).toHaveLength(1);
@@ -288,4 +288,27 @@ it('非流式 SDK 同样将正文当作纯文本，严格分开判断与编辑',
   expect(result).toMatchObject({ mode: 'reply', reply: '可以用 fill="currentColor"。\n保持透明。', candidates: [] });
   expect(requests).toHaveLength(2);
   expect(requests[1]!.slice(1)).toEqual(requests[0]!.slice(1));
+});
+
+it('无结构问句只能展示，不获得数量选项或用户确认权限', async () => {
+  const { result, stats } = await run({ prompt: '生成一枚', count: 1 }, '想生成几枚图标？');
+  expect(result).toMatchObject({ mode: 'reply', reply: '想生成几枚图标？', candidates: [] });
+  expect(result.decision).toBeUndefined();
+  expect(stats).toMatchObject({ firstIssue: 'not_object', recovery: 'plain_reply', modelCalls: 1, generationCalls: 0 });
+});
+
+it('配色与候选数按不同维度判断，仍要求两次一致授权', async () => {
+  const prompt = '帮我生成三种配色的四枚太阳图标';
+  const ok = await run({ prompt }, confirmed(4));
+  expect(ok.stats).toMatchObject({ requested: 4, accepted: 4, modelCalls: 3 });
+  for (const batch of requests.slice(0, 2)) {
+    expect(batch[0]!.content).toContain('不同维度');
+    expect(batch[0]!.content).toContain('三种配色本身没有指定候选数');
+  }
+  expect(requests[2]![0]!.content).toContain('先覆盖各套不同配色');
+  const conflict = await run({ prompt }, { action: 'ask_count', quantity: 'conflict' });
+  expect(conflict.result.decision?.kind).toBe('count');
+  expect(conflict.stats.generationCalls).toBe(0);
+  const mismatch = await run({ prompt }, confirmed(4), agreed(3));
+  expect(mismatch.stats).toMatchObject({ issue: 'count_disagreement', generationCalls: 0 });
 });

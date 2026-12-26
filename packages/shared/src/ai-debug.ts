@@ -3,6 +3,9 @@ import { aiQuantitySchema } from './ai-intent.js';
 
 // 阶段诊断只允许有限枚举和非负整数，不混入自由文本、异常对象及模型原文。
 const n = z.number().int().nonnegative();
+const issue = z.enum(['frame', 'empty', 'not_object', 'json_syntax', 'unclosed_fence', 'duplicate_key', 'schema',
+    'unsafe_text', 'options', 'scope', 'count_evidence', 'count_disagreement', 'count_range', 'size', 'prefix',
+    'candidate_shape', 'candidate_duplicate', 'svg_check', 'region', 'unchanged', 'network']);
 export const aiDebugStepSchema = z.object({
   at: n,
   phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'summary', 'result']),
@@ -17,7 +20,7 @@ export const aiDebugStepSchema = z.object({
   summaryFailure: z.enum(['format', 'interrupted', 'invalid', 'provider', 'safety', 'effort_incompatible', 'capability',
     'rate_limit', 'balance', 'context_limit', 'output_limit', 'idle_timeout', 'total_timeout', 'refused']).optional(),
   compression: z.enum(['summary', 'fallback']).optional(), through: n.optional(),
-  recovery: z.enum(['reply_lines', 'reply_tail']).optional(),
+  recovery: z.enum(['reply_lines', 'reply_tail', 'plain_reply']).optional(),
   firstTextLimit: n.optional(), duration: n.optional(), target: n.optional(),
   limitSource: z.enum(['context_plan', 'output_plan', 'provider', 'finish', 'first_text', 'idle', 'total']).optional(),
   textOffset: n.optional(),
@@ -30,9 +33,8 @@ export const aiDebugStepSchema = z.object({
   action: z.enum(['respond', 'reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
   quantity: aiQuantitySchema.optional(), count: n.max(4).optional(),
   encoding: z.enum(['json', 'fenced_json', 'text', 'markdown']).optional(),
-  issue: z.enum(['frame', 'empty', 'not_object', 'json_syntax', 'unclosed_fence', 'duplicate_key', 'schema',
-    'unsafe_text', 'options', 'scope', 'count_evidence', 'count_disagreement', 'count_range', 'size', 'prefix',
-    'candidate_shape', 'candidate_duplicate', 'svg_check', 'region', 'unchanged', 'network']).optional(),
+  firstIssue: issue.optional(),
+  issue: issue.optional(),
   field: z.enum(['root', 'historyTurns', 'action', 'count', 'quantity', 'currentUserConfirmed', 'reply', 'summary', 'options', 'candidates', 'svg', 'name']).optional(),
   position: n.optional(), index: n.optional(),
 }).strict();

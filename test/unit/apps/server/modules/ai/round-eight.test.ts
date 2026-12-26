@@ -448,3 +448,17 @@ it('QA07-13 直接允许不复核，复核确认拒绝不发正文，恢复后�
   expect(unsafe.last.errorText).toBe('safety');
   expect(unsafe.steps.at(-1)).toMatchObject({ task: 'reply', issue: 'unsafe_text', evidence: 'embedded', generationCalls: 0 });
 });
+
+it('普通文章只在首次判断时只读交付，不替代复核、重判、候选或摘要', async () => {
+  const article = '业界有不同配色方案。\n可以先选主题色。';
+  for (const outputs of [[mixed[0]!, article], [plan, article], [plan, verify, article]]) {
+    const r = await run(outputs);
+    expect(r.last.type).toBe('error');
+    expect(r.frames.some(f => f.type === 'text-delta')).toBe(false);
+    expect(r.steps.at(-1).recovery).toBeUndefined();
+    expect(r.events.some(e => e.type === 'candidate')).toBe(false);
+  }
+  const summary = await run([article, respond, '正常回答。'], { messages: history, memory });
+  expect(summary.steps.find(s => s.phase === 'summary')).toMatchObject({ compression: 'fallback', issue: 'not_object' });
+  expect(summary.steps.at(-1).recovery).toBeUndefined();
+});

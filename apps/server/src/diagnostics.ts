@@ -126,7 +126,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars,
         terminal: m.terminal, svgRule: m.svgRule, stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
-        initialAction: m.initialAction, scopeReview: m.scopeReview, action: m.action,
+        initialAction: m.initialAction, scopeReview: m.scopeReview, action: m.action, quantity: m.quantity, count: m.count,
         summaryRecord: m.summaryRecord, summaryFailure: m.summaryRecord?.failure ?? m.summaryFailure, recovery: m.recovery, progressCount: m.progressCount, lastProgress: m.lastProgress,
         firstIssue: m.firstIssue, firstEvidence: m.firstEvidence, textOffset: m.textOffset,
         limitSource: m.limitSource, evidence: m.evidence, issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,
