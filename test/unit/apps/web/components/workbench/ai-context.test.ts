@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { cacheLabel, estimateContext, tokenLabel, remainingLabel, percentLabel, contextMeter, meterSegments, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
+import type { AiConversationIcon, AiConversationMessage } from '@rinova/shared';
+import { cacheLabel, estimateContext, estimateTimeline, tokenLabel, remainingLabel, percentLabel, contextMeter, meterSegments, contextStore, recentMessages } from '@src/web/components/workbench/ai-context';
 
 it('预计剩余扣除指令、对话和输出预留，未知不补数字', () => {
   const estimate = { instructions: 24900, conversation: 424700 };
@@ -37,7 +38,7 @@ it('标尺各段合计铺满，极小占用仍可见，超出时右端留出超�
 
 it('最新回复、压缩、画布及模型分别进入估算，不修改历史', () => {
   const memory = { through: 0, pins: [] };
-  const tokens = { create: 12, canvas: 23, region: 24, discussion: 1, canvasDiscussion: 2, regionDiscussion: 3 };
+  const tokens = { create: 12, timeline: 18, canvas: 23, region: 24, discussion: 1, canvasDiscussion: 2, regionDiscussion: 3 };
   const history = [{ role: 'user' as const, content: '最近' }, { role: 'assistant' as const, content: '回复'.repeat(400) }];
   const full = estimateContext(history, memory, tokens);
   expect(full.instructions).toBe(12);
@@ -50,6 +51,30 @@ it('最新回复、压缩、画布及模型分别进入估算，不修改历史'
   expect(canvas.conversation).toBeGreaterThan(full.conversation);
   estimateContext(Array(10).fill(history).flat(), memory, tokens);
   expect(memory.through).toBe(0);
+});
+
+it('对话按未整理的轮次估算，有图标时改用带来源判断的指令，关注和引用只增加清单里的说明', () => {
+  const message = (turn: number, role: 'user' | 'assistant', text: string): AiConversationMessage => ({
+    id: role + turn, seq: turn * 2, turn, role, status: 'done', content: role === 'user' ? text : '', createdAt: 1,
+    ...(role === 'assistant' ? { blocks: [{ type: 'text', text }] } : {}),
+  });
+  const messages = [1, 2, 3].flatMap(turn => [message(turn, 'user', '第' + turn + '轮要求'), message(turn, 'assistant', '第' + turn + '轮答复'.repeat(60))]);
+  const icon: AiConversationIcon = {
+    id: 'i1', messageId: 'assistant1', code: 'A1', kind: 'original', parentId: null, name: '太阳', slug: 'sun', note: '', topic: '太阳',
+    svg: '<svg/>', tune: null, locked: false, turn: 1, committedIconId: null, createdAt: 1,
+  };
+  const memory = { through: 0, pins: [] };
+  const tokens = { create: 12, timeline: 18, canvas: 23, region: 24, discussion: 1, canvasDiscussion: 2, regionDiscussion: 3 };
+  const empty = estimateTimeline([], memory, { icons: [] }, tokens);
+  expect(empty).toMatchObject({ instructions: 12, turns: 0 });
+  const full = estimateTimeline(messages, memory, { icons: [icon] }, tokens);
+  expect(full).toMatchObject({ instructions: 18, turns: 3 });
+  expect(full.conversation).toBeGreaterThan(empty.conversation);
+  const compressed = estimateTimeline(messages, { through: 2, pins: [], summary: '摘要' }, { icons: [icon] }, tokens);
+  expect(compressed.turns).toBe(1);
+  expect(compressed.conversation).toBeLessThan(full.conversation);
+  expect(estimateTimeline(messages, memory, { icons: [icon], refs: ['i1'], focus: 'i1' }, tokens).conversation).toBeGreaterThan(full.conversation);
+  expect(estimateTimeline(messages, memory, { icons: [icon] }).instructions).toBeUndefined();
 });
 
 it('会话、批次和分支分别保留摘要，最近原话不重复发送，原始聊天仍可回看', () => {

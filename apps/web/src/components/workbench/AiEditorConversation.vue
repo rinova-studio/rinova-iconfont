@@ -21,25 +21,20 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    subject?: Workspace;
-    subjectName?: string;
-    preTurns?: ChatTurn[];
+    subject: Workspace;
+    subjectName: string;
     meter: ContextMeter;
     model?: AiChoice;
     effort: string;
     compressed: boolean;
     // 发送前就能确定放不下。此时只展开说明，不发出请求。
     overLimit: boolean;
-    pendingTopic?: string;
-    pendingReference?: string;
     decision?: { id: string; options: string[] };
     activePrompt?: string;
     activeChoice?: boolean;
     liveBlocks?: TurnBlock[];
-    liveInSubject?: boolean;
     hasProposal?: boolean;
     previewVersion?: number;
-    editing: boolean;
     version: number;
     comparing?: number;
     busy: boolean;
@@ -49,15 +44,10 @@ const props = withDefaults(
     canSend: boolean;
     region: boolean;
     elapsed: number;
-    sendLabel: string;
-    stopLabel: string;
-    concept: string;
   }>(),
   {
-    preTurns: () => [],
     activePrompt: '',
     liveBlocks: () => [],
-    liveInSubject: false,
     hasProposal: false,
   },
 );
@@ -69,23 +59,10 @@ const emit = defineEmits<{
   compare: [id: number];
   restore: [id: number];
 }>();
-const resolvedSubjectName = computed(
-  () =>
-    props.subjectName?.trim() ||
-    props.subject?.candidate.name.trim() ||
-    props.subject?.initialName ||
-    props.subject?.candidate.suggestedSlug ||
-    '',
-);
-const topic = computed(() =>
-  props.subject
-    ? (props.editing ? '编辑 · ' : '创作 · ') + resolvedSubjectName.value
-    : '图标创作',
-);
+const topic = computed(() => '编辑 · ' + props.subjectName);
 // 手机输入框只有一行，提示语要能完整显示。
 const narrow = ref(false);
 const placeholder = computed(() => {
-  if (!props.subject) return narrow.value ? '描述图标，或直接聊天…' : '自由聊天交流，或描述要生成的单色/彩色图标…';
   if (props.hasProposal) {
     return narrow.value ? '继续讨论或修改 V' + props.previewVersion + '…'
       : '继续讨论，或基于待确认的 V' + props.previewVersion + ' 修改…';
@@ -95,11 +72,7 @@ const placeholder = computed(() => {
     : '自由聊天交流，或基于 V' + props.version + ' 继续修改、上色…';
 });
 const suggestions = computed(() =>
-  props.region
-    ? ['圆润选中轮廓', '调整选区配色']
-    : props.subject
-      ? ['简化轮廓', '加粗线条', '改为彩色配色']
-      : ['线性图标', '彩色图标', '聊聊配色建议'],
+  props.region ? ['圆润选中轮廓', '调整选区配色'] : ['简化轮廓', '加粗线条', '改为彩色配色'],
 );
 type ResolvedTimelineEntry =
   | ChatTurn
@@ -110,7 +83,6 @@ type ResolvedTimelineEntry =
     };
 
 const subjectEntries = computed<ResolvedTimelineEntry[]>(() => {
-  if (!props.subject) return [];
   const raw: TimelineEntry[] = props.subject.entries?.length
     ? props.subject.entries
     : props.subject.versions.map((v) => ({
@@ -131,12 +103,7 @@ const subjectEntries = computed<ResolvedTimelineEntry[]>(() => {
   }
   return resolved;
 });
-function revisionText(v: Revision) {
-  if (v.id === 1 && !props.editing) return v.reply || props.concept || '可以切换方案，或接着修改当前图标。';
-  return v.reply || v.summary;
-}
-const showLiveTurn = computed(() => !props.liveInSubject &&
-  Boolean(props.activePrompt && (props.busy || props.liveBlocks.length)));
+const showLiveTurn = computed(() => Boolean(props.activePrompt && (props.busy || props.liveBlocks.length)));
 function turnNote(turn: ChatTurn) {
   if (turn.reply) return turn.incomplete ? '（未完成）' : undefined;
   return turn.outcome === 'stopped' ? '已停止，未生效' : turn.outcome ? '未生效' : undefined;
@@ -153,10 +120,9 @@ const field = ref<HTMLTextAreaElement>(),
   latest = ref<HTMLButtonElement>();
 const reading = ref(false);
 const scroll = conversationScroll();
-const started = computed(() => !!props.subject || props.preTurns.length > 0 || showLiveTurn.value);
 function layout(latestRequested = false) {
   const el = flow.value;
-  reading.value = scroll.update(el, latestRequested, started.value);
+  reading.value = scroll.update(el, latestRequested);
   if (!reading.value && document.activeElement === latest.value) el?.focus({ preventScroll: true });
 }
 function toEnd() {
@@ -164,18 +130,15 @@ function toEnd() {
 }
 watch(() => props.busy, busy => layout(busy), { flush: 'post' });
 watch(
-  () => props.subject?.candidate.id,
-  (id, last) => {
-    if (last || !id) void nextTick(toEnd);
-  },
+  () => props.subject.candidate.id,
+  () => void nextTick(toEnd),
 );
 watch(
   [
     () => props.liveBlocks,
     () => props.activePrompt,
     () => props.decision?.id,
-    () => props.preTurns.length,
-    () => props.subject?.entries.length,
+    () => props.subject.entries.length,
   ],
   () => layout(),
   { flush: 'post' },
@@ -256,7 +219,6 @@ const hintsOpen = ref(false);
         >
           <AppIcon name="chevron-down" :size="14" />最新消息
         </button>
-        <slot name="actions" />
       </div>
       <slot name="identity" />
     </div>
@@ -268,10 +230,6 @@ const hintsOpen = ref(false);
     >
       <div ref="content" class="messages">
         <slot name="intro" />
-        <article v-for="turn in preTurns" :key="turn.id" data-testid="ai-chat-turn">
-          <p class="mine"><span v-if="turn.choice" class="picked">已选</span>{{ turn.prompt }}</p>
-          <AiTurnBody :blocks="turn.blocks" :text="turn.reply" :note="turnNote(turn)" :opened="opened" @toggle="toggleProcess" />
-        </article>
         <template v-for="entry in subjectEntries" :key="entry.id">
           <article v-if="entry.kind === 'chat'" data-testid="ai-chat-turn">
             <p class="mine"><span v-if="entry.choice" class="picked">已选</span>{{ entry.prompt }}</p>
@@ -279,9 +237,7 @@ const hintsOpen = ref(false);
           </article>
           <article v-else>
             <p v-if="entry.rev.prompt" class="mine"><span v-if="entry.rev.choice" class="picked">已选</span>{{ entry.rev.prompt }}</p>
-            <AiTurnBody :blocks="entry.rev.blocks" :text="revisionText(entry.rev)"
-              :concept="entry.rev.id === 1 && !editing ? concept : undefined"
-              :streaming="busy && liveInSubject" :opened="opened" @toggle="toggleProcess" />
+            <AiTurnBody :blocks="entry.rev.blocks" :text="entry.rev.reply || entry.rev.summary" :opened="opened" @toggle="toggleProcess" />
             <div
               class="ver"
               :class="{ marked: entry.rev.id === version || entry.rev.id === comparing }"
@@ -297,13 +253,7 @@ const hintsOpen = ref(false);
                 <AiGlyph :svg="render(entry.rev.working)" :size="36" />
                 <span
                   ><b :title="revisionTitle(entry.rev)"
-                    >V{{ entry.rev.id }}　{{
-                      entry.rev.id === 1
-                        ? editing
-                          ? '草稿副本'
-                          : resolvedSubjectName + ' · 初稿'
-                        : revisionTitle(entry.rev)
-                    }}</b
+                    >V{{ entry.rev.id }}　{{ entry.rev.id === 1 ? '草稿副本' : revisionTitle(entry.rev) }}</b
                   >
                   <small
                     >{{ entry.rev.parent ? '基于 V' + entry.rev.parent : '起始版本'
@@ -339,10 +289,8 @@ const hintsOpen = ref(false);
         </template>
         <article v-if="showLiveTurn" data-testid="ai-live-turn">
           <p class="mine"><span v-if="activeChoice" class="picked">已选</span>{{ activePrompt }}</p>
-          <AiTurnBody :blocks="liveBlocks" :concept="subject ? undefined : concept" :streaming="busy" :opened="opened" @toggle="toggleProcess" />
+          <AiTurnBody :blocks="liveBlocks" :streaming="busy" :opened="opened" @toggle="toggleProcess" />
         </article>
-        <p v-if="decision && pendingTopic" class="pending-topic">待画 · {{ pendingTopic }}</p>
-        <p v-if="decision && pendingReference" class="pending-topic">参考 · {{ pendingReference.slice(0, 100) }}{{ pendingReference.length > 100 ? '…' : '' }}</p>
         <div v-if="decision" :key="decision.id" role="group" aria-label="回答当前问题" class="decision">
           <button
             v-for="option in decision.options"
@@ -360,13 +308,13 @@ const hintsOpen = ref(false);
     <div class="composer" ref="composer">
       <AiContextDock ref="dock" v-model:open="contextOpen" :meter="meter" :model="model?.displayName || model?.model"
         :effort="effort" :configured="!!model?.contextLimit" :reference="model?.contextReference"
-        :compressed="compressed" :blocked="overLimit" :restartable="!editing && !!(subject || preTurns.length)" />
+        :compressed="compressed" :blocked="overLimit" />
       <div class="write" :class="{ over: overLimit }">
         <textarea
           ref="field"
           v-model="draft"
           maxlength="400"
-          :aria-label="subject ? '修改描述' : '图标描述'"
+          aria-label="修改描述"
           :placeholder="placeholder"
           :readonly="blocked || paused"
           @keydown="keydown"
@@ -387,15 +335,15 @@ const hintsOpen = ref(false);
             </PopoverPortal>
           </PopoverRoot>
           <slot name="options" />
-          <button v-if="busy" class="send stopping" :aria-label="stopLabel" @click="emit('stop')">
+          <button v-if="busy" class="send stopping" aria-label="停止回复" @click="emit('stop')">
             <span aria-hidden="true">■ {{ elapsed }}s</span> 停止
           </button>
           <button
             v-else
             class="send"
             :class="{ over: overLimit }"
-            :aria-label="overLimit ? '超出模型容量，查看原因' : sendLabel"
-            :title="overLimit ? '超出模型容量，暂不能发送' : sendLabel + ' · Enter 发送，Shift + Enter 换行'"
+            :aria-label="overLimit ? '超出模型容量，查看原因' : '发送'"
+            :title="overLimit ? '超出模型容量，暂不能发送' : '发送 · Enter 发送，Shift + Enter 换行'"
             :disabled="!canSend && !overLimit"
             @click="submit"
           >
@@ -419,7 +367,6 @@ const hintsOpen = ref(false);
   </aside>
 </template>
 <style scoped>
-.pending-topic { overflow-wrap: anywhere; color: var(--ink-2); margin-top: 8px; font-size: 12px; }
 .decision {
   display: flex;
   flex-wrap: wrap;

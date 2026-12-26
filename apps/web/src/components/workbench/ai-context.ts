@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
-import { background, canvasPrompt, conversationPrompt, estimateMessage,
-  type AiChatMessage, type AiMemory, type AiUsage, type AiChoice, type AiRegionSelection, type AiView } from '@rinova/shared';
+import { background, canvasPrompt, conversationHistory, conversationPrompt, estimateMessage, sceneText,
+  type AiChatMessage, type AiConversationMessage, type AiMemory, type AiScene, type AiUsage, type AiChoice,
+  type AiRegionSelection, type AiView } from '@rinova/shared';
 
 export interface ConversationContext {
   memory: AiMemory;
@@ -46,8 +47,17 @@ export function estimateContext(history: AiChatMessage[], memory: AiMemory, toke
   return { instructions: tokens?.[mode], conversation };
 }
 
+// 对话模式由服务端读取历史并附上图标清单。这里按同一规则估算，turns 为尚未整理的轮数。
+export function estimateTimeline(messages: readonly AiConversationMessage[], memory: AiMemory, scene: AiScene,
+  tokens?: AiChoice['instructionTokens']) {
+  const history = conversationHistory(messages, scene.icons, { after: memory.through });
+  const conversation = history.reduce((sum, m) => sum + estimateMessage(m.content),
+    estimateMessage(background(memory) + sceneText(scene) + conversationPrompt('')));
+  return { instructions: tokens?.[scene.icons.length ? 'timeline' : 'create'], conversation, turns: history.length / 2 };
+}
+
 // 总量不明时只给估算，不预警也不判断超出。预留与已用合起来放不下时，服务端同样会在发送前拦截。
-export function contextMeter(estimate?: ReturnType<typeof estimateContext>, total?: number, reserve?: number) {
+export function contextMeter(estimate?: { instructions?: number; conversation: number }, total?: number, reserve?: number) {
   const instructions = estimate?.instructions;
   const conversation = estimate?.conversation;
   const used = instructions != null && conversation != null ? instructions + conversation : undefined;

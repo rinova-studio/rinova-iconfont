@@ -19,6 +19,7 @@ import { ApiError } from '../../api/client';
 import { iconResultKey } from '../../utils/sources';
 import { prepareExternal } from './external-import';
 import AiIconEditor from './AiIconEditor.vue';
+import AiWorkspace from './AiWorkspace.vue';
 import { projectsApi } from '../../api/projects';
 import { filterSource, readSource, type SourcePreview } from './project-source';
 import RModal from '../base/RModal.vue';
@@ -109,9 +110,9 @@ const activeEditTab = ref<CreatorEditTab>(
 
 const mode = ref(props.mode);
 const targetIcon = ref(props.targetIcon);
-const creation = ref<InstanceType<typeof AiIconEditor>>();
+const creation = ref<InstanceType<typeof AiWorkspace>>();
 const adjustment = ref<InstanceType<typeof AiIconEditor>>();
-const studio = computed(() => (mode.value === 'edit' ? adjustment.value : creation.value));
+const saving = computed(() => mode.value === 'edit' && !!adjustment.value?.saving);
 const creating = computed(() => mode.value === 'add' && activeAddTab.value === 'ai');
 const editing = computed(() => mode.value === 'edit');
 const targets = computed(() => props.existingIcons.map(i => ({
@@ -128,7 +129,7 @@ function activate(next: 'add' | 'edit') {
   activeAddTab.value = 'ai';
 }
 function switchMode() {
-  if (studio.value?.saving || committingChecklist.value || analyzingChecklist.value) return;
+  if (saving.value || committingChecklist.value || analyzingChecklist.value) return;
   activate(editing.value ? 'add' : 'edit');
 }
 // 保存事件发生在提交锁释放前。仅刷新图标列表，避免重新挂载另一侧未保存的工作区。
@@ -140,7 +141,7 @@ function finishEdit() {
 }
 function finishAdd(count: number) {
   if (adjustment.value?.dirty) activate('edit');
-  else if (creation.value?.pending || (activeAddTab.value !== 'ai' && creation.value?.dirty)) activate('add');
+  else if (creation.value?.dirty) activate('add');
   else return emit('saved', count);
   emit('refresh');
 }
@@ -1033,7 +1034,7 @@ watch(mode, prepareSources);
 <template>
   <div id="creator" class="creator-shell" data-testid="inline-creator">
     <aside
-      :inert="changingLibrary || copyAnalyzing || copyCommitting || externalFetching || !!studio?.saving || analyzingChecklist || committingChecklist"
+      :inert="changingLibrary || copyAnalyzing || copyCommitting || externalFetching || saving || analyzingChecklist || committingChecklist"
       id="rail"
       class="creator-rail"
     >
@@ -1139,12 +1140,10 @@ watch(mode, prepareSources);
 
     <div id="bench" class="creator-bench">
       <div class="creator-body">
-        <AiIconEditor
+        <AiWorkspace
           v-if="visitedCreation" v-show="creating" ref="creation" :key="project.id + '-new'"
-          :project-id="project.id" :icons="existingIcons"
-          :visible="creating" :manual="false"
-          :group-id="targetGroupId || undefined" :project-name="project.name"
-          :locked="analyzingChecklist || committingChecklist"
+          :project="project" :icons="existingIcons" :group-id="targetGroupId || undefined"
+          :visible="creating" :locked="analyzingChecklist || committingChecklist"
           @refresh="emit('refresh')" @close="emit('close')"
         />
         <AiIconEditor
@@ -1590,7 +1589,7 @@ watch(mode, prepareSources);
                   !stagedItems.length ||
                   analyzingChecklist ||
                   committingChecklist ||
-                  !!studio?.saving
+                  saving
                 "
                 @click="
                   stagedItems.every((i) => i.analysis)

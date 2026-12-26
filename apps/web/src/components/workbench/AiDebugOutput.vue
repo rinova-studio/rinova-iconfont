@@ -4,7 +4,7 @@ import type { AiDebugOutput } from '@rinova/shared';
 import { inspectOutput, syntaxReasons } from './ai-debug-output';
 
 const props = defineProps<{ output: AiDebugOutput }>();
-const tasks = { topic: '待画主题复核', scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', recheck: '异常后重判', chat: '动作判断', verify: '数量复核', generate: '候选生成', edit: '画布判断与编辑' };
+const tasks = { topic: '待画主题复核', source: '创作目标复核', scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', recheck: '异常后重判', chat: '动作判断', verify: '数量复核', generate: '候选生成', edit: '画布判断与编辑' };
 const inputs = { text: '只读正文（整段安全校验）', json: 'JSON', fenced_json: '去围栏 JSON', markdown: '去首行 Markdown 正文', wrapper: '外层格式检查' };
 const details = computed(() => props.output.state === 'available' ? inspectOutput(props.output) : undefined);
 const fault = computed(() => details.value?.error);
@@ -65,7 +65,6 @@ button, input {
   background: var(--bg);
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 6px;
   font: inherit;
 }
 input { width: 6em; }
@@ -75,13 +74,14 @@ pre, code {
   display: block;
   margin: 6px 0 0;
   padding: 8px;
-  border-radius: 6px;
-  background: var(--bg);
-  font: 12px/1.6 var(--mono);
+  border: 1px solid var(--line);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font: 11px/1.6 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
   user-select: text;
 }
-pre { max-height: 48vh; overflow: auto; }
+pre { max-height: 220px; overflow: auto; }
 </style>

@@ -10,7 +10,6 @@ import {
   isIconSlugChanged,
   normalizeIconDisplayName,
   normalizeIconSlug,
-  resolveCommitDisplayName,
   resolveIconDisplayName,
   validateIconSlugEdit,
 } from '@src/web/components/workbench/icon-rename';
@@ -46,12 +45,6 @@ describe('icon-rename helpers', () => {
     expect(isDisplayNameChanged('主页', '首页')).toBe(true);
     expect(isDisplayNameChanged('', '首页')).toBe(true);
     expect(isDisplayNameChanged('首页', '')).toBe(true);
-  });
-
-  it('falls back cleanly when committing a newly created icon display name', () => {
-    expect(resolveCommitDisplayName('  收藏星标  ', '星标', 'star')).toBe('收藏星标');
-    expect(resolveCommitDisplayName('   ', '星标', 'star')).toBe('星标');
-    expect(resolveCommitDisplayName('', '', 'star')).toBe('star');
   });
 
   it('validates icon slug format using shared iconSlugSchema and checks project duplicates', () => {

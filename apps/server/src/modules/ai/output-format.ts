@@ -16,7 +16,7 @@ export function formatFailure(
 // 字段名来自不可信对象，只能返回白名单常量，不能传播 Zod 的原始 path 或 message。
 export function knownField(value: unknown): NonNullable<AiDebugStep['field']> {
   switch (value) {
-    case 'historyTurns': case 'action': case 'count': case 'quantity': case 'currentUserConfirmed': case 'reply': case 'summary':
+    case 'historyTurns': case 'action': case 'source': case 'count': case 'quantity': case 'currentUserConfirmed': case 'reply': case 'summary':
     case 'options': case 'candidates': case 'svg': case 'name': return value;
     default: return 'root';
   }

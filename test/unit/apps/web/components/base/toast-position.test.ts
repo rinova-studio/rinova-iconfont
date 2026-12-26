@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeToastBottomOffset } from '@src/web/components/base/toast-position';
+import { collectBottomToolbarObstacles, computeToastBottomOffset } from '@src/web/components/base/toast-position';
 
 describe('computeToastBottomOffset', () => {
   it('stays at the default 20px bottom-right corner when no bottom toolbar overlaps', () => {
@@ -91,5 +91,44 @@ describe('computeToastBottomOffset', () => {
       obstacles: [{ left: 200, right: 1420, top: 200, bottom: 900 }],
     });
     expect(bottom).toBe(360);
+  });
+});
+
+describe('collectBottomToolbarObstacles', () => {
+  const rect = { left: 260, right: 1080, top: 780, bottom: 900, width: 820, height: 120 };
+  // 只按选择器取元素，用最小的文档替身即可核对。
+  function page(present: string[], masks: unknown[] = []) {
+    const asked: string[] = [];
+    const doc = {
+      querySelectorAll(selector: string) {
+        if (selector === '.modal-mask') return masks;
+        const list = selector.split(', ');
+        asked.push(...list);
+        return list.filter(item => present.includes(item)).map(() => ({ getBoundingClientRect: () => rect }));
+      },
+    } as unknown as Document;
+    return { doc, asked };
+  }
+
+  it('避让 AI 创作底部的待入草稿、对比、标尺、输入框和详情主按钮，宽窄屏一致', () => {
+    const bars = ['.draft-tray-bar', '.tl-compare-drawer', '.inline-ruler-dock', '.composer-box', '.insp-footer']
+      .map(bar => '.ai-workspace ' + bar);
+    for (const width of [1440, 390]) {
+      const { doc, asked } = page(bars);
+      expect(collectBottomToolbarObstacles(doc, width)).toHaveLength(bars.length);
+      expect(asked).toEqual(expect.arrayContaining(bars));
+      // 已移除的旧选图栏不再查询。
+      expect(asked.join()).not.toMatch(/pick-tools|choices/);
+    }
+  });
+
+  it('独立图标编辑器按宽窄屏避让各自的底栏，弹窗打开时只避让弹窗底部', () => {
+    expect(collectBottomToolbarObstacles(page(['.studio .samples', '.studio .bottom']).doc, 1440)).toHaveLength(2);
+    expect(collectBottomToolbarObstacles(page(['.studio .composer']).doc, 390)).toHaveLength(1);
+    expect(collectBottomToolbarObstacles(page(['.studio .composer']).doc, 1440)).toHaveLength(0);
+    const mask = { querySelectorAll: () => [{ getBoundingClientRect: () => rect }] };
+    const { doc, asked } = page(['.ai-workspace .composer-box'], [mask]);
+    expect(collectBottomToolbarObstacles(doc, 1440)).toHaveLength(1);
+    expect(asked).toEqual([]);
   });
 });

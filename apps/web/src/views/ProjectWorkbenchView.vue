@@ -24,6 +24,8 @@ import RInput from '../components/base/RInput.vue';
 import RModal from '../components/base/RModal.vue';
 import RSelect, { type SelectOption } from '../components/base/RSelect.vue';
 import AiIconEditor from '../components/workbench/AiIconEditor.vue';
+import AiPanelToggles from '../components/workbench/AiPanelToggles.vue';
+import AiWorkspace from '../components/workbench/AiWorkspace.vue';
 import BatchAddKeywordsModal from '../components/workbench/BatchAddKeywordsModal.vue';
 import BatchMonochromeModal from '../components/workbench/BatchMonochromeModal.vue';
 import BatchMoveGroupModal from '../components/workbench/BatchMoveGroupModal.vue';
@@ -133,7 +135,10 @@ const lastFocusedCellId = ref<string | null>(null);
 // Independent Full-Page AI Creation Studio
 const aiStudioOpen = ref(false);
 const aiStudioTargetIcon = ref<IconItem | null>(null);
-const aiStudioRef = ref<InstanceType<typeof AiIconEditor> | null>(null);
+// 选中已有图标时打开编辑器，否则进入对话创作。
+const aiEditorRef = ref<InstanceType<typeof AiIconEditor> | null>(null);
+const aiWorkspaceRef = ref<InstanceType<typeof AiWorkspace> | null>(null);
+const aiStudio = computed(() => aiWorkspaceRef.value ?? aiEditorRef.value);
 const savedDraftContext = ref<SavedDraftContext | null>(null);
 
 // Inspector + 4-state save guard
@@ -222,7 +227,7 @@ const defaultModalGroupId = computed(() =>
 );
 
 const aiHasUnsaved = computed(
-  () => aiStudioOpen.value && Boolean(aiStudioRef.value?.dirty),
+  () => aiStudioOpen.value && Boolean(aiStudio.value?.dirty),
 );
 
 const anyUnsaved = computed(
@@ -447,7 +452,7 @@ async function guardSaveAndProceed(): Promise<void> {
 function guardDiscardAndProceed(): void {
   if (activeTab.value === 'draft') {
     if (aiStudioOpen.value) {
-      aiStudioRef.value?.discard();
+      aiStudio.value?.discard();
     }
     inspectorRef.value?.discardDraft();
     inspectorDirty.value = false;
@@ -645,6 +650,8 @@ async function loadIcons(): Promise<void> {
     if (aiStudioTargetIcon.value) {
       aiStudioTargetIcon.value =
         iconsRes.icons.find((i) => i.id === aiStudioTargetIcon.value?.id) ?? null;
+      // 图标已不在草稿中时退出编辑，不会转去新建。
+      if (!aiStudioTargetIcon.value) aiStudioOpen.value = false;
     }
 
     const querySlug = typeof route.query.icon === 'string' ? route.query.icon : '';
@@ -681,6 +688,19 @@ async function loadProjectAll(): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+// 从 AI 对话入稿后更新草稿数量和项目状态。读取失败只提示，不离开正在进行的对话。
+async function refreshDraft(): Promise<void> {
+  const id = projectId.value;
+  try {
+    const { project: next } = await projectsApi.get(id);
+    if (id !== projectId.value) return;
+    project.value = next;
+  } catch {
+    // 图标列表读取失败时会提示。
+  }
+  await loadIcons();
 }
 
 watch(projectId, () => {
@@ -1281,7 +1301,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="wb-shell">
     <!-- Row 1: Project Title (+ AI Back Icon) & Status | Contextual Actions -->
-    <header class="wb-bar">
+    <header class="wb-bar" :class="{ 'wb-bar-ai': aiStudioOpen && !aiStudioTargetIcon }">
       <div class="wb-bar-left">
         <button
           v-if="aiStudioOpen"
@@ -1356,6 +1376,23 @@ onBeforeUnmount(() => {
           @click="handleUnarchive"
         >
           {{ unarchiving ? '处理中...' : '解除归档' }}
+        </button>
+      </div>
+      <div v-else-if="aiWorkspaceRef" class="wb-bar-right">
+        <AiPanelToggles
+          :left="aiWorkspaceRef.leftOpen"
+          :right="aiWorkspaceRef.rightOpen"
+          @toggle="aiWorkspaceRef?.toggle($event)"
+        />
+        <button
+          type="button"
+          class="btn btn-xs wb-ai-draft-btn"
+          title="返回项目草稿。只有确认入稿的图标才会加入"
+          data-testid="wb-ai-draft-btn"
+          @click="requestCloseAiStudio"
+        >
+          <span>草稿</span>
+          <span class="mono">{{ icons.length }}</span>
         </button>
       </div>
     </header>
@@ -1478,19 +1515,28 @@ onBeforeUnmount(() => {
     <div v-else-if="project" class="wb-body">
       <!-- Independent Full-Page AI Creation Studio -->
       <AiIconEditor
-        v-if="activeTab === 'draft' && aiStudioOpen"
-        ref="aiStudioRef"
-        :key="`${project.id}-ai-${aiStudioTargetIcon?.id ?? 'new'}`"
+        v-if="activeTab === 'draft' && aiStudioOpen && aiStudioTargetIcon"
+        ref="aiEditorRef"
+        :key="`${project.id}-ai-${aiStudioTargetIcon.id}`"
         :project-id="project.id"
-        :project-name="project.name"
         :icons="icons"
         :icon="aiStudioTargetIcon"
-        :group-id="defaultModalGroupId || undefined"
         :manual="false"
         :visible="aiStudioOpen"
         :locked="!editable"
-        @refresh="loadProjectAll"
         @saved="closeAiStudio(true)"
+        @close="requestCloseAiStudio"
+      />
+      <AiWorkspace
+        v-else-if="activeTab === 'draft' && aiStudioOpen"
+        ref="aiWorkspaceRef"
+        :key="`${project.id}-ai-${auth.user?.id ?? ''}`"
+        :project="project"
+        :icons="icons"
+        :group-id="defaultModalGroupId || undefined"
+        :visible="aiStudioOpen"
+        :locked="!editable"
+        @refresh="refreshDraft"
         @close="requestCloseAiStudio"
       />
 
@@ -1873,7 +1919,7 @@ onBeforeUnmount(() => {
         <p class="field-hint">
           {{
             aiHasUnsaved
-              ? aiStudioRef?.leaveMessage
+              ? aiStudio?.leaveMessage
               : '当前图标调整或项目设置存在未保存修改，离开后改动将丢失。请选择如何处理：'
           }}
         </p>
@@ -1981,6 +2027,33 @@ onBeforeUnmount(() => {
 }
 
 .wb-ai-back-btn {
+  color: var(--ink-2);
+}
+
+.wb-bar-ai {
+  min-height: 48px;
+  padding-block: 5px;
+  flex-wrap: nowrap;
+}
+
+.wb-bar-ai > div {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.wb-bar-ai .wb-bar-right {
+  flex: none;
+}
+
+.wb-ai-draft-btn {
+  height: 28px;
+  min-height: 28px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.wb-ai-draft-btn .mono {
+  font-size: 11px;
   color: var(--ink-2);
 }
 
@@ -2335,6 +2408,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
+  .wb-bar-ai {
+    min-height: 40px;
+    padding-block: 1px;
+  }
+
   .tool-icon-btn {
     width: var(--ctrl-h);
     height: var(--ctrl-h);

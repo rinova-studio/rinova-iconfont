@@ -1,14 +1,13 @@
 import { prepareContext } from './context.js';
-import { actionPrompt, resolveAction } from './model-action.js';
+import { actionPrompt, resolveAction, resolveTarget, type ActionResult, type ActionScene } from './model-action.js';
 import {
-  background, canvasPrompt, conversationPrompt, estimateMessage,
+  background, canvasPrompt, conversationPrompt, estimateMessage, sceneText,
   ERROR_CODES,
-  replacementQuestion,
-  type AiDecision,
   AiFrameError,
   createUlid,
   suggestEnglishSlug,
   type AiCandidate,
+  type AiChatMessage,
   type AiConfigSummary,
   type AiConfigToggleInput,
   type AiConfigUpdateInput,
@@ -17,13 +16,17 @@ import {
   type AiEditRegionResponse,
   type AiGenerateInput,
   type AiGenerateResponse,
+  type AiGenerationError,
   type AiGenerationEvent,
   type AiListModelsInput,
   type AiListModelsResponse,
+  type AiMemory,
   type AiCatalog,
   type AiChange,
   type AiStatusResponse,
   type AiTestResult,
+  type ReasoningEffort,
+  type SvgRule,
 } from '@rinova/shared';
 import { and, eq } from 'drizzle-orm';
 import type { OrmDatabase, SqliteDatabase } from '../../db/client.js';
@@ -51,7 +54,55 @@ import {
 import { createCatalog } from './catalog.js';
 import { computeGraphicHash, initStrokeOutline } from '@rinova/svg-engine';
 
+// 判断阶段看到的内容。带 scene 时会同时确定以哪张旧图为起点。
+export interface AiDecideInput {
+  prompt: string;
+  answer?: string;
+  chatOnly?: boolean;
+  boundTurns?: number;
+  memory?: AiMemory;
+  messages?: AiChatMessage[];
+  scene?: ActionScene;
+}
+export interface AiDrawingIcon { code: string; name: string; svg: string }
+export interface AiDrawInput {
+  prompt: string;
+  // 回答提问时的用户原话，仍沿用原主题。
+  answer?: string;
+  target: number;
+  topic?: 'new';
+  historyTurns?: number;
+  memory?: AiMemory;
+  messages?: AiChatMessage[];
+  style?: string;
+  referenceSvg?: string | null;
+  // 在这张图的基础上修改。
+  source?: AiDrawingIcon;
+  // 本条消息引用的其他图，只作参考。
+  references?: AiDrawingIcon[];
+  // 补缺时已经完成的图形。
+  retained?: string[];
+  repairRules?: SvgRule[];
+  single?: boolean;
+}
+// 一次发送的模型上下文。建立时即核对模型可用，判断与出图共用同一份配置。
+export interface AiTurn {
+  choice: { modelKey?: string; reasoningEffort?: ReasoningEffort };
+  decide(input: AiDecideInput): Promise<ActionResult>;
+  locate(scene: ActionScene, pending: Parameters<typeof resolveTarget>[2], answer: string): ReturnType<typeof resolveTarget>;
+  draw(input: AiDrawInput): Promise<AiGenerateResponse>;
+  reasoning(): string | undefined;
+}
+
 export interface AiService {
+  openTurn(
+    input: { modelKey?: string; reasoningEffort?: ReasoningEffort },
+    signal: AbortSignal,
+    emit: ((event: AiGenerationEvent) => void) | undefined,
+    metrics: GenerationMetrics,
+  ): AiTurn;
+  // 参考图标必须属于当前项目。
+  referenceIcon(projectId: string, iconId: string): { id: string; name: string; svg: string };
   getCatalog(): AiCatalog;
   mutate(revision: number, change: AiChange): Promise<AiCatalog>;
   getAdminConfig(): AiConfigSummary;
@@ -117,6 +168,10 @@ function buildIconPrompt(mode: 'test' | 'create' | 'edit') {
 }
 
 const TEST_ICON_SYSTEM_PROMPT = buildIconPrompt('test');
+const DERIVE_PROMPT = [
+  '本次以给出的来源图标为起点。只改用户要求改变的部分，主体、比例、线宽、配色和其余造型保持一致。',
+  '每枚都要与来源图标、与其他各枚有能指出的造型差异，不得原样返回来源图形。feature 写明与来源相比改了什么。主题没变时 name 沿用来源名称。',
+].join('\n');
 
 function canvasInstructions(region: boolean, chatOnly = false) {
   const instructions = chatOnly ? ['当前仅讨论，不修改画布。'] : [
@@ -132,6 +187,7 @@ function canvasInstructions(region: boolean, chatOnly = false) {
 function instructionTokens() {
   return {
     create: estimateMessage(actionPrompt(false)),
+    timeline: estimateMessage(actionPrompt(false, false, true)),
     discussion: estimateMessage(actionPrompt(false, true)),
     canvas: estimateMessage(canvasInstructions(false)),
     region: estimateMessage(canvasInstructions(true)),
@@ -150,100 +206,83 @@ function generationFailure(error: unknown, metrics: GenerationMetrics) {
   return new AppError(502, ERROR_CODES.AI_PROVIDER_ERROR, 'AI 生成请求失败，请检查服务配置或稍后重试');
 }
 
+// 流内和落库使用同一套错误码。
+export function generationErrorCode(error: unknown): AiGenerationError {
+  if (error instanceof AiStreamInterrupted) return error.reason;
+  if (error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION) return 'region_violation';
+  if (error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID) return 'invalid';
+  return 'provider';
+}
+
 export function createAiService(deps: AiServiceDeps): AiService {
   const { orm, fetchFn } = deps;
   const catalog = createCatalog(deps, TEST_ICON_SYSTEM_PROMPT);
-  return {
-    ...catalog,
-    getPublicStatus() {
-      const status = catalog.getPublicStatus();
-      const counts = instructionTokens();
-      return { ...status, models: status.models?.map(m => ({
-        ...m, instructionTokens: counts,
-      })) };
-    },
-    async generateCandidates(
-      input: AiGenerateInput,
-      signal = new AbortController().signal,
-      emit?: (event: AiGenerationEvent) => void,
-      metrics?: GenerationMetrics,
-    ): Promise<AiGenerateResponse> {
-      metrics ??= { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 };
-      const { stored, apiKey } = catalog.ready(input);
-      signal.throwIfAborted();
-      let referenceSvg: string | null = null;
-      if (input.projectId && input.referenceIconId) {
-        const refRow = orm
-          .select({
-            originalSvg: projectIcons.originalSvg,
-            monochromeSvg: projectIcons.monochromeSvg,
-            mode: projectIcons.mode,
-          })
-          .from(projectIcons)
-          .where(
-            and(
-              eq(projectIcons.id, input.referenceIconId),
-              eq(projectIcons.projectId, input.projectId),
-            ),
-          )
-          .get();
-        if (!refRow)
-          throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '参考图标已不可用，请重新选择');
-        referenceSvg =
-          refRow.mode === 'font' && refRow.monochromeSvg
-            ? refRow.monochromeSvg
-            : refRow.originalSvg;
-      }
 
-      const context = {
-        metrics, signal, apiKey,
-        provider: stored.provider,
-        baseUrl: stored.baseUrl,
-        model: stored.model,
-        messages: input.messages,
-        reasoningEffort: input.reasoningEffort,
-      };
-      const userPromptParts: string[] = [];
-      if (input.style) userPromptParts.push('风格偏好（仅在生成图标时参考）：' + input.style);
-      if (referenceSvg) userPromptParts.push('风格参考图标（仅参考线宽、圆角、比例与视觉重心）：\n' + referenceSvg);
-      const reasoningTracker = publicReasoning(apiKey, text => emit?.({ type: 'reasoning', text }));
-      function respond({ reply, decision }: { reply: string; decision?: AiDecision }): AiGenerateResponse {
-        emit?.({ type: 'reply', text: reply });
-        if (decision) emit?.({ type: 'decision', decision });
-        return { mode: 'reply', reply, decision, reasoning: reasoningTracker.value(), candidates: [],
-          requestedCount: 0, rejectedCount: 0, rejectedReasons: [], usedReference: Boolean(referenceSvg) };
-      }
+  function referenceIcon(projectId: string, iconId: string) {
+    const row = orm
+      .select({
+        id: projectIcons.id,
+        name: projectIcons.displayName,
+        originalSvg: projectIcons.originalSvg,
+        monochromeSvg: projectIcons.monochromeSvg,
+        mode: projectIcons.mode,
+      })
+      .from(projectIcons)
+      .where(and(eq(projectIcons.id, iconId), eq(projectIcons.projectId, projectId)))
+      .get();
+    if (!row)
+      throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '参考图标已不可用，请重新选择');
+    return {
+      id: row.id,
+      name: row.name,
+      svg: row.mode === 'font' && row.monochromeSvg ? row.monochromeSvg : row.originalSvg,
+    };
+  }
 
-      let target: number;
-      let historyTurns = input.boundTurns;
-      let topic: 'new' | undefined;
-      if (input.command) {
-        if (!input.count || !Number.isInteger(input.count) || input.count < 1 || input.count > 4 || input.chatOnly) {
-          throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '确认数量无效');
-        }
-        target = input.count;
-      } else {
-        const decisionRequest = await prepareContext(input, {
-          ...context, task: 'chat', systemPrompt: actionPrompt(false, input.chatOnly),
-          userPrompt: conversationPrompt(input.prompt, input.answer),
-        }, fetchFn, emit);
-        const action = await resolveAction(decisionRequest, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push, input.answer ?? input.prompt, input.answer !== undefined ? input.prompt : undefined);
-        metrics?.report?.('decision');
-        if (action.action === 'reply') return respond(action);
-        if (action.action !== 'generate') throw new AiStreamInterrupted('format');
-        target = action.count;
-        topic = action.context;
-        historyTurns = action.historyTurns ?? historyTurns;
-      }
-      if (input.replacePending) {
-        if (input.command) emit?.({ type: 'started', target: 0 });
-        return respond(replacementQuestion(target, historyTurns, topic));
-      }
+  function openTurn(
+    choice: { modelKey?: string; reasoningEffort?: ReasoningEffort },
+    signal: AbortSignal,
+    emit: ((event: AiGenerationEvent) => void) | undefined,
+    metrics: GenerationMetrics,
+  ): AiTurn {
+    const { stored, apiKey } = catalog.ready(choice);
+    const context = {
+      metrics, signal, apiKey,
+      provider: stored.provider,
+      baseUrl: stored.baseUrl,
+      model: stored.model,
+      reasoningEffort: choice.reasoningEffort,
+    };
+    const reasoningTracker = publicReasoning(apiKey, text => emit?.({ type: 'reasoning', text }));
 
+    async function decide(input: AiDecideInput) {
+      const { scene } = input;
+      const request = await prepareContext(input, {
+        ...context, messages: input.messages, task: 'chat',
+        systemPrompt: actionPrompt(false, input.chatOnly, !!scene?.icons.length),
+        userPrompt: (scene ? sceneText(scene) : '') + conversationPrompt(input.prompt, input.answer),
+      }, fetchFn, emit);
+      const action = await resolveAction(request, input.chatOnly ? 'discussion' : 'create', fetchFn, emit, reasoningTracker.push,
+        input.answer ?? input.prompt, input.answer !== undefined ? input.prompt : undefined, scene);
+      metrics.report?.('decision');
+      return action;
+    }
+
+    async function locate(scene: ActionScene, pending: Parameters<typeof resolveTarget>[2], answer: string) {
+      emit?.({ type: 'started', target: 0 });
+      const result = await resolveTarget({ ...context, task: 'source', systemPrompt: '', userPrompt: '' },
+        scene, pending, answer, fetchFn, emit);
+      metrics.report?.('decision');
+      return result;
+    }
+
+    async function draw(input: AiDrawInput): Promise<AiGenerateResponse> {
+      const { target, topic, historyTurns, source, referenceSvg, repairRules } = input;
+      const recovering = input.retained !== undefined;
+      const retained = input.retained ?? [];
       signal.throwIfAborted();
       const engine = await initStrokeOutline();
       const seen = new Set<string>();
-      const retained = input.retained ?? [];
       try {
         for (const [index, svg] of retained.entries()) {
           const sample = { index, source: 'retained' as const, call: 0 };
@@ -262,43 +301,56 @@ export function createAiService(deps: AiServiceDeps): AiService {
       } catch {
         throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '已保留的候选不符合本轮要求');
       }
+      // 与来源相同的图形也算重复，不计入合格数。
+      if (source) seen.add(computeGraphicHash(source.svg));
       // 候选模型仅接收一条业务输入，不续写聊天协议。未标注的长历史只取上一轮。
-      if (input.answer && topic !== 'new') userPromptParts.unshift('当前创作主题：' + input.prompt, '最新用户消息：' + input.answer);
-      else userPromptParts.unshift('用户输入：' + (input.answer ?? input.prompt));
+      const userPromptParts = input.answer && topic !== 'new'
+        ? ['当前创作主题：' + input.prompt, '最新用户消息：' + input.answer]
+        : ['用户输入：' + (input.answer ?? input.prompt)];
+      if (source) userPromptParts.push('来源图标 #' + source.code + ' ' + source.name + '，在它的基础上修改：\n' + source.svg);
+      if (input.references?.length) {
+        userPromptParts.push('用户还引用了这些图标，只作参考：\n' +
+          input.references.map(icon => '#' + icon.code + ' ' + icon.name + '：' + icon.svg).join('\n'));
+      }
+      if (input.style) userPromptParts.push('风格偏好（仅在生成图标时参考）：' + input.style);
+      if (referenceSvg) userPromptParts.push('风格参考图标（仅参考线宽、圆角、比例与视觉重心）：\n' + referenceSvg);
       const history = input.messages ?? [];
       const turns = historyTurns ?? (history.length > 4 ? 1 : 2);
       const references = turns ? history.slice(-2 * turns) : [];
       if (input.memory?.through && (historyTurns == null || historyTurns > 2)) userPromptParts.unshift(background(input.memory));
-      if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references),
-        '用户输入提到推荐、第几个方案、刚才说的等前文内容时，以参考记录中最近一次对应的方案为准，画出它的主题和造型，并保留记录里仍然有效的线宽、圆角、配色等限制。已经换掉的旧主题不画。');
-      const count = input.singleRecovery ? 1 : target - retained.length;
+      if (references.length) userPromptParts.unshift('设计参考记录：' + JSON.stringify(references), source
+        ? '参考记录只用来理解要求，图形以来源图标为准。'
+        : '用户输入提到推荐、第几个方案、刚才说的等前文内容时，以参考记录中最近一次对应的方案为准，画出它的主题和造型，并保留记录里仍然有效的线宽、圆角、配色等限制。已经换掉的旧主题不画。');
+      const count = input.single ? 1 : target - retained.length;
       metrics.target = target;
-      if (metrics) metrics.retained = retained.length;
+      metrics.retained = retained.length;
       userPromptParts.push(
         '用户已确定本轮共 ' + target + ' 枚，覆盖之前的候选数量或范围。本次只生成 ' + count + ' 枚构图不同的 24x24 SVG 图标候选。',
       );
-      if (input.repairRules?.length) userPromptParts.push('上次未通过的规则：' + input.repairRules.join(', '));
+      if (repairRules?.length) userPromptParts.push('上次未通过的规则：' + repairRules.join(', '));
       if (retained.length) userPromptParts.push('这些方案已经完成，仅补缺，不要重复：', ...retained);
       let sent = false;
       let tool: ProcessTool | undefined;
       const failures = new Set<string>();
       function startTool() {
-        tool ??= metrics!.process?.tool(input.command === 'recover' ? 'recover_missing' : 'svg_generate_verify', {
+        tool ??= metrics.process?.tool(recovering ? 'recover_missing' : 'svg_generate_verify', {
           count, target, retained: retained.length,
+          ...(source ? { source: '#' + source.code + ' ' + source.name } : {}),
           ...(references.length ? { referenceTurns: references.length / 2 } : {}),
-          ...(input.repairRules?.length ? { repairRules: input.repairRules } : {}),
+          ...(repairRules?.length ? { repairRules } : {}),
         }, apiKey);
       }
       const request = {
         ...context, messages: undefined, task: 'generate' as const, generationCount: count,
         onRequest() {
           sent = true;
-          if (metrics) metrics.requested = count;
+          metrics.requested = count;
           emit?.({ type: 'started', target, ...(topic ? { context: topic } : {}), ...(historyTurns != null ? { historyTurns } : {}) });
         },
         systemPrompt: [buildIconPrompt('create'),
-          ...(input.command === 'recover' ? ['已完成的方案只用于去重。逐项检查上次拒收规则，只补缺项，保留主题与全部设计限制。'] : []),
-          ...(input.repairRules?.some(rule => rule.startsWith('outline') || rule === 'bounds' || rule === 'path')
+          ...(source ? [DERIVE_PROMPT] : []),
+          ...(recovering ? ['已完成的方案只用于去重。逐项检查上次拒收规则，只补缺项，保留主题与全部设计限制。'] : []),
+          ...(repairRules?.some(rule => rule.startsWith('outline') || rule === 'bounds' || rule === 'path')
             ? ['本次避开原失败结构。满足原设计要求时优先仅用 path 和 circle，直接写坐标，属性限 d、cx、cy、r、fill、fill-rule。用窄闭合面表现线条，不用描边、变换、引用或虚线。'] : []),
         ].join('\n'),
         userPrompt: userPromptParts.join('\n\n'),
@@ -307,8 +359,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const rejectedReasons: string[] = [];
       function accept(raw: RawAiCandidate) {
         let candidate: AiCandidate;
-        const index = metrics!.accepted + metrics!.rejected;
-        const sample = { source: 'candidate' as const, index, call: metrics!.modelCalls ?? 0 };
+        const index = metrics.accepted + metrics.rejected;
+        const sample = { source: 'candidate' as const, index, call: metrics.modelCalls ?? 0 };
         try {
           if (!raw.svg) throw new SvgViolation({ rule: 'missing_svg' }, '缺少 SVG');
           if (redactSecretFromText(raw.svg, apiKey) !== raw.svg)
@@ -316,7 +368,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
           const validated = validateAndRepairAiSvg(raw.svg, engine);
           const hash = computeGraphicHash(validated.svg);
           if (seen.has(hash)) {
-            throw new SvgViolation({ rule: 'duplicate' }, '候选重复');
+            throw new SvgViolation({ rule: 'duplicate' }, source && !candidates.length ? '与来源图形相同' : '候选重复');
           }
           if (!raw.name.trim()) throw new SvgViolation({ rule: 'missing_name' }, '缺少名称');
           if (!/<\/svg\s*>$/i.test(raw.svg)) throw new SvgViolation({ rule: 'unclosed' }, '候选不完整');
@@ -324,7 +376,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
           const name =
             !/^[\p{L}\p{N} ·_-]{1,40}$/u.test(raw.name) ||
             redactSecretFromText(raw.name, apiKey) !== raw.name
-              ? `方案 ${candidates.length + 1}`
+              ? source?.name ?? `方案 ${candidates.length + 1}`
               : raw.name;
           const suggested = suggestEnglishSlug(name,
             raw.slug && redactSecretFromText(raw.slug, apiKey) === raw.slug ? raw.slug : undefined) ?? `ai-icon-${retained.length + candidates.length + 1}`;
@@ -342,23 +394,21 @@ export function createAiService(deps: AiServiceDeps): AiService {
           };
         } catch (error) {
           const detail = checkEvidence(error);
-          metrics?.check?.({ ...sample, ...detail });
-          if (metrics) {
-            metrics.svgRule = detail.rule;
-            metrics.issue = detail.rule === 'duplicate' ? 'candidate_duplicate'
-              : ['missing_svg', 'missing_name', 'unclosed'].includes(detail.rule) ? 'candidate_shape' : 'svg_check';
-            metrics.field = detail.rule === 'missing_name' ? 'name' : 'svg';
-            metrics.index = metrics.accepted + metrics.rejected;
-            metrics.rejected++;
-          }
+          metrics.check?.({ ...sample, ...detail });
+          metrics.svgRule = detail.rule;
+          metrics.issue = detail.rule === 'duplicate' ? 'candidate_duplicate'
+            : ['missing_svg', 'missing_name', 'unclosed'].includes(detail.rule) ? 'candidate_shape' : 'svg_check';
+          metrics.field = detail.rule === 'missing_name' ? 'name' : 'svg';
+          metrics.index = metrics.accepted + metrics.rejected;
+          metrics.rejected++;
           rejectedReasons.push('候选 SVG 校验未通过');
           failures.add(error instanceof Error && error.message ? error.message : '图形校验未通过');
           tool?.update('已通过 ' + candidates.length + '/' + count + '，拦截 ' + rejectedReasons.length);
           emit?.({ type: 'rejected', rule: detail.rule });
           return false;
         }
-        metrics?.check?.({ ...sample, rule: 'accepted', repaired: candidate.repaired });
-        if (metrics) metrics.accepted++;
+        metrics.check?.({ ...sample, rule: 'accepted', repaired: candidate.repaired });
+        metrics.accepted++;
         candidates.push(candidate);
         tool?.update('已通过 ' + candidates.length + '/' + count + (rejectedReasons.length ? '，拦截 ' + rejectedReasons.length : ''));
         emit?.({ type: 'candidate', candidate });
@@ -395,15 +445,15 @@ export function createAiService(deps: AiServiceDeps): AiService {
             reasoningTracker.push,
           );
           signal.throwIfAborted();
-          if (metrics) metrics.phase = 'parse';
-          metrics?.report?.('parse');
+          metrics.phase = 'parse';
+          metrics.report?.('parse');
           stream.finish();
           turn = stream.state();
         } else {
           const result = await callAiProvider(request, fetchFn);
           signal.throwIfAborted();
           if (result.reasoning) reasoningTracker.push(result.reasoning);
-          if (metrics) metrics.phase = 'parse';
+          metrics.phase = 'parse';
           turn = parseAiTurnFromModelOutput(result.text, metrics);
           if (turn) {
             for (const raw of turn.candidates) {
@@ -426,8 +476,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const reasoning = reasoningTracker.value();
       const finalReply = turn.reply ?? (!emit ? turn.concept : undefined);
       const replyText = finalReply ? scrubSecretText(finalReply, apiKey) : undefined;
-      if (metrics) metrics.phase = 'validate';
-      metrics?.report?.('validate');
+      metrics.phase = 'validate';
+      metrics.report?.('validate');
       const missingCount = target - retained.length - candidates.length;
       const rejectedCount = rejectedReasons.length;
 
@@ -458,6 +508,61 @@ export function createAiService(deps: AiServiceDeps): AiService {
         rejectedReasons,
         usedReference: Boolean(referenceSvg),
       };
+    }
+
+    const { modelKey, reasoningEffort } = choice;
+    return { choice: { modelKey, reasoningEffort }, decide, locate, draw, reasoning: () => reasoningTracker.value() };
+  }
+  return {
+    ...catalog,
+    openTurn,
+    referenceIcon,
+    getPublicStatus() {
+      const status = catalog.getPublicStatus();
+      const counts = instructionTokens();
+      return { ...status, models: status.models?.map(m => ({
+        ...m, instructionTokens: counts,
+      })) };
+    },
+    async generateCandidates(
+      input: AiGenerateInput,
+      signal = new AbortController().signal,
+      emit?: (event: AiGenerationEvent) => void,
+      metrics: GenerationMetrics = { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0 },
+    ): Promise<AiGenerateResponse> {
+      const turn = openTurn(input, signal, emit, metrics);
+      signal.throwIfAborted();
+      const referenceSvg = input.projectId && input.referenceIconId
+        ? referenceIcon(input.projectId, input.referenceIconId).svg : null;
+
+      let target: number;
+      let historyTurns = input.boundTurns;
+      let topic: 'new' | undefined;
+      if (input.command) {
+        if (!input.count || !Number.isInteger(input.count) || input.count < 1 || input.count > 4 || input.chatOnly) {
+          throw new AppError(400, ERROR_CODES.AI_INVALID_REQUEST, '确认数量无效');
+        }
+        target = input.count;
+      } else {
+        const action = await turn.decide(input);
+        if (action.action === 'reply') {
+          const { reply, decision } = action;
+          emit?.({ type: 'reply', text: reply });
+          if (decision) emit?.({ type: 'decision', decision });
+          return { mode: 'reply', reply, decision, reasoning: turn.reasoning(), candidates: [],
+            requestedCount: 0, rejectedCount: 0, rejectedReasons: [], usedReference: Boolean(referenceSvg) };
+        }
+        if (action.action !== 'generate') throw new AiStreamInterrupted('format');
+        target = action.count;
+        topic = action.context;
+        historyTurns = action.historyTurns ?? historyTurns;
+      }
+      return turn.draw({
+        prompt: input.prompt, answer: input.answer, target, topic, historyTurns,
+        memory: input.memory, messages: input.messages, style: input.style, referenceSvg,
+        retained: input.command === 'recover' ? input.retained ?? [] : undefined,
+        repairRules: input.repairRules, single: input.singleRecovery,
+      });
     },
 
     async editRegion(

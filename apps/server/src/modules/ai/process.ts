@@ -1,6 +1,8 @@
 import type { AiProcess, AiProcessDetail, AiTool } from '@rinova/shared';
 import type { GenerationMetrics } from '../../diagnostics.js';
+import { AppError } from '../../errors.js';
 import { redactSecretFromText } from './crypto.js';
+import { AiStreamInterrupted } from './provider.js';
 
 const MAX_REASONING_CHARS = 8000;
 
@@ -53,11 +55,12 @@ function mask(value: string, apiKey: string | null | undefined, max: number) {
 }
 
 // 记录本轮真实发生的思考和平台操作，供工作台按发生顺序展示。参数、结果和说明都先脱敏。
-export function createProcessLog(publish: (item: AiProcess) => void) {
-  let count = 0;
+// 补缺会接着写在同一条回复里，start 让编号从已有记录之后继续。
+export function createProcessLog(publish: (item: AiProcess) => void, start = 0) {
+  let count = start;
   const running = new Set<{ end: (state: AiProcess['state'], change?: Partial<AiProcess>) => void; kind: AiProcess['kind'] }>();
   function open(base: Pick<AiProcess, 'kind' | 'title'> & Partial<AiProcess>) {
-    const start = performance.now();
+    const began = performance.now();
     const item: AiProcess = { id: 'p' + ++count, state: 'running', ...base };
     const entry = {
       kind: item.kind,
@@ -68,7 +71,7 @@ export function createProcessLog(publish: (item: AiProcess) => void) {
       },
       end(state: AiProcess['state'], change: Partial<AiProcess> = {}) {
         if (!running.delete(entry)) return;
-        Object.assign(item, change, { state, elapsed: Math.round(performance.now() - start) });
+        Object.assign(item, change, { state, elapsed: Math.round(performance.now() - began) });
         publish({ ...item });
       },
     };
@@ -96,10 +99,10 @@ export function createProcessLog(publish: (item: AiProcess) => void) {
           { failure: mask(reason, apiKey, 400), note, ...(output ? { output: clean(output) } : {}) }),
       };
     },
-    // 请求异常结束时收尾，不留下一直进行中的记录。
-    close(reason: string) {
+    // 请求异常结束时收尾，不留下一直进行中的记录。没有原因表示用户主动停止。
+    close(reason?: string) {
       for (const entry of [...running]) {
-        if (entry.kind === 'thinking') entry.end('stopped');
+        if (entry.kind === 'thinking' || !reason) entry.end('stopped');
         else entry.end('failed', { failure: reason });
       }
     },
@@ -107,3 +110,18 @@ export function createProcessLog(publish: (item: AiProcess) => void) {
 }
 export type ProcessLog = ReturnType<typeof createProcessLog>;
 export type ProcessTool = ReturnType<ProcessLog['tool']>;
+
+// 请求没有正常结束时的收尾。超出上下文容量的在发送前就被拦下，单独记一条核验结果。没有错误表示用户主动停止。
+export function closeProcess(metrics: GenerationMetrics, error?: unknown) {
+  if (!metrics.process) return;
+  if (error === undefined) return metrics.process.close();
+  const reason = error instanceof AppError ? error.message : '本次请求未完成';
+  if (error instanceof AiStreamInterrupted && error.reason === 'context_limit' && metrics.limitSource === 'context_plan') {
+    metrics.process.tool('budget_preflight', {
+      estimatedInput: metrics.estimatedInput ?? null,
+      reserve: (metrics.estimatedBody ?? 0) + (metrics.estimatedReasoning ?? 0),
+      capacity: metrics.contextLimit ?? null,
+    }, null).fail(reason, '已阻断');
+  }
+  metrics.process.close(reason);
+}

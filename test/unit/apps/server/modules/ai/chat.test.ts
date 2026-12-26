@@ -6,6 +6,7 @@ import { AppError, errorBody } from '@src/server/errors.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import { withChatCheck } from './chat-check.js';
+import { noTurns } from './no-turns.js';
 
 const app = Fastify();
 const sqlite = openSqliteDatabase(':memory:');
@@ -46,7 +47,7 @@ beforeAll(async () => {
   aiService.toggleAdminConfig({ enabled: true });
   app.setErrorHandler((err, _, reply) => err instanceof AppError
     ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details)) : reply.send(err));
-  app.register(aiRoutes, { aiService });
+  app.register(aiRoutes, { aiService, turnRunner: noTurns });
 });
 afterAll(async () => {
   await app.close();

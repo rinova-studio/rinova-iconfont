@@ -33,6 +33,10 @@ export const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   AI_PROVIDER_ERROR: '上游 AI 服务暂时不可用，请稍后重试',
   AI_SVG_INVALID: '生成的 SVG 未通过安全或单色规范校验',
   AI_REGION_VIOLATION: '检测到选区外图形被越界修改，已保留原稿，请重新框选',
+  AI_CONVERSATION_NOT_FOUND: '这段对话不存在或已被删除',
+  AI_CONVERSATION_ARCHIVED: '这段对话已归档，恢复后才能继续',
+  AI_CONVERSATION_BUSY: '这段对话正在处理，完成或停止后再试',
+  AI_QUESTION_EXPIRED: '这个问题已经失效，请直接说明要求',
   API_TOKEN_NOT_FOUND: '访问令牌不存在或已撤销',
 };
 

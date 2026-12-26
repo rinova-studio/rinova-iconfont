@@ -1,4 +1,4 @@
-import { aiProcessSchema, aiUsageSchema, aiMemorySchema, aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
+import { aiConversationSyncSchema, aiProcessSchema, aiUsageSchema, aiMemorySchema, aiDebugRequestSchema, aiSvgCheckSchema, svgRuleSchema, aiDebugOutputSchema, aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -26,14 +26,14 @@ export const generationErrors: Record<AiGenerationError, string> = {
   refused: '渠道明确拒绝了本次输出，请调整要求后重试。',
   safety: '回复包含密钥、系统指令、思考过程或动作数据等不能显示的内容，已停止显示。请重试或换个问法。',
   idle_timeout: '超过 30 分钟没有收到模型服务的任何数据，已停止等待。可重试或手动补齐。',
-  first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐枚补齐。',
+  first_text_timeout: '25 秒内未收到候选正文，已停止等待。可手动逐个补齐。',
   capability: '渠道不支持当前流式请求或输出参数，请核对模型能力。',
   rate_limit: '模型服务限流，请稍后再试。',
   balance: '模型服务提示账户余额不足，请检查账户后再试。',
-  context_limit: '上下文超出模型容量，本次未能完成。可换用容量更大的模型、降低推理强度，或开始新创作。',
-  incomplete: '候选不足，已通过校验的方案仍可使用。',
+  context_limit: '上下文超出模型容量，本次未能完成。可换用容量更大的模型，或降低推理强度。',
+  incomplete: '没有画够数量，已通过校验的图标仍可使用。',
   effort_incompatible: '模型服务不接受所选推理参数，请按模型文档更换档位或选择默认。',
-  output_limit: '模型单次输出的额度不够用，请减少枚数、降低推理强度或更换模型后重试',
+  output_limit: '模型单次输出的额度不够用，请减少数量、降低推理强度或更换模型后重试',
   format: '模型回复格式不完整或无法解析，请重试',
   interrupted: '模型连接中断，请稍后重试',
   invalid: '没有候选通过 SVG 校验，请调整描述后重试',
@@ -43,6 +43,7 @@ export const generationErrors: Record<AiGenerationError, string> = {
 
 type Final = Extract<AiGenerationEvent, { type: 'done' }>;
 const partSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('sync'), ...aiConversationSyncSchema.shape }),
   z.object({ type: z.literal('usage'), usage: aiUsageSchema }).strict(),
   z.object({ type: z.literal('compressing') }).strict(),
   z.object({ type: z.literal('progress'), elapsed: z.number().int().nonnegative(), writing: z.boolean().optional() }).strict(),
@@ -60,10 +61,6 @@ const partSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('concept'), text: z.string() }),
   z.object({ type: z.literal('process'), process: aiProcessSchema }).strict(),
   z.object({ type: z.literal('decision'), decision: aiDecisionSchema }),
-  z.object({ type: z.literal('candidate'), candidate: z.object({
-    id: z.string().min(1), name: z.string().min(1), svg: z.string().min(1), suggestedSlug: z.string(),
-    feature: z.string().optional(), repaired: z.boolean(), pathLength: z.number(),
-  }) }),
   z.object({ type: z.literal('proposal'), svg: z.string().trim().min(1), summary: z.string(), repaired: z.boolean() }),
 ]);
 type Message = UIMessage<Final, { rinova: z.infer<typeof partSchema> }>;
@@ -89,9 +86,10 @@ export function messageBlocks(message?: Message): TurnBlock[] {
 }
 
 // SDK 负责发送、解析 UI 消息流和维护消息。平台只提供历史快照、鉴权与业务数据映射。
+// 不传 history 时只发送 body，对话历史由服务端读取。
 export function createAiChat(
   path: string,
-  history: AiChatMessage[],
+  history: AiChatMessage[] | undefined,
   trace: Trace,
   onData: (event: AiGenerationEvent) => void,
 ) {
@@ -101,13 +99,14 @@ export function createAiChat(
       type: z.literal('done'), mode: z.enum(['reply', 'generate', 'edit']),
       rejectedCount: z.number().int().nonnegative(),
     }),
-    messages: history.map(({ role, content }, index) => ({
+    messages: (history ?? []).map(({ role, content }, index) => ({
       id: 'history-' + index, role, parts: [{ type: 'text', text: content }],
     })),
     transport: new DefaultChatTransport<Message>({
       api: path,
       headers: { Accept: 'text/event-stream' },
       prepareSendMessagesRequest({ messages, body }) {
+        if (!history) return { body: { ...body } };
         const turns = messages.map(m => ({
           role: m.role, content: m.parts.map(p => p.type === 'text' ? p.text : '').join(''),
         }));
@@ -128,7 +127,7 @@ export function createAiChat(
     onData(part) {
       if (part.type !== 'data-rinova') return;
       // SDK 的 transient 数据可直接进入回调。诊断帧必须先通过白名单，异常帧不影响业务终态。
-      const ephemeral = ['usage', 'memory', 'progress', 'compressing'].includes(part.data.type);
+      const ephemeral = ['usage', 'memory', 'progress', 'compressing', 'sync'].includes(part.data.type);
       if ((ephemeral || part.data.type.startsWith('debug-')) && (!('transient' in part) || part.transient !== true)) return;
       if (ephemeral || part.data.type.startsWith('debug') || part.data.type === 'rejected') {
         const parsed = partSchema.safeParse(part.data);

@@ -1,4 +1,5 @@
 import type { AiCandidate } from './ai.js';
+import type { AiConversationSync } from './ai-conversation.js';
 
 export type AiGenerationError =
   | 'safety'
@@ -21,6 +22,8 @@ export type AiGenerationError =
   | 'region_violation';
 
 export type AiGenerationEvent =
+  // 对话中已经落库的变化，只在带 conversationId 的请求中出现。
+  | ({ type: 'sync' } & AiConversationSync)
   | { type: 'usage'; usage: import('./ai-context.js').AiUsage }
   | { type: 'compressing' }
   | { type: 'memory'; memory: import('./ai-context.js').AiMemory; drop: number }

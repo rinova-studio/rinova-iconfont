@@ -39,7 +39,6 @@ header,
 .toolbar,
 .bottom,
 .samples,
-.strip,
 .pairs > div > div {
   display: flex;
   align-items: center;
@@ -62,8 +61,7 @@ h2 {
   font-size: 18px;
 }
 .form,
-label,
-.intro {
+label {
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -72,16 +70,9 @@ label {
   gap: 7px;
   font-size: 13px;
 }
-.two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: end;
-}
 p,
 .notice,
-small,
-.minor {
+small {
   font-size: 12px;
   color: var(--ink-2);
   overflow-wrap: anywhere;
@@ -91,12 +82,6 @@ small {
 }
 p {
   line-height: 1.75;
-}
-.intro {
-  padding-top: 22px;
-}
-.intro b {
-  font-size: 16px;
 }
 .ai-identity-fields {
   margin-top: 14px;
@@ -164,7 +149,6 @@ p {
   margin-top: 8px;
 }
 .notice button,
-.minor,
 .talk button {
   color: var(--accent);
   font-size: 12px;
@@ -199,20 +183,6 @@ p {
   background: var(--bg);
   color: var(--ink);
   font-size: 12px;
-}
-.empty-art {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 16px;
-  color: var(--ink-2);
-  text-align: center;
-}
-.empty-art :deep(svg) {
-  width: min(220px, 64%);
-  height: auto;
 }
 .save-error {
   padding: 6px 12px;
@@ -257,9 +227,7 @@ p {
   .effort :deep(.r-select-root), .effort :deep(.r-select-trigger) { width: 56px; }
   .picker :deep(.r-select-trigger) { gap: 2px; }
 }
-.heading b,
-.choices b,
-.choices span span {
+.heading b {
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -303,8 +271,7 @@ main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.heading span,
-.choices span span {
+.heading span {
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -322,8 +289,7 @@ main {
   font-size: 12px;
 }
 .tools button,
-.toolbar button,
-.strip button {
+.toolbar button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -448,86 +414,9 @@ button:disabled {
 .bottom small:last-child {
   text-align: right;
 }
-.choices,
 .pairs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.choices {
-  border-block: 1px solid var(--line);
-  flex-shrink: 0;
-}
-.choices button {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  min-height: clamp(88px, 13vh, 126px);
-  border-right: 1px solid var(--line);
-  padding: 14px 22px;
-  text-align: left;
-}
-.choices button > span {
-  min-width: 0;
-}
-.choices b {
-  font-size: 15px;
-  margin-bottom: 5px;
-}
-.choices small {
-  position: absolute;
-  top: 6px;
-  left: 9px;
-  font-size: 11px;
-}
-.choices i {
-  position: absolute;
-  right: 0;
-  top: 0;
-  color: var(--bg);
-  background: var(--accent);
-  padding: 1px 5px;
-  font-style: normal;
-}
-.choices .pick {
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-  background: none;
-}
-.choices .pick::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  margin: auto;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--line-strong);
-  background: var(--bg);
-}
-.choices .pick.on::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.choices button.current {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.choices button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.choices :deep(.svg-glyph) {
-  color: var(--ink);
-  flex-shrink: 0;
 }
 .samples {
   flex-shrink: 0;
@@ -538,24 +427,6 @@ button:disabled {
 }
 .samples :deep(.svg-glyph) {
   flex-shrink: 0;
-}
-.strip {
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-}
-.strip button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-bottom: 2px solid transparent;
-}
-.strip button[aria-pressed='true'] {
-  border-color: var(--accent);
-}
-.strip > svg {
-  color: var(--ink-3);
-  margin: 0 4px;
 }
 .pairs {
   flex: 1;
@@ -599,8 +470,7 @@ button:disabled {
 }
 @container (max-width:880px) {
   .bottom small,
-  .heading span,
-  .choices span span {
+  .heading span {
     display: none;
   }
   .bottom {
@@ -612,19 +482,6 @@ button:disabled {
   .samples strong {
     display: none;
   }
-  .choices button {
-    flex-direction: column;
-    gap: 5px;
-    padding: 10px;
-  }
-  .choices :deep(.svg-glyph) {
-    width: 42px !important;
-    height: 42px !important;
-  }
-  .choices b {
-    font-size: 13px;
-    margin: 0;
-  }
 }
 @container (max-width:630px) {
   .samples {
@@ -634,21 +491,10 @@ button:disabled {
   .samples .tools {
     justify-content: center;
   }
-  .strips,
   .pairs {
     flex-basis: 100%;
   }
-  .strip {
-    gap: 1px;
-  }
-  .strip button {
-    width: 36px;
-  }
-  .strip > svg:nth-of-type(2) {
-    display: none;
-  }
-  .toolbar button span,
-  .choices small {
+  .toolbar button span {
     display: none;
   }
   .bar,
@@ -664,9 +510,6 @@ button:disabled {
   }
   .toolbar b {
     padding: 0 2px;
-  }
-  .choices button {
-    padding: 8px 4px;
   }
   .pairs {
     grid-template-columns: repeat(2, 1fr);
@@ -745,13 +588,6 @@ button:disabled {
     font-weight: 600;
     border-bottom-color: var(--accent);
   }
-  .ai-mobile-new {
-    margin-left: auto;
-    min-height: 44px;
-    padding: 0 10px;
-    font-size: 12px;
-    color: var(--accent);
-  }
   .studio.mobile-canvas :deep(.talk) {
     flex: none;
     height: 0;
@@ -771,9 +607,6 @@ button:disabled {
     flex: 1;
     min-height: 0;
     padding-bottom: var(--inset);
-  }
-  .studio :deep(.talk .topic .minor) {
-    display: none;
   }
   .studio.mobile-canvas main {
     flex: 1;
@@ -822,9 +655,6 @@ button:disabled {
 .studio.focus main {
   display: flex;
 }
-.choices button[aria-pressed='true']:focus-visible {
-  outline-offset: -5px;
-}
 @container (max-width:630px) {
   .bar .tools button {
     font-size: 11px;
@@ -844,9 +674,6 @@ button:disabled {
     justify-content: center;
     margin-inline: auto;
   }
-  .choices button {
-    min-width: 0;
-  }
   .toolbar button {
     padding-inline: 3px;
   }
@@ -854,59 +681,7 @@ button:disabled {
     font-size: 13px;
   }
 }
-.pick-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
-}
-.pick-tools { padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.pick-tools button:not(.btn) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 0;
-  border: 1px solid var(--line);
-}
-.pick-tools button[aria-pressed=true] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.pick-tools .btn {
-  margin-left: auto;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.dark .choices,
-.dark .pick-tools {
-  background: #141a24;
-  color: #eef2f8;
-  --ink: #eef2f8;
-  --ink-2: #c0ccdc;
-  --line: #2a3446;
-  --accent-soft: color-mix(in srgb, var(--accent) 24%, #141a24);
-}
-.dark .pick-tools .btn-blue {
-  color: var(--button);
-  background: var(--accent);
-}
-@container (max-width:880px) {
-  .choices button { padding-top: 23px; }
-  .choices button.current small { display: block; left: 4px; font-size: 10px; }
-  .choices button > span { max-width: 100%; }
-  .choices i { font-size: 10px; padding: 1px 3px; }
-  .choices button:has(i:not([aria-label])) small { display: none; }
-  .pick-tools { padding: 6px; }
-  .pick-tools .btn { width: 100%; justify-content: center; }
-  .choices button { min-height: 100px; }
-}
-.mobile-progress { display: none; }
 @media (max-width: 760px) {
-  .mobile-progress { display: inline; }
   .retry-btn { min-height: 40px; }
 }
 

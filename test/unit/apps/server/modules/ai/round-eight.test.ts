@@ -10,6 +10,7 @@ import { planBudget } from '@src/server/modules/ai/budget.js';
 import { outputCeiling } from '@src/server/modules/ai/model-specs.js';
 import { checkEvidence, validateAndRepairAiSvg } from '@src/server/modules/ai/validator.js';
 import { withChatCheck } from './chat-check.js';
+import { noTurns } from './no-turns.js';
 
 const app = Fastify();
 const sqlite = openSqliteDatabase(':memory:');
@@ -44,7 +45,7 @@ beforeAll(async () => {
   service.toggleAdminConfig({ enabled: true });
   app.setErrorHandler((error, _, reply) => error instanceof AppError
     ? reply.status(error.statusCode).send(errorBody(error.code, error.message, error.details)) : reply.send(error));
-  app.register(aiRoutes, { aiService: service });
+  app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 afterAll(async () => { await app.close(); sqlite.close(); });
@@ -553,7 +554,7 @@ it('QA07-09 仅改数字不从引用轮数推断换题，复核不明确或越�
   }
 });
 
-it('QA07-09 文字换题直接出图和替换确认均只绑定新题，重判加主题复核最多五次', async () => {
+it('QA07-09 文字换题直接出图只绑定新题，重判加主题复核最多五次', async () => {
   const input = { ...changeTopic, answer: '改画两枚星星' };
   const r = await run([mixed[0]!, plan, { context: 'new' }, verify, icons], input);
   expect(r.requests.map(m => m.task)).toEqual(['chat', 'recheck', 'topic', 'verify', 'generate']);
@@ -562,9 +563,6 @@ it('QA07-09 文字换题直接出图和替换确认均只绑定新题，重判�
   const actual = JSON.stringify(sent[4]!.messages);
   expect(actual).toContain(input.answer);
   expect(actual).not.toMatch(/太阳|旧参考|旧摘要/);
-  const replace = await run([{ ...plan, context: 'new' }, verify], { ...input, replacePending: true });
-  expect(replace.events.find(e => e.type === 'decision').decision).toMatchObject({ kind: 'replace', count: 2, context: 'new', historyTurns: 0 });
-  expect(replace.requests.map(m => m.task)).toEqual(['chat', 'verify']);
 });
 
 it('QA07-09 追加设计要求保留原题，合并超长时请用户重述，不截断设计或授权生成', async () => {

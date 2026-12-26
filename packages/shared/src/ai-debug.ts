@@ -9,7 +9,7 @@ const issue = z.enum(['frame', 'empty', 'not_object', 'json_syntax', 'unclosed_f
 export const aiDebugStepSchema = z.object({
   at: n,
   phase: z.enum(['request', 'headers', 'first_text', 'parse', 'decision', 'validate', 'recheck', 'summary', 'result']),
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'verify', 'edit', 'generate', 'test']).optional(),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'source', 'verify', 'edit', 'generate', 'test']).optional(),
   protocol: z.enum(['openai', 'openai-compatible', 'anthropic', 'ollama']).optional(),
   modelCalls: n, generationCalls: n, requested: n, accepted: n, rejected: n,
   estimatedInput: n.optional(), estimatedBody: n.optional(), estimatedReasoning: n.optional(),
@@ -32,19 +32,20 @@ export const aiDebugStepSchema = z.object({
   stop: z.enum(['stop', 'end_turn', 'stop_sequence', 'length', 'max_tokens', 'refusal', 'content_filter', 'other']).optional(),
   action: z.enum(['respond', 'reply', 'clarify', 'unsupported', 'generate', 'edit', 'ask_count']).optional(),
   topicReview: z.enum(['missing', 'conflict']).optional(),
+  sourceReview: z.enum(['missing', 'namesake', 'answer']).optional(),
   topic: aiTopicSchema.optional(), quantity: aiQuantitySchema.optional(), count: n.max(4).optional(),
   encoding: z.enum(['json', 'fenced_json', 'text', 'markdown']).optional(),
   firstIssue: issue.optional(),
   issue: issue.optional(),
-  field: z.enum(['root', 'historyTurns', 'action', 'count', 'quantity', 'currentUserConfirmed', 'reply', 'summary', 'options', 'candidates', 'svg', 'name']).optional(),
+  field: z.enum(['root', 'historyTurns', 'action', 'source', 'count', 'quantity', 'currentUserConfirmed', 'reply', 'summary', 'options', 'candidates', 'svg', 'name']).optional(),
   position: n.optional(), index: n.optional(),
 }).strict();
 export type AiDebugStep = z.infer<typeof aiDebugStepSchema>;
 
 // 与常规诊断分离，仅限当前显式请求公开输出的瞬时流。范围均以 UTF-16 代码单元计。
 const call = {
-  call: n.min(1).max(5),
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'verify', 'generate', 'edit']),
+  call: n.min(1).max(8),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'source', 'verify', 'generate', 'edit']),
 };
 export const aiDebugOutputSchema = z.discriminatedUnion('state', [
   z.object({ ...call, state: z.enum(['protected', 'oversize']) }).strict(),

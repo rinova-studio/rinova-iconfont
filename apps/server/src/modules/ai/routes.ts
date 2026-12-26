@@ -3,6 +3,7 @@ import type { GenerationMetrics } from '../../diagnostics.js';
 import { initStrokeOutline } from '@rinova/svg-engine';
 import { validateAndRepairAiSvg } from './validator.js';
 import {
+  type AiGenerateInput,
   type AiGenerationEvent,
   ERROR_CODES,
   aiDebugStepSchema,
@@ -14,21 +15,26 @@ import {
   aiEditRegionSchema,
   aiGenerateSchema,
   aiListModelsSchema,
+  aiRefineSchema,
+  aiTurnSchema,
 } from '@rinova/shared';
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '../../errors.js';
+import { requireAuthUser } from '../../plugins/auth-guard.js';
 import { AiStreamInterrupted } from './provider.js';
 import { createOutputInspector } from './debug-output.js';
-import { createProcessLog } from './process.js';
+import { closeProcess, createProcessLog } from './process.js';
 import { parseInput } from '../../validation.js';
-import type { AiService } from './service.js';
+import { generationErrorCode, type AiService } from './service.js';
+import type { TurnRunner } from './turns.js';
 
 export interface AiRoutesOptions {
   aiService: AiService;
+  turnRunner: TurnRunner;
 }
 
 export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): Promise<void> {
-  const { aiService } = options;
+  const { aiService, turnRunner } = options;
 
   app.get('/api/admin/ai-config/catalog', async () => aiService.getCatalog());
   app.post('/api/admin/ai-config/catalog', async (request) => {
@@ -79,10 +85,17 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
 
   for (const path of ['/api/ai/chat', '/api/ai/generate', '/api/ai/edit-region', '/api/ai/edit-icon']) {
     app.post(path, async (request, reply) => {
-      const input = path === '/api/ai/edit-region' ? parseInput(aiEditRegionSchema, request.body)
+      // 带对话编号时，历史、来源和图形都由服务端从对话中读取，结果逐枚落库。只以数据流返回。
+      const inConversation = !!request.body && typeof request.body === 'object' && 'conversationId' in request.body;
+      const conversation = !inConversation ? undefined
+        : path === '/api/ai/chat' ? { kind: 'send' as const, input: parseInput(aiTurnSchema, request.body) }
+        : path === '/api/ai/edit-region' ? { kind: 'refine' as const, input: parseInput(aiRefineSchema, request.body) }
+        : undefined;
+      const input = conversation ? conversation.input
+        : path === '/api/ai/edit-region' ? parseInput(aiEditRegionSchema, request.body)
         : path === '/api/ai/edit-icon' ? parseInput(aiEditIconSchema, request.body)
         : parseInput(aiGenerateSchema, request.body);
-      const streaming = request.headers.accept?.includes('text/event-stream');
+      const streaming = !!conversation || request.headers.accept?.includes('text/event-stream');
       const controller = new AbortController();
       const { signal } = controller;
       const metrics: GenerationMetrics = {
@@ -157,7 +170,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
           const id = event.type === 'candidate' ? event.candidate.id :
             event.type === 'process' ? 'process-' + event.process.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
-          const transient = event.type.startsWith('debug') || ['usage', 'memory', 'progress', 'compressing'].includes(event.type);
+          const transient = event.type.startsWith('debug') || ['usage', 'memory', 'progress', 'compressing', 'sync'].includes(event.type);
           writer!.enqueue({ type: 'data-rinova', id, data: event, transient: transient || undefined });
         }
       }
@@ -165,11 +178,11 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       let blocked: import('@rinova/shared').AiDebugStep | undefined;
       const prechecks: import('@rinova/shared').AiSvgCheck[] = [];
       // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
-      if (streaming && input.memory) {
+      if (conversation || (streaming && 'memory' in input && input.memory)) {
         metrics.usage = usage => send({ type: 'usage', usage });
         metrics.progress = (elapsed, writing) => send({ type: 'progress', elapsed, writing });
       }
-      if (streaming && input.process) metrics.process = createProcessLog(process => send({ type: 'process', process }));
+      if (streaming && 'process' in input && input.process) metrics.process = createProcessLog(process => send({ type: 'process', process }));
       if (streaming && input.debug) {
         const start = performance.now();
         if (input.debugOutput) {
@@ -204,7 +217,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
             cacheRead: m.cacheRead, cacheWrite: m.cacheWrite, noCache: m.noCache,
             budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
             reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,
-            topicReview: m.topicReview, topic: m.topic, quantity: m.quantity, count: m.count, firstIssue: m.firstIssue, issue: m.issue, field: m.field, position: m.position, index: m.index,
+            topicReview: m.topicReview, topic: m.topic, sourceReview: m.sourceReview, quantity: m.quantity, count: m.count, firstIssue: m.firstIssue, issue: m.issue, field: m.field, position: m.position, index: m.index,
           });
           if (!step.success) return;
           if (writer) send({ type: 'debug', step: step.data });
@@ -213,8 +226,11 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
       }
       try {
         const emit = streaming ? send : undefined;
-        const result = 'svg' in input ? await aiService.editRegion(input, signal, emit, metrics)
-          : await aiService.generateCandidates(input, signal, emit, metrics);
+        const turn = { signal, emit: send, metrics };
+        const result = conversation?.kind === 'send' ? await turnRunner.send(requireAuthUser(request), conversation.input, turn)
+          : conversation ? await turnRunner.refine(requireAuthUser(request), conversation.input, turn)
+          : 'svg' in input ? await aiService.editRegion(input, signal, emit, metrics)
+          : await aiService.generateCandidates(input as AiGenerateInput, signal, emit, metrics);
         if (signal.aborted) return request.logGeneration?.('client_closed', metrics);
         const incomplete = 'missingCount' in result && !!result.missingCount;
         metrics.report?.('result');
@@ -225,19 +241,12 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
           rejectedCount: 'rejectedCount' in result ? result.rejectedCount : 0 });
       } catch (error) {
         if (signal.aborted) return request.logGeneration?.('client_closed', metrics);
-        const code = error instanceof AiStreamInterrupted ? error.reason
-          : error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION ? 'region_violation'
-          : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID ? 'invalid' : 'provider';
+        const code = generationErrorCode(error);
         if (code === 'format' && !metrics.issue) metrics.issue = 'frame';
         if (code === 'region_violation') metrics.issue = 'region';
         if (code === 'invalid' && !metrics.issue) metrics.issue = 'svg_check';
-        const reason = error instanceof AppError ? error.message : '本次请求未完成';
-        if (writer && code === 'context_limit' && metrics.limitSource === 'context_plan') {
-          metrics.process?.tool('budget_preflight', { estimatedInput: metrics.estimatedInput ?? null,
-            reserve: (metrics.estimatedBody ?? 0) + (metrics.estimatedReasoning ?? 0), capacity: metrics.contextLimit ?? null }, null)
-            .fail(reason, '已阻断');
-        }
-        metrics.process?.close(reason);
+        // 对话在写回结果之前已经收尾。
+        if (writer && !conversation) closeProcess(metrics, error);
         metrics.report?.('result');
         request.logGeneration?.(writer ? code : 'request_failed', metrics);
         if (!writer && blocked && error instanceof AppError) {

@@ -35,22 +35,6 @@ export function isDisplayNameChanged(
 }
 
 /**
- * 解析新建入库（如 AI 创作候选加入草稿）时的最终显示名称。
- * 若用户清空了名称，回退至候选初始名称或英文标识。
- */
-export function resolveCommitDisplayName(
-  draftName: string,
-  initialName: string | null | undefined,
-  slug: string,
-): string {
-  return (
-    normalizeIconDisplayName(draftName) ||
-    normalizeIconDisplayName(initialName ?? '') ||
-    slug.slice(0, ICON_DISPLAY_NAME_MAX_LENGTH)
-  );
-}
-
-/**
  * 规范化英文标识输入（去除首尾空白）。
  */
 export function normalizeIconSlug(raw: string): string {

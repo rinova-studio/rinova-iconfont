@@ -22,6 +22,7 @@ export interface GenerationMetrics {
   // 跨调用保留本轮的分类及降级证据，不混入下一次调用的局部解析状态。
   topicReview?: AiDebugStep['topicReview'];
   topic?: AiDebugStep['topic'];
+  sourceReview?: AiDebugStep['sourceReview'];
   initialAction?: AiDebugStep['action'];
   scopeReview?: 'respond' | 'unsupported';
   summaryRecord?: {
@@ -127,7 +128,7 @@ export function registerDiagnostics(app: FastifyInstance, dataDir: string) {
         elapsedMs: Math.round(reply.elapsedTime), phase: m.phase, protocol: m.protocol,
         callFrames: m.callFrames, publicFrames: m.publicFrames, publicChars: m.publicChars,
         terminal: m.terminal, svgRule: m.svgRule, stop: m.stop, effort: m.effort, budget: m.budget, outputTokens: m.outputTokens,
-        topicReview: m.topicReview, topic: m.topic, initialAction: m.initialAction, scopeReview: m.scopeReview, action: m.action, quantity: m.quantity, count: m.count,
+        topicReview: m.topicReview, topic: m.topic, sourceReview: m.sourceReview, initialAction: m.initialAction, scopeReview: m.scopeReview, action: m.action, quantity: m.quantity, count: m.count,
         summaryRecord: m.summaryRecord, summaryFailure: m.summaryRecord?.failure ?? m.summaryFailure, recovery: m.recovery, progressCount: m.progressCount, lastProgress: m.lastProgress,
         firstIssue: m.firstIssue, firstEvidence: m.firstEvidence, textOffset: m.textOffset,
         limitSource: m.limitSource, evidence: m.evidence, issue: m.issue, field: m.field, position: m.position, index: m.index, encoding: m.encoding,

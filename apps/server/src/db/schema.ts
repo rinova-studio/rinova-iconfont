@@ -368,3 +368,74 @@ export const userReleaseReads = sqliteTable(
     index('idx_user_release_reads_user_read_at').on(table.userId, table.readAt),
   ],
 );
+
+export const aiConversations = sqliteTable(
+  'ai_conversations',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    status: text('status', { enum: ['active', 'archived'] }).notNull().default('active'),
+    memoryJson: text('memory_json'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    archivedAt: integer('archived_at'),
+  },
+  (table) => [
+    index('idx_ai_conversations_owner').on(table.projectId, table.ownerId, table.updatedAt),
+  ],
+);
+
+export const aiMessages = sqliteTable(
+  'ai_messages',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    turn: integer('turn').notNull(),
+    role: text('role', { enum: ['user', 'assistant', 'system'] }).notNull(),
+    status: text('status', { enum: ['running', 'done', 'stopped', 'failed'] }).notNull(),
+    content: text('content').notNull().default(''),
+    payloadJson: text('payload_json').notNull().default('{}'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [uniqueIndex('uq_ai_messages_seq').on(table.conversationId, table.seq)],
+);
+
+export const aiConversationIcons = sqliteTable(
+  'ai_conversation_icons',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => aiMessages.id, { onDelete: 'cascade' }),
+    code: text('code').notNull(),
+    kind: text('kind', { enum: ['original', 'derived', 'refined', 'tuned'] }).notNull(),
+    parentId: text('parent_id'),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    note: text('note').notNull().default(''),
+    topic: text('topic').notNull().default(''),
+    svg: text('svg').notNull(),
+    tuneJson: text('tune_json'),
+    locked: integer('locked', { mode: 'boolean' }).notNull().default(false),
+    // 不设外键。草稿图标被删除后又撤销恢复时，仍能认出同一张图。
+    committedIconId: text('committed_icon_id'),
+    committedAt: integer('committed_at'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_ai_conversation_icons_code').on(table.conversationId, table.code),
+    index('idx_ai_conversation_icons_message').on(table.messageId),
+  ],
+);

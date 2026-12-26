@@ -12,8 +12,6 @@ const props = defineProps<{
   compressed: boolean;
   // 确实会被发送前预检拦下。仅超过目录参考容量时不拦，也不提示。
   blocked: boolean;
-  // 已有对话，开始新创作能腾出空间。
-  restartable: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 const trigger = ref<HTMLButtonElement>();
@@ -97,7 +95,7 @@ const rows = computed(() => {
           <p v-if="compressed" class="compressed">部分历史对话已压缩</p>
           <p v-if="blocked" class="blocked" role="status">
             <span>预计需要 {{ tokenLabel(meter.need) }}，超出容量 {{ tokenLabel(meter.total) }}，发送前已拦截，未降档或删减需求。</span>
-            <span>可换用容量更大的模型{{ restartable ? '、降低推理强度，或开始新创作。' : '，或降低推理强度。' }}</span>
+            <span>可换用容量更大的模型，或降低推理强度。</span>
           </p>
         </div>
       </div>

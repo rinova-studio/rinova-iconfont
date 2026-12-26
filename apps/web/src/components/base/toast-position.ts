@@ -95,10 +95,14 @@ export function collectBottomToolbarObstacles(
       '.basket-drawer .basket-foot',
       '.drawer .drawer-foot',
     ];
+    // AI 创作的底部工具条在宽窄屏都可能与提示重叠。收起的面板已移出视口，不会被计入。
+    for (const bar of ['.draft-tray-bar', '.tl-compare-drawer', '.inline-ruler-dock', '.composer-box', '.insp-footer']) {
+      selectors.push('.ai-workspace ' + bar);
+    }
     if (viewportWidth <= AI_MOBILE_BREAKPOINT) {
       selectors.push('.studio .composer');
     } else {
-      selectors.push('.studio .samples', '.studio .pick-tools', '.studio .choices', '.studio .bottom');
+      selectors.push('.studio .samples', '.studio .bottom');
     }
     elements.push(...doc.querySelectorAll<HTMLElement>(selectors.join(', ')));
   }

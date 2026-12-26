@@ -7,7 +7,7 @@ const props = withDefaults(
   defineProps<{
     open: boolean;
     title: string;
-    size?: 'xs' | 'sm' | 'lg' | 'xl';
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     closable?: boolean;
     bodyScroll?: 'auto' | 'none';
   }>(),
@@ -58,6 +58,7 @@ onBeforeUnmount(() => {
         :class="{
           'modal-xs': size === 'xs',
           'modal-sm': size === 'sm',
+          'modal-md': size === 'md',
           'modal-xl': size === 'xl',
         }"
         role="dialog"

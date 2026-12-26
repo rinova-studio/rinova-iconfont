@@ -17,7 +17,7 @@ export const aiViewSchema = z.object({
 }).strict();
 export type AiView = z.infer<typeof aiViewSchema>;
 export const aiUsageSchema = z.object({
-  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'verify', 'generate', 'edit']),
+  task: z.enum(['summary', 'reply', 'chat', 'recheck', 'scope', 'topic', 'source', 'verify', 'generate', 'edit']),
   call: n, estimatedInput: n, capacity: n.optional(), reserve: n,
   cacheRead: n.optional(), cacheWrite: n.optional(), noCache: n.optional(),
   input: n.optional(), output: n.optional(), terminal: z.boolean().optional(),
@@ -36,7 +36,7 @@ export function outputReserve(task: AiUsage['task'] | 'test', prompt = '', count
     : task === 'edit' ? Math.max(2048, Math.ceil(encoder.encode(prompt).length / 2))
     : task === 'reply' || task === 'chat' || task === 'recheck' ? 1536
     : task === 'scope' || task === 'topic' ? 64
-    : task === 'verify' ? 256 : task === 'summary' ? 512 : 1024;
+    : task === 'verify' || task === 'source' ? 256 : task === 'summary' ? 512 : 1024;
   return body + 256;
 }
 

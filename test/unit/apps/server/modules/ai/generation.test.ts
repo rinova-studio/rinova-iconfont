@@ -14,6 +14,7 @@ import { candidateStream } from '@src/server/modules/ai/candidate-stream.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import { withChatCheck } from './chat-check.js';
+import { noTurns } from './no-turns.js';
 
 const request = {
   provider: 'openai' as const,
@@ -115,7 +116,7 @@ it('流已开始后只发送安全错误终帧，普通 JSON 调用保持原响�
       emit({ type: 'started' });
       throw new Error('private');
     };
-    app.register(aiRoutes, { aiService });
+    app.register(aiRoutes, { aiService, turnRunner: noTurns });
     const base = { url: '/api/ai/generate', method: 'POST' as const, payload: { prompt: '虎头' } };
     const res = await app.inject({ ...base, headers: { accept: 'text/event-stream' } });
     expect(res.headers['content-type']).toContain('text/event-stream');
@@ -272,7 +273,7 @@ it('真实生成路由终帧与本地诊断关联，不写入用户输入、上�
         ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
         : reply.send(err),
     );
-    app.register(aiRoutes, { aiService: service });
+    app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
     const response = await app.inject({
       method: 'POST', url: '/api/ai/generate?name=private',
       headers: { accept: 'text/event-stream', cookie: 'private' }, payload: { prompt: '猛虎', command: 'choose-count', count: 4 },
@@ -437,7 +438,7 @@ it('支持自由聊天、意图澄清与非图标任务纯文字拦截，未返�
         ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
         : reply.send(err),
     );
-    app.register(aiRoutes, { aiService: service });
+    app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
 
     // 1. 不限话题自由聊天：无推理返回时不发 reasoning，仅返回纯文字，不生成图标
     const chatRes = await app.inject({
@@ -557,7 +558,7 @@ it('支持已有单色图标直接改为多色、流式编辑对话与画布多�
         ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details))
         : reply.send(err),
     );
-    app.register(aiRoutes, { aiService: service });
+    app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
 
     // 1. 编辑态下先自由讨论配色：仅输出公开 summary_text_delta，过滤 redacted_thinking 与 signature_delta，不改图
     const discussRes = await app.inject({

@@ -177,14 +177,11 @@ it('同一句话在不同语境由模型决定澄清、改题或询问枚数，�
   expect(stats.generationCalls).toBe(0);
 });
 
-it('只有显式确认替换才请求新候选，模型及数量按钮都不能代替用户确认', async () => {
-  const input = { prompt: '画两枚', replacePending: true };
-  for (const event of [{}, { command: 'choose-count' as const, count: 2 }]) {
-    const { result, stats } = await run({ ...input, ...event }, confirmed(2));
-    expect(stats.generationCalls).toBe(0);
-    expect(result.decision).toMatchObject({ kind: 'replace', count: 2 });
-  }
-  const { result, stats } = await run({ prompt: input.prompt, command: 'replace', count: 2 }, '未调用');
+it('明确枚数或点选枚数后直接出图，不再要求确认替换', async () => {
+  const direct = await run({ prompt: '画两枚' }, confirmed(2));
+  expect(direct.result.candidates).toHaveLength(2);
+  expect(direct.result.decision).toBeUndefined();
+  const { result, stats } = await run({ prompt: '画两枚', command: 'choose-count', count: 2 }, '未调用');
   expect(result.candidates).toHaveLength(2);
   expect(stats).toMatchObject({ modelCalls: 1, generationCalls: 1, requested: 2 });
 });
@@ -230,7 +227,7 @@ it.each([
     for (const quantity of ['recommendation', 'unspecified', 'history', 'default']) {
       const { stats, result } = await run({ prompt, messages }, confirmed(1),
         { quantity, count: null, currentUserConfirmed: false });
-      expect(result.decision?.options).toEqual(['1 枚', '2 枚', '3 枚', '4 枚']);
+      expect(result.decision?.options).toEqual(['1 个', '2 个', '3 个', '4 个']);
       expect(stats).toMatchObject({ issue: 'count_disagreement', field: 'quantity', generationCalls: 0, requested: 0 });
     }
     const { stats } = await run({ prompt, messages, answer: '一枚就好。' }, { ...confirmed(1), context: 'continue' }, agreed(1));

@@ -61,3 +61,25 @@ it.each(['application/json', 'text/event-stream'])('拒绝无协议版本的旧�
   expect(session.status).toBe('error');
   expect(session.error?.message).toBe('format');
 });
+
+it('对话请求不附带历史，只发送业务字段，落库变化先过白名单再交给界面', async () => {
+  const receive = vi.fn();
+  const session = createAiChat('/api/ai/chat', undefined, beginTrace(), receive);
+  const conversation = { id: 'c1', projectId: 'p', title: '灯塔', status: 'active', iconCount: 0, running: true, createdAt: 1, updatedAt: 1 };
+  const chunks = [
+    { type: 'start', messageId: 'unit' },
+    { type: 'data-rinova', transient: true, data: { type: 'sync', conversation } },
+    { type: 'data-rinova', data: { type: 'sync', conversation: { ...conversation, title: '未标为瞬时' } } },
+    { type: 'data-rinova', transient: true, data: { type: 'sync', conversation: { ...conversation, status: 'deleted' } } },
+    { type: 'data-rinova', transient: true, data: { type: 'sync', conversation, internal: 'PRIVATE' } },
+    { type: 'finish', finishReason: 'stop', messageMetadata: { type: 'done', mode: 'reply', rejectedCount: 0 } },
+  ];
+  const fetch = vi.fn(async (_url, init) => {
+    expect(JSON.parse(init.body)).toEqual({ conversationId: 'c1', prompt: '画灯塔' });
+    return new Response(chunks.map(c => 'data: ' + JSON.stringify(c) + '\n\n').join('') + 'data: [DONE]\n\n',
+      { headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' } });
+  });
+  vi.stubGlobal('fetch', fetch);
+  await session.sendMessage({ text: '画灯塔' }, { body: { conversationId: 'c1', prompt: '画灯塔' } });
+  expect(receive.mock.calls.map(([event]) => event)).toEqual([{ type: 'sync', conversation }, { type: 'sync', conversation }]);
+});

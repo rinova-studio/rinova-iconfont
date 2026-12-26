@@ -13,7 +13,7 @@ const calls = computed(() => props.row.requests.map(request => {
 const incomplete = computed(() => props.row.outputs.filter(output =>
   !props.row.requests.some(request => request.call === output.call)));
 const last = computed(() => props.row.steps.at(-1));
-const tasks = { topic: '待画主题复核', scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立枚数复核', edit: '画布', generate: '出图' };
+const tasks = { topic: '待画主题复核', source: '创作目标复核', scope: '能力边界复核', reply: '公开正文', summary: '历史摘要', chat: '动作判断', recheck: '异常后重新判断', verify: '独立数量复核', edit: '画布', generate: '出图' };
 const recoveries = {
   plain_reply: '判断直接返回文章，整段校验后仅交付文字',
   reply_lines: '仅规范正文换行',
@@ -56,8 +56,7 @@ const points = { status: '服务状态检查', submitted: '已发往平台', str
       <summary>{{ row.source === 'recover' ? '补缺原要求' : '本次输入或点选' }}</summary>
       <pre v-text="submitted ?? '已隔离或未提供'"></pre>
     </details>
-    <p v-if="last?.target || row.target">目标 {{ last?.target ?? row.target }} 枚 · 原有 {{ last?.retained ?? row.kept ?? '—' }}
-      · 本次新增 {{ last?.accepted ?? '—' }}</p>
+    <p v-if="last?.target">目标 {{ last.target }} 个 · 原有 {{ last.retained ?? '—' }} · 本次新增 {{ last.accepted }}</p>
     <p v-if="last?.limitSource" class="issue">{{ limits[last.limitSource] }} · {{ row.outcome }}</p>
     <p v-if="last?.limitSource === 'context_plan' || last?.limitSource === 'output_plan'">
       {{ last.task }} 未发送 · 预计输入 {{ last.estimatedInput }} / 正文及收尾 {{ last.estimatedBody }} / 推理 {{ last.estimatedReasoning }}
@@ -133,6 +132,6 @@ summary { cursor: pointer; color: var(--ink); }
 .call, .check { border-top: 1px solid var(--line); padding: 6px 0; }
 .issue { color: var(--danger); }
 p { margin: 3px 0; }
-pre { max-height: 32vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
-  font: 12px/1.6 var(--mono); background: var(--bg); margin: 4px 0; padding: 6px; unicode-bidi: plaintext; }
+pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+  font: 11px/1.6 var(--mono); border: 1px solid var(--line); background: var(--code-bg); color: var(--code-ink); margin: 4px 0; padding: 6px; unicode-bidi: plaintext; }
 </style>

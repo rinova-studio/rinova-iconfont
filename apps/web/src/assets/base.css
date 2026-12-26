@@ -1046,6 +1046,10 @@ ol {
   width: min(580px, calc(100vw - 32px));
 }
 
+.modal-md {
+  width: min(600px, calc(100vw - 32px));
+}
+
 .modal-xl {
   width: min(1120px, 92vw);
   height: min(800px, 88dvh);
@@ -1061,6 +1065,7 @@ ol {
   .modal,
   .modal-xs,
   .modal-sm,
+  .modal-md,
   .modal-xl {
     width: 100vw;
     max-width: 100vw;
@@ -1248,6 +1253,11 @@ body.ai-studio-active .toast-stack {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* AI 创作工作台信息密集，里面的弹窗标题用小一档字号。 */
+body.ai-studio-active .modal-head h3 {
+  font-size: 14px;
 }
 
 .modal-body,

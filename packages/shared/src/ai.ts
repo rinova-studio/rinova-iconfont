@@ -287,9 +287,8 @@ export const aiGenerateSchema = z.object({
   count: z.number().int().min(1).max(4).optional(),
   repairRules: z.array(svgRuleSchema).max(32).optional(),
   singleRecovery: z.literal(true).optional(),
-  command: z.enum(['choose-count', 'recover', 'replace']).optional(),
+  command: z.enum(['choose-count', 'recover']).optional(),
   boundTurns: z.number().int().min(0).max(8).optional(),
-  replacePending: z.boolean().optional(),
   answer: z.string().trim().min(1).max(400).optional(),
   retained: z.array(z.string().min(1).max(65536)).max(3).optional(),
   chatOnly: z.boolean().optional(),
@@ -298,9 +297,8 @@ export const aiGenerateSchema = z.object({
   messages: z.array(aiChatMessageSchema).max(16, '上下文对话轮次过多').optional(),
 }).refine(input => {
   if (input.command && (!input.count || input.chatOnly)) return false;
-  if (input.command === 'replace' && input.replacePending) return false;
   return input.command === 'recover'
-    ? !!input.retained && input.retained.length < input.count! && !input.replacePending
+    ? !!input.retained && input.retained.length < input.count!
     : input.retained === undefined && !input.repairRules && !input.singleRecovery;
 }, '确认或补缺参数无效');
 
@@ -399,7 +397,7 @@ export function resolveChatEndpoint(provider: AiProvider, baseUrl: string): stri
 }
 
 export interface AiChoice {
-  instructionTokens?: Record<'create' | 'canvas' | 'region' | 'discussion' | 'canvasDiscussion' | 'regionDiscussion', number>;
+  instructionTokens?: Record<'create' | 'timeline' | 'canvas' | 'region' | 'discussion' | 'canvasDiscussion' | 'regionDiscussion', number>;
   reasoningReserve?: Record<ReasoningEffort | 'default', number>;
   contextLimit?: number;
   contextReference?: {

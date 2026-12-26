@@ -5,11 +5,13 @@ import type {
   AiChoice,
   AiDecision,
   AiDebugStep,
-  AiDebugOutput, AiDebugRequest, AiSvgCheck, SvgRule,
+  AiDebugOutput, AiDebugRequest, AiSvgCheck,
   AiGenerationError,
   AiGenerationEvent,
+  AiRefineInput,
   AiRegionSelection,
   AiStatusResponse,
+  AiTurnInput,
 } from '@rinova/shared';
 import { beginTrace, record, type Outcome } from '../../api/diagnostics';
 import { aiApi, createAiChat, generationErrors, messageBlocks, messageText, type TurnBlock } from '../../api/ai';
@@ -18,25 +20,17 @@ import { useAuthStore } from '../../stores/auth';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { restoreEffort, saveEffort, validEffort } from './reasoning-effort';
 
+type Unsent<T> = Omit<T, 'modelKey' | 'reasoningEffort' | 'debug' | 'debugOutput'>;
+export type AiTurnBody = Unsent<AiTurnInput> | Unsent<AiRefineInput>;
+
 export type AiRequest =
+  // 对话中的一次发送。历史、来源和图形由服务端读取，结果逐步落库后用 sync 送回。
   | {
-      kind: 'create';
-      memory?: AiMemory;
-      boundTurns?: number;
-      count?: number;
-      command?: 'choose-count' | 'recover' | 'replace';
-      replacePending?: boolean;
-      answer?: string;
-      retained?: string[];
-      repairRules?: SvgRule[];
-      singleRecovery?: true;
-      chatOnly?: boolean;
+      kind: 'turn';
       prompt: string;
-      style?: string;
-      projectId: string;
-      referenceIconId?: string;
-      messages?: AiChatMessage[];
+      body: AiTurnBody;
     }
+  // 编辑已有图标。画布和历史都由界面带上，结果先作为提案等用户确认。
   | {
       kind: 'patch';
       memory?: AiMemory;
@@ -53,7 +47,7 @@ export interface AiRequestLog {
   id: string;
   model: string;
   effort: string;
-  source: 'chat' | 'edit-icon' | 'edit-region' | 'recover' | 'choose-count' | 'replace';
+  source: 'chat' | 'answer' | 'recover' | 'edit-icon' | 'edit-region';
   outcome: Outcome | 'pending';
   elapsedMs: number;
   http: number;
@@ -63,9 +57,13 @@ export interface AiRequestLog {
   checks: AiSvgCheck[];
   retry: boolean;
   point: 'status' | 'submitted' | 'stream';
-  target?: number;
-  kept?: number;
   cause?: string;
+}
+
+function requestSource(input: AiRequest): AiRequestLog['source'] {
+  if (input.kind === 'patch') return input.selection ? 'edit-region' : 'edit-icon';
+  if ('selection' in input.body) return 'edit-region';
+  return input.body.resume ? 'recover' : input.body.answer ? 'answer' : 'chat';
 }
 
 // 首段内容迟迟不来时，超过这个时长就说明可以怎么办。
@@ -73,7 +71,7 @@ const SLOW_START = 25_000;
 
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
-  propose: (svg: string, summary: string) => void,
+  propose?: (svg: string, summary: string) => void,
   onReply?: (reply: string) => void,
 ) {
   const auth = useAuthStore();
@@ -104,10 +102,8 @@ export function useAiRequest(
     const state = chat.value?.status;
     return !state || state === 'submitted' || state === 'streaming' ? pending.value : undefined;
   });
-  const decision = shallowRef<(AiDecision & { id: string; request: AiRequest })>();
+  const decision = shallowRef<(AiDecision & { id: string })>();
   let answering: typeof decision.value;
-  const recovery = shallowRef<AiRequest>();
-  const progress = ref('');
   const phase = ref('');
   const liveText = computed(() => messageText(chat.value?.lastMessage));
   const since = new Map<string, number>();
@@ -122,7 +118,7 @@ export function useAiRequest(
     });
   }
   const failure = ref<Outcome | ''>('');
-  // 距上次收到正文或候选的时间。等待期间只说还没有内容，不把连接或思考说成有效进展。
+  // 距上次收到正文或图标的时间。等待期间只说还没有内容，不把连接或思考说成有效进展。
   let quiet = 0;
   function waitingPhase() {
     return performance.now() - quiet < SLOW_START ? '模型仍在处理，还没有输出内容'
@@ -195,9 +191,8 @@ export function useAiRequest(
   }
   function stop() {
     if (!active) return;
-    if (answering && !recovery.value && !liveText.value) decision.value = answering;
-    message.value = liveText.value && !progress.value ? '已停止，正文未完成。'
-      : pending.value === 'patch' ? '已停止请求，原图已保留。' : '已停止请求。';
+    if (answering && !liveText.value) decision.value = answering;
+    message.value = liveText.value ? '已停止，正文未完成。' : '已停止请求，原图已保留。';
     void chat.value?.stop();
     active.abort();
     finish();
@@ -207,8 +202,6 @@ export function useAiRequest(
   }
   function resetTurn() {
     clearQuestion();
-    recovery.value = undefined;
-    progress.value = '';
     failure.value = error.value = message.value = '';
     chat.value = undefined;
   }
@@ -216,22 +209,10 @@ export function useAiRequest(
     const userInput = input.prompt;
     const previous = model.value;
     if (active || loading.value || !previous) return;
-    const question = input.kind === 'create' && input.retained ? undefined : decision.value;
+    const question = decision.value;
     if (choice !== undefined) {
-      if (!question || question.options[choice] !== input.prompt || question.request.kind !== input.kind) return;
-      if (question.kind === 'discussion') {
-        input = { ...input, chatOnly: true };
-      } else if (question.request.kind === 'create') {
-        if (question.kind === 'replace') {
-          if (choice !== 0) return clearQuestion();
-          input = { ...question.request, command: 'replace', count: question.count, replacePending: false };
-        } else {
-          input = { ...question.request, command: 'choose-count', count: choice + 1 };
-        }
-      } else return;
-    } else if (question?.kind === 'count' && question.request.kind === 'create' && input.kind === 'create') {
-      input = { ...question.request, command: undefined, count: undefined,
-        answer: input.prompt, messages: question.request.messages };
+      if (!question || input.kind !== 'patch' || question.options[choice] !== input.prompt) return;
+      input = { ...input, chatOnly: true };
     }
     clearQuestion();
     const token = (active = new AbortController());
@@ -254,11 +235,9 @@ export function useAiRequest(
       logs.value.unshift({
         sequence: ++sequence, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
         id: trace.requestId, model: previous.model, effort: validEffort(effort.value) ?? 'default',
-        source: input.kind === 'patch' ? (input.selection ? 'edit-region' : 'edit-icon') : input.command ?? 'chat',
+        source: requestSource(input),
         outcome: 'pending', elapsedMs: 0, http: 0, steps: [], outputs: [], retry,
         requests: [], checks: [], point: 'status',
-        target: input.kind === 'create' ? input.count : undefined,
-        kept: input.kind === 'create' ? input.retained?.length : undefined,
       });
       for (const old of logs.value.splice(30)) release(old);
       log = logs.value[0];
@@ -276,45 +255,30 @@ export function useAiRequest(
     let outcome: Outcome = 'interrupted';
     let proposal: Extract<AiGenerationEvent, { type: 'proposal' }> | undefined;
     let options: AiDecision | undefined;
-    const retained = input.kind === 'create' ? [...(input.retained ?? [])] : [];
     let target = 0;
-    const rules = new Set<SvgRule>(input.kind === 'create' ? input.repairRules : undefined);
     failure.value = error.value = message.value = '';
-    if (input.kind === 'create' && !input.retained) resetTurn();
     answering = question;
     const reasoningEffort = validEffort(effort.value);
-    let request = input;
-    function bindHistory(value: AiRequest, turns: number | undefined): AiRequest {
-      return turns == null ? value : { ...value, ...(value.kind === 'create' ? { boundTurns: turns } : {}), messages: turns ? value.messages?.slice(-2 * turns) : undefined };
-    }
-    function bindTopic(value: AiRequest, context?: 'new' | 'latest' | 'continue' | 'refine', turns?: number): AiRequest {
-      if (value.kind !== 'create' || !value.answer) return value;
-      if (context === 'new') {
-        const next = { ...value, prompt: value.answer, answer: undefined };
-        // 换了画什么，但仍要参考前文定下的方案时保留对话，由 bindHistory 截取。
-        return turns ? { ...next, boundTurns: undefined } : { ...next, messages: undefined, memory: undefined, boundTurns: 0 };
-      }
-      if (context === 'latest') return { ...value, prompt: value.answer, answer: undefined, boundTurns: undefined };
-      const prompt = context === 'refine' ? value.prompt + '\n' + value.answer : value.prompt;
-      return { ...value, prompt, answer: undefined };
-    }
-    function updateProgress() {
-      if (!target || request.kind !== 'create') return;
-      const missing = target - retained.length;
-      progress.value = `已完成 ${retained.length}/${target}` + (missing ? `，还缺 ${missing} 枚` : '');
-      recovery.value = missing ? { ...request, command: 'recover', replacePending: false, count: target, retained: [...retained],
-        repairRules: rules.size ? [...rules].slice(0, 32) : undefined } : undefined;
-    }
+    // 编辑器的早期对话整理后，用它核对服务端回报的滑窗范围。
+    let memory = input.kind === 'patch' ? input.memory : undefined;
+    let messages = input.kind === 'patch' ? input.messages ?? [] : undefined;
     try {
       const next = await aiApi.getStatus(signal);
       if (active !== token) return;
       update(next, previous);
       phase.value = '正在发送请求';
-      const { kind, messages, prompt, ...body } = input;
-      const path = input.kind === 'patch' ? (input.selection ? '/api/ai/edit-region' : '/api/ai/edit-icon')
-        : input.command ? '/api/ai/generate' : '/api/ai/chat';
+      let path = '/api/ai/chat';
+      let body: Record<string, unknown>;
+      if (input.kind === 'patch') {
+        const { kind: _, prompt: __, messages: ___, ...canvas } = input;
+        path = input.selection ? '/api/ai/edit-region' : '/api/ai/edit-icon';
+        body = { ...canvas, process: true };
+      } else {
+        if ('selection' in input.body) path = '/api/ai/edit-region';
+        body = input.body;
+      }
       if (log) log.point = 'submitted';
-      const session = createAiChat(path, messages ?? [], trace, event => {
+      const session = createAiChat(path, messages, trace, event => {
         if (active !== token) return;
         if (log) log.point = 'stream';
         if (event.type === 'debug-request') {
@@ -323,7 +287,7 @@ export function useAiRequest(
             // 渠道拒绝额度后会调低重发，同一次调用只保留实际采用的请求。
             const same = log.requests.findIndex(item => item.call === event.request.call);
             if (same >= 0) log.requests[same] = event.request;
-            else if (log.requests.length < 5) log.requests.push(event.request);
+            else if (log.requests.length < 8) log.requests.push(event.request);
           }
           return;
         }
@@ -337,7 +301,7 @@ export function useAiRequest(
           return;
         }
         if (event.type === 'debug') {
-          if (log && logs.value.includes(log) && log.steps.length < 32) {
+          if (log && logs.value.includes(log) && log.steps.length < 48) {
             log.id = trace.requestId;
             log.http = trace.status;
             log.steps.push(event.step);
@@ -348,22 +312,20 @@ export function useAiRequest(
           case 'usage': break;
           case 'compressing': phase.value = '正在整理早期对话'; break;
           case 'memory':
-            if (!request.memory || event.drop > (request.messages?.length ?? 0) ||
-                request.memory.through + event.drop / 2 !== event.memory.through) throw new Error('format');
-            request = { ...request, memory: event.memory, messages: request.messages?.slice(event.drop) };
+            if (!memory || event.drop > (messages?.length ?? 0) ||
+                memory.through + event.drop / 2 !== event.memory.through) throw new Error('format');
+            memory = event.memory;
+            messages = messages?.slice(event.drop);
             break;
           case 'progress':
             if (event.writing) quiet = performance.now();
-            phase.value = !event.writing ? waitingPhase() : target ? '正在接收候选' : '正在接收正文';
+            phase.value = !event.writing ? waitingPhase() : target ? '正在接收图标' : '正在接收正文';
             break;
           case 'started':
-            if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
-                (request.command && request.count !== event.target)))) throw new Error('format');
+            if (event.target && input.kind === 'patch') throw new Error('format');
             target = event.target ?? 0;
-            if (target) request = bindHistory(event.context === 'new' ? bindTopic(request, 'new', event.historyTurns) : request, event.historyTurns);
             quiet = performance.now();
-            phase.value = target ? '正在生成候选' : '正在理解请求';
-            updateProgress();
+            phase.value = target ? '正在绘制图标' : '正在理解要求';
             record(stage, 'started', trace, counts);
             break;
           case 'rechecking':
@@ -372,38 +334,33 @@ export function useAiRequest(
             break;
           case 'connected': phase.value = '已连接，等待内容'; break;
           case 'activity': phase.value = '已收到响应，正在处理'; break;
-          case 'candidates': quiet = performance.now(); phase.value = '正在接收候选'; break;
-          case 'candidate':
-            quiet = performance.now();
-            phase.value = '正在接收候选';
-            if (!target || retained.length >= target || retained.includes(event.candidate.svg)) return;
-            retained.push(event.candidate.svg);
-            counts.accepted++;
-            updateProgress();
+          case 'candidates': quiet = performance.now(); phase.value = '正在接收图标'; break;
+          case 'sync': {
+            // 每次同步都带上正在处理的回复，本轮新增的图标都归在它名下。
+            const reply = event.messages?.at(-1);
+            const made = event.icons?.filter(icon => icon.messageId === reply?.id).length ?? 0;
+            if (made) quiet = performance.now();
+            counts.accepted += made;
+            counts.rejected = reply?.rejected ?? counts.rejected;
             break;
-          case 'rejected':
-            counts.rejected++;
-            if (event.rule) rules.add(event.rule);
-            updateProgress();
-            break;
+          }
+          case 'rejected': counts.rejected++; break;
           case 'process':
             if (!since.has(event.process.id)) since.set(event.process.id, Date.now());
             break;
           case 'proposal':
-            if (kind !== 'patch' || proposal || options || input.chatOnly) throw new Error('format');
+            if (input.kind !== 'patch' || proposal || options || input.chatOnly) throw new Error('format');
             proposal = event;
             break;
           case 'decision':
-            if (options || proposal || target || (event.decision.kind !== 'discussion' &&
-              (request.kind !== 'create' || request.chatOnly ||
-                (event.decision.kind === 'replace' && !request.replacePending)))) throw new Error('format');
+            if (options || proposal || event.decision.kind !== 'discussion') throw new Error('format');
             options = event.decision;
             break;
         }
         receive(event);
       });
-      const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
-        body: { ...body, process: true, ...(log && logs.value.includes(log) ? { debug: true, debugOutput: true } : {}), modelKey: previous.key,
+      const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: input.prompt }] }, {
+        body: { ...body, ...(log && logs.value.includes(log) ? { debug: true, debugOutput: true } : {}), modelKey: previous.key,
           ...(reasoningEffort ? { reasoningEffort } : {}) },
       });
       chat.value = session;
@@ -414,20 +371,12 @@ export function useAiRequest(
       const done = last?.metadata;
       const text = messageText(last);
       if (done?.type !== 'done') throw new Error('interrupted');
-      if (done.mode === 'reply' && text.trim() && !proposal && !target && !counts.accepted && !counts.rejected) {
-        if (options) {
-          // 再次出现数量问题时冻结这一次的主题。原始历史只作上下文，不将旧答复当成新主题的数量。
-          let bound = request;
-          if (options.kind === 'count') bound = bindTopic(request, options.context, options.historyTurns);
-          if (options.kind === 'replace' && options.context === 'new') bound = bindTopic(request, 'new', options.historyTurns);
-          if (options.kind !== 'discussion') bound = bindHistory(bound, options.historyTurns);
-          decision.value = { ...options, id: last!.id, request: bound };
-        }
-        onReply?.(text);
-      } else if (done.mode === 'edit' && kind === 'patch' && proposal?.svg && !input.chatOnly) {
-        propose(proposal.svg, proposal.summary);
-      } else if (done.mode !== 'generate' || kind !== 'create' || !target || target !== retained.length) {
-        throw new Error('format');
+      if (input.kind === 'patch') {
+        if (done.mode === 'reply' && text.trim() && !proposal && !counts.rejected) {
+          if (options) decision.value = { ...options, id: last!.id };
+          onReply?.(text);
+        } else if (done.mode === 'edit' && proposal?.svg && !input.chatOnly) propose?.(proposal.svg, proposal.summary);
+        else throw new Error('format');
       }
       receive(done);
       outcome = 'success';
@@ -442,13 +391,7 @@ export function useAiRequest(
       failure.value = outcome;
       error.value = e instanceof ApiError || !chat.value ? formatErrorMessage(e)
         : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
-        : code === 'incomplete' && target && !retained.length ? '本轮尚未收到有效候选，可重试补齐。'
         : generationErrors[code];
-      if (code === 'incomplete' && request.kind === 'create' && request.singleRecovery &&
-          counts.accepted === 1 && retained.length < target) {
-        error.value = '';
-        message.value = '本次已补齐 1 枚，剩余缺项可继续逐枚补齐。';
-      }
       if (log && logs.value.includes(log) && e instanceof ApiError) {
         const extra = e.details as { debug?: unknown; checks?: unknown } | undefined;
         const blocked = aiDebugStepSchema.safeParse(extra?.debug);
@@ -459,17 +402,12 @@ export function useAiRequest(
           'VALIDATION_ERROR', 'AI_PROVIDER_ERROR', 'UNAUTHENTICATED'].includes(e.code) ? e.code : undefined;
         if (!trace.status) trace.status = e.status;
       }
-      if (target > 1 && !retained.length && recovery.value?.kind === 'create' &&
-          ['idle_timeout', 'first_text_timeout', 'output_limit', 'empty_output', 'candidate_action'].includes(code)) {
-        recovery.value = { ...recovery.value, singleRecovery: true };
-      }
       if (log && !chat.value && !(e instanceof ApiError) && e instanceof Error) {
         if (e.message.startsWith('当前模型已停用')) log.cause = '模型已停用';
         if (e.message.startsWith('默认强度已变更')) log.cause = '默认强度已变更';
       }
-      if (input.kind === 'patch') message.value = '原图已保留。';
-      if (liveText.value && !target && code !== 'safety') message.value = '正文未完成，无法可靠续接，可重新生成回复。';
-      if (question && !target && !liveText.value) decision.value = question;
+      message.value = liveText.value && code !== 'safety' ? '正文未完成，无法可靠续接，可重新生成回复。' : '原图已保留。';
+      if (question && !liveText.value) decision.value = question;
       if (e instanceof ApiError && ['AI_DISABLED', 'AI_INVALID_CONFIG', 'AI_INVALID_REQUEST'].includes(e.code)) {
         try {
           const next = await aiApi.getStatus(signal);
@@ -502,7 +440,7 @@ export function useAiRequest(
     clearLogs();
   });
   return {
-    chat, blocks, takeBlocks, failure, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, submitted, clearLogs,
+    chat, blocks, takeBlocks, failure, pending, decision, clearQuestion, phase, resetTurn, debug, logs, submitted, clearLogs,
     status,
     models,
     model,

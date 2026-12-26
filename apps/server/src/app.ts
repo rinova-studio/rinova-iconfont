@@ -18,8 +18,11 @@ import { registerDiagnostics } from './diagnostics.js';
 import { AppError, errorBody } from './errors.js';
 import { aboutRoutes } from './modules/about/routes.js';
 import { createAboutService } from './modules/about/service.js';
+import { aiConversationRoutes } from './modules/ai/conversation-routes.js';
+import { createConversationsService } from './modules/ai/conversations.js';
 import { aiRoutes } from './modules/ai/routes.js';
 import { createAiService } from './modules/ai/service.js';
+import { createTurnRunner } from './modules/ai/turns.js';
 import type { AiFetchFn } from './modules/ai/provider.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService, type LoginBeforeCheck } from './modules/auth/service.js';
@@ -133,6 +136,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     secret: appSecret,
     fetchFn: options.aiFetchFn,
   });
+  const conversations = createConversationsService({ sqlite, orm, iconsService });
+  const turnRunner = createTurnRunner({ aiService, conversations });
   const mcpService = createMcpService({
     orm,
     paths: dataPaths,
@@ -240,7 +245,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.register(groupsRoutes, { groupsService });
   app.register(iconsRoutes, { iconsService, copyIconsService });
   app.register(releasesRoutes, { releasesService });
-  app.register(aiRoutes, { aiService });
+  app.register(aiRoutes, { aiService, turnRunner });
+  app.register(aiConversationRoutes, { conversations });
   app.register(mcpRoutes, { mcpService });
   app.register(backupsRoutes, { config, backupsService, siteBackupService });
   app.register(sourcesRoutes, { sourcesService, adminSourcesService, syncService, config });

@@ -30,7 +30,7 @@ describe('AiEditorConversation, AiIconEditor & AiGlyph M6 07–09 contract', () 
   it('正文、思考和工具按到达顺序混排，各自默认折叠，不出现猜测性的等待文字', () => {
     expect(turnSource).toContain('v-for="(block, i) in items"');
     expect(turnSource).toContain(':open="opened.has(block.id)"');
-    expect(conversationSource.match(/:opened="opened"/g)).toHaveLength(4);
+    expect(conversationSource.match(/:opened="opened"/g)).toHaveLength(3);
     expect(processSource).toContain(':aria-expanded="open"');
     expect(processSource).toContain(':hidden="!open"');
     expect(processSource).toContain('本段思考无公开说明，仅记录真实状态。');
@@ -58,14 +58,20 @@ describe('AiEditorConversation, AiIconEditor & AiGlyph M6 07–09 contract', () 
     expect(conversationSource).toContain(':readonly="blocked || paused"');
   });
 
-  it('supports pre-creation and in-candidate free chat timeline turns with 1-char natural confirmations', () => {
-    expect(conversationSource).toContain('v-for="turn in preTurns"');
+  it('supports free chat timeline turns with 1-char natural confirmations', () => {
     expect(conversationSource).toContain('data-testid="ai-chat-turn"');
     expect(conversationSource).toContain("v-if=\"entry.kind === 'chat'\"");
     expect(conversationSource).toContain('data-testid="ai-live-turn"');
     expect(workspaceSource).toContain('draft.value.trim().length >= 1');
-    expect(workspaceSource).toContain('recentMessages(buildConversationMessages(visiblePreTurns.value, subject.value, Infinity, partial.value?.id), requestContext)');
-    expect(workspaceSource).toContain('appendChatTurn(subject.value');
+    expect(workspaceSource).toContain('recentMessages(buildConversationMessages(active.value, Infinity, partial.value?.id), requestContext)');
+    expect(workspaceSource).toContain('appendChatTurn(active.value');
+  });
+
+  it('只编辑已有图标，不再承担新建、选图和批量加入草稿', () => {
+    expect(workspaceSource).toContain("kind: 'patch'");
+    expect(workspaceSource).not.toMatch(/kind: 'create'|preTurns|recoveryPrompt|新创作|再画|换一批/);
+    expect(conversationSource).not.toMatch(/preTurns|新创作/);
+    expect(part('ai-icon-editor.css')).not.toMatch(/\.pick-tools|\.choices/);
   });
 
   it('AiGlyph delegates multicolor SVGs to preserve-color preview without stripping colors or filling transparent backgrounds black', () => {
@@ -92,7 +98,6 @@ it('Debug 使用独立侧轨和自适应面板，原文只通过文本节点展�
   const view = readFileSync(new URL('../../../../../../apps/web/src/components/workbench/AiDebugOutput.vue', import.meta.url), 'utf8');
   expect(view).toContain('v-text="text"');
   expect(view).not.toMatch(/v-html|innerHTML|Markstream|<iframe|<img/);
-  expect(workspaceSource.split('<template #actions>')[1]!.split('</template>')[0]).not.toContain('Debug');
   expect(workspaceSource).toContain('aria-expanded="debug"');
   expect(conversationSource).toContain('@container ai-studio (min-width: 1160px)');
   expect(conversationSource).toContain('grid-template-columns: minmax(0, 1fr) var(--rail) var(--panel)');

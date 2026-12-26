@@ -19,7 +19,6 @@ import {
   atLatest,
   conversationScroll,
   composeMessage,
-  recoveryPrompt,
   sendsMessage,
   acceptPatch,
   board,
@@ -104,15 +103,13 @@ it('返回初稿再续改保留旧分支、各版手调与其他候选', () => {
   expect(other.versions).toHaveLength(1);
   expect(render(other.current)).toBe(item.svg);
 });
-it('普通发送清空原文，点选、重试和确认不覆盖新输入，补缺显示已确认的数目', () => {
+it('普通发送清空原文，点选、重试和确认不覆盖新输入', () => {
   expect(composeMessage('  按推荐画，不加文字。 ')).toEqual({ prompt: '按推荐画，不加文字。', remaining: '' });
   expect(composeMessage('还在编辑', '1 枚')).toEqual({ prompt: '1 枚', remaining: '还在编辑' });
   expect(composeMessage('新输入', '上次失败的内容')?.remaining).toBe('新输入');
   expect(composeMessage('  　')).toBeUndefined();
   expect(composeMessage('a'.repeat(400))?.prompt).toHaveLength(400);
   expect(composeMessage('a'.repeat(401))).toBeUndefined();
-  expect(recoveryPrompt(1, 0)).toContain('本轮共 1 枚');
-  expect(recoveryPrompt(4, 2)).toContain('剩余 2 枚');
 });
 it('长对话发送后跟随新消息、进度和选项，布局重置或迟到的滚动事件不进入回看', () => {
   const scroll = conversationScroll();
@@ -128,24 +125,6 @@ it('长对话发送后跟随新消息、进度和选项，布局重置或迟到�
     expect(scroll.update(flow)).toBe(false);
     expect(atLatest(flow)).toBe(true);
   }
-});
-
-it('还没有对话时从头显示引导，展开面板压缩高度也不滚到底部', () => {
-  const scroll = conversationScroll();
-  const flow = { clientHeight: 400, scrollHeight: 380, scrollTop: 0 };
-  scroll.update(flow, false, false);
-  flow.clientHeight = 210;
-  expect(scroll.update(flow, false, false)).toBe(false);
-  expect(flow.scrollTop).toBe(0);
-  // 从长对话回到空会话时也从头开始，用户自己滚动后保持原位。
-  flow.scrollTop = 170;
-  scroll.update(flow, true, false);
-  expect(flow.scrollTop).toBe(0);
-  flow.scrollTop = 60;
-  expect(scroll.update(flow, false, false)).toBe(false);
-  expect(flow.scrollTop).toBe(60);
-  scroll.update(flow, true);
-  expect(atLatest(flow)).toBe(true);
 });
 
 it('主动回看时流式内容和完成状态不抢位置，回到底部或再次发送后恢复跟随', () => {
@@ -205,14 +184,6 @@ const tool = (id: string) => ({ id, type: 'process' as const,
   process: { id, kind: 'tool' as const, state: 'done' as const, title: '候选生成与图形校验', tool: 'svg_generate_verify' as const } });
 
 it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对话上下文且不影响撤销栈', () => {
-  const preTurns = [
-    {
-      id: 'pre-1',
-      kind: 'chat' as const,
-      prompt: '聊聊天气图标的配色',
-      reply: '可以用暖橙搭配明黄，需要现在生成吗？',
-    },
-  ];
   const w = workspace(item, DEFAULT_TRANSFORM, '好，生成吧', {
     blocks: [tool('p1')],
     reply: '已生成初稿。',
@@ -229,10 +200,7 @@ it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对�
   expect(w.entries.map((e) => e.kind)).toEqual(['revision', 'chat', 'revision']);
   expect(w.versions.map(v => v.blocks?.[0]?.id)).toEqual(['p1', 'p2']);
 
-  const messages = buildConversationMessages(preTurns, w);
-  expect(messages).toEqual([
-    { role: 'user', content: '聊聊天气图标的配色' },
-    { role: 'assistant', content: '可以用暖橙搭配明黄，需要现在生成吗？' },
+  expect(buildConversationMessages(w)).toEqual([
     { role: 'user', content: '好，生成吧' },
     { role: 'assistant', content: '已生成初稿。' },
     { role: 'user', content: '能不能再加个蓝色点缀？先说说看' },
@@ -240,34 +208,41 @@ it('按时间顺序记录纯文字交流与版本修订，组装最近多轮对�
     { role: 'user', content: '按这个改' },
     { role: 'assistant', content: '已添加深蓝外圈并保留透明背景。' },
   ]);
+  // 直接载入的草稿没有提问，不占一轮对话。
+  expect(buildConversationMessages(workspace(item))).toEqual([]);
+  expect(buildConversationMessages(w, 2).map(m => m.content)).toEqual(['按这个改', '已添加深蓝外圈并保留透明背景。']);
 });
 
 it('中断的回复带标注进入上下文，重新生成时不重复同一问题，补完后恢复为完整原文', () => {
   const chat = (id: string, prompt: string, reply: string, incomplete?: boolean) =>
     ({ id, kind: 'chat' as const, prompt, reply, incomplete });
-  const turns = [chat('a', '聊聊配色', '可以用暖橙。'), chat('b', '列三个方案', '一、暖橙配明黄。二、', true)];
-  expect(buildConversationMessages(turns)).toEqual([
+  const talk = workspace(item);
+  talk.entries.push(chat('a', '聊聊配色', '可以用暖橙。'), chat('b', '列三个方案', '一、暖橙配明黄。二、', true));
+  expect(buildConversationMessages(talk)).toEqual([
     { role: 'user', content: '聊聊配色' },
     { role: 'assistant', content: '可以用暖橙。' },
     { role: 'user', content: '列三个方案' },
     { role: 'assistant', content: '一、暖橙配明黄。二、\n\n（这条回复中途停止，没有说完）' },
   ]);
-  expect(buildConversationMessages(turns, undefined, Infinity, 'b')).toEqual(buildConversationMessages(turns.slice(0, 1)));
+  expect(buildConversationMessages(talk, Infinity, 'b').map(m => m.content)).toEqual(['聊聊配色', '可以用暖橙。']);
 
   const w = workspace(item, undefined, '画个圆形');
   w.entries.push(chat('c', '讲讲线宽', '建议 1.5 到', true));
-  expect(buildConversationMessages([], w).map(m => m.content)).toEqual(['画个圆形', '初稿', '讲讲线宽',
+  expect(buildConversationMessages(w).map(m => m.content)).toEqual(['画个圆形', '初稿', '讲讲线宽',
     '建议 1.5 到\n\n（这条回复中途停止，没有说完）']);
-  expect(buildConversationMessages([], w, Infinity, 'c')).toHaveLength(2);
+  expect(buildConversationMessages(w, Infinity, 'c')).toHaveLength(2);
   // 补完后轮次位置不变，已整理的历史范围不会错位。
   Object.assign(w.entries.at(-1)!, { reply: '建议 1.5 到 2。', incomplete: false });
-  expect(buildConversationMessages([], w)).toHaveLength(4);
-  expect(buildConversationMessages([], w).at(-1)?.content).toBe('建议 1.5 到 2。');
+  expect(buildConversationMessages(w)).toHaveLength(4);
+  expect(buildConversationMessages(w).at(-1)?.content).toBe('建议 1.5 到 2。');
 });
 
 it('长回复完整进入上下文，超出上限时保留开头并注明，结果始终能通过接口校验', () => {
-  const send = (reply: string, incomplete?: boolean) =>
-    buildConversationMessages([{ id: 'a', kind: 'chat', prompt: '讲讲构图', reply, incomplete }]);
+  const send = (reply: string, incomplete?: boolean) => {
+    const w = workspace(item);
+    w.entries.push({ id: 'a', kind: 'chat', prompt: '讲讲构图', reply, incomplete });
+    return buildConversationMessages(w);
+  };
   const long = '构图说明。'.repeat(1200);
   expect(send(long)[1]!.content).toBe(long);
   const limit = '长'.repeat(AI_REPLY_MESSAGE_MAX);
@@ -300,7 +275,7 @@ it('待确认图形可以接着讨论和修改，接受时只提交最终预览�
   const next = previewEdit(w, first.svg.replace('r="4"', 'r="5"'), '稍微放大', '改为中圆', { reply: '中圆。', blocks: [tool('p1')], choice: true });
   appendChatTurn(w, { prompt: '聊聊配色', reply: '橙色' });
   w.draft = '尚未发送';
-  expect(buildConversationMessages([], w).at(-1)?.content).toBe('橙色');
+  expect(buildConversationMessages(w).at(-1)?.content).toBe('橙色');
   resolvePreview(w, next, true);
   expect(w.versions).toHaveLength(2);
   expect(w.versions[1]).toMatchObject({ parent: 1, prompt: '稍微放大', reply: '中圆。', choice: true, blocks: [{ id: 'p1' }] });
@@ -344,6 +319,6 @@ it('放弃修改只在正文末尾注明，过程记录和先后顺序不变', (
 it('没有生效的提问留在对话里回看，不进入后续上下文', () => {
   const w = workspace(item, undefined, '画个圆形');
   w.entries.push({ id: 'failed-1', kind: 'chat', prompt: '把圆切成两半', reply: '', outcome: 'failed', blocks: [tool('p1')] });
-  expect(buildConversationMessages([], w).map(m => m.content)).toEqual(['画个圆形', '初稿']);
+  expect(buildConversationMessages(w).map(m => m.content)).toEqual(['画个圆形', '初稿']);
   expect(w.entries).toHaveLength(2);
 });

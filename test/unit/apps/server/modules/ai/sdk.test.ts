@@ -8,6 +8,7 @@ import { createAiService } from '@src/server/modules/ai/service.js';
 import { callAiProvider, streamAiProvider, extractPublicReasoningDelta, type AiCompletionRequest } from '@src/server/modules/ai/provider.js';
 import { planBudget } from '@src/server/modules/ai/budget.js';
 import { withChatCheck } from './chat-check.js';
+import { noTurns } from './no-turns.js';
 
 const base = {
   baseUrl: 'https://example.invalid', provider: 'openai-compatible' as const, model: 'unit',
@@ -107,7 +108,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     service.updateAdminConfig({ ...base, mode: 'cloud', apiKey: 'private-key' });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
-    app.register(aiRoutes, { aiService: service });
+    app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const result = await app.inject({
         url, method: 'POST', headers: Object.fromEntries(new Headers(init.headers)), payload: String(init.body),
@@ -133,10 +134,10 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       const { events, session } = await send(request);
       expect(decisions.at(-1)!.messages.at(-1)!.content).toContain(request);
       expect(events).toContainEqual({ type: 'decision', decision: {
-        kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
+        kind: 'count', options: ['1 个', '2 个', '3 个', '4 个'],
       } });
       expect(session.lastMessage?.metadata?.mode).toBe('reply');
-      expect(JSON.stringify(session.lastMessage).includes('最多生成 4 枚')).toBe(overLimit);
+      expect(JSON.stringify(session.lastMessage).includes('最多画 4 个')).toBe(overLimit);
     }
     expect(calls).toHaveLength(0);
     expect(decisions).toHaveLength(6);
@@ -229,7 +230,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     action = { action: 'ask_count' };
     const question = await send(approved, {}, 'chat', history);
     expect(question.events).toContainEqual({ type: 'decision', decision: {
-      kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
+      kind: 'count', options: ['1 个', '2 个', '3 个', '4 个'],
     } });
     expect(calls).toHaveLength(before);
     output = text(body([4])) + end;
@@ -243,14 +244,14 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(house.events.filter(e => e.type === 'candidate')).toHaveLength(1);
     expect(house.events.some(e => e.type === 'decision')).toBe(false);
     const abbreviated = '按推荐画，不加文字。';
-    const options = { type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } };
+    const options = { type: 'decision', decision: { kind: 'count', options: ['1 个', '2 个', '3 个', '4 个'] } };
     for (const params of [{}, { answer: '2 到 3 枚' }, { answer: '５枚' }, { answer: '0 枚' }]) {
       action = params.answer === '0 枚' ? { action: 'generate', ...quantity(0) } :
         params.answer === '５枚' ? { action: 'generate', ...quantity(5) } : { action: 'ask_count' };
       if (params.answer) action = { ...action, context: 'continue' };
       const waiting = await send(abbreviated, params, 'chat', history);
       expect(waiting.events).toContainEqual(params.answer ? { ...options, decision: { ...options.decision, context: 'continue' } } : options);
-      if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 枚');
+      if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 个');
     }
     expect(calls).toHaveLength(before + 1);
     for (const answer of ['1 枚', '一枚就好。']) {

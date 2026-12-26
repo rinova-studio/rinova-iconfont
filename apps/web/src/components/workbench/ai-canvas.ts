@@ -1,8 +1,8 @@
 import {
-  AI_REPLY_MESSAGE_MAX,
   AI_USER_MESSAGE_MAX,
   DEFAULT_TRANSFORM,
   composeTransformMatrix,
+  contextReply,
   isIdentityMatrix,
   matrixToSvgString,
   multiplyMatrices,
@@ -146,30 +146,15 @@ export function versionFeature(w: Workspace) {
   return w.versions[version - 1]?.summary || '已修改';
 }
 
-export function recoveryPrompt(count: number, retained: number) {
-  return '继续生成剩余 ' + (count - retained) + ' 枚（本轮共 ' + count + ' 枚）';
-}
-
-// 选项、重试和替换确认有自己的发送内容，不借用输入框暂存。
+// 选项和重试有自己的发送内容，不借用输入框暂存。
 export function composeMessage(draft: string, supplied?: string) {
   const source = supplied ?? draft;
   const prompt = source.trim();
   if (!prompt || source.length > 400) return;
   return { prompt, remaining: draft.trim() === prompt ? '' : draft };
 }
-// 没说完或过长的回复要注明，避免模型把断开的地方当成原话的结尾。
-function contextReply(text: string, incomplete?: boolean) {
-  if (!incomplete && text.length <= AI_REPLY_MESSAGE_MAX) return text;
-  const note = incomplete ? '\n\n（这条回复中途停止，没有说完）' : '\n\n（后文较长，已省略）';
-  return text.slice(0, AI_REPLY_MESSAGE_MAX - note.length).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + note;
-}
 // 已中断的轮次同样进入上下文，用户看得到的内容模型也应知道。重新生成时跳过正在重写的那一轮，避免同一问题出现两次。
-export function buildConversationMessages(
-  preTurns: readonly ChatTurn[],
-  subject?: Workspace,
-  maxMessages = 16,
-  rewriting?: string,
-): AiChatMessage[] {
+export function buildConversationMessages(w: Workspace, maxMessages = 16, rewriting?: string): AiChatMessage[] {
   const list: AiChatMessage[] = [];
   const pushPair = (userText: string, assistantText: string, incomplete?: boolean) => {
     const u = userText.trim().slice(0, AI_USER_MESSAGE_MAX);
@@ -177,19 +162,12 @@ export function buildConversationMessages(
     if (!u || !a) return;
     list.push({ role: 'user', content: u }, { role: 'assistant', content: contextReply(a, incomplete) });
   };
-  const pushTurn = (turn: ChatTurn) => {
-    if (turn.id !== rewriting) pushPair(turn.prompt, turn.reply, turn.incomplete);
-  };
-  for (const turn of preTurns) pushTurn(turn);
-  if (subject) {
-    for (const entry of subject.entries) {
-      if (entry.kind === 'chat') pushTurn(entry);
-      else {
-        const rev = subject.versions[entry.versionId - 1];
-        if (rev && rev.prompt) {
-          pushPair(rev.prompt, rev.reply || rev.summary);
-        }
-      }
+  for (const entry of w.entries) {
+    if (entry.kind === 'chat') {
+      if (entry.id !== rewriting) pushPair(entry.prompt, entry.reply, entry.incomplete);
+    } else {
+      const rev = w.versions[entry.versionId - 1];
+      if (rev?.prompt) pushPair(rev.prompt, rev.reply || rev.summary);
     }
   }
   return list.slice(-maxMessages);
@@ -257,15 +235,9 @@ export function conversationScroll() {
   return {
     interact() { interacting = true; },
     endInteraction() { interacting = false; },
-    // 还没有对话时只有引导和设置，follow 为 false，保持从头显示。
-    update(el?: ConversationViewport, latest = false, follow = true) {
-      if (latest || !follow) reading = interacting = false;
+    update(el?: ConversationViewport, latest = false) {
+      if (latest) reading = interacting = false;
       if (!el?.clientHeight) return reading;
-      if (!follow) {
-        if (latest) el.scrollTop = 0;
-        top = el.scrollTop;
-        return false;
-      }
       if (atLatest(el)) reading = false;
       else if (interacting && el.scrollTop < top) reading = true;
       if (!reading && !atLatest(el)) el.scrollTop = el.scrollHeight - el.clientHeight;
