@@ -1,6 +1,6 @@
 # 里程碑索引
 
-- 当前里程碑：07-ai-sdk-core · 全量接入 Vercel AI SDK
+- 当前里程碑：08-ai-creation-flow · AI 创作流程重建
 - 更新时间：2026-12-26
 
 [第五期归档与保留事项](05-planning/README.md) · [第五轮测试报告](05-planning/测试报告.md) · [独立候选需求 · Docker 按最新正式标签一键在线升级](05-planning/需求文档.md) · [第五期设计索引](05-planning/design/README.md) · [打开新版图标广场](05-planning/design/final-demo/index.html)
@@ -9,7 +9,9 @@
 
 **已归档** · [第六期产品签收](06-planning/README.md) · [三轮测试报告](06-planning/测试报告.md)
 
-**进行中** · [第七期 · 全量接入 Vercel AI SDK](07-ai-sdk-core/README.md) · [产品需求](07-ai-sdk-core/需求文档.md)
+**已归档** · [第七期 · 全量接入 Vercel AI SDK](07-ai-sdk-core/README.md) · [产品签收与保留事项](07-ai-sdk-core/需求文档.md#产品签收)
+
+**进行中** · [第八期 · AI 创作流程重建](08-ai-creation-flow/README.md)
 
 | 序号 | 里程碑 | 主题 | 状态 | 完成日期 | 说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -19,5 +21,5 @@
 | 04 | [04-optimization](04-optimization/README.md) | 优化 | 已完成 | 2026-12-23 | 有条件通过。首页入口、图库选图、跨项目复用、批量操作及 AI 创作和模型测试。遗留项见签收记录。 |
 | 05 | [05-planning](05-planning/README.md) | 全站视觉交互定稿与登录设备管理 | 已完成 | 2026-12-24 | 有条件签收。通知位置与避让复验通过，保留 D-M5-11、D-M5-13、外部环境补测和 AI 实时通知截图。[遗留跟踪](06-planning/product/第五期遗留跟踪.md) |
 | 06 | [06-planning](06-planning/README.md) | 平台体验与 AI 创作 | 已完成 | 2026-12-25 | Jove 人工签收。80 个浏览器场景中 79 通过、1 放行、0 失败。 |
-| 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 全量接入 Vercel AI SDK | 进行中 | — | AI SDK Core、AI SDK UI Vue 与流式协议同一期统一切换，开发自检通过，待独立测试。 |
-| 08 | [08-ai-creation-flow](08-ai-creation-flow/README.md) | AI 创作流程重建 | 规划中 | — | [产品需求与验收条件](08-ai-creation-flow/需求文档.md)待评审，尚未启动。 |
+| 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 全量接入 Vercel AI SDK | 已完成 | 2026-12-26 | 桌面真机独立增量签收，阻塞与重要缺陷清零，保留未覆盖范围。 |
+| 08 | [08-ai-creation-flow](08-ai-creation-flow/README.md) | AI 创作流程重建 | 进行中 | — | [12 组验收条件](08-ai-creation-flow/需求文档.md)，已选 A 对话时间线，设计演示待最终评审。 |
