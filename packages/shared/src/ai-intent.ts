@@ -43,8 +43,15 @@ export function creationIntent(prompt: string, history: AiChatMessage[] = []) {
   if (/\d+\.\d+\s*(?:枚|个|款|套|张)|[一二两三四五六七八九十\d]+\s*[-~至到或]\s*[一二两三四五六七八九十\d]+\s*(?:枚|个|款|套|张)/.test(text)) {
     return { count: undefined };
   }
-  const value = text.match(/([\d零一二两三四五六七八九十百俩]+)\s*(?:枚|个|款|套|张|种(?!颜?色)|幅|份|版|icons?\b|variants?\b|options?\b)/i)
-    ?? text.match(/(?:生成|画|做|来|出|绘制|设计|制作|创建)\s*(\d+)(?![\d.x×色种D])/i);
+  // 只在提取数量时排除属性描述，发送和补缺仍沿用完整提示词。
+  const countText = text
+    .replace(/[\d零一二两三四五六七八九十百俩]+\s*(?:种|套|款)\s*(?:不同的?\s*)?(?:配色|颜色|色|风格|尺寸)/g, ' ')
+    .replace(/[\d零一二两三四五六七八九十百俩]+\s*个\s*像素(?!风)/g, ' ')
+    .replace(/\d+\s*(?:[x×*]\s*\d+\s*)?(?:像素|px|pixels?|pt|dp|mm|cm)/gi, ' ');
+  // “枚”直接指明候选数，优先于“种”等也可描述图标属性的量词。
+  const value = countText.match(/([\d零一二两三四五六七八九十百俩]+)\s*枚/)
+    ?? countText.match(/([\d零一二两三四五六七八九十百俩]+)\s*(?:个|款|套|张|种|幅|份|版|icons?\b|variants?\b|options?\b)/i)
+    ?? countText.match(/(?:生成|画|做|来|出|绘制|设计|制作|创建)\s*(\d+)(?!\d|\s*[.x×*色种D])/i);
   const count = value ? numberOf(value[1]!) : countAnswer(text);
   return { count };
 }

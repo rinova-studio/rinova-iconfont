@@ -109,18 +109,34 @@ it.each([1, 2, 3, 4])('自然语言指定 %i 枚时直接生成', async count =>
   expect(r.error.value).toBe('');
 });
 
-it.each([['2 枚', 2], ['做三枚', 3]] as const)('选项与文字回答沿用原需求，只提交一次 %s', async (answer, count) => {
+it('配色数不改变四枚目标，原始需求只发送一次', async () => {
+  const r = await setup();
+  const prompt = '帮我生成三种配色的四枚太阳图标';
+  r.fetch.mockResolvedValueOnce(stream(started(4), ...['a', 'b', 'c', 'd'].map(candidate), done('generate')));
+  await r.submit({ ...create, prompt });
+  expect(r.fetch).toHaveBeenCalledOnce();
+  expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/generate');
+  expect(r.body(0)).toMatchObject({ prompt, count: 4 });
+  expect(r.progress.value).toContain('4/4');
+  expect(r.recovery.value).toBeUndefined();
+  expect(r.error.value).toBe('');
+});
+
+it.each([
+  ['2 枚', 2, create.prompt], ['做三枚', 3, create.prompt], ['做两枚', 2, '生成24像素的太阳图标'],
+] as const)('选项与文字回答沿用原需求，只提交一次 %s', async (answer, count, prompt) => {
   const r = await setup();
   r.fetch.mockResolvedValueOnce(stream(...reply('几枚？'),
     data({ type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } }),
     done('reply'))).mockResolvedValueOnce(stream(started(count), candidate('1'), fail('output_limit')));
-  await r.submit(create);
+  await r.submit({ ...create, prompt });
+  expect(r.fetch).toHaveBeenCalledOnce();
   expect(r.fetch.mock.calls[0]![0]).toBe('/api/ai/chat');
   expect(r.body(0)).not.toHaveProperty('count');
   expect(r.decision.value?.options).toHaveLength(4);
   await Promise.all([r.submit({ ...create, prompt: answer }), r.submit({ ...create, prompt: answer })]);
   expect(r.fetch).toHaveBeenCalledTimes(2);
-  expect(r.body(1)).toMatchObject({ prompt: create.prompt, count, answer });
+  expect(r.body(1)).toMatchObject({ prompt, count, answer });
   expect(r.decision.value).toBeUndefined();
   expect(r.progress.value).toContain('1/' + count);
   expect(r.recovery.value).toMatchObject({ retained: ['1'], count });

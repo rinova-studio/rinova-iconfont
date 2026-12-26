@@ -107,13 +107,16 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       return { events, session };
     }
     const prompt = '帮我生成太阳图标';
-    for (const request of [prompt, '生成五枚太阳', '生成十二枚太阳']) {
+    for (const [request, overLimit] of [
+      [prompt, false], ['生成24像素的太阳图标', false], ['生成三种配色的太阳', false],
+      ['生成五枚太阳', true], ['生成十二枚太阳', true], ['生成三种配色的五枚太阳', true],
+    ] as const) {
       const { events, session } = await send(request);
       expect(events).toContainEqual({ type: 'decision', decision: {
         kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'],
       } });
       expect(session.lastMessage?.metadata?.mode).toBe('reply');
-      if (request !== prompt) expect(JSON.stringify(session.lastMessage)).toContain('最多生成 4 枚');
+      expect(JSON.stringify(session.lastMessage).includes('最多生成 4 枚')).toBe(overLimit);
     }
     expect(calls).toHaveLength(0);
     output = text('四种风格各有侧重。') + end;
@@ -141,6 +144,15 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(new Set(retained).size).toBe(4);
     expect(calls).toHaveLength(5);
+    const colorPrompt = '帮我生成三种配色的四枚太阳图标';
+    output = text(body([2, 3, 4, 5])) + end;
+    const colors = await send(colorPrompt, { count: 4 }, 'generate');
+    expect(calls).toHaveLength(6);
+    const instruction = calls.at(-1)!.messages.at(-1)!.content;
+    expect(instruction).toContain(colorPrompt);
+    expect(instruction).toContain('本次只生成 4 枚');
+    expect(colors.events.filter(e => e.type === 'candidate')).toHaveLength(4);
+    expect(colors.session.lastMessage?.metadata?.mode).toBe('generate');
     output = text(JSON.stringify({ action: 'reply', reply: '选哪种配色？', options: ['蓝绿', '红橙'] })) + end;
     const discussion = await send('讨论配色');
     expect(discussion.events).toContainEqual({ type: 'decision',
