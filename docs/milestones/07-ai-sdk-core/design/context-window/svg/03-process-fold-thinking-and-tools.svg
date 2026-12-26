@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" role="img" aria-label="图 03：思考记录与工具记录独立折叠展示规范">
+  <title>图 03 · 思考记录与工具记录独立折叠展示规范</title>
+  <desc>第七期对话创作过程展示规范：思考记录、工具记录状态结构与同轮交替穿插顺序矢量稿</desc>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1040" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">图 03 · 思考记录与工具记录独立折叠展示规范</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">对齐需求文档第 06 条：按实际发生顺序与正文交替穿插，默认全部折叠、独立展开/收起、流式更新保留展开态，与上下文面板无强耦合。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第七期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="col-thinking">
+    <rect x="32" y="96" width="496" height="912" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="32" y="96" width="496" height="42" fill="#f5f8fb"/>
+    <line x1="32" y1="138" x2="528" y2="138" stroke="#dce3ed" stroke-width="1"/>
+    <text x="48" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">一、思考记录状态规范（独立折叠）</text>
+    <text x="48" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#33599a" text-anchor="start">1. 流式进行中（展开接收公开摘要）</text>
+    <g id="think-live">
+      <rect x="48" y="166" width="464" height="108" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="49" y="167" width="462" height="32" fill="#edf2f9"/>
+      <line x1="48" y1="200" x2="512" y2="200" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="58" y="174" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="75" y="186" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="100" y="187" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">构图与比例规划</text>
+      <rect x="398" y="179" width="7" height="7" fill="#33599a"/>
+      <text x="484" y="187" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">思考中 · 1.4s</text>
+      <g transform="translate(492,177)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="60" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">1. 主题限定为精密天文仪，统一 24×24 网格与 1.6px 方形线帽。</text>
+      <text x="60" y="242" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">2. 正在核对 4 枚候选在 16px 下的光学重心分布…</text>
+      <text x="60" y="262" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">注：流式追加片段时保留用户当前展开态，不重置折叠。</text>
+    </g>
+    <text x="48" y="296" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">2. 已完成 · 有公开摘要（默认折叠 / 点击展开）</text>
+    <g id="think-done-folded">
+      <rect x="48" y="306" width="464" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="49" y="307" width="462" height="32" fill="#f5f8fb"/>
+      <rect x="58" y="314" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="75" y="326" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="100" y="327" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">构图与比例规划</text>
+      <text x="484" y="327" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 1.8s</text>
+      <g transform="translate(492,317)" fill="none" stroke="#768295" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    </g>
+    <g id="think-done-open">
+      <rect x="48" y="348" width="464" height="110" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="49" y="349" width="462" height="32" fill="#edf2f9"/>
+      <line x1="48" y1="382" x2="512" y2="382" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="58" y="356" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="75" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="100" y="369" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">构图与比例规划</text>
+      <text x="484" y="369" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 1.8s</text>
+      <g transform="translate(492,359)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="60" y="404" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">1. 主题限定为精密天文仪（星轨、日晷、浑仪、日蚀），1.6px 线宽。</text>
+      <text x="60" y="424" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">2. 外圈安全边距控制在 1.5–2px，避免 16px 缩略图射线粘连。</text>
+      <text x="60" y="444" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">3. 调用动作复核确认 4 枚上限后逐枚生成并校验。</text>
+    </g>
+    <text x="48" y="480" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">3. 已完成 · 无公开摘要（不补造、不泄露隐藏推理）</text>
+    <g id="think-no-summary">
+      <rect x="48" y="490" width="464" height="82" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="49" y="491" width="462" height="32" fill="#edf2f9"/>
+      <line x1="48" y1="524" x2="512" y2="524" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="58" y="498" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="75" y="510" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="100" y="511" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">输出收尾核对</text>
+      <text x="484" y="511" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 0.7s</text>
+      <g transform="translate(492,501)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <rect x="60" y="534" width="440" height="28" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="70" y="552" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#768295" text-anchor="start">本段思考无公开说明，仅记录真实状态。</text>
+    </g>
+    <text x="48" y="594" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#b7761d" text-anchor="start">4. 已停止 / 中断（立即清除脉动点，不判为完成）</text>
+    <g id="think-stopped">
+      <rect x="48" y="604" width="464" height="82" fill="#ffffff" stroke="#b7761d" stroke-width="1"/>
+      <rect x="49" y="605" width="462" height="32" fill="#edf2f9"/>
+      <line x1="48" y1="638" x2="512" y2="638" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="58" y="612" width="34" height="18" fill="#ffffff" stroke="#b7761d" stroke-width="1"/>
+      <text x="75" y="624" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#b7761d" text-anchor="middle">思考</text>
+      <text x="100" y="625" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">多配色方案推演</text>
+      <text x="484" y="625" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#b7761d" text-anchor="end">已停止 · 3.2s（未完成）</text>
+      <g transform="translate(492,615)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <rect x="60" y="648" width="440" height="28" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="70" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#768295" text-anchor="start">本段思考无公开说明，仅记录真实状态。</text>
+    </g>
+    <rect x="48" y="710" width="464" height="92" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="60" y="732" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">思考展示硬约束</text>
+    <text x="60" y="752" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">• 仅收到明确思考信号时渲染；单纯等待首段正文不虚构思考条</text>
+    <text x="60" y="770" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">• 仅展示接口明确允许公开的摘要，严禁暴露隐藏推理内容</text>
+    <text x="60" y="788" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">• 思考说明绝不并入最终回答正文，结束时不重复输出正文</text>
+  </g>
+  <g id="col-tools">
+    <rect x="552" y="96" width="504" height="912" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="552" y="96" width="504" height="42" fill="#f5f8fb"/>
+    <line x1="552" y1="138" x2="1056" y2="138" stroke="#dce3ed" stroke-width="1"/>
+    <text x="568" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">二、工具记录状态规范（脱敏与真实命令约束）</text>
+    <text x="568" y="156" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">1. 动作与枚数复核 · 无命令行（省略执行命令行）</text>
+    <g id="tool-no-cmd">
+      <rect x="568" y="166" width="472" height="144" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="569" y="167" width="470" height="32" fill="#edf2f9"/>
+      <line x1="568" y1="200" x2="1040" y2="200" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="578" y="174" width="34" height="18" fill="#ffffff" stroke="#576477" stroke-width="1"/>
+      <text x="595" y="186" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#576477" text-anchor="middle">工具</text>
+      <text x="620" y="187" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">动作与枚数复核</text>
+      <text x="1012" y="187" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 120ms</text>
+      <g transform="translate(1020,177)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="580" y="220" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">调用标识</text>
+      <text x="652" y="220" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">action_guard</text>
+      <text x="580" y="244" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">调用参数</text>
+      <rect x="652" y="230" width="376" height="36" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="660" y="245" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#213e72" text-anchor="start">{"intent": "generate", "requestedCount": 4,</text>
+      <text x="660" y="259" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#213e72" text-anchor="start"> "maxAllowed": 4, "style": "monochrome-1.6px"}</text>
+      <text x="580" y="284" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">返回结果</text>
+      <text x="652" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">复核通过：目标 4 枚符合单轮上限（≤ 4）。</text>
+      <text x="652" y="301" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="400" fill="#768295" text-anchor="start">未执行命令，故不渲染「执行命令」行，不虚构命令。</text>
+    </g>
+    <text x="568" y="328" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#33599a" text-anchor="start">2. 候选生成与校验 · 进行中 &amp; 含脱敏命令</text>
+    <g id="tool-with-cmd">
+      <rect x="568" y="338" width="472" height="156" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="569" y="339" width="470" height="32" fill="#edf2f9"/>
+      <line x1="568" y1="372" x2="1040" y2="372" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="578" y="346" width="34" height="18" fill="#ffffff" stroke="#576477" stroke-width="1"/>
+      <text x="595" y="358" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#576477" text-anchor="middle">工具</text>
+      <text x="620" y="359" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">候选生成与 SVG 图形校验</text>
+      <rect x="905" y="351" width="7" height="7" fill="#33599a"/>
+      <text x="1012" y="359" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">进行中 · 已通过 2/4</text>
+      <g transform="translate(1020,349)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="580" y="392" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">调用标识</text>
+      <text x="652" y="392" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">svg_generate_verify</text>
+      <text x="580" y="416" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">调用参数</text>
+      <rect x="652" y="402" width="376" height="24" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="660" y="418" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#213e72" text-anchor="start">{"grid":"24x24","count":4,"safeFilter":true}</text>
+      <text x="580" y="446" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">执行命令</text>
+      <rect x="652" y="432" width="376" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="660" y="449" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#213e72" text-anchor="start">rinova-svg-check --grid 24 --auth "Bearer ***"</text>
+      <text x="580" y="478" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">返回结果</text>
+      <text x="652" y="478" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">已保留前 2 枚通过校验的候选，正在校验第 3 枚…</text>
+    </g>
+    <text x="568" y="512" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#b63232" text-anchor="start">3. SVG 安全校验拦截 / 失败（不计入完成数）</text>
+    <g id="tool-error">
+      <rect x="568" y="522" width="472" height="118" fill="#ffffff" stroke="#b63232" stroke-width="1"/>
+      <rect x="569" y="523" width="470" height="32" fill="#edf2f9"/>
+      <line x1="568" y1="556" x2="1040" y2="556" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="578" y="530" width="34" height="18" fill="#ffffff" stroke="#b63232" stroke-width="1"/>
+      <text x="595" y="542" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#b63232" text-anchor="middle">工具</text>
+      <text x="620" y="543" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">SVG 安全与图形校验</text>
+      <text x="1012" y="543" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#b63232" text-anchor="end">1 项未通过 · 已拦截</text>
+      <g transform="translate(1020,533)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="580" y="576" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">调用标识</text>
+      <text x="652" y="576" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">svg_verify</text>
+      <text x="580" y="602" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#b63232" text-anchor="start">失败原因</text>
+      <text x="652" y="602" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">备选图含未闭合 &lt;path&gt; 与非白名单 filter 属性，</text>
+      <text x="652" y="621" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">已拦截丢弃且不计入完成数；主稿 V4 保持有效。</text>
+    </g>
+    <text x="568" y="658" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">4. 正文命令示例（不误生成工具调用条目）</text>
+    <rect x="568" y="668" width="472" height="108" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(580,680) scale(0.58)" fill="none" stroke="#33599a" stroke-width="2"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></g>
+    <text x="600" y="691" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">导出前常见压缩命令示例（仅正文，非工具调用）：</text>
+    <rect x="600" y="702" width="424" height="30" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <text x="610" y="721" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="400" fill="#213e72" text-anchor="start">svgo --precision=2 --multipass sun-astrolabe.svg</text>
+    <text x="600" y="754" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">规则：正文 Markdown 代码块不产生折叠工具卡片。</text>
+  </g>
+  <g id="col-sequence">
+    <rect x="1080" y="96" width="488" height="912" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1080" y="96" width="488" height="42" fill="#f5f8fb"/>
+    <line x1="1080" y1="138" x2="1568" y2="138" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">三、同轮交替穿插顺序与独立性示例</text>
+    <rect x="1196" y="156" width="356" height="44" fill="#edf2f9" stroke="#b5c6e3" stroke-width="1"/>
+    <text x="1208" y="174" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">帮我生成 4 枚「精密天文仪」风格的线性太阳与星轨</text>
+    <text x="1208" y="191" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">图标，24×24 网格，1.6px 等宽描边。</text>
+    <g id="seq-think-1">
+      <rect x="1118" y="212" width="434" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="1119" y="213" width="432" height="32" fill="#f5f8fb"/>
+      <rect x="1128" y="220" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="1145" y="232" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="1170" y="233" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">构图与比例规划</text>
+      <text x="1524" y="233" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 1.8s</text>
+      <g transform="translate(1532,223)" fill="none" stroke="#768295" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    </g>
+    <g transform="translate(1096,260) scale(0.58)" fill="none" stroke="#33599a" stroke-width="2"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></g>
+    <text x="1118" y="272" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">收到，我将为你生成星轨日轮、精密日晷、赤道浑仪、</text>
+    <text x="1118" y="290" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">日蚀刻度 4 枚 24×24 线性图标。</text>
+    <g id="seq-tool-1">
+      <rect x="1118" y="304" width="434" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="1119" y="305" width="432" height="32" fill="#f5f8fb"/>
+      <rect x="1128" y="312" width="34" height="18" fill="#ffffff" stroke="#576477" stroke-width="1"/>
+      <text x="1145" y="324" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#576477" text-anchor="middle">工具</text>
+      <text x="1170" y="325" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">动作与枚数复核</text>
+      <text x="1524" y="325" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 120ms</text>
+      <g transform="translate(1532,315)" fill="none" stroke="#768295" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    </g>
+    <g id="seq-tool-2">
+      <rect x="1118" y="350" width="434" height="108" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <rect x="1119" y="351" width="432" height="32" fill="#edf2f9"/>
+      <line x1="1118" y1="384" x2="1552" y2="384" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="1128" y="358" width="34" height="18" fill="#ffffff" stroke="#576477" stroke-width="1"/>
+      <text x="1145" y="370" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#576477" text-anchor="middle">工具</text>
+      <text x="1170" y="371" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">候选生成与 SVG 图形校验</text>
+      <text x="1524" y="371" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 4/4 通过</text>
+      <g transform="translate(1532,361)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 7.5L6 4.5L9 7.5"/></g>
+      <text x="1130" y="404" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">执行命令</text>
+      <rect x="1196" y="391" width="344" height="22" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="1204" y="406" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#213e72" text-anchor="start">rinova-svg-check --grid 24 --auth "Bearer ***"</text>
+      <text x="1130" y="434" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">返回结果</text>
+      <text x="1196" y="434" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#171c26" text-anchor="start">4 枚候选全部通过安全过滤与边界盒校验。</text>
+    </g>
+    <g id="seq-think-2">
+      <rect x="1118" y="470" width="434" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="1119" y="471" width="432" height="32" fill="#f5f8fb"/>
+      <rect x="1128" y="478" width="34" height="18" fill="#ffffff" stroke="#33599a" stroke-width="1"/>
+      <text x="1145" y="490" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#33599a" text-anchor="middle">思考</text>
+      <text x="1170" y="491" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#171c26" text-anchor="start">输出收尾核对</text>
+      <text x="1524" y="491" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#576477" text-anchor="end">已完成 · 0.7s</text>
+      <g transform="translate(1532,481)" fill="none" stroke="#768295" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    </g>
+    <g transform="translate(1096,520) scale(0.58)" fill="none" stroke="#33599a" stroke-width="2"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></g>
+    <text x="1118" y="532" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#171c26" text-anchor="start">4 枚候选已就绪，点选右侧画布即可继续局部微调。</text>
+    <rect x="1118" y="548" width="434" height="48" fill="#f2f6fc" stroke="#33599a" stroke-width="1"/>
+    <rect x="1128" y="556" width="32" height="32" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1133.2,561.2) scale(0.90)" fill="none" stroke="#171c26" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 2"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M19.4 4.6l-1.8 1.8M6.4 17.6l-1.8 1.8"/></g>
+    <text x="1170" y="570" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#171c26" text-anchor="start">V1  星轨日轮 · 初稿</text>
+    <text x="1170" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">起始版本 · 当前版本</text>
+    <rect x="1096" y="616" width="456" height="178" fill="#f5f8fb" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1096" y="616" width="456" height="3" fill="#33599a"/>
+    <text x="1110" y="642" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26" text-anchor="start">独立折叠与流式稳定性规则</text>
+    <text x="1110" y="666" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">1. 默认状态：每段思考、每次工具调用默认折叠（aria-expanded="false"）</text>
+    <text x="1110" y="686" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">2. 顺序一致：严格按到达顺序与正文穿插，不将同类过程集中归组</text>
+    <text x="1110" y="706" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">3. 状态保活：流式增量更新与整轮结束绝不重置用户已展开/收起态</text>
+    <text x="1110" y="726" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">4. 零副作用：反复展开或收起不触发重新调用、不修改右侧画布</text>
+    <text x="1110" y="746" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">5. 解耦设计：过程条目不设跳转/高亮上下文面板的强耦合按钮</text>
+    <text x="1110" y="766" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">6. 窄屏对齐：≤1150px 取消左侧 22px 缩进，贴边全宽排布</text>
+  </g>
+</svg>

@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="zh-CN" class="theme-slate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 创作工作区 · 上下文窗口与过程折叠 — Rinova Iconfont 正式设计稿</title>
+  <link rel="stylesheet" href="shared-tokens.css">
+  <style>
+    /* ================================================================
+       正式定稿：内联精密标尺（底栏零遮挡内联展开 × 精密游标标尺）
+       面板严格收敛为 5 项核心信息：预计已用、总容量、预计剩余、精密标尺、占用明细
+       ================================================================ */
+
+    /* 1. 对话流内的思考与工具记录：完全独立折叠、零外部面板耦合 */
+    .proc-item {
+      margin-left: 22px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      transition: border-color 0.14s var(--ease);
+    }
+
+    .proc-item:hover {
+      border-color: var(--line-strong);
+    }
+
+    .proc-item.is-open {
+      border-color: var(--accent);
+    }
+
+    .proc-item.state-error {
+      border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+    }
+
+    .proc-item.state-warn {
+      border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+    }
+
+    .proc-head {
+      width: 100%;
+      min-height: 32px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      font-size: 12px;
+      background: var(--bg-subtle);
+      color: var(--ink);
+      transition: background 0.12s var(--ease);
+    }
+
+    .proc-head:hover {
+      background: var(--bg-well);
+    }
+
+    .proc-item.is-open .proc-head {
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
+    }
+
+    .proc-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink-2);
+      flex: none;
+    }
+
+    .proc-item.is-thinking .proc-tag {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    }
+
+    .proc-item.state-error .proc-tag {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 50%, var(--line));
+    }
+
+    .proc-item.state-warn .proc-tag {
+      color: var(--warn);
+      border-color: color-mix(in srgb, var(--warn) 50%, var(--line));
+    }
+
+    .proc-title {
+      font-weight: 500;
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .proc-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .proc-item.state-error .proc-status { color: var(--danger); }
+    .proc-item.state-warn .proc-status { color: var(--warn); }
+
+    .proc-chev {
+      flex: none;
+      color: var(--ink-3);
+      display: inline-flex;
+      transition: transform 0.14s var(--ease);
+    }
+
+    .proc-item.is-open .proc-chev {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .proc-body {
+      padding: 9px 11px 10px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      background: var(--bg);
+      display: grid;
+      gap: 6px;
+    }
+
+    .proc-body[hidden] {
+      display: none;
+    }
+
+    .proc-empty {
+      color: var(--ink-3);
+      padding: 5px 8px;
+      border: 1px dashed var(--line-strong);
+      background: var(--bg-subtle);
+    }
+
+    .proc-kv {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 5px 8px;
+      align-items: start;
+    }
+
+    .proc-kv dt {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .proc-kv dd {
+      margin: 0;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .proc-kv pre {
+      margin: 0;
+      padding: 5px 7px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* 2. 底栏内联展开容器（零遮挡对话气泡） */
+    .inline-ruler-dock {
+      flex: none;
+      border-top: 1px solid var(--line-strong);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inline-ruler-dock.tone-overflow {
+      border-top-color: var(--danger);
+    }
+
+    .inline-ruler-dock.tone-warning {
+      border-top-color: color-mix(in srgb, var(--danger) 55%, var(--line-strong));
+      --tone: var(--danger);
+      --tone-soft: var(--danger-soft);
+    }
+
+    /* 常驻微缩触发条（34px） */
+    .dock-trigger {
+      width: 100%;
+      min-height: 34px;
+      padding: 5px 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid transparent;
+      text-align: left;
+      transition: background 0.12s var(--ease);
+    }
+
+    .dock-trigger:hover {
+      background: var(--bg-well);
+    }
+
+    .inline-ruler-dock.is-open .dock-trigger {
+      background: var(--bg);
+      border-bottom-color: var(--line);
+    }
+
+    .mini-vernier {
+      width: 48px;
+      height: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-well);
+      display: flex;
+      overflow: hidden;
+      flex: none;
+    }
+
+    .mini-vernier i {
+      height: 100%;
+      display: block;
+    }
+
+    .dock-trigger-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow: hidden;
+    }
+
+    .dock-trigger-title {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .dock-trigger-ratio {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-trigger-pct {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border: 1px solid var(--tone, var(--accent));
+      color: var(--tone, var(--accent));
+      background: var(--tone-soft, var(--soft));
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .dock-trigger-toggle {
+      font-size: 11.5px;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .dock-trigger-toggle svg {
+      transform: rotate(180deg);
+      transition: transform 0.16s var(--ease);
+    }
+
+    .inline-ruler-dock.is-open .dock-trigger-toggle svg {
+      transform: rotate(0deg);
+    }
+
+    /* 平滑内联展开壳（CSS Grid 0fr <-> 1fr） */
+    .dock-expand-shell {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.22s var(--ease);
+      background: var(--bg);
+    }
+
+    .inline-ruler-dock.is-open .dock-expand-shell {
+      grid-template-rows: 1fr;
+    }
+
+    .dock-expand-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .dock-content {
+      padding: 12px 14px 13px;
+      display: grid;
+      gap: 10px;
+    }
+
+    /* 1-3. 三项核心指标带：预计已用 / 总容量 / 预计剩余 */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      background: var(--bg-subtle);
+    }
+
+    .kpi-cell {
+      padding: 7px 10px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .kpi-cell:last-child {
+      border-right: 0;
+    }
+
+    .kpi-label {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-bottom: 2px;
+    }
+
+    .kpi-val {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .kpi-val.is-accent {
+      color: var(--accent);
+    }
+
+    .kpi-val.is-alert {
+      color: var(--danger);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    /* 4. 精密游标标尺 */
+    .ruler-section {
+      display: grid;
+      gap: 5px;
+    }
+
+    .ruler-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      color: var(--ink-3);
+      padding: 0 1px;
+    }
+
+    .ruler-track {
+      height: 14px;
+      background: var(--bg-well);
+      border: 1px solid var(--line-strong);
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ruler-track.is-warn,
+    .ruler-track.is-overflow {
+      border-color: var(--danger);
+    }
+
+    .ruler-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: color-mix(in srgb, var(--ink) 18%, transparent);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .ruler-tick.t25 { left: 25%; }
+    .ruler-tick.t50 { left: 50%; }
+    .ruler-tick.t75 { left: 75%; }
+
+    .ruler-seg {
+      height: 100%;
+      position: relative;
+      cursor: pointer;
+      transition: width 0.22s var(--ease), opacity 0.14s var(--ease);
+    }
+
+    .ruler-seg.seg-inst {
+      background: var(--seg-inst);
+    }
+
+    .ruler-seg.seg-conv {
+      background: var(--seg-conv);
+    }
+
+    .ruler-seg.seg-reserve {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--seg-reserve),
+        var(--seg-reserve) 3px,
+        var(--bg) 3px,
+        var(--bg) 6px
+      );
+      border-left: 1px solid var(--bg);
+    }
+
+    .ruler-seg.seg-free {
+      background: transparent;
+      flex: 1;
+    }
+
+    .ruler-seg.seg-overflow {
+      background: var(--danger);
+      border-left: 2px solid var(--bg);
+    }
+
+    .ruler-track.has-hl .ruler-seg:not(.is-hl) {
+      opacity: 0.32;
+    }
+
+    .ruler-seg.is-hl {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+      z-index: 4;
+    }
+
+    /* 5. 占用明细列表（与精密标尺双向悬停/聚焦高亮联动） */
+    .breakdown-list {
+      border-top: 1px solid var(--line);
+      display: grid;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.12s var(--ease);
+    }
+
+    .breakdown-row:hover,
+    .breakdown-row.is-hl {
+      background: var(--soft);
+    }
+
+    .sw {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border: 1px solid transparent;
+    }
+
+    .sw.inst { background: var(--seg-inst); }
+    .sw.conv { background: var(--seg-conv); }
+    .sw.reserve {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--seg-reserve),
+        var(--seg-reserve) 2px,
+        var(--bg) 2px,
+        var(--bg) 4px
+      );
+      border-color: var(--line-strong);
+    }
+    .sw.free {
+      background: var(--bg-well);
+      border-color: var(--line-strong);
+    }
+    .sw.over {
+      background: var(--danger);
+    }
+
+    .bd-name {
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .bd-tok {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .bd-pct {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-3);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    /* 仅一行简短历史压缩提示 */
+    .compress-note {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      background: var(--bg-subtle);
+    }
+
+    .compress-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--ink-3);
+      flex: none;
+    }
+
+    /* 仅在真正超出容量（>100%）时展示的一行简洁客观阻断说明 */
+    .overflow-note {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid var(--danger);
+      background: var(--danger-soft);
+      font-size: 11.5px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .overflow-note svg {
+      color: var(--danger);
+      flex: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-shell" id="demo-shell">
+    <!-- 离线设计稿演示控制条（仅用于设计评审与验收核对，严禁带入生产界面） -->
+    <header class="demo-bar" aria-label="离线设计稿演示控制条">
+      <div class="demo-brand">
+        <div class="brand-mark">
+          <span id="brand-r" style="color:var(--accent);display:inline-flex"></span>
+          <span>上下文窗口 · 内联精密标尺</span>
+          <span class="spec-tag">正式设计稿</span>
+        </div>
+        <span class="demo-env-note">离线演示控制条（非生产组件）</span>
+      </div>
+      <div class="demo-controls">
+        <div class="ctrl-group" id="scene-group" role="group" aria-label="上下文场景切换"></div>
+        <div class="ctrl-group" role="group" aria-label="流式状态切换">
+          <button type="button" class="ctrl-btn" id="btn-stream-done" aria-pressed="true">完成态</button>
+          <button type="button" class="ctrl-btn" id="btn-stream-live" aria-pressed="false">流式进行态</button>
+        </div>
+        <div class="ctrl-group" id="theme-group" role="group" aria-label="色系切换"></div>
+        <div class="ctrl-group" role="group" aria-label="明暗与视口切换">
+          <button type="button" class="ctrl-btn" id="btn-invert" aria-pressed="false"></button>
+          <button type="button" class="ctrl-btn" id="btn-viewport" aria-pressed="false"></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 工作区主视口 -->
+    <div class="viewport-stage" id="viewport-stage">
+      <div class="workspace-frame">
+        <div class="ai-mobile-tabs" role="tablist" aria-label="手机端视图切换">
+          <button type="button" class="ai-mobile-tab active" data-mtab="talk" aria-selected="true">对话与上下文</button>
+          <button type="button" class="ai-mobile-tab" data-mtab="canvas" aria-selected="false">图标画布</button>
+        </div>
+
+        <div class="studio-grid mobile-talk" id="studio-grid">
+          <!-- 左栏：对话流 + 底栏内联精密标尺 + 输入区 -->
+          <aside class="talk-col" aria-label="AI 创作对话">
+            <div class="talk-head">
+              <span id="head-sparkle" style="color:var(--accent);display:inline-flex"></span>
+              <span class="talk-head-title" id="talk-topic">创作 · 星轨日轮</span>
+              <button type="button" class="talk-head-action" id="btn-new-chat">新创作</button>
+            </div>
+
+            <!-- 对话流：不被上下文面板遮挡，思考与工具记录独立折叠 -->
+            <div class="talk-flow" id="talk-flow" tabindex="0" aria-label="对话记录"></div>
+
+            <!-- 底栏内联精密标尺（文档流内平滑展开/收起，零遮挡对话气泡） -->
+            <section class="inline-ruler-dock" id="inline-dock" role="region" aria-label="上下文窗口">
+              <button
+                type="button"
+                class="dock-trigger"
+                id="dock-trigger"
+                aria-expanded="true"
+                aria-controls="dock-content"
+                title="展开或收起上下文窗口（Esc 收起）"
+              ></button>
+              <div class="dock-expand-shell">
+                <div class="dock-expand-inner">
+                  <div class="dock-content" id="dock-content"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 底部输入区 -->
+            <div class="composer-wrap" style="border-top:1px solid var(--line)">
+              <div class="composer-inner">
+                <div class="composer-box" id="composer-box">
+                  <textarea
+                    id="draft-input"
+                    class="composer-textarea"
+                    aria-label="图标描述或修改要求"
+                    placeholder="自由聊天交流，或基于当前版本继续修改、上色…"
+                  ></textarea>
+                  <div class="composer-bar">
+                    <div class="model-chip"><span id="model-name">MiniMax-M4</span></div>
+                    <label class="effort-select-wrap" title="推理强度会影响输出预留空间">
+                      <span>推理</span>
+                      <select class="effort-select" id="effort-select" aria-label="推理档位"></select>
+                    </label>
+                    <div class="composer-spacer"></div>
+                    <button type="button" class="send-btn" id="send-btn">发送</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 右栏：光学网格画布与候选条 -->
+          <main class="canvas-col" aria-label="图标画布">
+            <div class="canvas-head">
+              <div class="canvas-head-left">
+                <span class="ver-badge" id="canvas-ver">V2</span>
+                <span class="canvas-title" id="canvas-title">星轨日轮</span>
+                <span class="canvas-sub" id="canvas-sub">中心日核 + 双环黄道刻度</span>
+              </div>
+              <span class="mono" style="font-size:11px;color:var(--ink-3)">24 × 24 SVG</span>
+            </div>
+            <div class="canvas-stage">
+              <div class="optical-board">
+                <div id="board-glyph" style="width:100%;height:100%;display:grid;place-items:center"></div>
+                <span class="optical-coord">24 × 24 · 1.6px</span>
+              </div>
+            </div>
+            <div class="candidates-strip" id="candidates-strip" role="group" aria-label="候选图标切换"></div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var D = window.RINOVA_CONTEXT_DATA;
+      var init = D.readInitialParams();
+
+      var state = {
+        sceneId: init.scene,
+        theme: init.theme,
+        invert: init.invert,
+        viewport: init.viewport,
+        stream: init.stream,
+        dockOpen: init.open,
+        effort: null,
+        hlSeg: null,
+        expandedProcs: {},
+        candidateIdx: 0,
+        mobileTab: 'talk',
+      };
+
+      var els = {
+        stage: document.getElementById('viewport-stage'),
+        studio: document.getElementById('studio-grid'),
+        sceneGroup: document.getElementById('scene-group'),
+        themeGroup: document.getElementById('theme-group'),
+        btnDone: document.getElementById('btn-stream-done'),
+        btnLive: document.getElementById('btn-stream-live'),
+        btnInvert: document.getElementById('btn-invert'),
+        btnViewport: document.getElementById('btn-viewport'),
+        talkTopic: document.getElementById('talk-topic'),
+        talkFlow: document.getElementById('talk-flow'),
+        dock: document.getElementById('inline-dock'),
+        dockTrigger: document.getElementById('dock-trigger'),
+        dockContent: document.getElementById('dock-content'),
+        composerBox: document.getElementById('composer-box'),
+        draftInput: document.getElementById('draft-input'),
+        modelName: document.getElementById('model-name'),
+        effortSelect: document.getElementById('effort-select'),
+        sendBtn: document.getElementById('send-btn'),
+        canvasVer: document.getElementById('canvas-ver'),
+        canvasTitle: document.getElementById('canvas-title'),
+        canvasSub: document.getElementById('canvas-sub'),
+        boardGlyph: document.getElementById('board-glyph'),
+        candidatesStrip: document.getElementById('candidates-strip'),
+      };
+
+      document.getElementById('brand-r').innerHTML = D.ICONS.brandR;
+      document.getElementById('head-sparkle').innerHTML = D.ICONS.sparkle;
+
+      function currentScenario() {
+        return D.SCENARIOS.find(function (s) { return s.id === state.sceneId; }) || D.SCENARIOS[1];
+      }
+
+      function syncDefaults() {
+        var sc = currentScenario();
+        state.effort = sc.defaultEffort;
+        state.candidateIdx = sc.candidateIndex || 0;
+        els.draftInput.value = sc.draftSample || '';
+      }
+      syncDefaults();
+
+      els.effortSelect.innerHTML = D.EFFORT_OPTIONS.map(function (o) {
+        return '<option value="' + o.value + '">' + o.label + '</option>';
+      }).join('');
+
+      function renderControls() {
+        els.sceneGroup.innerHTML = D.SCENARIOS.map(function (s) {
+          var active = s.id === state.sceneId;
+          return '<button type="button" class="ctrl-btn' + (active ? ' active' : '') + '" data-scene="' + s.id + '" aria-pressed="' + active + '">' + D.escapeHtml(s.shortLabel) + '</button>';
+        }).join('');
+
+        els.themeGroup.innerHTML = D.THEMES.map(function (t) {
+          var active = t.id === state.theme;
+          var dot = state.invert ? t.dark : t.light;
+          return '<button type="button" class="ctrl-btn' + (active ? ' active' : '') + '" data-theme="' + t.id + '" aria-pressed="' + active + '"><span class="swatch-dot" style="background:' + dot + '"></span>' + D.escapeHtml(t.label) + '</button>';
+        }).join('');
+
+        els.btnDone.classList.toggle('active', state.stream === 'done');
+        els.btnDone.setAttribute('aria-pressed', String(state.stream === 'done'));
+        els.btnLive.classList.toggle('active', state.stream === 'live');
+        els.btnLive.setAttribute('aria-pressed', String(state.stream === 'live'));
+
+        els.btnInvert.innerHTML = state.invert ? (D.ICONS.sun + '日间') : (D.ICONS.moon + '夜间');
+        els.btnInvert.setAttribute('aria-pressed', String(state.invert));
+
+        var isMob = state.viewport === 'mobile';
+        els.btnViewport.innerHTML = isMob ? (D.ICONS.desktop + '桌面') : (D.ICONS.mobile + '手机 390px');
+        els.btnViewport.setAttribute('aria-pressed', String(isMob));
+        els.stage.classList.toggle('is-mobile', isMob);
+
+        D.applyTheme(state.theme, state.invert);
+      }
+
+      // 渲染对话流（思考与工具各自独立折叠，流式更新保留展开状态）
+      function renderConversation() {
+        var sc = currentScenario();
+        var isLive = state.stream === 'live';
+        els.talkTopic.textContent = sc.topic;
+
+        els.talkFlow.innerHTML = sc.turns.map(function (turn) {
+          var parts = ['<div class="turn-block"><div class="msg-user">' + D.escapeHtml(turn.user) + '</div>'];
+
+          turn.segments.forEach(function (seg) {
+            if (seg.type === 'text') {
+              if (isLive && seg.liveHidden) return;
+              parts.push(
+                '<div class="msg-ai-text">' +
+                  '<span class="msg-ai-icon">' + D.ICONS.sparkle + '</span>' +
+                  '<div class="msg-ai-body"><p>' + D.renderSimpleMarkdown(seg.text) +
+                  (seg.incomplete ? '<span class="inline-note-tag">正文未完成</span>' : '') +
+                  '</p>' +
+                  (seg.codeBlock ? '<pre><code>' + D.escapeHtml(seg.codeBlock) + '</code></pre>' : '') +
+                  (seg.afterText ? '<p style="margin-top:6px">' + D.renderSimpleMarkdown(seg.afterText) + '</p>' : '') +
+                  '</div></div>'
+              );
+              return;
+            }
+
+            var isOpen = Boolean(state.expandedProcs[seg.id]);
+            if (seg.type === 'thinking') {
+              var stText = isLive ? seg.statusLive : seg.statusDone;
+              var stState = isLive ? (seg.stateLive || 'running') : (seg.stateDone || 'ok');
+              var summaryText = isLive ? seg.summaryLive : seg.summaryDone;
+              var cls = 'proc-item is-thinking' + (isOpen ? ' is-open' : '') + (stState === 'stopped' ? ' state-warn' : '');
+              parts.push(
+                '<div class="' + cls + '">' +
+                  '<button type="button" class="proc-head" data-toggle-proc="' + seg.id + '" aria-expanded="' + isOpen + '">' +
+                    '<span class="proc-tag">思考</span>' +
+                    '<span class="proc-title">' + D.escapeHtml(seg.title) + '</span>' +
+                    '<span class="proc-status">' +
+                      (isLive && stState === 'running' ? '<span class="live-dot"></span>' : '') +
+                      D.escapeHtml(stText) +
+                    '</span>' +
+                    '<span class="proc-chev">' + D.ICONS.chevron + '</span>' +
+                  '</button>' +
+                  '<div class="proc-body"' + (isOpen ? '' : ' hidden') + '>' +
+                    (seg.hasSummary && summaryText
+                      ? '<div style="white-space:pre-wrap;color:var(--ink)">' + D.escapeHtml(summaryText) + '</div>'
+                      : '<div class="proc-empty">本段思考无公开说明，仅记录真实状态。</div>') +
+                  '</div>' +
+                '</div>'
+              );
+              return;
+            }
+
+            if (seg.type === 'tool') {
+              var tStatus = isLive ? seg.statusLive : seg.statusDone;
+              var tState = isLive ? seg.stateLive : seg.stateDone;
+              var tResult = isLive ? seg.resultLive : seg.resultDone;
+              var tCls = 'proc-item is-tool' + (isOpen ? ' is-open' : '') +
+                (tState === 'error' ? ' state-error' : tState === 'warn' ? ' state-warn' : '');
+              parts.push(
+                '<div class="' + tCls + '">' +
+                  '<button type="button" class="proc-head" data-toggle-proc="' + seg.id + '" aria-expanded="' + isOpen + '">' +
+                    '<span class="proc-tag">工具</span>' +
+                    '<span class="proc-title">' + D.escapeHtml(seg.toolName) + '</span>' +
+                    '<span class="proc-status">' +
+                      (tState === 'running' ? '<span class="live-dot"></span>' : '') +
+                      D.escapeHtml(tStatus) +
+                    '</span>' +
+                    '<span class="proc-chev">' + D.ICONS.chevron + '</span>' +
+                  '</button>' +
+                  '<div class="proc-body"' + (isOpen ? '' : ' hidden') + '>' +
+                    '<dl class="proc-kv">' +
+                      '<dt>调用标识</dt><dd class="mono">' + D.escapeHtml(seg.codeName) + '</dd>' +
+                      '<dt>调用参数</dt><dd><pre>' + D.escapeHtml(JSON.stringify(seg.params, null, 2)) + '</pre></dd>' +
+                      (seg.command ? '<dt>执行命令</dt><dd><pre>' + D.escapeHtml(seg.command) + '</pre></dd>' : '') +
+                      '<dt>' + (tState === 'error' ? '失败原因' : '返回结果') + '</dt><dd>' + D.escapeHtml(tResult) + '</dd>' +
+                    '</dl>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+          });
+
+          if (turn.versionCard && !isLive) {
+            var cand = D.CANDIDATES[turn.versionCard.candidateIndex] || D.CANDIDATES[0];
+            parts.push(
+              '<div class="version-card">' +
+                '<div class="version-card-glyph">' + cand.svg + '</div>' +
+                '<div class="version-card-meta"><b>' + D.escapeHtml(turn.versionCard.version + '　' + turn.versionCard.title) + '</b><small>' + D.escapeHtml(turn.versionCard.meta) + '</small></div>' +
+              '</div>'
+            );
+          }
+
+          parts.push('</div>');
+          return parts.join('');
+        }).join('');
+      }
+
+      // 渲染底栏内联精密标尺（严格保留 5 项核心信息 + 条件压缩单行提示 + 超限客观阻断单行）
+      function renderContextDock() {
+        var sc = currentScenario();
+        var m = D.computeMetrics(sc, state.effort);
+        var tone = m.tone;
+
+        els.modelName.textContent = sc.model;
+        els.effortSelect.value = m.effort;
+        els.composerBox.classList.toggle('is-overflow', m.blocked);
+        els.sendBtn.classList.toggle('is-blocked', m.blocked);
+        els.sendBtn.innerHTML = m.blocked ? '已阻断' : (D.ICONS.send + '发送');
+
+        els.dock.className = 'inline-ruler-dock tone-' + tone + (state.dockOpen ? ' is-open' : '');
+        els.dockTrigger.setAttribute('aria-expanded', String(state.dockOpen));
+
+        var miniInst = Math.min(100, m.segmentsPct.instructions);
+        var miniConv = Math.min(100 - miniInst, m.segmentsPct.conversation);
+        var miniRes = Math.min(100 - miniInst - miniConv, m.segmentsPct.reserve);
+        var shortPct = m.inputRatio > 1
+          ? ('超限 ' + Math.round(m.inputRatio * 100) + '%')
+          : (m.inputRatio > 0 && m.inputRatio < 0.01 ? '<1%' : Math.round(m.inputRatio * 100) + '%');
+
+        els.dockTrigger.innerHTML =
+          '<span class="mini-vernier" aria-hidden="true">' +
+            '<i style="width:' + miniInst + '%;background:var(--seg-inst)"></i>' +
+            '<i style="width:' + miniConv + '%;background:' + (tone === 'normal' ? 'var(--seg-conv)' : 'var(--danger)') + '"></i>' +
+            '<i style="width:' + miniRes + '%;background:var(--seg-reserve);opacity:.65"></i>' +
+          '</span>' +
+          '<span class="dock-trigger-main">' +
+            '<span class="dock-trigger-title">上下文</span>' +
+            '<span class="dock-trigger-ratio">' + D.tokenLabel(m.used) + ' / ' + D.tokenLabel(m.capacity) + '</span>' +
+          '</span>' +
+          '<span class="dock-trigger-pct">' + shortPct + '</span>' +
+          '<span class="dock-trigger-toggle">' + (state.dockOpen ? '收起' : '展开') + D.ICONS.chevron + '</span>';
+
+        var isOver = m.projectedRatio > 1;
+        var isWarn = tone === 'warning';
+        var isAlert = isWarn || isOver || tone === 'overflow';
+        var scaleCap = isOver ? (m.used + m.effectiveReserve) : m.capacity;
+        var wInst = scaleCap ? (m.instructions / scaleCap) * 100 : 0;
+        var wConv = scaleCap ? (m.conversation / scaleCap) * 100 : 0;
+        var wRes = scaleCap ? (m.effectiveReserve / scaleCap) * 100 : 0;
+        var hl = state.hlSeg;
+
+        var rows = [
+          {
+            key: 'instructions',
+            sw: 'inst',
+            name: '指令与工具',
+            val: D.tokenLabel(m.instructions),
+            exact: D.exactTokens(m.instructions),
+            pct: D.pctLabel(m.instructions, m.capacity),
+            alertVal: false,
+          },
+          {
+            key: 'conversation',
+            sw: isAlert ? 'over' : 'conv',
+            name: '当前对话',
+            val: D.tokenLabel(m.conversation),
+            exact: D.exactTokens(m.conversation),
+            pct: D.pctLabel(m.conversation, m.capacity),
+            alertVal: false,
+          },
+          {
+            key: 'reserve',
+            sw: 'reserve',
+            name: '输出预留（' + m.effortLabel + '）',
+            val: D.tokenLabel(m.effectiveReserve),
+            exact: D.exactTokens(m.effectiveReserve),
+            pct: D.pctLabel(m.effectiveReserve, m.capacity),
+            alertVal: false,
+          },
+          {
+            key: 'free',
+            sw: isOver ? 'over' : 'free',
+            name: isOver ? '超出额度' : '预计剩余',
+            val: isOver ? ('-' + D.tokenLabel(m.reserveDeficit)) : D.tokenLabel(m.netRemaining),
+            exact: isOver ? ('超出 ' + D.exactTokens(m.reserveDeficit)) : D.exactTokens(m.netRemaining),
+            pct: isOver ? '超限' : D.pctLabel(m.netRemaining, m.capacity),
+            alertVal: isAlert,
+          },
+        ];
+
+        var compressLine = sc.compressed
+          ? '<div class="compress-note"><span class="compress-dot" aria-hidden="true"></span><span>部分历史对话已压缩</span></div>'
+          : '';
+
+        var overflowLine = '';
+        if (m.inputOverflow > 0 || m.blocked) {
+          overflowLine =
+            '<div class="overflow-note">' +
+              D.ICONS.alert +
+              '<span>' + D.escapeHtml(m.blockReasonText) + '，本次请求已拦截（未静默降档或删减需求）。</span>' +
+            '</div>';
+        }
+
+        els.dockContent.innerHTML =
+          '<div class="kpi-strip">' +
+            '<div class="kpi-cell">' +
+              '<span class="kpi-label">预计已用</span>' +
+              '<span class="kpi-val is-accent" title="' + D.exactTokens(m.used) + '">' +
+                D.tokenLabel(m.used) +
+                '<span class="kpi-sub">' + D.escapeHtml(D.usageLabel(m.inputRatio)) + '</span>' +
+              '</span>' +
+            '</div>' +
+            '<div class="kpi-cell">' +
+              '<span class="kpi-label">总容量</span>' +
+              '<span class="kpi-val" title="' + D.exactTokens(m.capacity) + '">' +
+                D.tokenLabel(m.capacity) +
+                '<span class="kpi-sub">' + D.escapeHtml(sc.model) + '</span>' +
+              '</span>' +
+            '</div>' +
+            '<div class="kpi-cell">' +
+              '<span class="kpi-label">' + (isOver ? '预计剩余（超限）' : '预计剩余') + '</span>' +
+              '<span class="kpi-val' + (isAlert ? ' is-alert' : '') + '" title="' + (isOver ? ('超出 ' + D.exactTokens(m.reserveDeficit)) : D.exactTokens(m.netRemaining)) + '">' +
+                (isOver ? ('-' + D.tokenLabel(m.reserveDeficit)) : D.tokenLabel(m.netRemaining)) +
+                '<span class="kpi-sub">tokens</span>' +
+              '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="ruler-section">' +
+            '<div class="ruler-scale" aria-hidden="true">' +
+              '<span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>' + (isOver ? '>100%' : '100%') + '</span>' +
+            '</div>' +
+            '<div class="ruler-track' + (isOver ? ' is-overflow' : isWarn ? ' is-warn' : '') + (hl ? ' has-hl' : '') + '" role="img" aria-label="上下文精密标尺">' +
+              '<div class="ruler-seg seg-inst' + (hl === 'instructions' ? ' is-hl' : '') + '" data-hl="instructions" style="width:' + Math.max(wInst, 1.2) + '%" title="指令与工具：' + D.exactTokens(m.instructions) + '"></div>' +
+              '<div class="ruler-seg seg-conv' + (hl === 'conversation' ? ' is-hl' : '') + '" data-hl="conversation" style="width:' + Math.max(wConv, 0.8) + '%;' + (isAlert ? 'background:var(--danger)' : '') + '" title="当前对话：' + D.exactTokens(m.conversation) + '"></div>' +
+              '<div class="ruler-seg seg-reserve' + (hl === 'reserve' ? ' is-hl' : '') + '" data-hl="reserve" style="width:' + wRes + '%" title="输出预留：' + D.exactTokens(m.effectiveReserve) + '"></div>' +
+              (isOver
+                ? '<div class="ruler-seg seg-overflow' + (hl === 'free' ? ' is-hl' : '') + '" data-hl="free" style="width:6%" title="超出额度：' + D.exactTokens(m.reserveDeficit) + '"></div>'
+                : '<div class="ruler-seg seg-free' + (hl === 'free' ? ' is-hl' : '') + '" data-hl="free" title="预计剩余：' + D.exactTokens(m.netRemaining) + '"></div>') +
+              (!isOver ? '<span class="ruler-tick t25"></span><span class="ruler-tick t50"></span><span class="ruler-tick t75"></span>' : '') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="breakdown-list">' +
+            rows.map(function (r) {
+              return '<div class="breakdown-row' + (hl === r.key ? ' is-hl' : '') + '" data-hl="' + r.key + '" tabindex="0" title="' + D.escapeHtml(r.exact) + '">' +
+                '<i class="sw ' + r.sw + '" aria-hidden="true"></i>' +
+                '<span class="bd-name">' + D.escapeHtml(r.name) + '</span>' +
+                '<span class="bd-tok"' + (r.alertVal ? ' style="color:var(--danger)"' : '') + '>' + D.escapeHtml(r.val) + '</span>' +
+                '<span class="bd-pct"' + (r.alertVal ? ' style="color:var(--danger)"' : '') + '>' + D.escapeHtml(r.pct) + '</span>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+
+          compressLine +
+          overflowLine;
+      }
+
+      function renderCanvas() {
+        var cand = D.CANDIDATES[state.candidateIdx] || D.CANDIDATES[0];
+        els.canvasVer.textContent = cand.version;
+        els.canvasTitle.textContent = cand.name;
+        els.canvasSub.textContent = cand.summary;
+        els.boardGlyph.innerHTML = cand.svg;
+
+        els.candidatesStrip.innerHTML = D.CANDIDATES.map(function (c, i) {
+          var act = i === state.candidateIdx;
+          return '<button type="button" class="cand-btn' + (act ? ' active' : '') + '" data-cand="' + i + '" aria-pressed="' + act + '">' +
+            '<small>0' + (i + 1) + '</small>' +
+            '<div style="width:34px;height:34px;display:grid;place-items:center">' + c.svg + '</div>' +
+            '<span>' + D.escapeHtml(c.name) + '</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function renderAll() {
+        renderControls();
+        renderConversation();
+        renderContextDock();
+        renderCanvas();
+      }
+
+      function setHighlight(segKey) {
+        if (state.hlSeg === segKey) return;
+        state.hlSeg = segKey;
+        renderContextDock();
+      }
+
+      els.sceneGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-scene]');
+        if (!btn) return;
+        state.sceneId = btn.getAttribute('data-scene');
+        state.hlSeg = null;
+        syncDefaults();
+        renderAll();
+      });
+
+      els.themeGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-theme]');
+        if (!btn) return;
+        state.theme = btn.getAttribute('data-theme');
+        renderControls();
+      });
+
+      els.btnDone.addEventListener('click', function () {
+        state.stream = 'done';
+        renderControls();
+        renderConversation();
+      });
+
+      els.btnLive.addEventListener('click', function () {
+        state.stream = 'live';
+        renderControls();
+        renderConversation();
+        D.showToast('已切换为流式进行态，思考与工具展开状态保持不变');
+      });
+
+      els.btnInvert.addEventListener('click', function () {
+        state.invert = !state.invert;
+        renderControls();
+      });
+
+      els.btnViewport.addEventListener('click', function () {
+        state.viewport = state.viewport === 'mobile' ? 'desktop' : 'mobile';
+        renderControls();
+      });
+
+      document.querySelectorAll('[data-mtab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.mobileTab = btn.getAttribute('data-mtab');
+          document.querySelectorAll('[data-mtab]').forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+          els.studio.classList.toggle('mobile-talk', state.mobileTab === 'talk');
+          els.studio.classList.toggle('mobile-canvas', state.mobileTab === 'canvas');
+        });
+      });
+
+      els.effortSelect.addEventListener('change', function () {
+        state.effort = els.effortSelect.value;
+        renderContextDock();
+      });
+
+      els.dockTrigger.addEventListener('click', function () {
+        state.dockOpen = !state.dockOpen;
+        renderContextDock();
+      });
+
+      els.talkFlow.addEventListener('click', function (e) {
+        var toggle = e.target.closest('[data-toggle-proc]');
+        if (!toggle) return;
+        var id = toggle.getAttribute('data-toggle-proc');
+        state.expandedProcs[id] = !state.expandedProcs[id];
+        renderConversation();
+      });
+
+      els.dockContent.addEventListener('mouseover', function (e) {
+        var target = e.target.closest('[data-hl]');
+        if (target) setHighlight(target.getAttribute('data-hl'));
+      });
+
+      els.dockContent.addEventListener('mouseleave', function () {
+        setHighlight(null);
+      });
+
+      els.dockContent.addEventListener('focusin', function (e) {
+        var target = e.target.closest('[data-hl]');
+        if (target) setHighlight(target.getAttribute('data-hl'));
+      });
+
+      els.candidatesStrip.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-cand]');
+        if (!btn) return;
+        state.candidateIdx = Number(btn.getAttribute('data-cand'));
+        renderCanvas();
+      });
+
+      document.getElementById('btn-new-chat').addEventListener('click', function () {
+        state.sceneId = 'empty';
+        syncDefaults();
+        renderAll();
+        D.showToast('已开启新创作会话');
+      });
+
+      els.sendBtn.addEventListener('click', function () {
+        var m = D.computeMetrics(currentScenario(), state.effort);
+        if (m.blocked) {
+          state.dockOpen = true;
+          renderContextDock();
+          D.showToast('发送前预检已阻断：' + m.blockReasonText);
+        } else {
+          D.showToast('预算校验通过，预计剩余 ' + D.tokenLabel(m.netRemaining) + ' tokens');
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && state.dockOpen) {
+          e.preventDefault();
+          state.dockOpen = false;
+          renderContextDock();
+          els.dockTrigger.focus();
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

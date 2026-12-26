@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" role="img" aria-label="图 02：上下文窗口 5 大状态矩阵">
+  <title>图 02 · 上下文窗口 5 大状态矩阵</title>
+  <desc>初始空态、常规多轮、长历史压缩、临近上限与超出容量五态规范可编辑矢量稿</desc>
+  <defs>
+    <pattern id="hatch-s2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#ffffff"/><rect width="3" height="6" fill="#768295"/></pattern>
+  </defs>
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1060" fill="#f5f8fb"/>
+  </g>
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="76" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="76" x2="1600" y2="76" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="34" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26" text-anchor="start">图 02 · 上下文窗口 5 大状态矩阵（内联精密标尺）</text>
+    <text x="32" y="57" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#576477" text-anchor="start">完整呈现 5 项核心信息在初始空态、常规多轮、长历史含压缩、临近上限（91%）与超出容量（103%）下的视觉映射与边界。</text>
+    <rect x="1350" y="22" width="218" height="30" fill="#eef2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1459" y="41" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">第七期设计交付 · 可编辑矢量 SVG</text>
+  </g>
+  <g id="state-01-empty">
+    <rect x="32" y="96" width="496" height="420" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="96" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="32" y1="142" x2="528" y2="142" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="44" y="107" width="24" height="24" fill="#33599a"/>
+    <text x="56" y="123" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">01</text>
+    <text x="76" y="118" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">初始空态（&lt;1%）</text>
+    <text x="76" y="134" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">DeepSeek / deepseek-flash · 常规色 · 无压缩/阻断</text>
+  <g id="state-01-empty-dock">
+    <rect x="44" y="154" width="472" height="34" fill="#ffffff"/>
+    <line x1="44" y1="154" x2="516" y2="154" stroke="#bfc9d9" stroke-width="1"/>
+    <line x1="44" y1="188" x2="516" y2="188" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="58" y="168" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="59" y="169" width="2" height="4" fill="#171c26"/>
+    <rect x="61" y="169" width="2" height="4" fill="#33599a"/>
+    <rect x="63" y="169" width="1" height="4" fill="#768295" opacity="0.65"/>
+    <text x="114" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="156" y="175" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">2.5K / 1M</text>
+    <rect x="418" y="162" width="40" height="18" fill="#edf2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="438.0" y="174" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="middle">&lt;1%</text>
+    <text x="468" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">收起</text>
+    <g transform="translate(492,165)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    <rect x="44" y="188" width="472" height="232" fill="#ffffff"/>
+    <rect x="58" y="200" width="444" height="46" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="206.0" y1="200" x2="206.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="354.0" y1="200" x2="354.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <text x="67" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计已用</text>
+    <text x="67" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">2.5K</text>
+    <text x="105.0" y="235" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">不足 1%</text>
+    <text x="215.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">总容量</text>
+    <text x="215.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">1M</text>
+    <text x="237.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">deepseek-fl</text>
+    <text x="363.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计剩余</text>
+    <text x="363.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">993.9K</text>
+    <text x="418.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">tokens</text>
+    <text x="58.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">0%</text>
+    <text x="169.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">25%</text>
+    <text x="280.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">50%</text>
+    <text x="391.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">75%</text>
+    <text x="502.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="end">100%</text>
+    <rect x="58" y="270" width="444" height="14" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="59" y="271" width="5" height="12" fill="#171c26"/>
+    <rect x="64" y="271" width="4" height="12" fill="#33599a"/>
+    <rect x="68" y="271" width="7" height="12" fill="url(#hatch-s2)"/>
+    <line x1="169.0" y1="271" x2="169.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="280.0" y1="271" x2="280.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="391.0" y1="271" x2="391.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="58" y1="294" x2="502" y2="294" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="303" width="10" height="10" fill="#171c26"/>
+    <text x="82" y="312" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">指令与工具</text>
+    <text x="450" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">2.2K</text>
+    <text x="496" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">0.2%</text>
+    <line x1="58" y1="322" x2="502" y2="322" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="331" width="10" height="10" fill="#33599a"/>
+    <text x="82" y="340" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">当前对话</text>
+    <text x="450" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">320</text>
+    <text x="496" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">&lt;0.1%</text>
+    <line x1="58" y1="350" x2="502" y2="350" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="359" width="10" height="10" fill="url(#hatch-s2)" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="82" y="368" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">输出预留（默认）</text>
+    <text x="450" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">3.6K</text>
+    <text x="496" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">0.4%</text>
+    <line x1="58" y1="378" x2="502" y2="378" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="387" width="10" height="10" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="82" y="396" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">预计剩余</text>
+    <text x="450" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">993.9K</text>
+    <text x="496" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">99%</text>
+    <line x1="58" y1="406" x2="502" y2="406" stroke="#dce3ed" stroke-width="1"/>
+  </g>
+    <rect x="44" y="154" width="472" height="266" fill="none" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="44" y="432" width="472" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="54" y="453" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">要点：非零极小分段保底最小可见宽度；占比显示「不足 1%」。</text>
+  </g>
+  <g id="state-02-regular">
+    <rect x="552" y="96" width="496" height="420" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="552" y="96" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="552" y1="142" x2="1048" y2="142" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="564" y="107" width="24" height="24" fill="#33599a"/>
+    <text x="576" y="123" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">02</text>
+    <text x="596" y="118" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">常规多轮（19%）</text>
+    <text x="596" y="134" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4 · 常规色 · 输出预留随推理档位联动</text>
+  <g id="state-02-regular-dock">
+    <rect x="564" y="154" width="472" height="34" fill="#ffffff"/>
+    <line x1="564" y1="154" x2="1036" y2="154" stroke="#bfc9d9" stroke-width="1"/>
+    <line x1="564" y1="188" x2="1036" y2="188" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="578" y="168" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="579" y="169" width="2" height="4" fill="#171c26"/>
+    <rect x="581" y="169" width="7" height="4" fill="#33599a"/>
+    <rect x="588" y="169" width="6" height="4" fill="#768295" opacity="0.65"/>
+    <text x="634" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="676" y="175" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">24.8K / 128K</text>
+    <rect x="938" y="162" width="40" height="18" fill="#edf2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="958.0" y="174" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="middle">19%</text>
+    <text x="988" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">收起</text>
+    <g transform="translate(1012,165)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    <rect x="564" y="188" width="472" height="232" fill="#ffffff"/>
+    <rect x="578" y="200" width="444" height="46" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="726.0" y1="200" x2="726.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="874.0" y1="200" x2="874.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <text x="587" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计已用</text>
+    <text x="587" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">24.8K</text>
+    <text x="633.5" y="235" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">约 19%</text>
+    <text x="735.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">总容量</text>
+    <text x="735.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">128K</text>
+    <text x="774.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4</text>
+    <text x="883.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计剩余</text>
+    <text x="883.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">86.8K</text>
+    <text x="929.5" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">tokens</text>
+    <text x="578.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">0%</text>
+    <text x="689.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">25%</text>
+    <text x="800.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">50%</text>
+    <text x="911.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">75%</text>
+    <text x="1022.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="end">100%</text>
+    <rect x="578" y="270" width="444" height="14" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="579" y="271" width="16" height="12" fill="#171c26"/>
+    <rect x="595" y="271" width="70" height="12" fill="#33599a"/>
+    <rect x="665" y="271" width="57" height="12" fill="url(#hatch-s2)"/>
+    <line x1="689.0" y1="271" x2="689.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="800.0" y1="271" x2="800.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="911.0" y1="271" x2="911.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="578" y1="294" x2="1022" y2="294" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="303" width="10" height="10" fill="#171c26"/>
+    <text x="602" y="312" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">指令与工具</text>
+    <text x="970" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">4.6K</text>
+    <text x="1016" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">3.6%</text>
+    <line x1="578" y1="322" x2="1022" y2="322" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="331" width="10" height="10" fill="#33599a"/>
+    <text x="602" y="340" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">当前对话</text>
+    <text x="970" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">20.2K</text>
+    <text x="1016" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">15.8%</text>
+    <line x1="578" y1="350" x2="1022" y2="350" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="359" width="10" height="10" fill="url(#hatch-s2)" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="602" y="368" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">输出预留（高）</text>
+    <text x="970" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">16.4K</text>
+    <text x="1016" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">12.8%</text>
+    <line x1="578" y1="378" x2="1022" y2="378" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="387" width="10" height="10" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="602" y="396" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">预计剩余</text>
+    <text x="970" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">86.8K</text>
+    <text x="1016" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">68%</text>
+    <line x1="578" y1="406" x2="1022" y2="406" stroke="#dce3ed" stroke-width="1"/>
+  </g>
+    <rect x="564" y="154" width="472" height="266" fill="none" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="564" y="432" width="472" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="574" y="453" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">要点：完整展示 5 项核心信息；输入栏切推理档位时同步重算预留。</text>
+  </g>
+  <g id="state-03-long">
+    <rect x="1072" y="96" width="496" height="420" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1072" y="96" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="1072" y1="142" x2="1568" y2="142" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1084" y="107" width="24" height="24" fill="#33599a"/>
+    <text x="1096" y="123" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">03</text>
+    <text x="1116" y="118" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">长历史 · 含压缩（75%）</text>
+    <text x="1116" y="134" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4 · 常规色 · 仅一行简短压缩提示</text>
+  <g id="state-03-long-dock">
+    <rect x="1084" y="154" width="472" height="34" fill="#ffffff"/>
+    <line x1="1084" y1="154" x2="1556" y2="154" stroke="#bfc9d9" stroke-width="1"/>
+    <line x1="1084" y1="188" x2="1556" y2="188" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1098" y="168" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1099" y="169" width="2" height="4" fill="#171c26"/>
+    <rect x="1101" y="169" width="33" height="4" fill="#33599a"/>
+    <rect x="1134" y="169" width="2" height="4" fill="#768295" opacity="0.65"/>
+    <text x="1154" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="1196" y="175" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">96.4K / 128K</text>
+    <rect x="1458" y="162" width="40" height="18" fill="#edf2f9" stroke="#33599a" stroke-width="1"/>
+    <text x="1478.0" y="174" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="middle">75%</text>
+    <text x="1508" y="175" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">收起</text>
+    <g transform="translate(1532,165)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    <rect x="1084" y="188" width="472" height="264" fill="#ffffff"/>
+    <rect x="1098" y="200" width="444" height="46" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="1246.0" y1="200" x2="1246.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="1394.0" y1="200" x2="1394.0" y2="246" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1107" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计已用</text>
+    <text x="1107" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">96.4K</text>
+    <text x="1153.5" y="235" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">约 75%</text>
+    <text x="1255.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">总容量</text>
+    <text x="1255.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">128K</text>
+    <text x="1294.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4</text>
+    <text x="1403.0" y="216" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计剩余</text>
+    <text x="1403.0" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">25.2K</text>
+    <text x="1449.5" y="235" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">tokens</text>
+    <text x="1098.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">0%</text>
+    <text x="1209.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">25%</text>
+    <text x="1320.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">50%</text>
+    <text x="1431.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">75%</text>
+    <text x="1542.0" y="265" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="end">100%</text>
+    <rect x="1098" y="270" width="444" height="14" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1099" y="271" width="18" height="12" fill="#171c26"/>
+    <rect x="1117" y="271" width="315" height="12" fill="#33599a"/>
+    <rect x="1432" y="271" width="22" height="12" fill="url(#hatch-s2)"/>
+    <line x1="1209.0" y1="271" x2="1209.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="1320.0" y1="271" x2="1320.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="1431.0" y1="271" x2="1431.0" y2="283" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="1098" y1="294" x2="1542" y2="294" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1104" y="303" width="10" height="10" fill="#171c26"/>
+    <text x="1122" y="312" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">指令与工具</text>
+    <text x="1490" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">5.1K</text>
+    <text x="1536" y="312" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">4.0%</text>
+    <line x1="1098" y1="322" x2="1542" y2="322" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1104" y="331" width="10" height="10" fill="#33599a"/>
+    <text x="1122" y="340" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">当前对话</text>
+    <text x="1490" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">91.3K</text>
+    <text x="1536" y="340" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">71%</text>
+    <line x1="1098" y1="350" x2="1542" y2="350" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1104" y="359" width="10" height="10" fill="url(#hatch-s2)" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="1122" y="368" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">输出预留（中）</text>
+    <text x="1490" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">6.4K</text>
+    <text x="1536" y="368" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">5.0%</text>
+    <line x1="1098" y1="378" x2="1542" y2="378" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1104" y="387" width="10" height="10" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="1122" y="396" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">预计剩余</text>
+    <text x="1490" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">25.2K</text>
+    <text x="1536" y="396" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">20%</text>
+    <line x1="1098" y1="406" x2="1542" y2="406" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1098" y="414" width="444" height="24" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1106" y="423" width="6" height="6" fill="#768295"/>
+    <text x="1118" y="430" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">部分历史对话已压缩</text>
+  </g>
+    <rect x="1084" y="154" width="472" height="298" fill="none" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1084" y="464" width="472" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1094" y="485" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">要点：保持常规色；底部仅一行「部分历史对话已压缩」，无展开正文。</text>
+  </g>
+  <g id="state-04-warning">
+    <rect x="32" y="536" width="496" height="492" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="536" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="32" y1="582" x2="528" y2="582" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="44" y="547" width="24" height="24" fill="#b63232"/>
+    <text x="56" y="563" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">04</text>
+    <text x="76" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">临近上限（91%）</text>
+    <text x="76" y="574" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">无整栏横幅与建议按钮 · 仅标尺/预计剩余/微缩条变红</text>
+  <g id="state-04-warning-dock">
+    <rect x="44" y="594" width="472" height="34" fill="#ffffff"/>
+    <line x1="44" y1="594" x2="516" y2="594" stroke="#d07a7a" stroke-width="1"/>
+    <line x1="44" y1="628" x2="516" y2="628" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="58" y="608" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="59" y="609" width="2" height="4" fill="#171c26"/>
+    <rect x="61" y="609" width="40" height="4" fill="#b63232"/>
+    <rect x="101" y="609" width="4" height="4" fill="#768295" opacity="0.65"/>
+    <text x="114" y="615" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="156" y="615" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">116.2K / 128K</text>
+    <rect x="418" y="602" width="40" height="18" fill="#faefef" stroke="#b63232" stroke-width="1"/>
+    <text x="438.0" y="614" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#b63232" text-anchor="middle">91%</text>
+    <text x="468" y="615" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">收起</text>
+    <g transform="translate(492,605)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    <rect x="44" y="628" width="472" height="264" fill="#ffffff"/>
+    <rect x="58" y="640" width="444" height="46" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="206.0" y1="640" x2="206.0" y2="686" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="354.0" y1="640" x2="354.0" y2="686" stroke="#dce3ed" stroke-width="1"/>
+    <text x="67" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计已用</text>
+    <text x="67" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">116.2K</text>
+    <text x="122.0" y="675" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">约 91%</text>
+    <text x="215.0" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">总容量</text>
+    <text x="215.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">128K</text>
+    <text x="254.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4</text>
+    <text x="363.0" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计剩余</text>
+    <text x="363.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#b63232" text-anchor="start">1.3K</text>
+    <text x="401.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">tokens</text>
+    <text x="58.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">0%</text>
+    <text x="169.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">25%</text>
+    <text x="280.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">50%</text>
+    <text x="391.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">75%</text>
+    <text x="502.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="end">100%</text>
+    <rect x="58" y="710" width="444" height="14" fill="#eceff5" stroke="#b63232" stroke-width="1"/>
+    <rect x="59" y="711" width="18" height="12" fill="#171c26"/>
+    <rect x="77" y="711" width="384" height="12" fill="#b63232"/>
+    <rect x="461" y="711" width="36" height="12" fill="url(#hatch-s2)"/>
+    <line x1="169.0" y1="711" x2="169.0" y2="723" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="280.0" y1="711" x2="280.0" y2="723" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="391.0" y1="711" x2="391.0" y2="723" stroke="#171c26" stroke-width="1" stroke-dasharray="none" opacity="0.18"/>
+    <line x1="58" y1="734" x2="502" y2="734" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="743" width="10" height="10" fill="#171c26"/>
+    <text x="82" y="752" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">指令与工具</text>
+    <text x="450" y="752" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">5.1K</text>
+    <text x="496" y="752" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">4.0%</text>
+    <line x1="58" y1="762" x2="502" y2="762" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="771" width="10" height="10" fill="#b63232"/>
+    <text x="82" y="780" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">当前对话</text>
+    <text x="450" y="780" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">111.1K</text>
+    <text x="496" y="780" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">87%</text>
+    <line x1="58" y1="790" x2="502" y2="790" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="799" width="10" height="10" fill="url(#hatch-s2)" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="82" y="808" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">输出预留（高）</text>
+    <text x="450" y="808" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">10.5K</text>
+    <text x="496" y="808" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">8.2%</text>
+    <line x1="58" y1="818" x2="502" y2="818" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="64" y="827" width="10" height="10" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="82" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">预计剩余</text>
+    <text x="450" y="836" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#b63232" text-anchor="end">1.3K</text>
+    <text x="496" y="836" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#b63232" text-anchor="end">1.0%</text>
+    <line x1="58" y1="846" x2="502" y2="846" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="58" y="854" width="444" height="24" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="66" y="863" width="6" height="6" fill="#768295"/>
+    <text x="78" y="870" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">部分历史对话已压缩</text>
+  </g>
+    <rect x="44" y="594" width="472" height="298" fill="none" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="44" y="904" width="472" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="54" y="925" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">要点：只变警示色（标尺 + 预计剩余 + 触发条），预计已用保持常规色。</text>
+  </g>
+  <g id="state-05-overflow">
+    <rect x="552" y="536" width="496" height="492" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="552" y="536" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="552" y1="582" x2="1048" y2="582" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="564" y="547" width="24" height="24" fill="#b63232"/>
+    <text x="576" y="563" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">05</text>
+    <text x="596" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">超出容量（103% · 发送前阻断）</text>
+    <text x="596" y="574" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">仅一行客观阻断说明 · 0 扣费拦截 · 无建议按钮</text>
+  <g id="state-05-overflow-dock">
+    <rect x="564" y="594" width="472" height="34" fill="#ffffff"/>
+    <line x1="564" y1="594" x2="1036" y2="594" stroke="#b63232" stroke-width="1"/>
+    <line x1="564" y1="628" x2="1036" y2="628" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="578" y="608" width="48" height="6" fill="#eceff5" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="579" y="609" width="2" height="4" fill="#171c26"/>
+    <rect x="581" y="609" width="40" height="4" fill="#b63232"/>
+    <rect x="621" y="609" width="4" height="4" fill="#768295" opacity="0.65"/>
+    <text x="634" y="615" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="start">上下文</text>
+    <text x="676" y="615" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="400" fill="#576477" text-anchor="start">131.5K / 128K</text>
+    <rect x="913" y="602" width="65" height="18" fill="#faefef" stroke="#b63232" stroke-width="1"/>
+    <text x="945.5" y="614" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#b63232" text-anchor="middle">超限 103%</text>
+    <text x="988" y="615" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="500" fill="#33599a" text-anchor="start">收起</text>
+    <g transform="translate(1012,605)" fill="none" stroke="#33599a" stroke-width="1.6"><path d="M3 4.5L6 7.5L9 4.5"/></g>
+    <rect x="564" y="628" width="472" height="300" fill="#ffffff"/>
+    <rect x="578" y="640" width="444" height="46" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="726.0" y1="640" x2="726.0" y2="686" stroke="#dce3ed" stroke-width="1"/>
+    <line x1="874.0" y1="640" x2="874.0" y2="686" stroke="#dce3ed" stroke-width="1"/>
+    <text x="587" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计已用</text>
+    <text x="587" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#33599a" text-anchor="start">131.5K</text>
+    <text x="642.0" y="675" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">超限 103%</text>
+    <text x="735.0" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">总容量</text>
+    <text x="735.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#171c26" text-anchor="start">128K</text>
+    <text x="774.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">MiniMax-M4</text>
+    <text x="883.0" y="656" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#768295" text-anchor="start">预计剩余（超限）</text>
+    <text x="883.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13.5" font-weight="700" fill="#b63232" text-anchor="start">-19.9K</text>
+    <text x="938.0" y="675" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" font-weight="400" fill="#576477" text-anchor="start">tokens</text>
+    <text x="578.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="start">0%</text>
+    <text x="689.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">25%</text>
+    <text x="800.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">50%</text>
+    <text x="911.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="middle">75%</text>
+    <text x="1022.0" y="705" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" font-weight="400" fill="#768295" text-anchor="end">&gt;100%</text>
+    <rect x="578" y="710" width="444" height="14" fill="#eceff5" stroke="#b63232" stroke-width="1"/>
+    <rect x="579" y="711" width="17" height="12" fill="#171c26"/>
+    <rect x="596" y="711" width="357" height="12" fill="#b63232"/>
+    <rect x="953" y="711" width="41" height="12" fill="url(#hatch-s2)"/>
+    <line x1="994" y1="711" x2="994" y2="723" stroke="#ffffff" stroke-width="2"/>
+    <rect x="995" y="711" width="26" height="12" fill="#b63232"/>
+    <line x1="578" y1="734" x2="1022" y2="734" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="743" width="10" height="10" fill="#171c26"/>
+    <text x="602" y="752" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">指令与工具</text>
+    <text x="970" y="752" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">5.1K</text>
+    <text x="1016" y="752" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">4.0%</text>
+    <line x1="578" y1="762" x2="1022" y2="762" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="771" width="10" height="10" fill="#b63232"/>
+    <text x="602" y="780" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">当前对话</text>
+    <text x="970" y="780" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">126.4K</text>
+    <text x="1016" y="780" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">99%</text>
+    <line x1="578" y1="790" x2="1022" y2="790" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="799" width="10" height="10" fill="url(#hatch-s2)" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="602" y="808" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">输出预留（高）</text>
+    <text x="970" y="808" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#171c26" text-anchor="end">16.4K</text>
+    <text x="1016" y="808" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#768295" text-anchor="end">12.8%</text>
+    <line x1="578" y1="818" x2="1022" y2="818" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="584" y="827" width="10" height="10" fill="#b63232"/>
+    <text x="602" y="836" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26" text-anchor="start">超出额度</text>
+    <text x="970" y="836" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#b63232" text-anchor="end">-19.9K</text>
+    <text x="1016" y="836" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#b63232" text-anchor="end">超限</text>
+    <line x1="578" y1="846" x2="1022" y2="846" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="578" y="854" width="444" height="24" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="586" y="863" width="6" height="6" fill="#768295"/>
+    <text x="598" y="870" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">部分历史对话已压缩</text>
+    <rect x="578" y="886" width="444" height="28" fill="#faefef" stroke="#b63232" stroke-width="1"/>
+    <g transform="translate(586,893)" fill="none" stroke="#b63232" stroke-width="1.5"><path d="M6.5 1.5L12 11.5H1L6.5 1.5z"/><path d="M6.5 5v2.8M6.5 9.3v.6"/></g>
+    <text x="603" y="904" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#171c26" text-anchor="start">预计已用 131.5K 已超出窗口 128K，本次请求已拦截（未静默降档）。</text>
+  </g>
+    <rect x="564" y="594" width="472" height="334" fill="none" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="564" y="940" width="472" height="34" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="574" y="961" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">要点：发送按钮切「已阻断」红底；超限自动展开本面板，无建议按钮。</text>
+  </g>
+  <g id="state-rules-matrix">
+    <rect x="1072" y="536" width="496" height="492" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1072" y="536" width="496" height="46" fill="#f5f8fb"/>
+    <line x1="1072" y1="582" x2="1568" y2="582" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1088" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26" text-anchor="start">状态判定与特殊边界速查</text>
+    <text x="1088" y="574" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="400" fill="#576477" text-anchor="start">对齐 ai-context.ts 与 budget.ts 估算口径</text>
+    <rect x="1086" y="596" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="616" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">初始空态</text>
+    <text x="1544" y="616" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">0 &lt; 占比 &lt; 1%</text>
+    <text x="1096" y="638" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">常规色；文案「不足 1%」；保底极小段宽</text>
+    <rect x="1086" y="664" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="684" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">常规多轮</text>
+    <text x="1544" y="684" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">1% ≤ 占比 &lt; 90%</text>
+    <text x="1096" y="706" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">常规色；未压缩时不展示压缩提示行</text>
+    <rect x="1086" y="732" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="752" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">长历史压缩</text>
+    <text x="1544" y="752" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">已触发历史压缩且 &lt; 90%</text>
+    <text x="1096" y="774" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">保持常规色；底部仅一行「部分历史对话已压缩」</text>
+    <rect x="1086" y="800" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="820" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">临近上限</text>
+    <text x="1544" y="820" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">占用 ≥ 90% 或含预留 ≥ 92%</text>
+    <text x="1096" y="842" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">标尺、预计剩余与微缩条切 #B63232；无横幅</text>
+    <rect x="1086" y="868" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="888" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">超出容量</text>
+    <text x="1544" y="888" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">已用 &gt; 容量 或 合计 &gt; 容量</text>
+    <text x="1096" y="910" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">标尺末刻 &gt;100% + 红溢段；单行客观阻断说明</text>
+    <rect x="1086" y="936" width="468" height="60" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1096" y="956" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26" text-anchor="start">容量未知</text>
+    <text x="1544" y="956" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="400" fill="#33599a" text-anchor="end">部署与目录均无容量参考</text>
+    <text x="1096" y="978" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#576477" text-anchor="start">总容量/剩余显示「未知」；空轨道不误报预警</text>
+  </g>
+</svg>
