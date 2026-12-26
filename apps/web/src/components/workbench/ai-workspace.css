@@ -714,6 +714,7 @@ button:disabled {
     overflow: visible;
   }
   .studio.mobile-canvas :deep(.talk .topic),
+  .studio.mobile-canvas :deep(.talk .debug-panel),
   .studio.mobile-canvas :deep(.talk .flow) {
     display: none;
   }
@@ -860,4 +861,17 @@ button:disabled {
 @media (max-width: 760px) {
   .mobile-progress { display: inline; }
   .retry-btn { min-height: 40px; }
+}
+
+.talk .debug-toggle {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.talk .debug-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: currentColor;
 }

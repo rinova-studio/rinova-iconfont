@@ -5,6 +5,7 @@ import { validateAndRepairAiSvg } from './validator.js';
 import {
   type AiGenerationEvent,
   ERROR_CODES,
+  aiDebugStepSchema,
   aiMutationSchema,
   aiConfigToggleSchema,
   aiConfigUpdateSchema,
@@ -110,7 +111,11 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         }
         if (event.type === 'connected') request.logGeneration?.('connected', metrics);
         if (event.type === 'reply') {
-          if (!event.text.startsWith(text)) throw new AiStreamInterrupted('format');
+          if (!event.text.startsWith(text)) {
+            metrics.issue = 'prefix';
+            metrics.field = 'reply';
+            throw new AiStreamInterrupted('format');
+          }
           if (event.text === text) return;
           if (!text) writer!.enqueue({ type: 'text-start', id: 'reply' });
           writer!.enqueue({ type: 'text-delta', id: 'reply', delta: event.text.slice(text.length) });
@@ -122,16 +127,34 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         } else {
           const id = event.type === 'candidate' ? event.candidate.id :
             event.type === 'reasoning' || event.type === 'concept' ? event.type : undefined;
-          writer!.enqueue({ type: 'data-rinova', id, data: event });
+          writer!.enqueue({ type: 'data-rinova', id, data: event, transient: event.type === 'debug' || undefined });
         }
       }
 
+      // 只在本次已授权的工作台流内发送，绝不按请求编号查询其他会话。
+      if (streaming && input.debug) {
+        const start = performance.now();
+        metrics.report = phase => {
+          if (!writer || signal.aborted) return;
+          const m = metrics;
+          const step = aiDebugStepSchema.safeParse({
+            phase, at: Math.round(performance.now() - start), task: m.task, protocol: m.protocol,
+            modelCalls: m.modelCalls, generationCalls: m.generationCalls, requested: m.requested,
+            accepted: m.accepted, rejected: m.rejected, frames: m.frames, upstreamStatus: m.upstreamStatus,
+            budget: m.budget, inputTokens: m.inputTokens, outputTokens: m.outputTokens,
+            reasoningTokens: m.reasoningTokens, stop: m.stop, action: m.action, encoding: m.encoding,
+            quantity: m.quantity, count: m.count, issue: m.issue, field: m.field, position: m.position, index: m.index,
+          });
+          if (step.success) send({ type: 'debug', step: step.data });
+        };
+      }
       try {
         const emit = streaming ? send : undefined;
         const result = 'svg' in input ? await aiService.editRegion(input, signal, emit, metrics)
           : await aiService.generateCandidates(input, signal, emit, metrics);
         if (signal.aborted) return request.logGeneration?.('client_closed', metrics);
         const incomplete = 'missingCount' in result && !!result.missingCount;
+        metrics.report?.('result');
         request.logGeneration?.(incomplete ? 'incomplete' : 'success', metrics);
         if (!streaming) return result;
         if (incomplete) send({ type: 'error', code: 'incomplete' });
@@ -142,6 +165,10 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         const code = error instanceof AiStreamInterrupted ? error.reason
           : error instanceof AppError && error.code === ERROR_CODES.AI_REGION_VIOLATION ? 'region_violation'
           : error instanceof AppError && error.code === ERROR_CODES.AI_SVG_INVALID ? 'invalid' : 'provider';
+        if (code === 'format' && !metrics.issue) metrics.issue = 'frame';
+        if (code === 'region_violation') metrics.issue = 'region';
+        if (code === 'invalid' && !metrics.issue) metrics.issue = 'svg_check';
+        metrics.report?.('result');
         request.logGeneration?.(writer ? code : 'request_failed', metrics);
         if (!writer) throw error;
         send({ type: 'error', code });

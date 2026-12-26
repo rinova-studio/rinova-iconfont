@@ -1,4 +1,4 @@
-import { aiDecisionSchema } from '@rinova/shared';
+import { aiDebugStepSchema, aiDecisionSchema } from '@rinova/shared';
 import { z } from 'zod';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { Chat } from '@ai-sdk/vue';
@@ -36,6 +36,7 @@ export const generationErrors: Record<AiGenerationError, string> = {
 
 type Final = Extract<AiGenerationEvent, { type: 'done' }>;
 const partSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('debug'), step: aiDebugStepSchema }).strict(),
   z.object({ type: z.literal('started'), target: z.number().int().min(0).max(4).optional() }),
   z.object({ type: z.literal('connected') }),
   z.object({ type: z.literal('activity') }),
@@ -95,7 +96,14 @@ export function createAiChat(
       }, trace),
     }),
     onData(part) {
-      if (part.type === 'data-rinova') onData(part.data);
+      if (part.type !== 'data-rinova') return;
+      // SDK 的 transient 数据可直接进入回调。诊断帧必须先通过白名单，异常帧不影响业务终态。
+      if (part.data.type === 'debug') {
+        const parsed = partSchema.safeParse(part.data);
+        if (parsed.success) onData(parsed.data);
+        return;
+      }
+      onData(part.data);
     },
   });
 }

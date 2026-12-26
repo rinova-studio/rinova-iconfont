@@ -9,11 +9,14 @@ import type { GenerationMetrics } from '@src/server/diagnostics.js';
 const sqlite = openSqliteDatabase(':memory:');
 const icon = (r: number) => ({ name: '圆形', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="' + r + '"/></svg>' });
 let plan: AiAction | string;
+let verification: object | string | undefined;
 const requests: AiChatMessage[][] = [];
 const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
   const { messages } = JSON.parse(String(init.body));
   requests.push(messages);
-  const content = messages[0].content.startsWith('RINOVA_ACTION_V1')
+  const content = messages[0].content.startsWith('RINOVA_VERIFY_V1')
+    ? typeof verification === 'string' ? verification : JSON.stringify(verification)
+    : messages[0].content.startsWith('RINOVA_ACTION_V1')
     ? typeof plan === 'string' ? plan : JSON.stringify(plan)
     : JSON.stringify({ action: 'generate', candidates: [2, 3, 4, 5].map(icon) });
   return Response.json({ choices: [{ message: { content } }] });
@@ -40,15 +43,30 @@ const metrics = (): GenerationMetrics => ({
   phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0, modelCalls: 0, generationCalls: 0,
 });
 
-async function run(input: AiGenerateInput, action: AiAction | string) {
+const agreed = (count: number) => ({ count, quantity: 'explicit_candidates' as const, currentUserConfirmed: true });
+const confirmed = (count: number): AiAction => ({ action: 'generate', ...agreed(count) });
+
+const structured = (messages: AiChatMessage[]) => messages.map(m => m.role === 'assistant'
+  ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
+
+async function run(input: AiGenerateInput, action: AiAction | string, review?: object | string) {
+  verification = review ?? (typeof action === 'object' && action.action === 'generate' && action.count
+    ? agreed(action.count) : { quantity: 'unspecified', currentUserConfirmed: false, count: null });
   plan = action;
   requests.length = 0;
   const stats = metrics();
   const result = await service.generateCandidates(input, undefined, undefined, stats);
   for (const messages of requests) {
+    if (messages[0]!.content.startsWith('RINOVA_VERIFY_V1')) {
+      expect(messages).toHaveLength(2);
+      expect(JSON.parse(messages[1]!.content)).toEqual({
+        answeringCountQuestion: input.answer !== undefined, latestUserMessage: input.answer ?? input.prompt,
+      });
+      continue;
+    }
     expect(messages.at(-1)!.content).toContain(input.prompt);
     if (input.answer) expect(messages.at(-1)!.content).toContain(input.answer);
-    if (input.messages) expect(messages.slice(1, -1)).toEqual(input.messages);
+    if (input.messages) expect(messages.slice(1, -1)).toEqual(structured(input.messages));
   }
   expect(requests).toHaveLength(stats.modelCalls!);
   return { result, stats };
@@ -76,11 +94,11 @@ it.each([
   ['为网站画一枚相机图标', 1], ['生成一枚用于网页的图片上传图标', 1], ['生成一枚代码编辑器图标', 1],
 ] as const)('原文、推荐历史及模型给出的枚数决定生成预算 %s', async (prompt, count) => {
   const { result, stats } = await run({ prompt, messages: history }, count === undefined
-    ? { action: 'ask_count' } : { action: 'generate', count });
+    ? { action: 'ask_count' } : confirmed(count));
   if (count && count <= 4) {
-    expect(stats).toMatchObject({ modelCalls: 2, generationCalls: 1, requested: count });
+    expect(stats).toMatchObject({ modelCalls: 3, generationCalls: 1, requested: count });
     expect(result.candidates).toHaveLength(count);
-    expect(requests[1]!.at(-1)!.content).toContain('本次只生成 ' + count + ' 枚');
+    expect(requests[2]!.at(-1)!.content).toContain('本次只生成 ' + count + ' 枚');
   } else {
     expect(stats).toMatchObject({ modelCalls: 1, generationCalls: 0, requested: 0 });
     expect(result.decision?.kind).toBe('count');
@@ -89,8 +107,8 @@ it.each([
 });
 
 it.each(['做三枚', '3', '3 枚', '就给我画三枚吧', '那就三枚，谢谢'])('文字答复保留原题 %s', async answer => {
-  const { stats } = await run({ prompt: '按推荐画，不加文字。', answer, messages: history }, { action: 'generate', count: 3 });
-  expect(stats).toMatchObject({ generationCalls: 1, modelCalls: 2, requested: 3 });
+  const { stats } = await run({ prompt: '按推荐画，不加文字。', answer, messages: history }, confirmed(3));
+  expect(stats).toMatchObject({ generationCalls: 1, modelCalls: 3, requested: 3 });
 });
 
 it.each([
@@ -128,7 +146,7 @@ it.each(['把单色图标改为三色', '把圆章改成深橙色，房子不动
     const messages: AiChatMessage[] = [...site, { role: 'assistant', content: '现在上色吗？' }];
     expect(await service.editRegion({ prompt, svg: icon(2).svg, messages }, undefined, undefined, stats))
       .toMatchObject({ mode: 'edit', summary: '修改预览' });
-    expect(requests.at(-1)!.slice(1, -1)).toEqual(messages);
+    expect(requests.at(-1)!.slice(1, -1)).toEqual(structured(messages));
     expect(requests.at(-1)!.at(-1)!.content).toContain(prompt);
     expect(stats).toMatchObject({ generationCalls: 0, requested: 1, modelCalls: 1 });
   },
@@ -150,7 +168,7 @@ it('同一句话在不同语境由模型决定澄清、改题或询问枚数，�
 it('只有显式确认替换才请求新候选，模型及数量按钮都不能代替用户确认', async () => {
   const input = { prompt: '画两枚', replacePending: true };
   for (const event of [{}, { command: 'choose-count' as const, count: 2 }]) {
-    const { result, stats } = await run({ ...input, ...event }, { action: 'generate', count: 2 });
+    const { result, stats } = await run({ ...input, ...event }, confirmed(2));
     expect(stats.generationCalls).toBe(0);
     expect(result.decision).toMatchObject({ kind: 'replace', count: 2 });
   }
@@ -180,12 +198,74 @@ it('仅讨论时拒绝图形动作与数量问句，画布中禁止将生成当�
 it('判断通过后重新检查四枚的预算，空间不足不提交生成或建立补缺目标', async () => {
   vi.stubEnv('RINOVA_AI_LIMITS', JSON.stringify({ 'openai:test': { output: 4096 } }));
   try {
-    plan = { action: 'generate', count: 4 };
+    plan = confirmed(4);
+    verification = agreed(4);
     const stats = metrics();
     await expect(service.generateCandidates({ prompt: '生成四枚太阳' }, undefined, undefined, stats))
       .rejects.toMatchObject({ reason: 'output_limit' });
-    expect(stats).toMatchObject({ modelCalls: 1, generationCalls: 0, requested: 0, accepted: 0 });
+    expect(stats).toMatchObject({ modelCalls: 2, generationCalls: 0, requested: 0, accepted: 0 });
   } finally {
     vi.unstubAllEnvs();
+  }
+});
+
+it.each([
+  '先别画，给夜航推荐一个非常简洁的单色纸飞机图标构图，30字以内。',
+  '先别画，请推荐夜航纸飞机图标的简洁构图，限20字。',
+])('QA07-03 推荐、历史和默认一枚都不能授权新一轮 %s', async content => {
+  const messages: AiChatMessage[] = [{ role: 'user', content }, { role: 'assistant', content: '一架纸飞机斜穿月牙。' }];
+  for (const prompt of ['按推荐画，不加文字。', '好，就按你推荐的画吧，别加文字。']) {
+    for (const quantity of ['recommendation', 'unspecified', 'history', 'default']) {
+      const { stats, result } = await run({ prompt, messages }, confirmed(1),
+        { quantity, count: null, currentUserConfirmed: false });
+      expect(result.decision?.options).toEqual(['1 枚', '2 枚', '3 枚', '4 枚']);
+      expect(stats).toMatchObject({ issue: 'count_disagreement', field: 'quantity', generationCalls: 0, requested: 0 });
+    }
+    const { stats } = await run({ prompt, messages, answer: '一枚就好。' }, confirmed(1), agreed(1));
+    expect(stats).toMatchObject({ modelCalls: 3, generationCalls: 1, accepted: 1 });
+  }
+});
+
+it.each([
+  ['画一架飞机', 1, 'subjects'], ['画两架飞机在一起', 2, 'subjects'],
+  ['Draw two planes together in the same picture.', 2, 'subjects'],
+  ['画 24px 的飞机图标', 2, 'dimensions'], ['做三色飞机图标', 3, 'colors'],
+  ['按推荐画，不加文字。', 1, 'recommendation'], ['按上次的画吧', 1, 'history'],
+  ['两枚或三枚', 2, 'ambiguous'], ['两枚和四枚都行', 4, 'conflict'],
+  ['Draw a plane', 1, 'subjects'], ['Draw it as recommended.', 1, 'unspecified'],
+] as const)('首次正确识别或复核识别非候选数字均重新问枚数 %s', async (prompt, count, quantity) => {
+  const uncertain = { quantity, count: null, currentUserConfirmed: false };
+  const first = await run({ prompt }, { action: 'generate', ...uncertain, count });
+  expect(first.stats).toMatchObject({ modelCalls: 1, generationCalls: 0 });
+  expect(first.result.decision?.kind).toBe('count');
+  const { stats, result } = await run({ prompt }, confirmed(count), uncertain);
+  expect(result.decision?.kind).toBe('count');
+  expect(stats).toMatchObject({ modelCalls: 2, generationCalls: 0 });
+});
+
+it.each([
+  ['画一枚图标，两架飞机在一起', 1], ['画两枚，每枚有三架飞机', 2],
+  ['生成４枚纸飞机图标', 4], ['画3个飞机图标', 3], ['帮我生成三种配色的四枚太阳图标', 4],
+  ['Make two icons with three planes in each.', 2], ['Please draw a pair of icon variants.', 2],
+] as const)('两次确认一致直接生成，不解析特定文本 %s', async (prompt, count) => {
+  const { result, stats } = await run({ prompt }, confirmed(count), agreed(count));
+  expect(result.candidates).toHaveLength(count);
+  expect(stats).toMatchObject({ modelCalls: 3, generationCalls: 1 });
+});
+
+it('首次或复核缺确认、枚数冲突与复核格式异常都禁止执行', async () => {
+  const input = { prompt: '按推荐画两枚' };
+  for (const action of [{ count: 2 }, { ...agreed(2), currentUserConfirmed: false }]) {
+    const { stats } = await run(input, { action: 'generate', ...action });
+    expect(stats).toMatchObject({ issue: 'count_evidence', modelCalls: 1, generationCalls: 0 });
+  }
+  for (const check of [agreed(1), agreed(0), agreed(5), agreed(1.5), { ...agreed(2), currentUserConfirmed: false }]) {
+    const { result, stats } = await run(input, confirmed(2), check);
+    expect(result.decision?.kind).toBe('count');
+    expect(stats).toMatchObject({ generationCalls: 0, issue: 'count_disagreement' });
+  }
+  for (const invalid of ['裸文本', { count: 2 }, { action: 'generate', ...agreed(2) }]) {
+    await expect(run(input, confirmed(2), invalid)).rejects.toMatchObject({ reason: 'format' });
+    expect(requests).toHaveLength(2);
   }
 });

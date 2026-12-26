@@ -159,6 +159,12 @@ describe('AI config routes & lifecycle guards', () => {
       payload: { prompt: '极简设置齿轮图标', count: 2 },
     });
     expect(genRes.statusCode).toBe(400);
+    const unauthenticated = await app.inject({
+      method: 'POST', url: '/api/ai/chat', headers: { accept: 'text/event-stream' },
+      payload: { prompt: '诊断', debug: true },
+    });
+    expect(unauthenticated.statusCode).toBe(401);
+    expect(unauthenticated.body).not.toContain('data-rinova');
   });
 });
 

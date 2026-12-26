@@ -80,11 +80,19 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     runMigrations(sqlite);
     const calls: Array<{ messages: { content: string }[]; max_tokens: number }> = [];
     const decisions: typeof calls = [];
+    const reviews: typeof calls = [];
+    const quantity = (count: number) => ({ quantity: 'explicit_candidates', count, currentUserConfirmed: true });
+    let reviewed = 4;
+    let reviewFrames: string | undefined;
     let action: object | undefined;
     let output = '';
     const service = createAiService({ sqlite, orm: createOrm(sqlite), secret: 'unit', fetchFn: async (_, init) => {
       const payload = JSON.parse(String(init.body));
       if (!payload.stream) return Response.json({ choices: [{ message: { content: body([2]) } }] });
+      if (payload.messages[0].content.startsWith('RINOVA_VERIFY_V1')) {
+        reviews.push(payload);
+        return new Response(reviewFrames ?? text(JSON.stringify(quantity(reviewed))) + end);
+      }
       if (payload.messages[0].content.startsWith('RINOVA_ACTION_V1')) {
         decisions.push(payload);
         return new Response(action ? text(JSON.stringify(action)) + end : output);
@@ -117,7 +125,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       [prompt, false], ['生成24像素的太阳图标', false], ['生成三种配色的太阳', false],
       ['生成五枚太阳', true], ['生成十二枚太阳', true], ['生成三种配色的五枚太阳', true],
     ] as const) {
-      action = overLimit ? { action: 'generate', count: 5 } : { action: 'ask_count' };
+      action = overLimit ? { action: 'generate', ...quantity(5) } : { action: 'ask_count' };
       const { events, session } = await send(request);
       expect(decisions.at(-1)!.messages.at(-1)!.content).toContain(request);
       expect(events).toContainEqual({ type: 'decision', decision: {
@@ -138,7 +146,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(partial.session.error?.message).toBe('output_limit');
     expect(JSON.stringify(partial.session.lastMessage)).toContain('一段公开正文');
     output = text(body([2, 3]).slice(0, -2) + ',{"name":"断') + frame({ choices: [{ finish_reason: 'length' }] });
-    action = { action: 'generate', count: 4 };
+    action = { action: 'generate', ...quantity(4) };
     const first = await send(prompt, { answer: '做四枚' });
     expect(decisions.at(-1)!.messages.at(-1)!.content).toContain('做四枚');
     expect(first.session.error?.message).toBe('output_limit');
@@ -156,11 +164,17 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(new Set(retained).size).toBe(4);
     expect(decisions).toHaveLength(9);
+    expect(reviews).toHaveLength(1);
     expect(calls).toHaveLength(3);
     const colorPrompt = '帮我生成三种配色的四枚太阳图标';
     output = text(body([2, 3, 4, 5])) + end;
-    const colors = await send(colorPrompt);
+    const colors = await send(colorPrompt, { debug: true });
+    const details = colors.events.flatMap(e => e.type === 'debug' ? [e.step] : []);
+    expect(details.filter(d => d.phase === 'request').map(d => d.task)).toEqual(['chat', 'verify', 'generate']);
+    expect(details.at(-1)).toMatchObject({ modelCalls: 3, generationCalls: 1, accepted: 4, requested: 4 });
+    expect(JSON.stringify(colors.session.lastMessage)).not.toContain('generationCalls');
     expect(decisions).toHaveLength(10);
+    expect(reviews).toHaveLength(2);
     expect(calls).toHaveLength(4);
     expect(colors.events.filter(e => e.type === 'started')).toEqual([
       { type: 'started', target: 0 }, { type: 'started', target: 4 },
@@ -195,6 +209,8 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       { role: 'user', content: '就亮灯的小屋吧，暖色的。可我有点担心它看上去像首页，你会怎么区分？' },
       { role: 'assistant', content: '推荐圆润小屋、亮窗、右下角对勾。要按这个方向生成吗？' },
     ];
+    const encodedHistory = history.map(m => m.role === 'assistant'
+      ? { ...m, content: JSON.stringify({ action: 'reply', reply: m.content }) } : m);
     const approved = '好，就按你推荐的画吧，别加文字。';
     const before = calls.length;
     action = { action: 'ask_count' };
@@ -204,10 +220,11 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     } });
     expect(calls).toHaveLength(before);
     output = text(body([4])) + end;
-    action = { action: 'generate', count: 1 };
+    action = { action: 'generate', ...quantity(1) };
+    reviewed = 1;
     const house = await send(approved, { answer: '一枚就好。' }, 'chat', history);
     expect(calls).toHaveLength(before + 1);
-    expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
+    expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(encodedHistory);
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain(approved);
     expect(calls.at(-1)!.messages.at(-1)!.content).toContain('本次只生成 1 枚');
     expect(house.events.filter(e => e.type === 'candidate')).toHaveLength(1);
@@ -215,15 +232,15 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     const abbreviated = '按推荐画，不加文字。';
     const options = { type: 'decision', decision: { kind: 'count', options: ['1 枚', '2 枚', '3 枚', '4 枚'] } };
     for (const params of [{}, { answer: '2 到 3 枚' }, { answer: '５枚' }, { answer: '0 枚' }]) {
-      action = params.answer === '0 枚' ? { action: 'generate', count: 0 } :
-        params.answer === '５枚' ? { action: 'generate', count: 5 } : { action: 'ask_count' };
+      action = params.answer === '0 枚' ? { action: 'generate', ...quantity(0) } :
+        params.answer === '５枚' ? { action: 'generate', ...quantity(5) } : { action: 'ask_count' };
       const waiting = await send(abbreviated, params, 'chat', history);
       expect(waiting.events).toContainEqual(options);
       if (params.answer === '0 枚') expect(JSON.stringify(waiting.session.lastMessage)).toContain('请选 1–4 枚');
     }
     expect(calls).toHaveLength(before + 1);
     for (const answer of ['1 枚', '一枚就好。']) {
-      action = { action: 'generate', count: 1 };
+      action = { action: 'generate', ...quantity(1) };
       const n = decisions.length;
       const clicked = answer === '1 枚';
       const confirmed = await send(abbreviated, clicked ? { command: 'choose-count', count: 1 } : { answer },
@@ -231,7 +248,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
       expect(decisions.length - n).toBe(clicked ? 0 : 1);
       expect(confirmed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
       expect(calls.at(-1)!.messages.at(-1)!.content).toContain(abbreviated);
-      expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(history);
+      expect(calls.at(-1)!.messages.slice(-5, -1)).toEqual(encodedHistory);
     }
     expect(calls).toHaveLength(before + 3);
     action = { action: 'ask_count' };
@@ -240,7 +257,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     action = { action: 'reply', reply: '你好！' };
     expect((await send('你好', {}, 'chat', history)).events).not.toContainEqual(options);
     output = text(body([4])) + end;
-    action = { action: 'generate', count: 1 };
+    action = { action: 'generate', ...quantity(1) };
     const resumed = await send('就这样', { answer: '一枚就好。' }, 'chat', history);
     expect(resumed.events.filter(e => e.type === 'candidate')).toHaveLength(1);
 
@@ -269,7 +286,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     }
     expect(calls).toHaveLength(beforeMedia);
     expect(decisions.length - beforeDecisions).toBe(6);
-    action = { action: 'generate', count: 1 };
+    action = { action: 'generate', ...quantity(1) };
     const websiteIcon = await send('生成一枚网页图标', {}, 'chat', siteHistory);
     expect(websiteIcon.events.filter(e => e.type === 'candidate')).toHaveLength(1);
     output = text(JSON.stringify({ action: 'edit', svg: icon(5).svg, summary: '半径放大' })) + end;
@@ -278,6 +295,25 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     expect(retryEdit.events.filter(e => e.type === 'proposal')).toHaveLength(1);
     expect(calls).toHaveLength(beforeMedia + 1);
     expect(decisions.length - beforeDecisions).toBe(8);
+
+    // 即使首次误把画面主体当成枚数，独立复核不一致或未完成也不能建立补缺目标。
+    action = { action: 'generate', ...quantity(2) };
+    const countBeforeReview = calls.length;
+    for (const [frames, error] of [
+      [text(JSON.stringify({ quantity: 'subjects', currentUserConfirmed: false, count: null })) + end, undefined],
+      [text('PRIVATE') + end, 'format'],
+      [text(JSON.stringify(quantity(2))) + frame({ choices: [{ finish_reason: 'length' }] }), 'output_limit'],
+    ] as const) {
+      reviewFrames = frames;
+      const result = await send('画两架飞机在一起', { debug: true });
+      expect(result.session.error?.message).toBe(error);
+      expect(result.events.filter(e => e.type === 'started')).toEqual([{ type: 'started', target: 0 }]);
+      expect(result.events.some(e => e.type === 'decision' && e.decision.kind === 'count')).toBe(!error);
+      const steps = result.events.flatMap(e => e.type === 'debug' ? [e.step] : []);
+      expect(steps.at(-1)).toMatchObject({ task: 'verify', modelCalls: 2, generationCalls: 0, requested: 0 });
+      expect(JSON.stringify(result.events)).not.toContain('PRIVATE');
+    }
+    expect(calls).toHaveLength(countBeforeReview);
   } finally {
     sqlite.close();
     await app.close();

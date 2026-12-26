@@ -229,6 +229,7 @@ onBeforeUnmount(() => {
       </button>
       <slot name="actions" />
     </div>
+    <slot name="diagnostics" />
     <div
       ref="flow" class="flow" tabindex="0" aria-label="对话历史"
       @wheel.passive="scroll.interact" @touchmove.passive="scroll.interact"

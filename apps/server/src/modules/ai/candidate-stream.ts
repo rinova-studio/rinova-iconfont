@@ -1,3 +1,5 @@
+import type { GenerationMetrics } from '../../diagnostics.js';
+import { formatFailure } from './output-format.js';
 import type { AiGenerationEvent } from '@rinova/shared';
 import { AiStreamInterrupted } from './provider.js';
 import {
@@ -10,6 +12,7 @@ export function candidateStream(
   count: number,
   emit: (event: AiGenerationEvent) => void,
   accept: (raw: RawAiCandidate) => boolean | void,
+  metrics?: GenerationMetrics,
 ) {
   let text = '';
   let depth = 0;
@@ -59,7 +62,7 @@ export function candidateStream(
       emit({ type: 'activity' });
     }
     if (!delta) return;
-    if (text.length + delta.length > 524288) throw new AiStreamInterrupted('format');
+    if (text.length + delta.length > 524288) formatFailure(metrics, 'size');
     const start = text.length;
     text += delta;
     // 只在外层数组内的对象闭合时尝试解析完整前缀。字符串中的大括号和转义引号不参与计数。
@@ -117,7 +120,7 @@ export function candidateStream(
 
   function finish() {
     // 回复只能来自正常结束、完整解析的一轮，不能直接向下游转发上游字符串前缀。
-    turn = parseAiTurnFromModelOutput(text);
+    turn = parseAiTurnFromModelOutput(text, metrics);
     if (!turn) throw new AiStreamInterrupted('format');
     publish(turn);
     return delivered;

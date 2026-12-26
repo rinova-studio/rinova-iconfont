@@ -14,6 +14,7 @@ let output = '';
 let stop = 'end_turn';
 let ended = true;
 let lastPrompt = '';
+let lastMessages: { role: string; content: string }[] = [];
 
 beforeAll(async () => {
   runMigrations(sqlite);
@@ -21,6 +22,7 @@ beforeAll(async () => {
     sqlite, orm: createOrm(sqlite), secret: 'unit',
     fetchFn: async (_, init) => {
       const { stream, system, messages } = JSON.parse(String(init.body));
+      lastMessages = messages;
       lastPrompt = system + messages.at(-1).content;
       if (!stream) return Response.json({ content: [{ type: 'text', text: output }], stop_reason: stop });
       return new Response(
@@ -161,4 +163,84 @@ it('结构化公开正文持续分片，Markdown 和跨帧密钥只下发脱敏�
   expect(parts.length).toBeGreaterThan(1);
   expect(parts.map(part => part.delta).join('')).toBe(reply.replace('mock-secret-key', '[已隐藏密钥]'));
   expect(result.body).not.toContain('mock-sec');
+});
+
+async function inspectTurn(text: string, extra: object = {}, debug = true, reason = 'end_turn') {
+  output = text;
+  stop = reason;
+  ended = true;
+  const res = await app.inject({
+    method: 'POST', url: '/api/ai/chat', headers: { accept: 'text/event-stream' },
+    payload: { prompt: '业界有哪些方案》', debug, reasoningEffort: 'high', ...extra },
+  });
+  const parts = res.body.trim().split('\n\n').slice(0, -1).map(row => JSON.parse(row.slice(6)));
+  return {
+    parts, steps: parts.filter(p => p.data?.type === 'debug').map(p => p.data.step),
+    reply: parts.filter(p => p.type === 'text-delta').map(p => p.delta).join(''),
+  };
+}
+
+it.each(['业界有哪些方案》', '业界有哪些方案？'])('QA07-08 对话历史封装，首行标记后保留 Markdown 正文 %s', async prompt => {
+  const messages = [
+    { role: 'user', content: '聊聊配色建议' },
+    { role: 'assistant', content: '**对比度**\n- 蓝黄\n- 黑白\n需要小稿吗？请告诉我枚数。' },
+  ];
+  const markdown = '**配色系统**\n\n- "品牌色" 与中性色\n- 语义色\n\n保持层次。';
+  const { steps, reply, parts } = await inspectTurn('{"action":"reply","format":"markdown"}\n' + markdown,
+    { messages, prompt });
+  expect(reply).toBe(markdown);
+  expect(parts.at(-1).messageMetadata.mode).toBe('reply');
+  expect(JSON.parse(lastMessages[1]!.content)).toEqual({ action: 'reply', reply: messages[1]!.content });
+  expect(lastMessages.at(-1)!.content).toContain(prompt);
+  expect(steps.map(s => s.phase)).toEqual(['request', 'headers', 'first_text', 'parse', 'decision', 'result']);
+  expect(steps.at(-1)).toMatchObject({ action: 'reply', encoding: 'markdown', stop: 'end_turn',
+    outputTokens: 90, modelCalls: 1, generationCalls: 0, upstreamStatus: 200 });
+  expect(JSON.stringify(steps)).not.toMatch(/配色|对比度|业界|品牌色|mock-secret-key/);
+});
+
+it.each([
+  ['未标记正文 PRIVATE', 'not_object', 'root'],
+  ['{"action":"reply","reply":"PRIVATE",}', 'json_syntax', 'root'],
+  ['{"action":"reply","reply":"PRIVATE","reply":"替换"}', 'duplicate_key', 'reply'],
+  ['{"action":"reply","reply":"ok","PRIVATE":"PRIVATE"}', 'schema', 'root'],
+  ['{"action":"reply","reply":"ok","options":["a","PRIVATE!"]}', 'options', 'options'],
+  ['{"action":"reply","reply":"PRIVATE<svg/>"}', 'unsafe_text', 'reply'],
+  ['{"action":"edit","svg":"PRIVATE"}', 'scope', 'action'],
+  ['{"action":"reply","format":"markdown"}\n<think>PRIVATE</think>', 'unsafe_text', 'reply'],
+])('动作解析失败在错误终帧前提供脱敏字段位置 %#', async (raw, issue, field) => {
+  const { steps, parts } = await inspectTurn(raw);
+  expect(steps.at(-1)).toMatchObject({ phase: 'result', issue, field, generationCalls: 0, stop: 'end_turn' });
+  expect(parts.at(-1)).toMatchObject({ type: 'error', errorText: 'format' });
+  expect(JSON.stringify(parts)).not.toMatch(/PRIVATE|mock-secret-key|业界/);
+});
+
+it('完整外层 JSON 围栏兼容聊天、生成及补缺，闭合不全和截断不冒充成功', async () => {
+  const fence = String.fromCharCode(96).repeat(3);
+  const wrap = (value: object) => '\uFEFF' + fence + 'json\n' + JSON.stringify(value) + '\n' + fence;
+  const chat = await inspectTurn(wrap({ action: 'reply', reply: '安全讨论' }), {}, false);
+  expect(chat.steps).toEqual([]);
+  expect(chat.reply).toBe('安全讨论');
+  for (const command of [{ command: 'choose-count' }, { command: 'recover', retained: [] }]) {
+    const input = { ...command, count: 1 };
+    const raw = wrap({ action: 'generate', candidates: [{ name: '圆形', svg }] });
+    const ok = await inspectTurn(raw, input);
+    expect(ok.parts.at(-1).messageMetadata.mode).toBe('generate');
+    expect(ok.steps.at(-1)).toMatchObject({ generationCalls: 1, accepted: 1, encoding: 'fenced_json' });
+    const broken = await inspectTurn(raw.slice(0, -2), input);
+    expect(broken.steps.at(-1)).toMatchObject({ issue: 'unclosed_fence', accepted: 0 });
+    expect(broken.parts.at(-1).errorText).toBe('format');
+  }
+  const cut = await inspectTurn(wrap({ action: 'reply', reply: '公开正文' }), {}, true, 'max_tokens');
+  expect(cut.steps.at(-1).stop).toBe('max_tokens');
+  expect(cut.parts.at(-1).errorText).toBe('output_limit');
+});
+
+it('候选字段错误、危险 SVG 与截断分开记录，不能携带原始值', async () => {
+  const input = { command: 'choose-count', count: 1 };
+  const wrong = await inspectTurn('{"candidates":"PRIVATE"}', input);
+  expect(wrong.steps.at(-1)).toMatchObject({ issue: 'candidate_shape', field: 'candidates', generationCalls: 1 });
+  const bad = await inspectTurn(JSON.stringify({ candidates: [{ name: 'PRIVATE', svg: '<svg><script>PRIVATE</script></svg>' }] }), input);
+  expect(bad.steps.at(-1)).toMatchObject({ issue: 'svg_check', field: 'svg', index: 0, rejected: 1, accepted: 0 });
+  expect(bad.parts.at(-1).errorText).toBe('invalid');
+  expect(JSON.stringify([wrong.steps, bad.steps])).not.toMatch(/PRIVATE|<script/);
 });

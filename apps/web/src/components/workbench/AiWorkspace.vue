@@ -7,6 +7,7 @@ import {
   type SlugHistoryInfo,
 } from '@rinova/shared';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import AiDebugPanel from './AiDebugPanel.vue';
 import { useRouter } from 'vue-router';
 import { availableSlug, exitCandidateMulti, pickCandidate } from './ai-selection';
 import { ApiError } from '../../api/client';
@@ -162,6 +163,7 @@ const {
   choose,
   setEffort,
   submit,
+  debug, logs, clearLogs,
   pending: pendingRequest, decision, clearQuestion, recovery, progress, phase, resetTurn,
   stop,
   cancel,
@@ -296,6 +298,7 @@ const referenceOptions = computed(() => [
   ...props.icons.map((i) => ({ value: i.id, label: (i.displayName || i.slug) + ' · ' + i.slug })),
 ]);
 function initialize() {
+  debug.value = false;
   resetTurn();
   failedPrompt.value = '';
   recovering.value = false;
@@ -545,6 +548,7 @@ function restore(id: number) {
   showCanvas();
 }
 function returnToBatch() {
+  clearLogs();
   resetTurn();
   progress.value = savedBatch?.progress ?? '';
   recovery.value = savedBatch?.recovery;
@@ -554,6 +558,7 @@ function returnToBatch() {
 function newBatch() {
   if (running.value || frozen.value || drag.value) return;
   if (!previous.value) {
+    clearLogs();
     savedBatch = { recovery: recovery.value, progress: progress.value };
     resetTurn();
     retainedConcept.value = concept.value;
@@ -1204,7 +1209,12 @@ async function save(action: 'save' | 'copy') {
       @compare="compare"
       @restore="restore"
     >
+      <template #diagnostics>
+        <AiDebugPanel v-if="debug" :logs="logs" />
+      </template>
       <template #actions>
+        <button type="button" class="debug-toggle" :aria-pressed="debug"
+          :title="debug ? '关闭并清空当前诊断' : '从下次请求开始记录脱敏诊断'" @click="debug = !debug">Debug</button>
         <button
           v-if="!editing && active"
           class="minor"

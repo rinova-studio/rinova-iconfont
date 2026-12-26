@@ -33,12 +33,20 @@ export function replacementQuestion(count: number): { reply: string; decision: A
 // 动作只描述本轮模型输出，平台操作、替换授权与补缺不属于模型协议。
 const reply = z.string().trim().min(1).max(524288);
 const discussion = { reply, options: labels.optional() };
+
+export const aiQuantitySchema = z.enum(['explicit_candidates', 'subjects', 'dimensions', 'colors',
+  'history', 'recommendation', 'default', 'ambiguous', 'conflict', 'unspecified', 'other']);
+export const aiCountReviewSchema = z.object({
+  quantity: aiQuantitySchema,
+  count: z.number().finite().nullable(),
+  currentUserConfirmed: z.boolean(),
+}).strict();
 export const aiActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('reply'), ...discussion }).strict(),
   z.object({ action: z.literal('clarify'), ...discussion }).strict(),
   z.object({ action: z.literal('unsupported'), reply: reply.optional() }).strict(),
-  z.object({ action: z.literal('ask_count'), reply: reply.optional() }).strict(),
-  z.object({ action: z.literal('generate'), count: z.number().finite().nullish() }).strict(),
+  z.object({ action: z.literal('ask_count'), quantity: aiQuantitySchema.optional(), reply: reply.optional() }).strict(),
+  aiCountReviewSchema.partial().extend({ action: z.literal('generate') }).strict(),
   z.object({ action: z.literal('edit'), svg: z.string().trim().min(1).max(65536),
     reply: reply.optional(), summary: reply.optional() }).strict(),
 ]);

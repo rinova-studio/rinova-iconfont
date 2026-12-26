@@ -585,13 +585,18 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
       req.metrics.modelCalls = (req.metrics.modelCalls ?? 0) + 1;
       if (req.task === 'generate') req.metrics.generationCalls = (req.metrics.generationCalls ?? 0) + 1;
     }
+    req.metrics?.report?.('request');
     const response = await fetchFn(url, {
       redirect: 'error', method: 'POST', headers, body: JSON.stringify(body), signal: options.abortSignal,
     }).catch(() => {
       options.abortSignal?.throwIfAborted();
+      if (req.metrics) req.metrics.issue = 'network';
       throw new AiStreamInterrupted();
     });
-    if (req.metrics) req.metrics.upstreamStatus = response.status;
+    if (req.metrics) {
+      req.metrics.upstreamStatus = response.status;
+      req.metrics.report?.('headers');
+    }
     if (!response.ok) providerFailure(req, await response.text().catch(() => ''), response.status);
     return response;
   }
@@ -629,6 +634,12 @@ function channel(req: AiCompletionRequest, fetchFn: AiFetchFn): LanguageModelV3 
 }
 
 function coreOptions(req: AiCompletionRequest, fetchFn: AiFetchFn) {
+  if (req.metrics?.modelCalls) {
+    // 每段预算、结束原因及用量独立，保留整轮调用与候选计数。
+    Object.assign(req.metrics, { stop: undefined, upstreamStatus: undefined, inputTokens: undefined,
+      outputTokens: undefined, reasoningTokens: undefined, firstTextMs: undefined, encoding: undefined,
+      action: undefined, count: undefined, quantity: undefined });
+  }
   const budget = planBudget(req);
   if (budget.failure) throw new AiStreamInterrupted(budget.failure);
   return {
@@ -665,7 +676,10 @@ export async function streamAiProvider(
       case 'start-step': onConnected(); break;
       case 'reasoning-delta': onReasoning?.(part.text); break;
       case 'text-delta':
-        if (req.metrics) req.metrics.firstTextMs ??= Math.round(performance.now() - start);
+        if (req.metrics && req.metrics.firstTextMs === undefined) {
+          req.metrics.firstTextMs = Math.round(performance.now() - start);
+          req.metrics.report?.('first_text');
+        }
         onDelta(part.text);
         break;
       case 'error': throw part.error;

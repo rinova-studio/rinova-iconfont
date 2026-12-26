@@ -3,6 +3,7 @@ import type {
   AiChatMessage,
   AiChoice,
   AiDecision,
+  AiDebugStep,
   AiGenerationError,
   AiGenerationEvent,
   AiRegionSelection,
@@ -38,12 +39,33 @@ export type AiRequest =
       svg: string;
       messages?: AiChatMessage[];
     };
+export interface AiRequestLog {
+  sequence: number;
+  time: string;
+  id: string;
+  model: string;
+  effort: string;
+  source: 'chat' | 'edit-icon' | 'edit-region' | 'recover' | 'choose-count' | 'replace';
+  outcome: Outcome | 'pending';
+  elapsedMs: number;
+  http: number;
+  steps: AiDebugStep[];
+}
+
 export function useAiRequest(
   receive: (event: AiGenerationEvent) => void,
   propose: (svg: string, summary: string) => void,
   onReply?: (reply: string, reasoning?: string) => void,
 ) {
   const auth = useAuthStore();
+  const debug = ref(false);
+  const logs = ref<AiRequestLog[]>([]);
+  let sequence = 0;
+  function clearLogs() {
+    logs.value = [];
+    sequence = 0;
+  }
+  watch(debug, clearLogs, { flush: 'sync' });
   const status = ref<AiStatusResponse>();
   const models = computed(() => status.value?.models ?? []);
   const key = ref('');
@@ -178,6 +200,23 @@ export function useAiRequest(
     pending.value = input.kind;
     phase.value = '正在检查服务状态';
     const trace = beginTrace();
+    let log: AiRequestLog | undefined;
+    if (debug.value) {
+      logs.value.unshift({
+        sequence: ++sequence, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+        id: trace.requestId, model: previous.model, effort: validEffort(effort.value) ?? 'default',
+        source: input.kind === 'patch' ? (input.selection ? 'edit-region' : 'edit-icon') : input.command ?? 'chat',
+        outcome: 'pending', elapsedMs: 0, http: 0, steps: [],
+      });
+      logs.value.splice(30);
+      log = logs.value[0];
+      signal.addEventListener('abort', () => finishLog('cancelled'), { once: true });
+    }
+    function finishLog(result: Outcome) {
+      if (!log || log.outcome !== 'pending') return;
+      Object.assign(log, { id: trace.requestId, http: trace.status, outcome: result,
+        elapsedMs: Math.round(performance.now() - started) });
+    }
     const stage = input.kind === 'patch' ? 'ai.edit' : 'ai.generate';
     const counts = { accepted: 0, rejected: 0 };
     let outcome: Outcome = 'interrupted';
@@ -207,6 +246,14 @@ export function useAiRequest(
         : input.command ? '/api/ai/generate' : '/api/ai/chat';
       const session = createAiChat(path, messages ?? [], trace, event => {
         if (active !== token) return;
+        if (event.type === 'debug') {
+          if (log && logs.value.includes(log) && log.steps.length < 32) {
+            log.id = trace.requestId;
+            log.http = trace.status;
+            log.steps.push(event.step);
+          }
+          return;
+        }
         switch (event.type) {
           case 'started':
             if (target || options || (event.target && (request.kind !== 'create' || request.chatOnly || request.replacePending ||
@@ -242,7 +289,7 @@ export function useAiRequest(
         receive(event);
       });
       const sending = session.sendMessage({ role: 'user', parts: [{ type: 'text', text: prompt }] }, {
-        body: { ...body, modelKey: previous.key,
+        body: { ...body, ...(log && logs.value.includes(log) ? { debug: true } : {}), modelKey: previous.key,
           ...(reasoningEffort ? { reasoningEffort } : {}) },
       });
       chat.value = session;
@@ -267,7 +314,10 @@ export function useAiRequest(
       if (active !== token) return;
       const code = e instanceof Error && Object.hasOwn(generationErrors, e.message)
         ? e.message as AiGenerationError : 'interrupted';
-      outcome = e instanceof ApiError ? failureKind(e, signal) : code;
+      const reason = e instanceof ApiError && e.details && typeof e.details === 'object' &&
+        'reason' in e.details ? e.details.reason : undefined;
+      outcome = typeof reason === 'string' && Object.hasOwn(generationErrors, reason)
+        ? reason as AiGenerationError : e instanceof ApiError ? failureKind(e, signal) : code;
       error.value = e instanceof ApiError || !chat.value ? formatErrorMessage(e)
         : code === 'invalid' && input.kind === 'patch' ? '没有收到通过校验的完整修改，请调整描述后重试。'
         : code === 'incomplete' && target && !retained.length ? '本轮尚未收到有效候选，可重试补齐。'
@@ -282,16 +332,19 @@ export function useAiRequest(
         } catch { /* 保留原始提示 */ }
       }
     } finally {
+      finishLog(signal.aborted ? 'cancelled' : outcome);
       record(stage, signal.aborted ? 'cancelled' : outcome, trace, counts);
       if (active === token) finish();
     }
   }
   watch(account, () => {
+    debug.value = false;
     stop();
     resetTurn();
     choose(status.value?.defaultKey ?? '');
-  });
+  }, { flush: 'sync' });
   function cancel() {
+    debug.value = false;
     refresh?.abort();
     refresh = undefined;
     loading.value = false;
@@ -301,7 +354,7 @@ export function useAiRequest(
 
   onScopeDispose(cancel);
   return {
-    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn,
+    chat, pending, decision, clearQuestion, recovery, progress, phase, resetTurn, debug, logs, clearLogs,
     status,
     models,
     model,

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { effectScope } from 'vue';
 import type { AiChoice } from '@rinova/shared';
+import { useAuthStore } from '@src/web/stores/auth';
 import { aiApi } from '@src/web/api/ai';
 import { useAiRequest } from '@src/web/components/workbench/use-ai-request';
 
@@ -320,4 +321,80 @@ it.each([create, input])('能力说明和判断失败都不产生补缺或编辑
   expect(r.propose).not.toHaveBeenCalled();
   expect(r.recovery.value).toBeUndefined();
   expect(r.progress.value).toBe('');
+});
+
+const debugStep = (extra: object = {}) => data({ type: 'debug', step: {
+  phase: 'result', at: 2739, protocol: 'anthropic', task: 'chat', modelCalls: 1, generationCalls: 0,
+  requested: 0, accepted: 0, rejected: 0, frames: 474, stop: 'end_turn', outputTokens: 466, ...extra,
+} });
+
+it('Debug 默认关闭，开启后可分别查看错误终帧和成功请求，绝不保留正文或输入', async () => {
+  const r = await setup();
+  r.fetch.mockResolvedValueOnce(stream(started(0), ...reply('PRIVATE'), done('reply')))
+    .mockResolvedValueOnce(stream(started(0), debugStep({ issue: 'json_syntax', position: 5 }), fail('format')))
+    .mockResolvedValueOnce(stream(started(0), debugStep(), ...reply('PRIVATE'), done('reply')));
+  await r.submit(create);
+  expect(r.body(0)).not.toHaveProperty('debug');
+  expect(r.logs.value).toEqual([]);
+  r.debug.value = true;
+  await r.submit({ ...create, prompt: '业界有哪些方案》' });
+  expect(r.error.value).toContain('格式');
+  expect(r.body(1).debug).toBe(true);
+  expect(r.logs.value[0]).toMatchObject({ sequence: 1, model: 'model', outcome: 'format', http: 200,
+    steps: [{ issue: 'json_syntax', position: 5, outputTokens: 466, stop: 'end_turn' }] });
+  await r.submit({ ...create, prompt: '业界有哪些方案？' });
+  expect(r.logs.value.map(row => row.outcome)).toEqual(['success', 'format']);
+  expect(JSON.stringify(r.logs.value)).not.toMatch(/PRIVATE|业界|太阳图标/);
+  expect(r.receive.mock.calls.some(([e]) => e.type === 'debug')).toBe(false);
+  r.debug.value = false;
+  expect(r.logs.value).toEqual([]);
+});
+
+it('网络失败和服务端预算拒绝保留分类，重新登录、关闭和新批次均清除', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  r.fetch.mockRejectedValueOnce(new Error('PRIVATE')).mockResolvedValueOnce(Response.json({
+    error: { code: 'AI_PROVIDER_ERROR', message: 'PRIVATE', details: { reason: 'output_limit', raw: 'PRIVATE' } },
+  }, { status: 502 })).mockResolvedValueOnce(stream(started(0), debugStep(), fail('invalid')));
+  await r.submit(input);
+  await r.submit(create);
+  expect(r.logs.value.map(row => row.outcome)).toEqual(['output_limit', 'network']);
+  expect(JSON.stringify(r.logs.value)).not.toContain('PRIVATE');
+  r.clearLogs();
+  expect(r.logs.value).toHaveLength(0);
+  await r.submit(create);
+  expect(r.logs.value[0]?.outcome).toBe('invalid');
+  const auth = useAuthStore();
+  auth.user = { id: 'different' } as NonNullable<typeof auth.user>;
+  expect(r.logs.value).toEqual([]);
+  expect(r.debug.value).toBe(false);
+  r.debug.value = true;
+  r.cancel();
+  expect(r.debug.value).toBe(false);
+});
+
+it('诊断不接受自定义明文字段，不保留上游报错对象', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  r.fetch.mockResolvedValueOnce(stream(started(0), debugStep({ raw: 'PRIVATE', field: 'PRIVATE' }), fail('format')));
+  await r.submit(create);
+  expect(r.logs.value[0]?.steps).toEqual([]);
+  expect(JSON.stringify(r.logs.value)).not.toContain('PRIVATE');
+  expect(r.recovery.value).toBeUndefined();
+});
+
+it('停止时保留本次状态，迟到诊断不能进入关闭后重开的面板', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  let late!: (response: Response) => void;
+  r.fetch.mockImplementationOnce(() => new Promise(resolve => { late = resolve; }));
+  const task = r.submit(create);
+  await vi.waitFor(() => expect(r.fetch).toHaveBeenCalledOnce());
+  r.stop();
+  expect(r.logs.value[0]?.outcome).toBe('cancelled');
+  r.debug.value = false;
+  r.debug.value = true;
+  late(stream(started(0), debugStep(), fail('format')));
+  await task;
+  expect(r.logs.value).toEqual([]);
 });

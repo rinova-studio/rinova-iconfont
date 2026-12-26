@@ -261,6 +261,7 @@ export const aiChatMessageSchema = z.object({
 export type AiChatMessage = z.infer<typeof aiChatMessageSchema>;
 
 export const aiGenerateSchema = z.object({
+  debug: z.boolean().optional(),
   modelKey: z.string().min(1).optional(),
   reasoningEffort: reasoningEffortSchema.optional(),
   prompt: z
@@ -323,6 +324,7 @@ export const aiRegionSelectionSchema = z
 export type AiRegionSelection = z.infer<typeof aiRegionSelectionSchema>;
 
 export const aiEditRegionSchema = z.object({
+  debug: z.boolean().optional(),
   chatOnly: z.boolean().optional(),
   modelKey: z.string().min(1).optional(),
   reasoningEffort: reasoningEffortSchema.optional(),

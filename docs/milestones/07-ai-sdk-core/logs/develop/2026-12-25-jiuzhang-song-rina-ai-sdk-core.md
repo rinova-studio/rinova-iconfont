@@ -61,3 +61,13 @@
 - 自检结果为 `pnpm test` 增量 17 文件 353 项通过。范围含上述测试及 Web 的 api/ai、utils/svg、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView、ProjectWorkbenchView。覆盖照片、网页、换题再创作、讨论和编辑、越权或截断动作、数量与预算、正文分片脱敏、点击和文字、延迟响应、替换、补缺、版本接受与恢复。模拟渠道验证协议与执行边界，真实语义判断仍需复验。
 - `pnpm typecheck`、`pnpm build` 通过。沿用 Fastify 弃用和 Vite 主包体积提示（1387.62 kB，gzip 480.42 kB）。未执行 E2E、真实模型或手机实测。未操作 Edge 原作品，保留测试报告、用例、测试日志及其余无关改动，未推送。
 - 待验证｜结构化动作与第五轮三项开发自检通过｜旧用例 03、QA07-01、QA07-02 统计所有上游请求，与文字需模型判断冲突，未修改验收标准｜测试角色协调计数口径后复验，分别记录模型总调用和候选请求，核实真实渠道、否定与追问、换题、版本保护和恢复。
+
+## 2026-12-26 09:39 第六轮数量复核、格式兼容和 Debug
+
+- 开发 Rina，master，07-ai-sdk-core。跳过 产品 / 设计，Jove 已确定模型负责语义判断、服务端严校验和工作台可选诊断。核对第六轮报告和专项矩阵，QA07-03 回归 1/2，QA07-08 首次 0/2，QA07-05 至 07 本轮样本通过。未改测试计数、验收标准或测试角色文档。
+- QA07-08 的 17/55 含重试。09:09:58 那轮脱敏事件为 HTTP 200、end_turn、输出 466 token、parse 阶段 format、1 次模型判断和 0 次生成，旧记录不足以确定错误分支。未读取凭据、重放请求或留存原文。服务端 `src/modules/ai/{service,model-action,public-reply,output-format,candidate-stream,validator}.ts` 对历史助手正文统一封装，兼容明确首行后的 Markdown 与完整 JSON 围栏。拒绝未声明正文、重复键、非法结构和越权动作，保留候选逐枚校验与中断恢复。
+- QA07-03 原先把模型给出的目标数直接用于生成。共享包 `src/{ai-intent,ai-debug,ai-stream,ai,index}.ts` 定义语义分类、确认、复核和脱敏诊断契约。撤除中间方案中按数字或原文匹配确认枚数的逻辑。首次结合上下文判断，拟生成且数量合法时使用相同模型、渠道及档位，仅提供最新输入和答数状态复核。两个结果均确认相同候选数才继续。缺数、歧义、冲突或主体数等先问 1–4 枚，格式或传输错误停止。显式事件沿用类型化参数，替换与入稿仍需用户操作。
+- 服务端 `src/diagnostics.ts` 和 `src/modules/ai/{budget,provider,routes}.ts` 逐次计算预算与用量，区分模型调用和候选请求。仅当前已授权流按需附带瞬时阶段、停止原因、类别、白名单字段与位置。Web 的 `src/api/ai.ts` 和 `src/components/workbench/{use-ai-request.ts,AiWorkspace.vue,AiConversation.vue,AiDebugPanel.vue,ai-workspace.css}` 提供默认关闭的 Debug 与按请求查看，最近 30 条留在内存，关闭、换账号、切换批次或退出清除。同步 `docs/{接口契约,架构设计}.md`、本期开发任务并核对链接。
+- 增量单测修改 `test/unit/apps/server/modules/ai/{ai,chat,model-action,sdk}.test.ts` 与 `test/unit/apps/web/components/workbench/use-ai-request.test.ts`。自检发现 SDK 回调可能把未授权字段传给面板，已在回调显式校验，回归通过。模拟 Anthropic 的正常结束、配色追问两个标点版本、公开正文、围栏、非法动作和候选，模拟 SDK 跨端复核不一致、格式失败、截断、补缺和 Debug 隔离。数量样本包括画一架飞机、两架同框、两枚各有三架、24px、三色四枚、推荐和默认、中文与英文自然数量。
+- 自检结果为 `pnpm test` 增量 17 文件 390 项通过，含服务端 AI 模块、共享 ai-intent、Web api/ai、utils/svg、use-ai-request、ai-canvas、AiConversation、ai-selection、ai-markdown、icon-rename、HomeGalleryView 和 ProjectWorkbenchView。`pnpm typecheck` 与 `pnpm build` 通过，保留 Fastify 弃用和 Vite 主包体积提示（1395.16 kB，gzip 483.49 kB）。未执行正式 E2E、真实模型或真机操作，未动 Edge 作品，未推送。
+- 待验证｜第六轮开发自检通过，模拟输出只验证协议和执行边界｜同一模型可能两次误判一致，复核增加延迟和用量，旧日志无法确认全部失败同因｜测试角色按开发任务复验原配色、夜航、数量边界、生成与补缺，检查 Debug 和跨会话隔离。分别记录判断与生成，文字确认通常总计 3 次模型调用、1 次候选请求，保留旧上游计数口径待协调。

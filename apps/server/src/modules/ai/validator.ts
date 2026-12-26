@@ -1,3 +1,5 @@
+import type { GenerationMetrics } from '../../diagnostics.js';
+import { formatFailure, parseObject } from './output-format.js';
 import type { AiRegionSelection } from '@rinova/shared';
 import {
   initStrokeOutline,
@@ -131,13 +133,17 @@ export function publicText(raw: unknown): string | undefined {
 }
 
 // 仅供已确认的候选生成阶段使用。连接检测另用 parseCandidatesFromModelOutput。
-export function parseAiTurnFromModelOutput(rawText: string): ParsedAiTurn | undefined {
-  if (rawText.length > 524288) return undefined;
+export function parseAiTurnFromModelOutput(rawText: string, metrics?: GenerationMetrics): ParsedAiTurn | undefined {
   try {
-    const record = JSON.parse(rawText);
-    if (!record || !Array.isArray(record.candidates) || !record.candidates.length ||
-        ('action' in record && record.action !== 'generate') ||
-        Object.keys(record).some(key => !['action', 'reply', 'concept', 'candidates'].includes(key))) return undefined;
+    if (rawText.length > 524288) return formatFailure(metrics, 'size');
+    const record = parseObject(rawText, metrics) as Record<string, unknown>;
+    if (!record || !Array.isArray(record.candidates) || !record.candidates.length) {
+      return formatFailure(metrics, 'candidate_shape', 'candidates');
+    }
+    if ('action' in record && record.action !== 'generate') return formatFailure(metrics, 'scope', 'action');
+    if (Object.keys(record).some(key => !['action', 'reply', 'concept', 'candidates'].includes(key))) {
+      return formatFailure(metrics, 'schema');
+    }
     return { reply: publicText(record.reply), concept: publicText(record.concept),
       candidates: readCandidates(record, true) };
   } catch {
