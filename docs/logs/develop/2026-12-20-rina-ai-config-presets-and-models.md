@@ -39,3 +39,11 @@
 - `apps/web/src/components/admin/AdminAiConfigPanel.vue`
 - `docs/接口契约.md`
 - `docs/logs/develop/2026-12-20-rina-ai-config-presets-and-models.md`
+
+## 2026-12-27 07:43 · 添加服务商与模型配置简化
+
+- 角色开发，人员 Rina，分支 detached HEAD（354a89b），里程碑外独立调整。跳过 产品 / 设计：Jove 已明确指定开发直接完成四项。不改第八期创作流程。
+- 核对 Models.dev MIT 许可和官方协议。六家预设随包发布，自定义保留。模型名可省略，重名按服务商与序号区分。编辑沿用密文，跨来源须确认，保留重测。首页只去掉入口说明。
+- 改动文件包括 apps/web/src/components/admin/AdminAiConfigPanel.vue、apps/web/src/views/HomeGalleryView.vue、packages/shared/src/ai.ts、apps/server/src/modules/ai/catalog.ts、scripts/sync-ai-presets.mjs、docs/develop/AI服务商预设.md、docs/接口契约.md、test/unit/apps/server/modules/ai/catalog.test.ts、test/unit/apps/web/views/HomeGalleryView.test.ts 和本日志。
+- 自检通过 pnpm typecheck、pnpm build、git diff --check。pnpm test 增量覆盖服务端 AI catalog、provider、ai，前端 model-tests、HomeGalleryView，共 5 文件 63 项通过。同步脚本读取真实目录无已审项差异，模拟换址与缺项返回 1。
+- 交测试核对双 Tab、同名与别名、跨来源取消和确认、清除与重测、首页跳转。未执行 E2E、真实密钥调用或设备验收。未 push。

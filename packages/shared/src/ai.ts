@@ -167,6 +167,19 @@ export const AI_ENDPOINT_PRESETS: readonly AiEndpointPreset[] = [
   },
 ] as const;
 
+// 仅开放逐项核对过的连接，Models.dev 的更新不能直接进入此列表。
+export const AI_CLOUD_PRESETS = ([
+  ['deepseek', 'DeepSeek'],
+  ['openai', 'OpenAI'],
+  ['anthropic', 'Anthropic (Claude)'],
+  ['moonshot', 'Moonshot (Kimi 中国)'],
+  ['siliconflow', '硅基流动 (中国)'],
+  ['openrouter', 'OpenRouter'],
+] as const).map(([id, label]) => ({
+  ...AI_ENDPOINT_PRESETS.find((entry) => entry.id === id)!,
+  label,
+}));
+
 export const aiListModelsSchema = z.object({
   connectionId: z.string().min(1).optional(),
   mode: aiServiceModeSchema,
@@ -441,12 +454,16 @@ export interface AiCatalog {
 }
 const label = z.string().trim().min(1).max(120);
 export const aiChangeSchema = z.discriminatedUnion('action', [
-  aiListModelsSchema.extend({ action: z.literal('connection'), name: label }),
+  aiListModelsSchema.extend({
+    action: z.literal('connection'),
+    name: label,
+    confirmedKeyOrigin: z.string().optional(),
+  }),
   z.object({
     action: z.literal('add'),
     connectionId: label,
     model: label,
-    displayName: label,
+    displayName: z.string().trim().max(120).optional(),
     initial: reasoningEffortSchema.nullable(),
   }),
   z.object({

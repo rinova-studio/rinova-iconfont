@@ -1,4 +1,4 @@
-import { aiEditIconSchema, aiEditRegionSchema, type AiChange } from '@rinova/shared';
+import { AI_CLOUD_PRESETS, aiChangeSchema, resolveChatEndpoint, aiEditIconSchema, aiEditRegionSchema, type AiChange } from '@rinova/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase, type SqliteDatabase } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
@@ -326,4 +326,47 @@ it('支持删除模型与删除服务商，存在其他已启用模型时保护�
   expect(afterDelLast.defaultKey).toBeNull();
   expect(afterDelLast.enabled).toBe(false);
   expect(service.getPublicStatus().enabled).toBe(false);
+});
+
+it('预设仅使用已审核的云端聊天地址', () => {
+  expect(AI_CLOUD_PRESETS.map(({ provider, baseUrl }) => resolveChatEndpoint(provider, baseUrl))).toEqual([
+    'https://api.deepseek.com/v1/chat/completions',
+    'https://api.openai.com/v1/chat/completions',
+    'https://api.anthropic.com/v1/messages',
+    'https://api.moonshot.cn/v1/chat/completions',
+    'https://api.siliconflow.cn/v1/chat/completions',
+    'https://openrouter.ai/api/v1/chat/completions',
+  ]);
+});
+it('省略或留空显示名时使用 ID，跨服务商重名自动区分并保留别名', async () => {
+  const { change } = setup();
+  const second = await change({ action: 'connection', name: '本地', mode: 'local',
+    provider: 'ollama', baseUrl: 'http://localhost:11434' });
+  const connectionId = second.connections[1]!.id;
+  const add = { action: 'add', connectionId, initial: null } as const;
+  await change(aiChangeSchema.parse({ ...add, model: 'abc' }));
+  await change({ ...add, model: 'xyz', displayName: model + ' · 本地' });
+  const result = await change({ ...add, model, displayName: ' ' });
+  expect(result.connections[1]!.models.map(m => m.displayName)).toEqual([
+    'abc', model + ' · 本地', model + ' · 本地 2',
+  ]);
+  expect(result.connections[0]!.models[0]!.displayName).toBe(model);
+  await expect(change({ ...add, model })).rejects.toThrow('重复');
+});
+it('协议和同源路径可沿用密文，跨来源确认绑定目标，修改后停用重测', async () => {
+  const { change, orm, valueJson } = setup();
+  const input = { action: 'connection', connectionId: 'legacy', name: '测试',
+    mode: 'cloud', provider: 'openai-compatible', baseUrl: baseUrl + '/other', apiKey: '' } as const;
+  const next = await change(input);
+  expect(next.connections[0]).toMatchObject({ hasApiKey: true,
+    models: [{ enabled: false, lastTestStatus: 'untested' }] });
+  const confirmedKeyOrigin = 'https://new.invalid';
+  const moved = { ...input, baseUrl: confirmedKeyOrigin + '/v1', confirmedKeyOrigin };
+  await expect(change({ ...moved, confirmedKeyOrigin: baseUrl })).rejects.toThrow('密钥');
+  await expect(change({ ...moved, baseUrl: moved.baseUrl + '?a=1' })).rejects.toThrow('查询');
+  const result = await change(aiChangeSchema.parse(moved));
+  const encrypted = JSON.parse(valueJson).encryptedApiKey;
+  expect(orm.select().from(systemSettings).all().find(x => x.key === 'ai_config')?.valueJson).toContain(encrypted);
+  expect(JSON.stringify(result)).not.toContain(encrypted);
+  expect((await change({ ...input, clearApiKey: true })).connections[0]!.hasApiKey).toBe(false);
 });

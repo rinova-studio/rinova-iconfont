@@ -209,7 +209,6 @@ onBeforeUnmount(() => {
 
       <RouterLink class="project-creation" to="/projects">
         <AppIcon name="sparkle" :size="16" /> 去项目创作
-        <small>草稿和 AI 创作都在项目里，这里只展示已发布的图标</small>
       </RouterLink>
       <div class="catalog-controls">
         <div class="status-strip" role="tablist" aria-label="状态筛选">
@@ -535,7 +534,6 @@ onBeforeUnmount(() => {
   margin-right: auto;
 }
 .project-creation:hover { border-color: var(--accent); }
-.project-creation small { color: var(--ink-2); font-weight: 400; }
 .catalog-heading {
   font-size: 19px;
   font-weight: 650;

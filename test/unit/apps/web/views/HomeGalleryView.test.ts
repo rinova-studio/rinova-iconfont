@@ -41,3 +41,7 @@ describe('HomeGalleryView hero search focus styles', () => {
     expect(homeGallerySource).toContain('data-testid="home-search-input"');
   });
 });
+
+it('保留项目创作入口与跳转，移除后附说明', () => {
+  expect(homeGallerySource).toMatch(/class="project-creation" to="\/projects">\s*<AppIcon[^>]+> 去项目创作\s*<\/RouterLink>/);
+});

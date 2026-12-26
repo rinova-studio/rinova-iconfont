@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AI_ENDPOINT_PRESETS,
+  AI_CLOUD_PRESETS,
   availableModels,
   type AiCatalog,
   type AiChange,
@@ -101,13 +101,10 @@ const currentInterfaceKind = computed(() => `${form.mode}:${form.provider}`);
 function setInterfaceKind(composite: string) {
   const [m, p] = composite.split(':') as [AiServiceMode, AiProvider];
   if (!m || !p) return;
-  const modeChanged = form.mode !== m;
+
   form.mode = m;
   form.provider = p;
-  form.apiKey = '';
-  if (modeChanged && !editing.value) {
-    preset.value = '';
-  }
+  if (!editing.value) form.apiKey = '';
 }
 async function runDeleteConfirm() {
   const target = deleteConfirm.value;
@@ -121,10 +118,43 @@ async function runDeleteConfirm() {
     deleteConfirm.value = null;
   }
 }
-const presets = computed(() =>
-  AI_ENDPOINT_PRESETS.filter((p) => p.mode === form.mode || form.mode === 'custom'),
-);
+const usePreset = ref(true);
 const preset = ref('');
+function selectPreset(id: string) {
+  const entry = AI_CLOUD_PRESETS.find((item) => item.id === id);
+  let name = entry?.label ?? '';
+  const used = catalog.value.connections.map(c => c.name.toLowerCase());
+  for (let n = 2; entry && used.includes(name.toLowerCase()); n++) name = entry.label + ' ' + n;
+  preset.value = id;
+  Object.assign(form, {
+    name,
+    mode: entry?.mode ?? 'cloud',
+    provider: entry?.provider ?? 'openai-compatible',
+    baseUrl: entry?.baseUrl ?? '',
+    apiKey: '',
+  });
+  error.value = '';
+}
+function switchTab(next: boolean) {
+  if (usePreset.value === next) return;
+  usePreset.value = next;
+  selectPreset('');
+}
+function moveTab(event: KeyboardEvent) {
+  const group = (event.currentTarget as HTMLElement).parentElement;
+  switchTab(!usePreset.value);
+  void nextTick(() => group?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+}
+const keyOrigin = computed(() => {
+  if (!editing.value || !current.value?.hasApiKey || form.apiKey.trim() || form.clearApiKey)
+    return;
+  try {
+    const origin = new URL(form.baseUrl).origin;
+    if (new URL(current.value.baseUrl).origin !== origin) return origin;
+  } catch {
+    // 无效地址交由服务端校验。
+  }
+});
 const fetched = ref<AiModelOption[]>([]);
 const search = ref('');
 const filtered = computed(() =>
@@ -158,7 +188,8 @@ function open(kind: 'connection' | 'model', id = '') {
     displayName: m?.displayName ?? '',
     initial: m?.initial ?? '',
   });
-  preset.value = presets.value.find((p) => p.baseUrl === form.baseUrl)?.id ?? '';
+  usePreset.value = !id && kind === 'connection';
+  preset.value = '';
   dialog.value = kind;
   void nextTick(() => field.value?.focus());
 }
@@ -220,7 +251,7 @@ function list() {
   });
 }
 const nameError = computed(() => {
-  if (!form.displayName.trim()) return '请填写显示名';
+  if (!form.displayName.trim()) return editing.value ? '请填写显示名' : '';
   return catalog.value.connections.some((c) =>
     c.models.some(
       (m) =>
@@ -248,12 +279,18 @@ function save() {
   if (busy.value) return;
   if (dialog.value === 'connection') {
     const { mode, provider, baseUrl, apiKey, clearApiKey, name } = form;
+    if (usePreset.value && (!preset.value || !apiKey.trim())) return;
     if (!name.trim() || !baseUrl.trim()) {
       error.value = '请填写服务商名称和地址';
       return;
     }
+    const confirmedKeyOrigin = keyOrigin.value;
+    if (confirmedKeyOrigin && !window.confirm(
+      `服务地址已跨来源变更。后续请求会把已保存的 API Key 发送至 ${confirmedKeyOrigin}，确认信任该地址并沿用密钥？`,
+    )) return;
     void change({
       action: 'connection',
+      confirmedKeyOrigin,
       connectionId: editing.value || undefined,
       name,
       mode,
@@ -515,40 +552,59 @@ function toggle(m: AiManagedModel) {
     >
       <form id="ai-admin-dialog-form" class="config-form" :inert="busy" @submit.prevent="save">
         <template v-if="dialog === 'connection'">
-          <div class="full-row-field">
-            <RInput
-              v-model="form.name"
-              label="名称"
-              placeholder="例如：云端服务商 A"
-              required
-            />
+          <div v-if="!editing" class="provider-tabs full-row-field" role="tablist" aria-label="添加方式">
+            <button v-for="tab in [true, false]" :key="String(tab)" type="button" role="tab"
+              :aria-selected="usePreset === tab" @click="switchTab(tab)"
+              :tabindex="usePreset === tab ? 0 : -1"
+              @keydown.left.prevent="moveTab($event)"
+              @keydown.right.prevent="moveTab($event)">
+              {{ tab ? '预设服务商' : '自定义' }}
+            </button>
           </div>
+          <template v-if="usePreset">
+            <div class="provider-grid full-row-field">
+              <button v-for="entry in AI_CLOUD_PRESETS" :key="entry.id" type="button"
+                :aria-pressed="preset === entry.id" @click="preset !== entry.id && selectPreset(entry.id)">
+                {{ entry.label }}
+              </button>
+            </div>
+            <div v-if="preset" class="full-row-field">
+              {{ form.name }} · {{ interfaceKinds.find(item => item.value === currentInterfaceKind)?.label }}
+              <div class="mono" style="overflow-wrap: anywhere">{{ form.baseUrl }}</div>
+            </div>
+          </template>
+          <template v-else>
+            <div class="full-row-field">
+              <RInput
+                v-model="form.name"
+                label="名称"
+                placeholder="例如：云端服务商 A"
+                required
+              />
+            </div>
 
-          <div class="full-row-field">
-            <span class="field-label">接口类型</span>
-            <RSelect
-              :model-value="currentInterfaceKind"
-              :options="interfaceKinds"
-              aria-label="接口类型"
-              @change="setInterfaceKind"
-            />
-          </div>
+            <div class="full-row-field">
+              <span class="field-label">接口类型</span>
+              <RSelect
+                :model-value="currentInterfaceKind"
+                :options="interfaceKinds"
+                aria-label="接口类型"
+                @change="setInterfaceKind"
+              />
+            </div>
 
-          <div class="full-row-field">
-            <RInput
-              v-model="form.baseUrl"
-              label="Base URL"
-              placeholder="https://api.example.com/v1"
-              mono
-              required
-              data-testid="ai-base-url-input"
-              @update:model-value="
-                preset = '';
-                form.apiKey = '';
-              "
-            />
-          </div>
-
+            <div class="full-row-field">
+              <RInput
+                v-model="form.baseUrl"
+                label="Base URL"
+                placeholder="https://api.example.com/v1"
+                mono
+                required
+                data-testid="ai-base-url-input"
+                @update:model-value="!editing && (form.apiKey = '')"
+              />
+            </div>
+          </template>
           <div class="full-row-field">
             <RInput
               v-model="form.apiKey"
@@ -557,10 +613,11 @@ function toggle(m: AiManagedModel) {
               autocomplete="new-password"
               password-toggle
               mono
-              :disabled="form.clearApiKey"
+              :disabled="form.clearApiKey || (usePreset && !preset)"
+              :required="usePreset"
               :placeholder="
                 editing && current?.hasApiKey
-                  ? '已加密保存（不回显），连接不变时留空沿用'
+                  ? '已加密保存（不回显），留空沿用'
                   : form.mode === 'local'
                     ? '本地模式可留空免密'
                     : '输入服务商密钥（加密存储，保存后不回显）'
@@ -609,6 +666,7 @@ function toggle(m: AiManagedModel) {
           </div>
           <label class="full-row-field"
             >模型 ID<input
+              ref="field"
               v-model="form.model"
               :readonly="!!editing"
               class="input mono"
@@ -618,8 +676,7 @@ function toggle(m: AiManagedModel) {
             /><small v-if="showIdError" class="failed">{{ showIdError }}</small></label
           >
           <label class="full-row-field"
-            >显示名称<input
-              ref="field"
+            >显示名称{{ editing ? '' : '（选填，默认使用模型 ID）' }}<input
               v-model="form.displayName"
               maxlength="120"
               class="input"
@@ -642,7 +699,7 @@ function toggle(m: AiManagedModel) {
           type="submit"
           form="ai-admin-dialog-form"
           class="btn btn-blue"
-          :disabled="busy"
+          :disabled="busy || (usePreset && (!preset || !form.apiKey.trim()))"
           data-testid="ai-dialog-submit-btn"
         >
           {{
@@ -693,6 +750,25 @@ function toggle(m: AiManagedModel) {
   </div>
 </template>
 <style scoped>
+.provider-tabs, .provider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.provider-tabs button, .provider-grid button {
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--bg);
+  cursor: pointer;
+}
+.provider-tabs button[aria-selected=true], .provider-grid button[aria-pressed=true] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 .ai-admin {
   flex: 1;
   padding: 0;

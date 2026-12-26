@@ -113,6 +113,17 @@ function legacySummary(state: State): AiConfigSummary {
     updatedAt: state.revision || null,
   };
 }
+function defaultDisplayName(state: State, model: string, connection: string) {
+  const used = new Set(state.connections.flatMap((c) =>
+    c.models.map((m) => m.displayName.toLowerCase()),
+  ));
+  let name = model;
+  for (let n = 1; used.has(name.toLowerCase()); n++) {
+    const suffix = ' · ' + Array.from(connection).slice(0, 32).join('') + (n === 1 ? '' : ' ' + n);
+    name = model.slice(0, 120 - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix;
+  }
+  return name;
+}
 function uniqueName(state: State, name: string, key?: string) {
   if (
     state.connections.some((c) =>
@@ -194,11 +205,14 @@ export function createCatalog(
       return invalid('已保存的密钥无法解密，请管理员重新填写');
     }
   }
-  function connection(input: AiListModelsInput, name: string, prev?: Connection): Connection {
+  function connection(input: AiListModelsInput & { confirmedKeyOrigin?: string }, name: string, prev?: Connection): Connection {
     const baseUrl = endpoint(input.baseUrl);
     const key = input.apiKey?.trim();
-    if (prev?.encryptedApiKey && !matches(prev, input) && !key && !input.clearApiKey)
-      invalid('连接已变更，请重新输入密钥或明确清除旧密钥');
+    if (prev?.encryptedApiKey && !key && !input.clearApiKey) {
+      const origin = new URL(baseUrl).origin;
+      if (new URL(prev.baseUrl).origin !== origin && input.confirmedKeyOrigin !== origin)
+        invalid('请确认新地址可使用已保存的密钥');
+    }
     const encryptedApiKey = input.clearApiKey
       ? null
       : key
@@ -335,12 +349,13 @@ export function createCatalog(
         const c = state.connections.find((c) => c.id === input.connectionId);
         if (!c) conflict();
         if (c.models.some((m) => m.model === input.model)) invalid('同一服务商下模型 ID 重复');
-        uniqueName(state, input.displayName);
+        const displayName = input.displayName?.trim() || defaultDisplayName(state, input.model, c.name);
+        uniqueName(state, displayName);
         c.models.push({
           ...untested,
           key: createUlid(),
           model: input.model,
-          displayName: input.displayName,
+          displayName,
           initial: input.initial,
         });
       } else if (input.action === 'service') {
