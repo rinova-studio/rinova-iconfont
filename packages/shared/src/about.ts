@@ -57,6 +57,16 @@ export interface MarkReleaseReadResponse {
  */
 export const PLATFORM_RELEASES: readonly PlatformReleaseNote[] = [
   {
+    version: '1.5.2',
+    releasedAt: '2026-12-27',
+    summary: '管理员可以统一控制 AI 创作和图标编辑器中的 Debug 模式。',
+    added: [
+      '在「平台管理 → 平台配置」中开启 Debug 模式后，成员可手动记录请求内容和模型公开输出。新安装和升级时默认关闭。',
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.5.1',
     releasedAt: '2026-12-27',
     summary: '修复了使用 Docker 从源码安装或升级时因缺少文件而无法构建的问题。',

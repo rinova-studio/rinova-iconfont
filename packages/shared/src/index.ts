@@ -22,7 +22,7 @@ export * from './releases.js';
 export * from './transform.js';
 
 export const APP_NAME = 'Rinova Iconfont';
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 export * from './ai-debug.js';
 export * from './ai-stream.js';
 export * from './ai-intent.js';

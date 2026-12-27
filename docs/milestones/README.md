@@ -1,6 +1,6 @@
 # 里程碑索引
 
-- 当前里程碑：09-platform-debug 平台 Debug 模式开关
+- 当前里程碑：无
 - 更新时间：2026-12-27
 
 [第五期归档与保留事项](05-planning/README.md) · [第五轮测试报告](05-planning/测试报告.md) · [独立候选需求 · Docker 按最新正式标签一键在线升级](05-planning/需求文档.md) · [第五期设计索引](05-planning/design/README.md) · [打开新版图标广场](05-planning/design/final-demo/index.html)
@@ -23,4 +23,4 @@
 | 06 | [06-planning](06-planning/README.md) | 平台体验与 AI 创作 | 已完成 | 2026-12-25 | Jove 人工签收。80 个浏览器场景中 79 通过、1 放行、0 失败。 |
 | 07 | [07-ai-sdk-core](07-ai-sdk-core/README.md) | 全量接入 Vercel AI SDK | 已完成 | 2026-12-26 | 桌面真机独立增量签收，阻塞与重要缺陷清零，保留未覆盖范围。 |
 | 08 | [08-ai-creation-flow](08-ai-creation-flow/README.md) | AI 创作流程重建 | 已完成 | 2026-12-27 | Jove 特批人工归档。无独立测试报告，[未验收范围与保留事项](08-ai-creation-flow/README.md#保留事项)。 |
-| 09 | [09-platform-debug](09-platform-debug/README.md) | 平台 Debug 模式开关 | 进行中 | — | 默认关闭，管理员统一控制 AI 诊断入口与请求。 |
+| 09 | [09-platform-debug](09-platform-debug/README.md) | 平台 Debug 模式开关 | 已完成 | 2026-12-27 | Jove 本地验收后授权归档，未独立测试。 |
