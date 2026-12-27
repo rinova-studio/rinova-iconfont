@@ -53,3 +53,9 @@
 - 开发 Rina，分支 master，里程碑外独立调整。跳过 产品 / 设计：Jove 指定直接调整两处控件。
 - 仅改 apps/web/src/components/admin/AdminAiConfigPanel.vue 和本日志。获取模型列表放在模型 ID 标签右侧，窄屏允许换行，获取中显示状态，筛选和选择放到输入框下方。编辑已有密钥时在 API Key 标签右侧勾选清除，可取消，仍在保存时生效。添加服务商和接口不变。
 - 自检通过前端 typecheck、build、git diff --check，增量单测 model-tests 与 catalog 共 35 项通过。单测未覆盖界面排版。交测试核对窄屏、获取后筛选与手填、取消清除及保存。未执行 E2E，未 push。
+
+## 2026-12-27 08:04 · 添加模型使用单一组合框
+
+- 开发 Rina，分支 master，里程碑外独立调整。跳过 产品 / 设计：Jove 已指定单框交互及范围。
+- 修改 apps/web/src/components/admin/AdminAiConfigPanel.vue，新增同目录 model-combobox.ts 和 test/unit/apps/web/components/admin/model-combobox.test.ts，追加本日志。保留获取按钮及错误反馈，获取后聚焦并展开，输入过滤、点击或键盘选择、允许自由 ID，编辑保留只读。未改接口或添加服务商。
+- 前端 typecheck、build、git diff --check 通过。pnpm test 增量覆盖 model-combobox、model-tests、escape-guard 共 27 项通过，其中新增 8 项测试交互状态与按键。未执行 E2E 或浏览器实测，交测试核对焦点、浮层、触屏与真实获取失败。未 push。

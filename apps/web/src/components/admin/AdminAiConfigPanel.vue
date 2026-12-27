@@ -5,13 +5,13 @@ import {
   type AiCatalog,
   type AiChange,
   type AiManagedModel,
-  type AiModelOption,
   type AiServiceMode,
   type AiProvider,
   type ReasoningEffort,
 } from '@rinova/shared';
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { modelCombobox } from './model-combobox';
 import { modelTests, testSummary } from './model-tests';
 import { aiApi } from '../../api/ai';
 import { ApiError } from '../../api/client';
@@ -155,15 +155,12 @@ const keyOrigin = computed(() => {
     // 无效地址交由服务端校验。
   }
 });
-const fetched = ref<AiModelOption[]>([]);
-const search = ref('');
-const filtered = computed(() =>
-  fetched.value
-    .filter((m) =>
-      (m.id + ' ' + (m.name ?? '')).toLowerCase().includes(search.value.trim().toLowerCase()),
-    )
-    .map((m) => ({ value: m.id, label: m.name && m.name !== m.id ? m.id + ' · ' + m.name : m.id })),
-);
+const combo = modelCombobox(form, () => !!editing.value);
+const { expanded, active: activeOption, matches: modelOptions } = combo;
+const listbox = ref<HTMLElement>();
+watch(activeOption, (index) => {
+  if (index >= 0) listbox.value?.children[index]?.scrollIntoView({ block: 'nearest' });
+}, { flush: 'post' });
 const field = ref<HTMLInputElement>();
 let trigger: HTMLElement | null = null;
 function open(kind: 'connection' | 'model', id = '') {
@@ -173,8 +170,7 @@ function open(kind: 'connection' | 'model', id = '') {
   modelTouched.model = false;
   modelTouched.displayName = false;
   modelTouched.submitted = false;
-  fetched.value = [];
-  search.value = '';
+  combo.replace([]);
   const c = current.value,
     m = c?.models.find((x) => x.key === id);
   Object.assign(form, {
@@ -237,21 +233,26 @@ async function change(input: AiChange) {
   if (!busy.value && !error.value && dialog.value) close();
 }
 const fetchingModels = ref(false);
-function list() {
-  if (busy.value) return;
+async function list() {
+  if (busy.value || editing.value || !current.value) return;
+  const c = current.value;
   fetchingModels.value = true;
-  const c = current.value!;
-  void perform(async () => {
-    fetched.value = (
-      await aiApi.adminListModels({
-        connectionId: c.id,
-        baseUrl: c.baseUrl,
-        mode: c.mode,
-        provider: c.provider,
-      })
-    ).models;
-    if (!fetched.value.length) error.value = '未返回模型，请手动输入 ID';
-  }).finally(() => { fetchingModels.value = false; });
+  combo.replace([]);
+  await perform(async () => {
+    const { models } = await aiApi.adminListModels({
+      connectionId: c.id,
+      baseUrl: c.baseUrl,
+      mode: c.mode,
+      provider: c.provider,
+    });
+    if (!form.model.trim()) modelTouched.model = false;
+    combo.replace(models);
+    if (!models.length) error.value = '未返回模型，请手动输入 ID';
+  });
+  fetchingModels.value = false;
+  // 等待表单解除 inert 后再聚焦，失败或空列表时仍可直接手填。
+  await nextTick();
+  field.value?.focus();
 }
 const nameError = computed(() => {
   if (!form.displayName.trim()) return editing.value ? '请填写显示名' : '';
@@ -659,30 +660,47 @@ function toggle(m: AiManagedModel) {
                 {{ fetchingModels ? '正在获取…' : '获取模型列表' }}
               </button>
             </div>
-            <input
-              id="ai-model-id"
-              ref="field"
-              v-model="form.model"
-              :readonly="!!editing"
-              class="input mono"
-              maxlength="120"
-              @input="modelTouched.model = true"
-              @blur="modelTouched.model = true"
-            />
-            <small v-if="showIdError" class="failed">{{ showIdError }}</small>
-            <template v-if="!editing && fetched.length">
+            <div class="model-combobox">
               <input
-                v-model="search"
-                placeholder="筛选模型名称或 ID"
-                class="input"
+                id="ai-model-id"
+                ref="field"
+                v-model="form.model"
+                :readonly="!!editing"
+                :role="editing ? undefined : 'combobox'"
+                :aria-expanded="editing ? undefined : expanded"
+                :aria-controls="expanded ? 'ai-model-options' : undefined"
+                :aria-autocomplete="editing ? undefined : 'list'"
+                :aria-activedescendant="activeOption >= 0 ? 'ai-model-option-' + activeOption : undefined"
+                autocomplete="off"
+                placeholder="手动输入 ID，或获取列表后按名称或 ID 搜索"
+                class="input mono"
+                maxlength="120"
+                @focus="combo.show"
+                @click="combo.show"
+                @input="modelTouched.model = true; combo.show()"
+                @keydown="combo.keydown"
+                @blur="combo.close(); modelTouched.model = true"
               />
-              <RSelect
-                aria-label="可选模型"
-                :options="filtered"
-                :model-value="form.model"
-                @change="form.model = $event"
-              />
-            </template>
+              <div v-if="expanded" id="ai-model-options" ref="listbox" role="listbox"
+                aria-label="可选模型" class="model-options">
+                <div
+                  v-for="(item, index) in modelOptions"
+                  :id="'ai-model-option-' + index"
+                  :key="item.id"
+                  role="option"
+                  :aria-selected="activeOption === index"
+                  @mousedown.prevent
+                  @click="combo.choose(index)"
+                >
+                  <span class="mono">{{ item.id }}</span>
+                  <small v-if="item.name && item.name !== item.id"> · {{ item.name }}</small>
+                </div>
+                <div v-if="!modelOptions.length" role="option" aria-disabled="true">
+                  没有匹配项，可直接使用输入的模型 ID
+                </div>
+              </div>
+            </div>
+            <small v-if="showIdError && (!expanded || form.model.trim()) && !fetchingModels" class="failed">{{ showIdError }}</small>
           </div>
           <label class="full-row-field"
             >显示名称{{ editing ? '' : '（选填，默认使用模型 ID）' }}<input
@@ -937,6 +955,40 @@ nav i {
 }
 .model-id-field {
   min-width: 0;
+}
+.model-combobox {
+  position: relative;
+  min-width: 0;
+}
+.model-combobox > input {
+  width: 100%;
+}
+.model-options {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 2;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 12%, transparent);
+  min-width: 0;
+  max-height: min(30vh, 200px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.model-options [role="option"] {
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.model-options [aria-selected="true"],
+.model-options [aria-selected]:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.model-options [aria-disabled] {
+  color: var(--ink-2);
+  cursor: default;
 }
 .model-id-heading {
   display: flex;
