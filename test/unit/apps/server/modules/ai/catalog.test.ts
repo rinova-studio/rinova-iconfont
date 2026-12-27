@@ -1,4 +1,13 @@
-import { AI_CLOUD_PRESETS, aiChangeSchema, resolveChatEndpoint, aiEditIconSchema, aiEditRegionSchema, type AiChange } from '@rinova/shared';
+import {
+  AI_CLOUD_PRESETS,
+  AI_PROVIDER_CATALOG,
+  AI_PROVIDER_CATALOG_META,
+  aiChangeSchema,
+  resolveChatEndpoint,
+  aiEditIconSchema,
+  aiEditRegionSchema,
+  type AiChange,
+} from '@rinova/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createOrm, openSqliteDatabase, type SqliteDatabase } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
@@ -328,8 +337,29 @@ it('支持删除模型与删除服务商，存在其他已启用模型时保护�
   expect(service.getPublicStatus().enabled).toBe(false);
 });
 
-it('预设仅使用已审核的云端聊天地址', () => {
-  expect(AI_CLOUD_PRESETS.map(({ provider, baseUrl }) => resolveChatEndpoint(provider, baseUrl))).toEqual([
+it('完整服务商目录包含全部兼容与暂不支持条目，且兼容预设均解析为合法聊天地址', () => {
+  expect(AI_PROVIDER_CATALOG.length).toBe(AI_PROVIDER_CATALOG_META.totalCount);
+  expect(AI_PROVIDER_CATALOG.length).toBeGreaterThan(100);
+  expect(AI_CLOUD_PRESETS.length).toBe(AI_PROVIDER_CATALOG_META.supportedCount);
+  const unsupported = AI_PROVIDER_CATALOG.filter((entry) => !entry.supported);
+  expect(unsupported.length).toBe(AI_PROVIDER_CATALOG_META.unsupportedCount);
+  expect(unsupported.length).toBeGreaterThan(0);
+  for (const entry of unsupported) {
+    expect(entry.unsupportedReason?.trim()).toBeTruthy();
+  }
+  for (const preset of AI_CLOUD_PRESETS) {
+    const url = new URL(resolveChatEndpoint(preset.provider, preset.baseUrl));
+    expect(['http:', 'https:']).toContain(url.protocol);
+    expect(url.search).toBe('');
+    expect(url.hash).toBe('');
+  }
+  const coreIds = ['deepseek', 'openai', 'anthropic', 'moonshotai-cn', 'siliconflow-cn', 'openrouter'];
+  expect(
+    coreIds.map((id) => {
+      const preset = AI_CLOUD_PRESETS.find((item) => item.id === id)!;
+      return resolveChatEndpoint(preset.provider, preset.baseUrl);
+    }),
+  ).toEqual([
     'https://api.deepseek.com/v1/chat/completions',
     'https://api.openai.com/v1/chat/completions',
     'https://api.anthropic.com/v1/messages',

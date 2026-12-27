@@ -1,23 +1,38 @@
 <script setup lang="ts">
 import {
-  AI_CLOUD_PRESETS,
+  AI_PROVIDER_CATALOG,
+  AI_PROVIDER_CATALOG_META,
   availableModels,
   type AiCatalog,
   type AiChange,
   type AiManagedModel,
-  type AiServiceMode,
   type AiProvider,
+  type AiProviderCatalogEntry,
+  type AiServiceMode,
   type ReasoningEffort,
 } from '@rinova/shared';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { modelCombobox } from './model-combobox';
 import { modelTests, testSummary } from './model-tests';
+import {
+  PROVIDER_INTERFACE_KINDS,
+  canSubmitPresetProvider,
+  filterProviderPresets,
+  getInterfaceKindOption,
+  isPresetBaseUrlModified,
+  isValidHttpBaseUrl,
+  resolveUniqueProviderName,
+  validatePresetProviderSubmission,
+  type ProviderFilterScope,
+} from './provider-presets';
 import { aiApi } from '../../api/ai';
 import { ApiError } from '../../api/client';
+import { useToastStore } from '../../stores/toast';
 import { formatErrorMessage } from '../../utils/error-messages';
 import { effortOptions } from '../workbench/reasoning-effort';
 import AiModelPicker from '../AiModelPicker.vue';
+import AiProviderLogo from './AiProviderLogo.vue';
 import RInput from '../base/RInput.vue';
 import RSelect from '../base/RSelect.vue';
 import RSwitch from '../base/RSwitch.vue';
@@ -25,6 +40,7 @@ import RModal from '../base/RModal.vue';
 import AppIcon from '../base/AppIcon.vue';
 
 const route = useRoute();
+const toast = useToastStore();
 const returnTo = computed(() =>
   typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/workbench/')
     ? route.query.returnTo
@@ -89,15 +105,9 @@ const form = reactive({
   displayName: '',
   initial: '',
 });
-const interfaceKinds = [
-  { value: 'cloud:openai-compatible', label: 'OpenAI 兼容（云端）' },
-  { value: 'cloud:openai', label: 'OpenAI 官方协议' },
-  { value: 'cloud:anthropic', label: 'Anthropic (Claude)' },
-  { value: 'custom:openai-compatible', label: '自定义兼容接口' },
-  { value: 'local:openai-compatible', label: '本地免密（OpenAI 兼容 / vLLM / LM Studio）' },
-  { value: 'local:ollama', label: '本地免密（Ollama）' },
-];
+const interfaceKinds = PROVIDER_INTERFACE_KINDS.map(({ value, label }) => ({ value, label }));
 const currentInterfaceKind = computed(() => `${form.mode}:${form.provider}`);
+const currentInterfaceOption = computed(() => getInterfaceKindOption(form.mode, form.provider));
 function setInterfaceKind(composite: string) {
   const [m, p] = composite.split(':') as [AiServiceMode, AiProvider];
   if (!m || !p) return;
@@ -119,26 +129,78 @@ async function runDeleteConfirm() {
   }
 }
 const usePreset = ref(true);
-const preset = ref('');
-function selectPreset(id: string) {
-  const entry = AI_CLOUD_PRESETS.find((item) => item.id === id);
-  let name = entry?.label ?? '';
-  const used = catalog.value.connections.map(c => c.name.toLowerCase());
-  for (let n = 2; entry && used.includes(name.toLowerCase()); n++) name = entry.label + ' ' + n;
-  preset.value = id;
-  Object.assign(form, {
-    name,
-    mode: entry?.mode ?? 'cloud',
-    provider: entry?.provider ?? 'openai-compatible',
-    baseUrl: entry?.baseUrl ?? '',
-    apiKey: '',
-  });
+const presetId = ref('');
+const presetQuery = ref('');
+const presetScope = ref<ProviderFilterScope>('all');
+const presetBaseUrl = ref('');
+const presetApiKey = ref('');
+const unsupportedNotice = ref('');
+const presetBaseUrlInput = ref<HTMLInputElement>();
+
+const filteredPresets = computed(() =>
+  filterProviderPresets(AI_PROVIDER_CATALOG, presetQuery.value, presetScope.value),
+);
+const selectedPreset = computed<AiProviderCatalogEntry | undefined>(() =>
+  AI_PROVIDER_CATALOG.find((item) => item.id === presetId.value && item.supported),
+);
+const resolvedPresetName = computed(() =>
+  selectedPreset.value
+    ? resolveUniqueProviderName(
+        selectedPreset.value.label,
+        catalog.value.connections.map((c) => c.name),
+      )
+    : '',
+);
+const selectedPresetInterface = computed(() =>
+  selectedPreset.value?.mode && selectedPreset.value?.provider
+    ? getInterfaceKindOption(selectedPreset.value.mode, selectedPreset.value.provider)
+    : null,
+);
+const presetUrlModified = computed(() =>
+  isPresetBaseUrlModified(selectedPreset.value, presetBaseUrl.value),
+);
+const presetCanSubmit = computed(() =>
+  canSubmitPresetProvider(selectedPreset.value, presetBaseUrl.value, presetApiKey.value),
+);
+const customCanSubmit = computed(() =>
+  Boolean(form.name.trim() && form.baseUrl.trim()),
+);
+
+function selectPreset(entry: AiProviderCatalogEntry) {
+  if (!entry.supported) {
+    unsupportedNotice.value = `${entry.label}：${entry.unsupportedReason ?? '当前暂不支持'}`;
+    return;
+  }
+  presetId.value = entry.id;
+  presetBaseUrl.value = entry.baseUrl ?? '';
+  unsupportedNotice.value = '';
+  error.value = '';
+}
+function resetPresetBaseUrl() {
+  if (!selectedPreset.value?.baseUrl) return;
+  presetBaseUrl.value = selectedPreset.value.baseUrl;
+  error.value = '';
+  void nextTick(() => presetBaseUrlInput.value?.focus());
+}
+function applyCustomQuickFill(kind: 'ollama' | 'lmstudio') {
+  const existing = catalog.value.connections.map((c) => c.name);
+  if (kind === 'ollama') {
+    form.name = resolveUniqueProviderName('本机 Ollama', existing);
+    setInterfaceKind('local:ollama');
+    form.baseUrl = 'http://127.0.0.1:11434';
+  } else {
+    form.name = resolveUniqueProviderName('LM Studio 本机', existing);
+    setInterfaceKind('local:openai-compatible');
+    form.baseUrl = 'http://127.0.0.1:1234/v1';
+  }
+  form.apiKey = '';
   error.value = '';
 }
 function switchTab(next: boolean) {
   if (usePreset.value === next) return;
   usePreset.value = next;
-  selectPreset('');
+  error.value = '';
+  unsupportedNotice.value = '';
 }
 function moveTab(event: KeyboardEvent) {
   const group = (event.currentTarget as HTMLElement).parentElement;
@@ -176,7 +238,7 @@ function open(kind: 'connection' | 'model', id = '') {
   Object.assign(form, {
     name: c && id ? c.name : '',
     mode: c && id ? c.mode : 'cloud',
-    provider: c && id ? c.provider : 'openai',
+    provider: c && id ? c.provider : 'openai-compatible',
     baseUrl: c && id ? c.baseUrl : '',
     apiKey: '',
     clearApiKey: false,
@@ -185,13 +247,26 @@ function open(kind: 'connection' | 'model', id = '') {
     initial: m?.initial ?? '',
   });
   usePreset.value = !id && kind === 'connection';
-  preset.value = '';
+  presetQuery.value = '';
+  presetScope.value = 'all';
+  unsupportedNotice.value = '';
+  presetApiKey.value = '';
+  const defaultPreset = AI_PROVIDER_CATALOG.find((entry) => entry.supported);
+  if (usePreset.value && defaultPreset) {
+    presetId.value = defaultPreset.id;
+    presetBaseUrl.value = defaultPreset.baseUrl ?? '';
+  } else {
+    presetId.value = '';
+    presetBaseUrl.value = '';
+  }
   dialog.value = kind;
   void nextTick(() => field.value?.focus());
 }
 function close() {
   if (busy.value) return;
   form.apiKey = '';
+  presetApiKey.value = '';
+  unsupportedNotice.value = '';
   dialog.value = '';
   error.value = '';
   void nextTick(() => trigger?.focus());
@@ -224,13 +299,18 @@ function load() {
 }
 onMounted(load);
 async function change(input: AiChange) {
+  const addingConnection = input.action === 'connection' && !input.connectionId;
   await perform(async () => {
     const next = await aiApi.change(catalog.value.revision, input);
     sync(next);
-    if (input.action === 'connection' && !input.connectionId)
-      active.value = next.connections.at(-1)!.id;
+    if (addingConnection) active.value = next.connections.at(-1)!.id;
   });
-  if (!busy.value && !error.value && dialog.value) close();
+  if (!busy.value && !error.value && dialog.value) {
+    close();
+    if (addingConnection) {
+      toast.show(`已添加服务商「${input.name.trim()}」，下一步请在右侧添加并测试模型`, 'ok');
+    }
+  }
 }
 const fetchingModels = ref(false);
 async function list() {
@@ -282,10 +362,34 @@ const showNameError = computed(() =>
 function save() {
   if (busy.value) return;
   if (dialog.value === 'connection') {
+    if (!editing.value && usePreset.value) {
+      const entry = selectedPreset.value;
+      const validationError = validatePresetProviderSubmission(
+        entry,
+        presetBaseUrl.value,
+        presetApiKey.value,
+      );
+      if (validationError || !entry?.mode || !entry.provider) {
+        error.value = validationError || '请选择有效的映射服务商';
+        return;
+      }
+      void change({
+        action: 'connection',
+        name: resolvedPresetName.value || entry.label,
+        mode: entry.mode,
+        provider: entry.provider,
+        baseUrl: presetBaseUrl.value.trim(),
+        apiKey: presetApiKey.value.trim(),
+      });
+      return;
+    }
     const { mode, provider, baseUrl, apiKey, clearApiKey, name } = form;
-    if (usePreset.value && (!preset.value || !apiKey.trim())) return;
     if (!name.trim() || !baseUrl.trim()) {
-      error.value = '请填写服务商名称和地址';
+      error.value = '请填写服务商名称和 Base URL';
+      return;
+    }
+    if (!isValidHttpBaseUrl(baseUrl)) {
+      error.value = 'Base URL 必须以 http:// 或 https:// 开头，且不能包含凭据、查询参数或锚点';
       return;
     }
     const confirmedKeyOrigin = keyOrigin.value;
@@ -296,10 +400,10 @@ function save() {
       action: 'connection',
       confirmedKeyOrigin,
       connectionId: editing.value || undefined,
-      name,
+      name: name.trim(),
       mode,
       provider,
-      baseUrl,
+      baseUrl: baseUrl.trim(),
       apiKey,
       clearApiKey,
     });
@@ -554,36 +658,307 @@ function toggle(m: AiManagedModel) {
       "
       @close="close"
     >
+      <template v-if="dialog === 'connection' && !editing" #subhead>
+        <div class="ledger-tabs" role="tablist" aria-label="添加方式">
+          <button
+            id="ai-tab-preset"
+            type="button"
+            class="ledger-tab"
+            role="tab"
+            :aria-selected="usePreset"
+            aria-controls="ai-panel-preset"
+            :tabindex="usePreset ? 0 : -1"
+            @click="switchTab(true)"
+            @keydown.left.prevent="moveTab($event)"
+            @keydown.right.prevent="moveTab($event)"
+          >
+            <span>映射服务商</span>
+            <span class="ledger-tab-meta">{{ AI_PROVIDER_CATALOG_META.totalCount }} 家目录</span>
+          </button>
+          <button
+            id="ai-tab-custom"
+            type="button"
+            class="ledger-tab"
+            role="tab"
+            :aria-selected="!usePreset"
+            aria-controls="ai-panel-custom"
+            :tabindex="!usePreset ? 0 : -1"
+            @click="switchTab(false)"
+            @keydown.left.prevent="moveTab($event)"
+            @keydown.right.prevent="moveTab($event)"
+          >
+            <span>自定义</span>
+            <span class="ledger-tab-meta">本地 / 第三方</span>
+          </button>
+        </div>
+      </template>
       <form id="ai-admin-dialog-form" class="config-form" :inert="busy" @submit.prevent="save">
         <template v-if="dialog === 'connection'">
-          <div v-if="!editing" class="provider-tabs full-row-field" role="tablist" aria-label="添加方式">
-            <button v-for="tab in [true, false]" :key="String(tab)" type="button" role="tab"
-              :aria-selected="usePreset === tab" @click="switchTab(tab)"
-              :tabindex="usePreset === tab ? 0 : -1"
-              @keydown.left.prevent="moveTab($event)"
-              @keydown.right.prevent="moveTab($event)">
-              {{ tab ? '预设服务商' : '自定义' }}
-            </button>
+          <div
+            v-if="!editing && usePreset"
+            id="ai-panel-preset"
+            role="tabpanel"
+            aria-labelledby="ai-tab-preset"
+            class="preset-panel full-row-field"
+          >
+            <div class="provider-section">
+              <div class="section-head">
+                <span class="section-title">选择服务商</span>
+                <span class="section-note">自动匹配协议与默认地址，地址可直接修改</span>
+              </div>
+              <div class="provider-toolbar">
+                <div class="search-box provider-search">
+                  <span class="search-box-icon" aria-hidden="true">
+                    <AppIcon name="search" :size="14" />
+                  </span>
+                  <input
+                    v-model="presetQuery"
+                    type="text"
+                    class="input"
+                    placeholder="搜索全部服务商（名称、ID、别名或域名）"
+                    aria-label="搜索服务商"
+                    data-testid="ai-provider-search-input"
+                  />
+                  <button
+                    v-if="presetQuery"
+                    type="button"
+                    class="search-box-clear"
+                    aria-label="清空搜索"
+                    @click="presetQuery = ''"
+                  >
+                    <AppIcon name="close" :size="13" />
+                  </button>
+                </div>
+                <div class="seg-filter provider-scope" role="group" aria-label="兼容状态筛选">
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    :class="{ active: presetScope === 'all' }"
+                    @click="presetScope = 'all'"
+                  >
+                    全部 {{ AI_PROVIDER_CATALOG_META.totalCount }}
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    :class="{ active: presetScope === 'supported' }"
+                    @click="presetScope = 'supported'"
+                  >
+                    可用 {{ AI_PROVIDER_CATALOG_META.supportedCount }}
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    :class="{ active: presetScope === 'unsupported' }"
+                    @click="presetScope = 'unsupported'"
+                  >
+                    暂不支持 {{ AI_PROVIDER_CATALOG_META.unsupportedCount }}
+                  </button>
+                </div>
+              </div>
+              <div class="provider-matrix-scroll">
+                <div
+                  v-if="filteredPresets.length"
+                  class="provider-matrix"
+                  role="group"
+                  aria-label="服务商目录"
+                  data-testid="ai-provider-matrix"
+                >
+                  <button
+                    v-for="entry in filteredPresets"
+                    :key="entry.id"
+                    type="button"
+                    class="vendor-cell"
+                    :class="{ 'is-unsupported': !entry.supported }"
+                    :aria-pressed="entry.supported ? presetId === entry.id : undefined"
+                    :aria-disabled="!entry.supported || undefined"
+                    :title="entry.supported ? `${entry.label} · ${entry.baseUrl}` : entry.unsupportedReason"
+                    :data-provider-id="entry.id"
+                    @click="selectPreset(entry)"
+                  >
+                    <span class="vendor-emblem">
+                      <AiProviderLogo :logo="entry.logo" :name="entry.label" :size="19" />
+                    </span>
+                    <span class="vendor-info">
+                      <span class="vendor-name">{{ entry.label }}</span>
+                      <span class="vendor-sub">{{ entry.subtitle }}</span>
+                    </span>
+                    <span v-if="entry.supported" class="vendor-check" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
+                        <path
+                          d="M3 8.5l3.2 3.2L13 4.8"
+                          stroke="currentColor"
+                          stroke-width="2.2"
+                          stroke-linecap="square"
+                        />
+                      </svg>
+                    </span>
+                    <span v-else class="vendor-unsupported-tag">暂不支持</span>
+                  </button>
+                </div>
+                <div v-else class="provider-empty">
+                  <span>未找到匹配「{{ presetQuery }}」的服务商</span>
+                  <button
+                    type="button"
+                    class="quick-fill-btn"
+                    @click="presetQuery = ''; presetScope = 'all'"
+                  >
+                    重置筛选
+                  </button>
+                </div>
+              </div>
+              <div v-if="unsupportedNotice" class="unsupported-notice" role="status">
+                <span>{{ unsupportedNotice }}</span>
+                <button type="button" class="quick-fill-btn" @click="switchTab(false)">
+                  前往自定义
+                </button>
+              </div>
+            </div>
+
+            <div class="matched-wrap" data-testid="ai-matched-spec">
+              <div v-if="selectedPreset && selectedPresetInterface" class="matched-bar">
+                <span class="matched-title">
+                  <AiProviderLogo :logo="selectedPreset.logo" :name="selectedPreset.label" :size="16" />
+                  <span>{{ selectedPreset.label }}</span>
+                  <span
+                    v-if="resolvedPresetName && resolvedPresetName !== selectedPreset.label"
+                    class="matched-dup"
+                  >
+                    （存为 {{ resolvedPresetName }}）
+                  </span>
+                </span>
+                <span class="matched-meta-right">
+                  <span class="matched-proto">{{ selectedPresetInterface.label }}</span>
+                  <span class="matched-badge">已匹配</span>
+                </span>
+              </div>
+              <div v-else class="matched-empty">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M8 5v3.5M8 11h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+                </svg>
+                <span>请先在上方选择一家兼容的服务商，系统将自动匹配接口类型并填入默认 Base URL。</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <span class="field-label-left">
+                  <label class="field-label" for="ai-preset-base-url">
+                    Base URL<span class="field-req" aria-hidden="true"> *</span>
+                  </label>
+                  <span
+                    v-if="presetUrlModified"
+                    class="modified-tag"
+                    data-testid="ai-preset-url-modified"
+                  >
+                    已自定义
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  class="reset-url-btn"
+                  :disabled="!presetUrlModified"
+                  title="恢复该服务商的默认地址"
+                  data-testid="ai-preset-url-reset"
+                  @click="resetPresetBaseUrl"
+                >
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4M3.2 3.8v3.7h3.7"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="square"
+                    />
+                  </svg>
+                  <span>恢复默认</span>
+                </button>
+              </div>
+              <input
+                id="ai-preset-base-url"
+                ref="presetBaseUrlInput"
+                v-model="presetBaseUrl"
+                type="text"
+                class="input mono"
+                :class="{ 'has-error': Boolean(error && !isValidHttpBaseUrl(presetBaseUrl)) }"
+                :disabled="!selectedPreset"
+                placeholder="选择服务商后自动填入默认地址"
+                data-testid="ai-preset-base-url-input"
+                @input="error = ''"
+              />
+              <span class="field-hint">
+                <template v-if="!selectedPreset">
+                  选择服务商后自动填入默认地址，支持直接编辑。
+                </template>
+                <template v-else-if="presetUrlModified">
+                  默认地址：<span class="mono">{{ selectedPreset.baseUrl }}</span>
+                </template>
+                <template v-else>
+                  已填入目录默认地址，如需走反代或镜像网关可直接编辑。
+                </template>
+              </span>
+            </div>
+
+            <RInput
+              v-model="presetApiKey"
+              label="API 密钥"
+              type="password"
+              autocomplete="new-password"
+              password-toggle
+              mono
+              :disabled="!selectedPreset"
+              :required="selectedPreset?.requiresApiKey !== false"
+              :placeholder="
+                selectedPreset?.requiresApiKey === false
+                  ? '本地模式可留空免密'
+                  : '输入服务商密钥（加密存储，保存后不回显）'
+              "
+              :hint="
+                selectedPreset?.requiresApiKey === false
+                  ? '本地服务通常无需密钥；若开启了本地鉴权可在此填写。'
+                  : '密钥仅加密存储在服务端，保存后永不回显。'
+              "
+              data-testid="ai-preset-api-key-input"
+              @update:model-value="error = ''"
+            />
           </div>
-          <template v-if="usePreset">
-            <div class="provider-grid full-row-field">
-              <button v-for="entry in AI_CLOUD_PRESETS" :key="entry.id" type="button"
-                :aria-pressed="preset === entry.id" @click="preset !== entry.id && selectPreset(entry.id)">
-                {{ entry.label }}
-              </button>
+
+          <div
+            v-else
+            :id="editing ? undefined : 'ai-panel-custom'"
+            :role="editing ? undefined : 'tabpanel'"
+            :aria-labelledby="editing ? undefined : 'ai-tab-custom'"
+            class="custom-stack full-row-field"
+          >
+            <div v-if="!editing" class="custom-note">
+              <span>适用于本地 Ollama / LM Studio 或第三方兼容网关</span>
+              <div class="quick-fills">
+                <button
+                  type="button"
+                  class="quick-fill-btn"
+                  data-testid="ai-quick-ollama"
+                  @click="applyCustomQuickFill('ollama')"
+                >
+                  Ollama 示例
+                </button>
+                <button
+                  type="button"
+                  class="quick-fill-btn"
+                  data-testid="ai-quick-lmstudio"
+                  @click="applyCustomQuickFill('lmstudio')"
+                >
+                  LM Studio
+                </button>
+              </div>
             </div>
-            <div v-if="preset" class="full-row-field">
-              {{ form.name }} · {{ interfaceKinds.find(item => item.value === currentInterfaceKind)?.label }}
-              <div class="mono" style="overflow-wrap: anywhere">{{ form.baseUrl }}</div>
-            </div>
-          </template>
-          <template v-else>
+
             <div class="full-row-field">
               <RInput
                 v-model="form.name"
                 label="名称"
-                placeholder="例如：云端服务商 A"
+                placeholder="例如：团队网关 / 本机 Ollama"
                 required
+                @update:model-value="error = ''"
               />
             </div>
 
@@ -601,49 +976,60 @@ function toggle(m: AiManagedModel) {
               <RInput
                 v-model="form.baseUrl"
                 label="Base URL"
-                placeholder="https://api.example.com/v1"
+                :placeholder="currentInterfaceOption.placeholder"
                 mono
                 required
                 data-testid="ai-base-url-input"
-                @update:model-value="!editing && (form.apiKey = '')"
+                @update:model-value="
+                  error = '';
+                  !editing && (form.apiKey = '');
+                "
               />
             </div>
-          </template>
-          <div class="full-row-field" :class="{ 'key-field': editing && current?.hasApiKey }">
-            <label v-if="editing && current?.hasApiKey" class="clear-key">
-              <input
-                v-model="form.clearApiKey"
-                type="checkbox"
-                @change="form.apiKey = ''"
+
+            <div class="full-row-field" :class="{ 'key-field': editing && current?.hasApiKey }">
+              <label v-if="editing && current?.hasApiKey" class="clear-key">
+                <input
+                  v-model="form.clearApiKey"
+                  type="checkbox"
+                  @change="form.apiKey = ''"
+                />
+                清除已保存密钥
+              </label>
+              <RInput
+                v-model="form.apiKey"
+                label="API 密钥"
+                type="password"
+                autocomplete="new-password"
+                password-toggle
+                mono
+                :disabled="form.clearApiKey"
+                :placeholder="
+                  editing && current?.hasApiKey
+                    ? form.clearApiKey
+                      ? '保存后清除密钥'
+                      : '已加密保存（不回显），留空沿用'
+                    : currentInterfaceOption.local
+                      ? '本地模式可留空免密'
+                      : '输入服务商密钥（加密存储，保存后不回显）'
+                "
+                :hint="
+                  form.clearApiKey
+                    ? '保存后将清除原密钥，取消勾选可继续沿用。'
+                    : currentInterfaceOption.local
+                      ? '本地服务通常无需密钥；若开启了本地鉴权可在此填写。'
+                      : '密钥仅加密存储在服务端，保存后永不回显。'
+                "
+                @update:model-value="error = ''"
               />
-              清除已保存密钥
-            </label>
-            <RInput
-              v-model="form.apiKey"
-              label="API Key"
-              type="password"
-              autocomplete="new-password"
-              password-toggle
-              mono
-              :disabled="form.clearApiKey || (usePreset && !preset)"
-              :required="usePreset"
-              :placeholder="
-                editing && current?.hasApiKey
-                  ? (form.clearApiKey ? '保存后清除密钥' : '已加密保存（不回显），留空沿用')
-                  : form.mode === 'local'
-                    ? '本地模式可留空免密'
-                    : '输入服务商密钥（加密存储，保存后不回显）'
-              "
-              :hint="form.clearApiKey
-                ? '保存后将清除原密钥，取消勾选可继续沿用。'
-                : '密钥仅加密存储在服务端，保存后永不回显。'"
-            />
+            </div>
+
+            <p v-if="editing" class="full-row-field">
+              修改接口类型、Base URL 或密钥会停用该服务商下的
+              {{ current?.models.length }}
+              个模型并重置测试结果，需逐一重新测试通过后启用。
+            </p>
           </div>
-          <p v-if="editing" class="full-row-field">
-            修改接口类型、Base URL 或密钥会停用该服务商下的
-            {{ current?.models.length }}
-            个模型并重置测试结果，需逐一重新测试通过后启用。
-          </p>
         </template>
         <template v-else>
           <div class="full-row-field model-id-field">
@@ -721,24 +1107,32 @@ function toggle(m: AiManagedModel) {
         <div v-if="error" class="form-error full-row-field" role="alert">{{ error }}</div>
       </form>
       <template #footer>
-        <button type="button" class="btn" :disabled="busy" @click="close">取消</button>
-        <button
-          type="submit"
-          form="ai-admin-dialog-form"
-          class="btn btn-blue"
-          :disabled="busy || (usePreset && (!preset || !form.apiKey.trim()))"
-          data-testid="ai-dialog-submit-btn"
-        >
-          {{
-            dialog === 'connection'
-              ? editing
-                ? '保存配置'
-                : '确定添加'
-              : editing
-                ? '保存'
-                : '确定添加'
-          }}
-        </button>
+        <span v-if="dialog === 'connection' && !editing" class="modal-foot-note">
+          下一步在右侧添加并测试模型
+        </span>
+        <div class="modal-foot-actions">
+          <button type="button" class="btn" :disabled="busy" @click="close">取消</button>
+          <button
+            type="submit"
+            form="ai-admin-dialog-form"
+            class="btn btn-blue"
+            :disabled="
+              busy ||
+              (dialog === 'connection' && !editing && (usePreset ? !presetCanSubmit : !customCanSubmit))
+            "
+            data-testid="ai-dialog-submit-btn"
+          >
+            {{
+              dialog === 'connection'
+                ? editing
+                  ? '保存配置'
+                  : '确定添加'
+                : editing
+                  ? '保存'
+                  : '确定添加'
+            }}
+          </button>
+        </div>
       </template>
     </RModal>
 
@@ -777,23 +1171,400 @@ function toggle(m: AiManagedModel) {
   </div>
 </template>
 <style scoped>
-.provider-tabs, .provider-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ===== 方案 A · 底线分栏式 添加服务商弹窗 ===== */
+.ledger-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.ledger-tab {
+  position: relative;
+  padding: 10px 2px 12px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  background: transparent;
+  transition: color 0.14s var(--ease);
+}
+.ledger-tab:hover {
+  color: var(--ink);
+}
+.ledger-tab-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 400;
+  transition: color 0.14s var(--ease);
+}
+.ledger-tab[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ledger-tab[aria-selected='true'] .ledger-tab-meta {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ledger-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.preset-panel,
+.custom-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.provider-section {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
-.provider-tabs button, .provider-grid button {
-  padding: 10px 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--bg);
-  cursor: pointer;
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-.provider-tabs button[aria-selected=true], .provider-grid button[aria-pressed=true] {
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.section-note {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.provider-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.provider-search {
+  flex: 1 1 220px;
+}
+.provider-scope {
+  flex-shrink: 0;
+}
+.provider-scope .seg-btn {
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+.provider-matrix-scroll {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  max-height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.provider-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+.vendor-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+  transition: background 0.14s var(--ease);
+}
+.vendor-cell:hover:not(.is-unsupported) {
+  background: var(--bg-subtle);
+}
+.vendor-cell[aria-pressed='true'] {
+  background: var(--accent-soft);
+  z-index: 2;
+}
+.vendor-cell[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+.vendor-cell.is-unsupported {
+  background: color-mix(in srgb, var(--bg-subtle) 65%, var(--bg));
+  cursor: not-allowed;
+}
+.vendor-cell.is-unsupported:hover {
+  background: var(--bg-subtle);
+}
+.vendor-emblem {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+.vendor-cell[aria-pressed='true'] .vendor-emblem {
+  background: var(--bg);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.vendor-cell.is-unsupported .vendor-emblem {
+  opacity: 0.72;
+}
+.vendor-info {
+  min-width: 0;
+  flex: 1;
+  padding-right: 18px;
+}
+.vendor-cell.is-unsupported .vendor-info {
+  padding-right: 54px;
+}
+.vendor-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vendor-cell[aria-pressed='true'] .vendor-name {
+  color: var(--accent);
+}
+.vendor-cell.is-unsupported .vendor-name {
+  color: var(--ink-2);
+}
+.vendor-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.vendor-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+  color: var(--button);
+  display: none;
+  place-items: center;
+}
+.vendor-cell[aria-pressed='true'] .vendor-check {
+  display: grid;
+}
+.vendor-unsupported-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 16px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line));
+  background: var(--amber-soft);
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+.provider-empty {
+  padding: 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.unsupported-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line));
+  border-left: 3px solid var(--amber);
+  background: var(--amber-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.matched-wrap {
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+.matched-empty {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.matched-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  min-height: 42px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-subtle));
+}
+.matched-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  min-width: 0;
+}
+.matched-dup {
+  font-weight: 400;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.matched-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.matched-proto {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.matched-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--mint) 40%, var(--line));
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-label-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.field-label-left .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+.field-req {
+  color: var(--danger);
+}
+.modified-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 0 5px;
+  line-height: 17px;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.reset-url-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent);
+  background: transparent;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  transition: background 0.12s var(--ease), border-color 0.12s var(--ease), opacity 0.12s var(--ease);
+}
+.reset-url-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.reset-url-btn:disabled {
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.custom-note {
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.quick-fills {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.quick-fill-btn {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.12s var(--ease), color 0.12s var(--ease), background 0.12s var(--ease);
+}
+.quick-fill-btn:hover {
+  border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: var(--accent);
+}
+
+.modal-foot-note {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.modal-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .ai-admin {
@@ -850,11 +1621,16 @@ b {
 .good {
   color: var(--mint);
 }
-[role='alert'],
+.ai-admin [role='alert'],
 .failed {
   color: var(--warn);
 }
-button:not(.btn):not([role='switch']):not(.r-select-trigger) {
+.ai-admin button:not(.btn):not([role='switch']):not(.r-select-trigger) {
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+.model-id-heading button {
   background: transparent;
   color: var(--accent);
   font-size: 13px;
@@ -1097,13 +1873,59 @@ section > svg {
   margin-top: 12px;
 }
 .config-form,
-label {
+.config-form > label,
+.pair > label {
   display: grid;
   gap: 8px;
   min-width: 0;
 }
 .config-form {
   gap: 16px;
+}
+@media (max-width: 700px) {
+  .ledger-tabs {
+    padding: 0 16px;
+    gap: 18px;
+  }
+  .provider-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .provider-scope {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .provider-scope .seg-btn {
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .vendor-cell {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .vendor-emblem {
+    width: 26px;
+    height: 26px;
+  }
+  .vendor-emblem :deep(img) {
+    width: 15px;
+    height: 15px;
+  }
+  .vendor-info {
+    padding-right: 12px;
+  }
+  .vendor-cell.is-unsupported .vendor-info {
+    padding-right: 46px;
+  }
+  .vendor-name {
+    font-size: 12.5px;
+  }
+  .vendor-sub {
+    font-size: 10.5px;
+  }
+  .modal-foot-note {
+    display: none;
+  }
 }
 @media (max-width: 930px) {
   .config,

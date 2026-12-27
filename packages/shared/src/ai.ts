@@ -1,5 +1,6 @@
 import { aiMemorySchema, aiViewSchema } from './ai-context.js';
 import { svgRuleSchema } from './ai-debug.js';
+import { AI_PROVIDER_CATALOG, type AiProviderCatalogEntry } from './ai-provider-catalog.js';
 import { z } from 'zod';
 
 export const aiServiceModeSchema = z.enum(['cloud', 'local', 'custom']);
@@ -167,17 +168,26 @@ export const AI_ENDPOINT_PRESETS: readonly AiEndpointPreset[] = [
   },
 ] as const;
 
-// 仅开放逐项核对过的连接，Models.dev 的更新不能直接进入此列表。
-export const AI_CLOUD_PRESETS = ([
-  ['deepseek', 'DeepSeek'],
-  ['openai', 'OpenAI'],
-  ['anthropic', 'Anthropic (Claude)'],
-  ['moonshot', 'Moonshot (Kimi 中国)'],
-  ['siliconflow', '硅基流动 (中国)'],
-  ['openrouter', 'OpenRouter'],
-] as const).map(([id, label]) => ({
-  ...AI_ENDPOINT_PRESETS.find((entry) => entry.id === id)!,
-  label,
+// 全量导出 Models.dev 目录中已兼容且含固定默认地址的服务商预设（不再限制 6 家）。
+export const AI_CLOUD_PRESETS: readonly AiEndpointPreset[] = AI_PROVIDER_CATALOG.filter(
+  (
+    entry,
+  ): entry is AiProviderCatalogEntry & {
+    mode: AiServiceMode;
+    provider: AiProvider;
+    baseUrl: string;
+    requiresApiKey: boolean;
+  } =>
+    entry.supported &&
+    Boolean(entry.mode && entry.provider && entry.baseUrl) &&
+    typeof entry.requiresApiKey === 'boolean',
+).map((entry) => ({
+  id: entry.id,
+  label: entry.label,
+  mode: entry.mode,
+  provider: entry.provider,
+  baseUrl: entry.baseUrl,
+  requiresApiKey: entry.requiresApiKey,
 }));
 
 export const aiListModelsSchema = z.object({

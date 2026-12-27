@@ -1,21 +1,12 @@
-# AI 服务商预设发版审核
+# AI 服务商预设与 Models.dev 目录同步
 
-应用只读随包发布的 `AI_CLOUD_PRESETS`。已有连接按保存值使用，升级不迁移。自定义支持本地、第三方和变化后的地址。预设只确定连接参数，模型仍须添加并通过检测。
+应用在运行期只读随包发布的完整服务商目录 `AI_PROVIDER_CATALOG`（`packages/shared/src/ai-provider-catalog.ts`）与离线 SVG Logo 资产（`apps/web/public/provider-logos/`），不向外部发请求。已有连接按保存值使用，升级不迁移；自定义入口持续支持本地与第三方兼容网关；预设只确定连接参数，模型仍须在服务商右侧主区添加并通过检测。
 
-## 同步
+## 同步与更新
 
-1. 在仓库根目录执行 `pnpm build:packages`，再执行 `node scripts/sync-ai-presets.mjs > /tmp/ai-presets.json`。离线可传入提前下载的 [Models.dev JSON](https://models.dev/api.json) 文件路径。目录采用 [MIT](https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE)，保留 [许可文件](../../scripts/models.dev.LICENSE)。
-2. 检查 JSON 中的 changes。来源 ID、api、npm 变化或条目消失会返回 1，下载或解析失败也须停止审核。candidates 仅列出其他声明 OpenAI 兼容的 HTTPS 候选。脚本不请求候选地址、不携带密钥、不写入预设。
-3. 对照厂商官方文档检查域名、地区、路径、鉴权头、聊天接口与模型列表。确认项目适配器拼接后的实际 URL，排除用户信息、查询串、重定向或需租户参数的地址。目录中的 npm 仅用于发现变更，不安装。禁止用生产密钥试探候选。
-4. 审核通过后手工同步 [共享预设](../../packages/shared/src/ai.ts)、[脚本映射](../../scripts/sync-ai-presets.mjs)、下表和[端点断言](../../test/unit/apps/server/modules/ai/catalog.test.ts)。重新构建、比对并运行受影响单测，检查差异后随版本发布。
-
-## 已审核映射
-
-| 目录 ID | 官方依据 | 适配方式 |
-| --- | --- | --- |
-| deepseek | [DeepSeek](https://api-docs.deepseek.com/) | OpenAI 兼容，目录根地址使用平台的 /v1 前缀 |
-| openai | [OpenAI](https://platform.openai.com/docs/api-reference/chat/create) | 目录无 api，按官方 Chat Completions 地址 |
-| anthropic | [Claude](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | 目录无 api，按官方 Messages 地址 |
-| moonshotai-cn | [Kimi](https://platform.moonshot.cn/docs/api/chat) | 中国站 OpenAI 兼容 |
-| siliconflow-cn | [硅基流动](https://docs.siliconflow.cn/docs/api/chat-completions-post) | 中国站 OpenAI 兼容 |
-| openrouter | [OpenRouter](https://openrouter.ai/developers) | 目录使用专用包，平台走兼容 Chat Completions |
+1. 执行 `node scripts/sync-ai-presets.mjs` 拉取最新 [Models.dev JSON](https://models.dev/api.json) 与对应厂商 SVG Logo；离线环境可传入提前下载的文件与 Logo 目录：`node scripts/sync-ai-presets.mjs <api.json> <logos-dir>`。目录采用 [MIT](https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE)，保留 [许可文件](../../scripts/models.dev.LICENSE)。
+2. 脚本会全量收录目录中的全部服务商（不再限制 6 家），并自动分类：
+   - **兼容服务商（`supported: true`）**：声明 `@ai-sdk/openai-compatible`、`@ai-sdk/openai`、`@ai-sdk/anthropic` 且具备合法固定 HTTP(S) 默认地址，以及已验证标准兼容端点的服务商（如 `openai`、`anthropic`、`openrouter`、`google`、`xai`、`groq`、`mistral`）。选中后自动匹配平台接口类型与默认 `Base URL`，允许直接修改地址或一键恢复默认。
+   - **暂不兼容服务商（`supported: false`）**：依赖专用 SDK 协议（如 Amazon Bedrock、Azure、Vertex、Cohere 等）或默认地址含账户/租户占位符（如 Cloudflare Workers AI、Databricks 等）。弹窗目录中照常展示名称与 Logo，并明确标示 `暂不支持` 与原因，引导有兼容网关时切换「自定义」配置。
+3. 全部 SVG Logo 在同步阶段清洗 XML 声明与注释、校验不含 `<script>` 或内联事件属性、按内容 SHA-256 去重后落盘至 `apps/web/public/provider-logos/`，由前端 `AiProviderLogo.vue` 离线按需加载并在夜间模式自动反色适配。
+4. 更新目录后需重新执行 `pnpm typecheck`、`pnpm build` 与相关单测（[catalog.test.ts](../../test/unit/apps/server/modules/ai/catalog.test.ts)、[provider-presets.test.ts](../../test/unit/apps/web/components/admin/provider-presets.test.ts)），核对差异后随版本发布。

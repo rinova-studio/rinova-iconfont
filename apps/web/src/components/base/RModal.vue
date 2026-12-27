@@ -65,7 +65,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :aria-label="title"
       >
-        <header class="modal-head">
+        <header class="modal-head" :class="{ 'modal-head-has-subhead': Boolean($slots.subhead) }">
           <h3>{{ title }}</h3>
           <button
             v-if="closable"
@@ -77,6 +77,9 @@ onBeforeUnmount(() => {
             <AppIcon name="close" :size="17" />
           </button>
         </header>
+        <div v-if="$slots.subhead" class="modal-subhead">
+          <slot name="subhead" />
+        </div>
         <div class="modal-body" :class="{ 'modal-body-locked': bodyScroll === 'none' }">
           <slot />
         </div>
@@ -89,6 +92,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.modal-head-has-subhead {
+  border-bottom: 0;
+  padding-bottom: 10px;
+}
+
+.modal-subhead {
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
 .modal-close-btn {
   width: var(--ctrl-h);
   height: var(--ctrl-h);
