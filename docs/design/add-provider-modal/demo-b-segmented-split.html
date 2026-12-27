@@ -27,6 +27,8 @@
   --lift: 0 6px 24px #07132c21;
   --mint: #238869;
   --mint-soft: color-mix(in srgb, var(--mint) 9%, var(--bg));
+  --amber: #b7761d;
+  --amber-soft: color-mix(in srgb, var(--amber) 9%, var(--bg));
   --danger: #b63232;
   --danger-soft: color-mix(in srgb, var(--danger) 9%, var(--bg));
   --mask: #0a18345c;
@@ -97,6 +99,8 @@
   --lift: 0 8px 28px rgba(0, 0, 0, 0.48);
   --mint: #8bd0b8;
   --mint-soft: color-mix(in srgb, var(--mint) 14%, var(--bg));
+  --amber: #ebc584;
+  --amber-soft: color-mix(in srgb, var(--amber) 14%, var(--bg));
   --danger: #ff968f;
   --danger-soft: color-mix(in srgb, var(--danger) 14%, var(--bg));
   --mask: rgba(6, 11, 20, 0.68);
@@ -505,22 +509,39 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
   background: var(--mint-soft); color: var(--mint);
 }
 
-.spec-table {
-  border: 1px solid var(--line);
+.field-label-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.field-label-left {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+}
+.modified-tag {
+  font-family: var(--mono); font-size: 10.5px; padding: 0 5px; line-height: 17px;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: var(--amber-soft); color: var(--amber);
+}
+.reset-url-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 500; color: var(--accent);
+  padding: 1px 6px; border: 1px solid transparent;
+  transition: background .12s var(--ease), border-color .12s var(--ease), opacity .12s var(--ease);
+}
+.reset-url-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.reset-url-btn:disabled { color: var(--ink-3); opacity: 0.6; cursor: default; }
+
+.spec-chip-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 11px;
   background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  font-size: 12px;
 }
-.spec-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  padding: 9px 12px;
-  gap: 10px;
-  border-bottom: 1px solid var(--line);
-  align-items: baseline;
-}
-.spec-row:last-child { border-bottom: 0; }
-.spec-key { font-size: 11.5px; color: var(--ink-3); }
-.spec-val { font-size: 12.5px; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
-.spec-val.mono { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.spec-chip-label { color: var(--ink-3); font-size: 11.5px; }
+.spec-chip-val { color: var(--ink); font-weight: 600; }
+.spec-chip-dup { margin-left: auto; font-size: 11.5px; color: var(--ink-3); }
 
 .detail-empty {
   flex: 1;
@@ -604,6 +625,7 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
   </div>
   <div class="review-group">
     <button class="review-btn" data-action="preset-default">默认已选</button>
+    <button class="review-btn" data-action="preset-edited">已改地址</button>
     <button class="review-btn" data-action="preset-empty">未选空态</button>
     <button class="review-btn" data-action="custom-ollama">自定义·本地</button>
     <button class="review-btn" data-action="reopen">打开弹窗</button>
@@ -690,7 +712,21 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
           </div>
 
           <div class="detail-pane" id="detailPane">
-            <div id="detailContent"></div>
+            <div id="detailContent" style="display:flex;flex-direction:column;gap:12px"></div>
+            <div class="field">
+              <div class="field-label-row">
+                <span class="field-label-left">
+                  <label class="field-label" for="presetBaseUrl">Base URL<span class="field-req">*</span></label>
+                  <span class="modified-tag" id="presetUrlModified" style="display:none">已自定义</span>
+                </span>
+                <button type="button" class="reset-url-btn" id="resetPresetUrlBtn" disabled title="恢复该服务商的默认官方地址">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4M3.2 3.8v3.7h3.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
+                  <span>恢复默认</span>
+                </button>
+              </div>
+              <input id="presetBaseUrl" class="input mono" type="text" placeholder="选择服务商后自动填入默认地址" />
+              <span class="field-hint" id="presetUrlHint">已填入官方默认地址，如需走反代或镜像网关可直接编辑。</span>
+            </div>
             <div class="field" id="presetKeyField">
               <label class="field-label" for="presetApiKey">API 密钥<span class="field-req">*</span></label>
               <div class="input-reveal-wrap">
@@ -886,36 +922,62 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
         state.presetId = btn.dataset.vendor;
         hideError();
         renderVendorList();
-        renderDetail();
+        renderDetail(true);
         updateSubmitState();
         document.getElementById('presetApiKey').focus();
       });
     });
   }
 
-  function renderDetail() {
+  function syncPresetUrlState() {
+    const entry = PRESETS.find(p => p.id === state.presetId);
+    const urlInput = document.getElementById('presetBaseUrl');
+    const resetBtn = document.getElementById('resetPresetUrlBtn');
+    const modTag = document.getElementById('presetUrlModified');
+    const hint = document.getElementById('presetUrlHint');
+    if (!entry) {
+      resetBtn.disabled = true;
+      modTag.style.display = 'none';
+      hint.textContent = '选择服务商后自动填入默认官方地址，支持直接编辑。';
+      return;
+    }
+    const isModified = urlInput.value.trim() !== entry.baseUrl;
+    resetBtn.disabled = !isModified;
+    modTag.style.display = isModified ? 'inline-block' : 'none';
+    hint.textContent = isModified
+      ? `默认地址：${entry.baseUrl}`
+      : '已填入官方核验默认地址，如需走反代或镜像网关可直接编辑。';
+  }
+
+  function renderDetail(resetUrl = false) {
     const content = document.getElementById('detailContent');
+    const urlInput = document.getElementById('presetBaseUrl');
     const keyInput = document.getElementById('presetApiKey');
     const revealBtn = document.querySelector('[data-reveal="presetApiKey"]');
     const entry = PRESETS.find(p => p.id === state.presetId);
 
     if (!entry) {
+      urlInput.value = '';
+      urlInput.disabled = true;
       keyInput.disabled = true;
       revealBtn.disabled = true;
       content.innerHTML = `
         <div class="detail-empty">
           <b>尚未选择服务商</b>
-          <p>请从左侧列表点选一家映射服务商，右侧将自动带出已核验的接口协议与 Base URL，只需填入 API 密钥即可完成添加。</p>
+          <p>请从左侧列表点选一家映射服务商，右侧将自动匹配接口类型并填入默认 Base URL（支持直接修改与恢复默认）。</p>
         </div>
       `;
+      syncPresetUrlState();
       return;
     }
 
+    urlInput.disabled = false;
+    if (resetUrl || !urlInput.value.trim()) urlInput.value = entry.baseUrl;
     keyInput.disabled = false;
     revealBtn.disabled = false;
     const finalName = resolveName(entry.label);
-    const dupRow = finalName !== entry.label
-      ? `<div class="spec-row"><span class="spec-key">连接名称</span><span class="spec-val">${finalName} <small style="color:var(--ink-3);font-weight:400">（避免重名自动编号）</small></span></div>`
+    const dupBadge = finalName !== entry.label
+      ? `<span class="spec-chip-dup">将存为 ${finalName}</span>`
       : '';
 
     content.innerHTML = `
@@ -926,18 +988,13 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
           <p>${entry.note}</p>
         </div>
       </div>
-      <div class="spec-table">
-        ${dupRow}
-        <div class="spec-row">
-          <span class="spec-key">接口类型</span>
-          <span class="spec-val">${entry.interfaceLabel}</span>
-        </div>
-        <div class="spec-row">
-          <span class="spec-key">Base URL</span>
-          <span class="spec-val mono">${entry.baseUrl}</span>
-        </div>
+      <div class="spec-chip-row">
+        <span class="spec-chip-label">接口类型</span>
+        <span class="spec-chip-val">${entry.interfaceLabel}</span>
+        ${dupBadge}
       </div>
     `;
+    syncPresetUrlState();
   }
 
   function switchTab(next) {
@@ -958,7 +1015,11 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
   function updateSubmitState() {
     const btn = document.getElementById('submitBtn');
     if (state.mode === 'preset') {
-      btn.disabled = !(state.presetId && document.getElementById('presetApiKey').value.trim());
+      btn.disabled = !(
+        state.presetId &&
+        document.getElementById('presetBaseUrl').value.trim() &&
+        document.getElementById('presetApiKey').value.trim()
+      );
     } else {
       btn.disabled = !(document.getElementById('customName').value.trim() && document.getElementById('customUrl').value.trim());
     }
@@ -1056,6 +1117,21 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
     }
   });
 
+  document.getElementById('presetBaseUrl').addEventListener('input', () => {
+    hideError();
+    syncPresetUrlState();
+    updateSubmitState();
+  });
+  document.getElementById('resetPresetUrlBtn').addEventListener('click', () => {
+    const entry = PRESETS.find(p => p.id === state.presetId);
+    if (!entry) return;
+    const inp = document.getElementById('presetBaseUrl');
+    inp.value = entry.baseUrl;
+    hideError();
+    syncPresetUrlState();
+    updateSubmitState();
+    inp.focus();
+  });
   ['presetApiKey', 'customName', 'customUrl', 'customKey'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => { hideError(); updateSubmitState(); });
   });
@@ -1064,11 +1140,13 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
     e.preventDefault();
     if (state.mode === 'preset') {
       const entry = PRESETS.find(p => p.id === state.presetId);
+      const url = document.getElementById('presetBaseUrl').value.trim();
       const key = document.getElementById('presetApiKey').value.trim();
-      if (!entry || !key) { showError('请选择服务商并填写 API 密钥'); return; }
+      if (!entry || !url || !key) { showError('请选择服务商并填写 Base URL 与 API 密钥'); return; }
+      if (!/^https?:\/\//i.test(url)) { showError('Base URL 必须以 http:// 或 https:// 开头'); return; }
       const finalName = resolveName(entry.label);
       const id = 'c' + Date.now();
-      connections.push({ id, name: finalName, provider: entry.provider, baseUrl: entry.baseUrl, mode: entry.mode, hasApiKey: true, models: [] });
+      connections.push({ id, name: finalName, provider: entry.provider, baseUrl: url, mode: entry.mode, hasApiKey: true, models: [] });
       activeConnId = id;
       document.getElementById('presetApiKey').value = '';
       closeModal();
@@ -1124,8 +1202,17 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
     btn.addEventListener('click', () => {
       openModal();
       const act = btn.dataset.action;
-      if (act === 'preset-default') { state.presetId = 'deepseek'; switchTab('preset'); renderVendorList(); renderDetail(); updateSubmitState(); }
-      if (act === 'preset-empty') { state.presetId = ''; switchTab('preset'); renderVendorList(); renderDetail(); updateSubmitState(); }
+      if (act === 'preset-default') { state.presetId = 'deepseek'; switchTab('preset'); renderVendorList(); renderDetail(true); updateSubmitState(); }
+      if (act === 'preset-edited') {
+        state.presetId = 'deepseek';
+        switchTab('preset');
+        renderVendorList();
+        renderDetail(true);
+        document.getElementById('presetBaseUrl').value = 'https://proxy.company.internal/deepseek/v1';
+        syncPresetUrlState();
+        updateSubmitState();
+      }
+      if (act === 'preset-empty') { state.presetId = ''; switchTab('preset'); renderVendorList(); renderDetail(true); updateSubmitState(); }
       if (act === 'custom-ollama') {
         switchTab('custom');
         document.getElementById('customName').value = '本机 Ollama';
@@ -1140,7 +1227,7 @@ body.mobile-preview .mode-tab-dot { margin-top: 0; }
   renderConnections();
   setInterfaceKind('cloud:openai-compatible');
   renderVendorList();
-  renderDetail();
+  renderDetail(true);
   updateSubmitState();
 })();
 </script>

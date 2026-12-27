@@ -36,3 +36,32 @@
 
 - 严格遵守平台瑞士精密铸造厂 `0px` 直角、`1px` 发丝线、36px 控件高度与三色日夜令牌，不改动任何生产代码、测试或已有未提交工作区文件。
 - 未执行生产单测与 E2E（本次仅产出设计阶段 Demo，未改动业务代码）。
+
+## 2026-12-27 08:11 映射服务商支持直接编辑 Base URL 与恢复默认
+
+- 分支：master
+- 状态：已完成｜3 套 Demo 均已支持自动填入默认 Base URL、原地编辑、变更标识与一键恢复默认，并完成 Playwright 交互断言与截图复验｜待用户三选一定方向
+
+### 过程
+
+按用户反馈调整 3 套 Demo 的「映射服务商」页签交互与布局：
+
+- 选中厂商后仍自动匹配接口类型（只读标签展示），同时将默认 Base URL 自动填入可直接编辑的等宽输入框（36px 统一高度），用户走反代、镜像或企业网关时无需切换至「自定义」页签。
+- 在 Base URL 标签行右侧提供「恢复默认」按钮：当前为默认地址时保持置灰禁用态；用户修改后立即激活为强调色按钮，同时在标签旁出现「已自定义」徽标并在输入框下方提示原默认官方地址，点击「恢复默认」一键还原并聚焦输入框。
+- 切换其他映射服务商时自动重置为新厂商的默认 Base URL；提交校验同步检查 Base URL 非空且以 `http://` 或 `https://` 开头，并以编辑后的实际地址写入连接。
+- 评审控台新增「已改地址」快捷状态按钮便于对比查看。
+
+### 改动文件
+
+- `docs/design/add-provider-modal/demo-a-ledger-tabs.html`
+- `docs/design/add-provider-modal/demo-b-segmented-split.html`
+- `docs/design/add-provider-modal/demo-c-foundry-deck.html`
+- `docs/logs/design/2026-12-27-jiuzhang-song-rina-add-provider-modal.md`
+
+### 检查结果
+
+- 本机 Chrome + Playwright 逐套验证默认地址填入、修改后「恢复默认」启用、点击「恢复默认」还原并禁用、切换至 Anthropic 自动更新为 `https://api.anthropic.com`，以及日间/夜间/移动端渲染，脚本报错为 0。
+
+### 自检结果
+
+- 3 套 Demo 视觉层级与平台令牌保持一致，未改动生产代码与无关文件。
