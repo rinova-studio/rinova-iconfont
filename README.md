@@ -1,3 +1,5 @@
+![Rinova Iconfont 团队图标管理平台 · 暖色印章封面](.github/social-preview.jpg)
+
 # Rinova Iconfont
 
 Rinova Iconfont 是一个可自托管的开源图标管理平台。设计师和开发者可以在同一份项目草稿里整理 SVG，按版本发布图标字体。业务项目只需引入发布包里的 CSS 和字体文件，也可以直接使用单个 SVG。
