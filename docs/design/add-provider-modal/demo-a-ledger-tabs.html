@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="theme-slate">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 A · 底线分栏式 — 添加服务商弹窗设计稿 · Rinova Iconfont</title>
+<style>
+/* ===== Rinova Iconfont Swiss Foundry Design Tokens (from apps/web/src/assets/tokens.css) ===== */
+:root,
+:root.theme-slate {
+  --bg: #ffffff;
+  --well: #f5f8fb;
+  --bg-subtle: #f5f8fb;
+  --bg-well: #eceff5;
+  --ink: #171c26;
+  --ink-2: #576477;
+  --ink-3: #768295;
+  --line: #dce3ed;
+  --line-strong: #bfc9d9;
+  --accent: #33599a;
+  --deep: #213e72;
+  --button: #ffffff;
+  --soft: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  --accent-soft: var(--soft);
+  --accent-rgb: 51, 89, 154;
+  --shadow-rgb: 23, 28, 38;
+  --lift: 0 6px 24px #07132c21;
+  --mint: #238869;
+  --mint-soft: color-mix(in srgb, var(--mint) 9%, var(--bg));
+  --amber: #b7761d;
+  --amber-soft: color-mix(in srgb, var(--amber) 9%, var(--bg));
+  --danger: #b63232;
+  --danger-soft: color-mix(in srgb, var(--danger) 9%, var(--bg));
+  --mask: #0a18345c;
+  --ctrl-h: 36px;
+  --sans: 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --mono: 'SF Mono', Menlo, Consolas, 'JetBrains Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Vendor emblem adaptive tones (light) */
+  --brand-deepseek: #3c5df0;
+  --brand-openai: #171c26;
+  --brand-anthropic: #c96442;
+  --brand-moonshot: #171c26;
+  --brand-silicon: #6139d6;
+  --brand-openrouter: #4f52d4;
+}
+
+:root.theme-terracotta {
+  --bg: #ffffff;
+  --well: #faf7f4;
+  --bg-subtle: #faf7f4;
+  --bg-well: #f2ece6;
+  --ink: #171c26;
+  --ink-2: #576477;
+  --ink-3: #7f7973;
+  --line: #e7ded7;
+  --line-strong: #cbc0b7;
+  --accent: #ac4933;
+  --deep: #763321;
+  --accent-rgb: 172, 73, 51;
+  --shadow-rgb: 31, 25, 22;
+}
+
+:root.theme-sage {
+  --bg: #ffffff;
+  --well: #f6f9f7;
+  --bg-subtle: #f6f9f7;
+  --bg-well: #ecf1ee;
+  --ink: #171c26;
+  --ink-2: #576477;
+  --ink-3: #768881;
+  --line: #dce6e0;
+  --line-strong: #bccac3;
+  --accent: #2e6b5b;
+  --deep: #1a473c;
+  --accent-rgb: 46, 107, 91;
+  --shadow-rgb: 24, 33, 30;
+}
+
+:root.invert,
+:root.theme-slate.invert {
+  color-scheme: dark;
+  --bg: #13171f;
+  --well: #1a202b;
+  --bg-subtle: #1a202b;
+  --bg-well: #232b39;
+  --ink: #eef2f8;
+  --ink-2: #b0bed2;
+  --ink-3: #8796ad;
+  --line: #313c50;
+  --line-strong: #4e5e78;
+  --accent: #91b6f4;
+  --deep: #a9c7f7;
+  --button: #111923;
+  --soft: color-mix(in srgb, var(--accent) 13%, var(--bg));
+  --accent-soft: var(--soft);
+  --accent-rgb: 145, 182, 244;
+  --shadow-rgb: 0, 0, 0;
+  --lift: 0 8px 28px rgba(0, 0, 0, 0.48);
+  --mint: #8bd0b8;
+  --mint-soft: color-mix(in srgb, var(--mint) 14%, var(--bg));
+  --amber: #ebc584;
+  --amber-soft: color-mix(in srgb, var(--amber) 14%, var(--bg));
+  --danger: #ff968f;
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, var(--bg));
+  --mask: rgba(6, 11, 20, 0.68);
+
+  --brand-deepseek: #82a0ff;
+  --brand-openai: #eef2f8;
+  --brand-anthropic: #f09b7e;
+  --brand-moonshot: #eef2f8;
+  --brand-silicon: #a88cff;
+  --brand-openrouter: #9ba0ff;
+}
+
+:root.theme-terracotta.invert {
+  --bg: #191715;
+  --well: #221f1c;
+  --bg-subtle: #221f1c;
+  --bg-well: #2b2723;
+  --ink: #eef2f8;
+  --ink-2: #c2b8ae;
+  --ink-3: #958b81;
+  --line: #3e3835;
+  --line-strong: #5e554d;
+  --accent: #f5a58e;
+  --deep: #f8b9a7;
+  --accent-rgb: 245, 165, 142;
+}
+
+:root.theme-sage.invert {
+  --bg: #131917;
+  --well: #1b2320;
+  --bg-subtle: #1b2320;
+  --bg-well: #242e2a;
+  --ink: #eef2f8;
+  --ink-2: #b0c2ba;
+  --ink-3: #83978e;
+  --line: #35453f;
+  --line-strong: #4f635a;
+  --accent: #86c5b4;
+  --deep: #9ed3c5;
+  --accent-rgb: 134, 197, 180;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { border: none; background: none; cursor: pointer; }
+input { outline: none; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ===== Review Bar (Non-production design review chrome) ===== */
+.review-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 260;
+  height: 40px;
+  padding: 0 16px;
+  background: #171c26;
+  color: #eef2f8;
+  border-bottom: 1px solid #2d3748;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.review-group { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; }
+.review-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #91b6f4;
+  border: 1px solid #354663;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.review-link, .review-btn {
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  color: #b0bed2;
+  white-space: nowrap;
+  font-size: 12px;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.review-link:hover, .review-btn:hover { color: #ffffff; background: #232c3d; }
+.review-link.active, .review-btn.active {
+  color: #ffffff;
+  background: #33599a;
+  border-color: #4f79c2;
+  font-weight: 600;
+}
+.swatch {
+  width: 14px; height: 14px;
+  border: 1px solid rgba(255,255,255,.35);
+  display: inline-block;
+  vertical-align: middle;
+}
+.swatch.active { outline: 2px solid #fff; outline-offset: 1px; }
+.review-sep { width: 1px; height: 16px; background: #313c50; flex-shrink: 0; }
+
+/* ===== Platform Backdrop (Admin AI Config) ===== */
+.stage-viewport {
+  padding-top: 40px;
+  min-height: 100vh;
+  background: var(--bg);
+  transition: max-width .2s var(--ease);
+}
+body.mobile-preview {
+  background: #0d1118;
+}
+body.mobile-preview .stage-viewport {
+  max-width: 390px;
+  min-height: 0;
+  height: calc(100vh - 56px);
+  margin: 48px auto 8px;
+  padding-top: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #384459;
+  box-shadow: 0 20px 56px rgba(0,0,0,.55);
+}
+body.mobile-preview .modal-mask {
+  position: absolute;
+  inset: 0;
+  align-items: flex-end;
+  padding: 0;
+}
+body.mobile-preview .modal {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92%;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+body.mobile-preview .foot-note { display: none; }
+body.mobile-preview .masthead { padding: 0 14px; height: 44px; }
+body.mobile-preview .mast-nav { display: none; }
+body.mobile-preview .admin-subtabs { overflow-x: auto; white-space: nowrap; gap: 16px; }
+body.mobile-preview .provider-matrix {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.mobile-preview .vendor-cell { padding: 10px; gap: 8px; }
+body.mobile-preview .vendor-emblem { width: 26px; height: 26px; }
+body.mobile-preview .vendor-emblem svg { width: 15px; height: 15px; }
+body.mobile-preview .vendor-info { padding-right: 12px; }
+body.mobile-preview .vendor-name { font-size: 12.5px; }
+body.mobile-preview .vendor-sub { font-size: 10.5px; }
+body.mobile-preview .matched-spec {
+  grid-template-columns: 1fr;
+}
+body.mobile-preview .matched-col + .matched-col {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+body.mobile-preview .modal-head,
+body.mobile-preview .modal-body,
+body.mobile-preview .modal-foot {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+body.mobile-preview .ledger-tabs {
+  padding: 0 16px;
+}
+
+.masthead {
+  height: 54px;
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .02em; font-size: 14px; }
+.brand-r {
+  width: 22px; height: 22px; background: var(--accent); color: var(--button);
+  display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 800;
+}
+.mast-nav { display: flex; gap: 4px; height: 100%; margin-left: 24px; flex: 1; }
+.mast-nav span {
+  height: 100%; padding: 0 14px; display: inline-flex; align-items: center;
+  font-size: 13.5px; color: var(--ink-2);
+}
+.mast-nav span.active { color: var(--accent); font-weight: 650; box-shadow: inset 0 -3px 0 var(--accent); }
+
+.admin-page { max-width: 1200px; margin: 0 auto; padding: 24px 28px 60px; }
+.admin-subtabs {
+  display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 20px;
+}
+.admin-subtabs span {
+  height: 44px; display: inline-flex; align-items: center; font-size: 13.5px; color: var(--ink-2); position: relative;
+}
+.admin-subtabs span.active { color: var(--ink); font-weight: 700; }
+.admin-subtabs span.active::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accent);
+}
+.admin-grid {
+  display: grid; grid-template-columns: 246px minmax(0, 1fr);
+  border: 1px solid var(--line); background: var(--bg); min-height: 420px;
+}
+.admin-aside {
+  background: color-mix(in srgb, var(--bg-subtle) 55%, var(--bg));
+  border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.admin-aside-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 6px; }
+.admin-aside-head h3 { font-size: 15px; }
+.add-trigger { color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 6px; }
+.add-trigger:hover { background: var(--accent-soft); }
+.conn-item {
+  width: 100%; padding: 12px 10px; display: flex; align-items: center; gap: 10px; text-align: left;
+}
+.conn-item.active { background: var(--accent-soft); }
+.conn-avatar {
+  width: 34px; height: 34px; background: var(--accent); color: var(--button);
+  display: grid; place-items: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.conn-meta { min-width: 0; flex: 1; }
+.conn-meta b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conn-meta small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.admin-main { padding: 22px 26px; }
+.admin-main-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.admin-summary {
+  display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px;
+  padding: 14px 18px; background: var(--bg-subtle); margin-bottom: 20px; font-size: 13px;
+}
+.admin-summary small { display: block; font-size: 11.5px; color: var(--ink-2); margin-bottom: 3px; }
+.model-row {
+  display: grid; grid-template-columns: 1fr 120px 80px; align-items: center;
+  padding: 12px; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.model-row.head { background: var(--bg-subtle); font-size: 12px; color: var(--ink-2); }
+
+/* ===== Base Platform Controls ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: var(--ctrl-h); min-height: var(--ctrl-h); padding: 0 14px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+  transition: background .14s var(--ease), color .14s var(--ease), border-color .14s var(--ease);
+}
+.btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.btn-blue { background: var(--accent); color: var(--button); border-color: var(--accent); }
+.btn-blue:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 84%, var(--ink));
+  border-color: color-mix(in srgb, var(--accent) 84%, var(--ink));
+  color: var(--button);
+}
+.btn-flat { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn-flat:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 12px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+.field-req { color: var(--danger); }
+.field-hint { font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
+.field-error { font-size: 11.5px; color: var(--danger); line-height: 1.45; }
+
+.input {
+  width: 100%; height: var(--ctrl-h); min-height: var(--ctrl-h);
+  padding: 0 11px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+  font-size: 13.5px; transition: border-color .12s var(--ease), background .12s var(--ease);
+}
+.input::placeholder { color: var(--ink-3); }
+.input:hover:not(:disabled) { border-color: var(--ink-3); }
+.input:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.input:disabled { background: var(--bg-subtle); color: var(--ink-3); cursor: not-allowed; border-color: var(--line); }
+.input.has-error { border-color: var(--danger); }
+.input-reveal-wrap { position: relative; display: flex; align-items: center; }
+.input-reveal-wrap .input { padding-right: 40px; }
+.input-reveal-btn {
+  position: absolute; right: 4px; width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ink-2);
+}
+.input-reveal-btn:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.input-reveal-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Custom RSelect matching reka-ui implementation */
+.r-select { position: relative; width: 100%; }
+.r-select-trigger {
+  width: 100%; height: var(--ctrl-h); padding: 0 10px 0 12px;
+  border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+  font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+  transition: border-color .12s var(--ease);
+}
+.r-select-trigger:hover { border-color: var(--accent); }
+.r-select-trigger[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.r-select-trigger .chev { color: var(--ink-2); transition: transform .16s var(--ease); flex-shrink: 0; }
+.r-select-trigger[aria-expanded="true"] .chev { transform: rotate(180deg); color: var(--accent); }
+.r-select-menu {
+  display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 120;
+  background: var(--bg); border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 28px rgba(var(--shadow-rgb), 0.14); max-height: 224px; overflow-y: auto;
+}
+.r-select-menu.open { display: block; }
+.r-select-opt {
+  width: 100%; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; color: var(--ink); border-bottom: 1px solid var(--line); text-align: left;
+}
+.r-select-opt:last-child { border-bottom: 0; }
+.r-select-opt:hover { background: var(--bg-subtle); }
+.r-select-opt[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* ===== Modal Shell ===== */
+.modal-mask {
+  position: fixed; inset: 40px 0 0 0; z-index: 90;
+  background: var(--mask);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-mask.hidden { display: none; }
+.modal {
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100dvh - 80px);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  box-shadow: var(--lift);
+  display: flex; flex-direction: column;
+  animation: open-form .18s var(--ease);
+}
+@keyframes open-form {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.modal-head {
+  padding: 15px 22px 13px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--bg);
+}
+.modal-head h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+.modal-close { width: var(--ctrl-h); height: var(--ctrl-h); padding: 0; }
+
+/* ===== DEMO A SIGNATURE: Flush Ledger Subtabs ===== */
+.ledger-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.ledger-tab {
+  position: relative;
+  padding: 10px 2px 12px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: color .14s var(--ease);
+}
+.ledger-tab:hover { color: var(--ink); }
+.ledger-tab-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 400;
+  transition: color .14s var(--ease);
+}
+.ledger-tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ledger-tab[aria-selected="true"] .ledger-tab-meta {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ledger-tab[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.modal-body {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 8px;
+}
+.section-title { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.section-note { font-size: 11.5px; color: var(--ink-3); }
+
+/* ===== DEMO A SIGNATURE: Seamless 1px Hairline 2×3 Vendor Matrix ===== */
+.provider-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.vendor-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg);
+  text-align: left;
+  transition: background .14s var(--ease);
+}
+.vendor-cell:hover {
+  background: var(--bg-subtle);
+}
+.vendor-cell[aria-pressed="true"] {
+  background: var(--accent-soft);
+  z-index: 2;
+}
+.vendor-cell[aria-pressed="true"]::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+.vendor-emblem {
+  width: 32px; height: 32px;
+  flex-shrink: 0;
+  display: grid; place-items: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  transition: border-color .14s var(--ease), background .14s var(--ease);
+}
+.vendor-emblem svg { width: 19px; height: 19px; display: block; }
+.vendor-cell[aria-pressed="true"] .vendor-emblem {
+  background: var(--bg);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.vendor-info { min-width: 0; flex: 1; padding-right: 18px; }
+.vendor-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vendor-cell[aria-pressed="true"] .vendor-name { color: var(--accent); }
+.vendor-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.vendor-check {
+  position: absolute;
+  top: 0; right: 0;
+  width: 18px; height: 18px;
+  background: var(--accent);
+  color: var(--button);
+  display: none;
+  place-items: center;
+}
+.vendor-cell[aria-pressed="true"] .vendor-check { display: grid; }
+
+/* ===== Matched Spec Ledger ===== */
+.matched-wrap {
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+.matched-empty {
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12.5px; color: var(--ink-3);
+}
+.matched-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-subtle));
+}
+.matched-title {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+.matched-title svg { width: 15px; height: 15px; flex-shrink: 0; }
+.matched-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--mint) 40%, var(--line));
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+.matched-spec {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+}
+.matched-col {
+  padding: 10px 14px;
+  min-width: 0;
+}
+.matched-col + .matched-col { border-left: 1px solid var(--line); }
+.matched-col dt {
+  font-size: 11px; color: var(--ink-3); margin-bottom: 2px;
+}
+.matched-col dd {
+  font-size: 12.5px; color: var(--ink); font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.matched-col dd.mono { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+
+/* Custom tab layout */
+.custom-stack { display: flex; flex-direction: column; gap: 15px; }
+.custom-note {
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-2);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.quick-fills { display: flex; gap: 6px; flex-shrink: 0; }
+.quick-fill-btn {
+  padding: 2px 8px; font-size: 11.5px; font-family: var(--mono);
+  border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink-2);
+}
+.quick-fill-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.form-error {
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.modal-foot {
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-subtle);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.foot-note { font-size: 12px; color: var(--ink-3); }
+.foot-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* Toast */
+.toast-stack {
+  position: fixed; right: 20px; bottom: 20px; z-index: 250;
+  width: min(380px, calc(100vw - 24px)); pointer-events: none;
+}
+.toast {
+  background: var(--ink); color: var(--bg);
+  border-left: 4px solid var(--mint);
+  padding: 12px 14px; font-size: 13px; box-shadow: var(--lift);
+  pointer-events: auto;
+}
+
+@media (max-width: 700px) {
+  .modal-mask { align-items: flex-end; padding: 0; }
+  .modal { width: 100vw; max-width: 100vw; max-height: 90dvh; border-left: 0; border-right: 0; border-bottom: 0; }
+  .provider-matrix, .matched-spec { grid-template-columns: 1fr; }
+  .matched-col + .matched-col { border-left: 0; border-top: 1px solid var(--line); }
+  .admin-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<!-- 设计评审控台（非生产内容） -->
+<div class="review-bar" aria-label="设计评审控台">
+  <div class="review-group">
+    <span class="review-tag">设计评审 · 非生产</span>
+    <a class="review-link active" href="demo-a-ledger-tabs.html">方案 A · 底线分栏</a>
+    <a class="review-link" href="demo-b-segmented-split.html">方案 B · 卡槽双栏</a>
+    <a class="review-link" href="demo-c-foundry-deck.html">方案 C · 色块铭牌</a>
+  </div>
+  <div class="review-group">
+    <button class="review-btn" data-action="preset-default">默认已选</button>
+    <button class="review-btn" data-action="preset-empty">未选空态</button>
+    <button class="review-btn" data-action="custom-ollama">自定义·本地</button>
+    <button class="review-btn" data-action="reopen">打开弹窗</button>
+    <span class="review-sep"></span>
+    <button class="review-btn" id="viewportToggle">移动端 390px</button>
+    <span class="review-sep"></span>
+    <button class="review-btn" data-theme="theme-slate" title="雾蓝石青"><span class="swatch active" style="background:#33599a"></span></button>
+    <button class="review-btn" data-theme="theme-terracotta" title="陶土柔砂"><span class="swatch" style="background:#ac4933"></span></button>
+    <button class="review-btn" data-theme="theme-sage" title="鼠尾草玉"><span class="swatch" style="background:#2e6b5b"></span></button>
+    <button class="review-btn" id="darkToggle">夜间</button>
+  </div>
+</div>
+
+<div class="stage-viewport">
+  <!-- 平台背景：平台管理 · AI 配置 -->
+  <header class="masthead">
+    <div class="brand"><span class="brand-r">R</span>inova Iconfont</div>
+    <nav class="mast-nav" aria-label="主导航">
+      <span>图标广场</span>
+      <span>项目管理</span>
+      <span class="active">平台管理</span>
+    </nav>
+    <span style="font-size:12px;color:var(--ink-2)">管理员 · Rina</span>
+  </header>
+
+  <div class="admin-page">
+    <div class="admin-subtabs" aria-hidden="true">
+      <span>成员账号管理</span>
+      <span>备份与恢复</span>
+      <span>离线同步设置</span>
+      <span class="active">AI 配置</span>
+      <span>登录日志</span>
+    </div>
+    <div class="admin-grid">
+      <aside class="admin-aside">
+        <div class="admin-aside-head">
+          <h3>服务商</h3>
+          <button type="button" class="add-trigger" id="openModalBtn">＋ 添加服务商</button>
+        </div>
+        <div id="connList"></div>
+      </aside>
+      <main class="admin-main" id="connDetail"></main>
+    </div>
+  </div>
+
+  <!-- 添加服务商弹窗 · 方案 A -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <h3 id="modalTitle">添加服务商</h3>
+        <button type="button" class="btn btn-flat modal-close" id="closeModalBtn" aria-label="关闭">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
+        </button>
+      </header>
+
+      <!-- 方案 A 核心：与内容完全分层的一级底线页签 -->
+      <div class="ledger-tabs" role="tablist" aria-label="添加方式">
+        <button type="button" class="ledger-tab" role="tab" id="tabPreset" aria-selected="true" aria-controls="panelPreset">
+          <span>映射服务商</span>
+          <span class="ledger-tab-meta">6 家已核验</span>
+        </button>
+        <button type="button" class="ledger-tab" role="tab" id="tabCustom" aria-selected="false" aria-controls="panelCustom" tabindex="-1">
+          <span>自定义</span>
+          <span class="ledger-tab-meta">本地 / 第三方</span>
+        </button>
+      </div>
+
+      <form id="providerForm" class="modal-body" novalidate>
+        <!-- Tab 1: 映射服务商 -->
+        <div id="panelPreset" role="tabpanel" aria-labelledby="tabPreset" style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <div class="section-head">
+              <span class="section-title">选择云端厂商</span>
+              <span class="section-note">选中后自动匹配接口类型与地址</span>
+            </div>
+            <div class="provider-matrix" id="vendorMatrix" role="group" aria-label="云端映射服务商"></div>
+          </div>
+
+          <div class="matched-wrap" id="matchedSpec"></div>
+
+          <div class="field">
+            <label class="field-label" for="presetApiKey">API 密钥<span class="field-req">*</span></label>
+            <div class="input-reveal-wrap">
+              <input id="presetApiKey" class="input mono" type="password" autocomplete="new-password"
+                placeholder="输入服务商密钥（加密存储，保存后不回显）" />
+              <button type="button" class="input-reveal-btn" data-reveal="presetApiKey" aria-label="显示明文" aria-pressed="false"></button>
+            </div>
+            <span class="field-hint">密钥仅加密存储在服务端，保存后永不回显。</span>
+          </div>
+        </div>
+
+        <!-- Tab 2: 自定义 -->
+        <div id="panelCustom" role="tabpanel" aria-labelledby="tabCustom" class="custom-stack" style="display:none">
+          <div class="custom-note">
+            <span>适用于本地 Ollama / LM Studio 或第三方兼容网关</span>
+            <div class="quick-fills">
+              <button type="button" class="quick-fill-btn" data-quick="ollama">Ollama 示例</button>
+              <button type="button" class="quick-fill-btn" data-quick="lmstudio">LM Studio</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="customName">名称<span class="field-req">*</span></label>
+            <input id="customName" class="input" type="text" placeholder="例如：团队网关 / 本机 Ollama" />
+          </div>
+
+          <div class="field">
+            <span class="field-label">接口类型</span>
+            <div class="r-select" id="interfaceSelect">
+              <button type="button" class="r-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="r-select-label">OpenAI 兼容（云端）</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
+              </button>
+              <div class="r-select-menu" role="listbox"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="customUrl">Base URL<span class="field-req">*</span></label>
+            <input id="customUrl" class="input mono" type="text" placeholder="https://api.example.com/v1" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="customKey">API 密钥<span class="field-req" id="customKeyReq" style="display:none">*</span></label>
+            <div class="input-reveal-wrap">
+              <input id="customKey" class="input mono" type="password" autocomplete="new-password"
+                placeholder="输入服务商密钥（加密存储，保存后不回显）" />
+              <button type="button" class="input-reveal-btn" data-reveal="customKey" aria-label="显示明文" aria-pressed="false"></button>
+            </div>
+            <span class="field-hint" id="customKeyHint">密钥仅加密存储在服务端，保存后永不回显。</span>
+          </div>
+        </div>
+
+        <div id="formError" class="form-error" role="alert" style="display:none"></div>
+      </form>
+
+      <footer class="modal-foot">
+        <span class="foot-note">下一步在右侧添加并测试模型</span>
+        <div class="foot-actions">
+          <button type="button" class="btn" id="cancelBtn">取消</button>
+          <button type="submit" form="providerForm" class="btn btn-blue" id="submitBtn">确定添加</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+(() => {
+  const PRESETS = [
+    {
+      id: 'deepseek', label: 'DeepSeek', sub: 'OpenAI 兼容 · 官方直连',
+      mode: 'cloud', provider: 'openai-compatible', interfaceLabel: 'OpenAI 兼容（云端）',
+      baseUrl: 'https://api.deepseek.com/v1',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="var(--brand-deepseek)"/><circle cx="8.6" cy="12.5" r="1.15" fill="var(--bg)"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="var(--bg)" stroke-width="1.35" stroke-linecap="round"/></svg>`
+    },
+    {
+      id: 'openai', label: 'OpenAI', sub: 'OpenAI 官方协议',
+      mode: 'cloud', provider: 'openai', interfaceLabel: 'OpenAI 官方协议',
+      baseUrl: 'https://api.openai.com/v1',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="var(--brand-openai)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></svg>`
+    },
+    {
+      id: 'anthropic', label: 'Anthropic (Claude)', sub: 'Messages 官方协议',
+      mode: 'cloud', provider: 'anthropic', interfaceLabel: 'Anthropic (Claude)',
+      baseUrl: 'https://api.anthropic.com',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="var(--brand-anthropic)"/></svg>`
+    },
+    {
+      id: 'moonshot', label: 'Moonshot (Kimi 中国)', sub: '中国站 · OpenAI 兼容',
+      mode: 'cloud', provider: 'openai-compatible', interfaceLabel: 'OpenAI 兼容（云端）',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.8 4.4a7.8 7.8 0 1 0 4.8 13.8A6.3 6.3 0 0 1 14.8 4.4Z" fill="var(--brand-moonshot)"/><path d="M17.2 5.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="var(--brand-moonshot)"/></svg>`
+    },
+    {
+      id: 'siliconflow', label: '硅基流动 (中国)', sub: '中国站 · OpenAI 兼容',
+      mode: 'cloud', provider: 'openai-compatible', interfaceLabel: 'OpenAI 兼容（云端）',
+      baseUrl: 'https://api.siliconflow.cn/v1',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18.2 6H10.6C7.8 6 5.8 7.7 5.8 10c0 2.1 1.6 3.5 4.4 3.5h3.4c1.3 0 2 .5 2 1.4 0 .9-.8 1.5-2.2 1.5H5.8v2.4h7.8c2.9 0 4.8-1.6 4.8-3.9 0-2.2-1.6-3.6-4.4-3.6h-3.4c-1.3 0-2-.5-2-1.3 0-.9.8-1.6 2.1-1.6h7.5V6Z" fill="var(--brand-silicon)"/></svg>`
+    },
+    {
+      id: 'openrouter', label: 'OpenRouter', sub: '多模型路由 · OpenAI 兼容',
+      mode: 'cloud', provider: 'openai-compatible', interfaceLabel: 'OpenAI 兼容（云端）',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      svg: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 12h4.2c1.8 0 2.8-1 3.8-2.6l.8-1.3C13.2 6.8 14.1 6.2 15.6 6.2h4.2" stroke="var(--brand-openrouter)" stroke-width="2" stroke-linecap="square"/><path d="M7.7 12c1.8 0 2.8 1 3.8 2.6l.8 1.3c.9 1.3 1.8 1.9 3.3 1.9h4.2" stroke="var(--brand-openrouter)" stroke-width="2" stroke-linecap="square"/><path d="M17.2 3.8 20.4 6.2 17.2 8.6" stroke="var(--brand-openrouter)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/><path d="M17.2 15.4 20.4 17.8 17.2 20.2" stroke="var(--brand-openrouter)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>`
+    }
+  ];
+
+  const INTERFACE_KINDS = [
+    { value: 'cloud:openai-compatible', label: 'OpenAI 兼容（云端）', placeholder: 'https://api.example.com/v1', local: false },
+    { value: 'cloud:openai', label: 'OpenAI 官方协议', placeholder: 'https://api.openai.com/v1', local: false },
+    { value: 'cloud:anthropic', label: 'Anthropic (Claude)', placeholder: 'https://api.anthropic.com', local: false },
+    { value: 'custom:openai-compatible', label: '自定义兼容接口', placeholder: 'https://gateway.internal.example/v1', local: false },
+    { value: 'local:openai-compatible', label: '本地免密（OpenAI 兼容 / vLLM / LM Studio）', placeholder: 'http://127.0.0.1:1234/v1', local: true },
+    { value: 'local:ollama', label: '本地免密（Ollama）', placeholder: 'http://127.0.0.1:11434', local: true },
+  ];
+
+  const EYE_OPEN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+  const EYE_OFF = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5M9.5 5.3A10.7 10.7 0 0 1 12 5c6.2 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.2M6.2 6.8C3.6 8.6 2 12 2 12s3.8 7 10 7c1.4 0 2.7-.3 3.8-.8"/></svg>`;
+
+  const connections = [
+    { id: 'c1', name: 'OpenAI', provider: 'openai', baseUrl: 'https://api.openai.com/v1', mode: 'cloud', hasApiKey: true, models: [{ name: 'GPT-5.2', id: 'gpt-5.2', status: '已通过 · 平台默认' }] },
+  ];
+  let activeConnId = 'c1';
+
+  const state = {
+    mode: 'preset', // 'preset' | 'custom'
+    presetId: 'deepseek',
+    interfaceKind: 'cloud:openai-compatible',
+  };
+
+  function resolveName(baseLabel) {
+    const used = connections.map(c => c.name.toLowerCase());
+    let name = baseLabel;
+    for (let n = 2; used.includes(name.toLowerCase()); n++) name = `${baseLabel} ${n}`;
+    return name;
+  }
+
+  function renderConnections() {
+    const list = document.getElementById('connList');
+    list.innerHTML = connections.map(c => `
+      <button type="button" class="conn-item ${c.id === activeConnId ? 'active' : ''}" data-conn="${c.id}">
+        <span class="conn-avatar">${c.name.slice(0,1)}</span>
+        <span class="conn-meta">
+          <b>${c.name}</b>
+          <small>已启用 ${c.models.length} / ${c.models.length} 个模型</small>
+        </span>
+      </button>
+    `).join('');
+    list.querySelectorAll('[data-conn]').forEach(btn => {
+      btn.addEventListener('click', () => { activeConnId = btn.dataset.conn; renderConnections(); });
+    });
+
+    const cur = connections.find(c => c.id === activeConnId) || connections[0];
+    document.getElementById('connDetail').innerHTML = `
+      <div class="admin-main-head">
+        <h3>${cur.name}</h3>
+        <button type="button" class="btn btn-blue" onclick="document.getElementById('openModalBtn').click()">＋ 添加服务商</button>
+      </div>
+      <div class="admin-summary">
+        <div><small>接口地址 · ${cur.provider}</small><span class="mono">${cur.baseUrl}</span></div>
+        <div><small>API 密钥</small>${cur.hasApiKey ? '已配置' : cur.mode === 'local' ? '本地免密' : '未配置'}</div>
+      </div>
+      <div class="model-row head"><span>显示名 / 模型 ID</span><span>状态</span><span>操作</span></div>
+      ${cur.models.length ? cur.models.map(m => `
+        <div class="model-row">
+          <div><b>${m.name}</b> <span class="mono" style="color:var(--ink-3);font-size:12px">${m.id}</span></div>
+          <span style="color:var(--mint);font-size:12px">${m.status}</span>
+          <span style="color:var(--accent);font-size:12.5px">测试连接</span>
+        </div>
+      `).join('') : `<p style="padding:18px 12px;color:var(--ink-2);font-size:13px">尚未添加模型。点击「添加模型」并测试连通性后即可在 AI 创作中使用。</p>`}
+    `;
+  }
+
+  function renderVendors() {
+    const grid = document.getElementById('vendorMatrix');
+    grid.innerHTML = PRESETS.map(p => `
+      <button type="button" class="vendor-cell" data-vendor="${p.id}" aria-pressed="${state.presetId === p.id}">
+        <span class="vendor-emblem">${p.svg}</span>
+        <span class="vendor-info">
+          <span class="vendor-name">${p.label}</span>
+          <span class="vendor-sub">${p.sub}</span>
+        </span>
+        <span class="vendor-check" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+        </span>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('[data-vendor]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.presetId = btn.dataset.vendor;
+        hideError();
+        renderVendors();
+        renderMatched();
+        updateSubmitState();
+        document.getElementById('presetApiKey').focus();
+      });
+    });
+  }
+
+  function renderMatched() {
+    const box = document.getElementById('matchedSpec');
+    const keyInput = document.getElementById('presetApiKey');
+    const revealBtn = document.querySelector('[data-reveal="presetApiKey"]');
+    const entry = PRESETS.find(p => p.id === state.presetId);
+    if (!entry) {
+      keyInput.disabled = true;
+      revealBtn.disabled = true;
+      box.innerHTML = `
+        <div class="matched-empty">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5M8 11h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
+          <span>请先在上方选择一家映射服务商，系统将自动填入接口类型与官方地址。</span>
+        </div>
+      `;
+      return;
+    }
+    keyInput.disabled = false;
+    revealBtn.disabled = false;
+    const finalName = resolveName(entry.label);
+    const dupTip = finalName !== entry.label ? `（已自动命名为 ${finalName}）` : '';
+    box.innerHTML = `
+      <div class="matched-bar">
+        <span class="matched-title">${entry.svg}<span>${finalName}</span><span style="font-weight:400;color:var(--ink-3);font-size:11.5px">${dupTip}</span></span>
+        <span class="matched-badge">已自动匹配</span>
+      </div>
+      <dl class="matched-spec">
+        <div class="matched-col">
+          <dt>接口类型</dt>
+          <dd>${entry.interfaceLabel}</dd>
+        </div>
+        <div class="matched-col">
+          <dt>接口地址 Base URL</dt>
+          <dd class="mono">${entry.baseUrl}</dd>
+        </div>
+      </dl>
+    `;
+  }
+
+  function switchTab(next) {
+    state.mode = next;
+    hideError();
+    const isPreset = next === 'preset';
+    const tPreset = document.getElementById('tabPreset');
+    const tCustom = document.getElementById('tabCustom');
+    tPreset.setAttribute('aria-selected', String(isPreset));
+    tPreset.tabIndex = isPreset ? 0 : -1;
+    tCustom.setAttribute('aria-selected', String(!isPreset));
+    tCustom.tabIndex = !isPreset ? 0 : -1;
+    document.getElementById('panelPreset').style.display = isPreset ? 'flex' : 'none';
+    document.getElementById('panelCustom').style.display = isPreset ? 'none' : 'flex';
+    updateSubmitState();
+  }
+
+  function updateSubmitState() {
+    const btn = document.getElementById('submitBtn');
+    if (state.mode === 'preset') {
+      const ok = Boolean(state.presetId && document.getElementById('presetApiKey').value.trim());
+      btn.disabled = !ok;
+    } else {
+      const ok = Boolean(document.getElementById('customName').value.trim() && document.getElementById('customUrl').value.trim());
+      btn.disabled = !ok;
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('formError');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('formError').style.display = 'none';
+  }
+
+  function showToast(msg) {
+    const stack = document.getElementById('toastStack');
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = msg;
+    stack.innerHTML = '';
+    stack.appendChild(div);
+    setTimeout(() => div.remove(), 3600);
+  }
+
+  // Custom RSelect
+  const selectRoot = document.getElementById('interfaceSelect');
+  const selectTrigger = selectRoot.querySelector('.r-select-trigger');
+  const selectLabel = selectRoot.querySelector('.r-select-label');
+  const selectMenu = selectRoot.querySelector('.r-select-menu');
+
+  function setInterfaceKind(val) {
+    state.interfaceKind = val;
+    const item = INTERFACE_KINDS.find(k => k.value === val) || INTERFACE_KINDS[0];
+    selectLabel.textContent = item.label;
+    document.getElementById('customUrl').placeholder = item.placeholder;
+    const keyInput = document.getElementById('customKey');
+    const keyHint = document.getElementById('customKeyHint');
+    if (item.local) {
+      keyInput.placeholder = '本地模式可留空免密';
+      keyHint.textContent = '本地服务通常无需密钥；若开启了本地鉴权可在此填写。';
+    } else {
+      keyInput.placeholder = '输入服务商密钥（加密存储，保存后不回显）';
+      keyHint.textContent = '密钥仅加密存储在服务端，保存后永不回显。';
+    }
+    renderSelectMenu();
+  }
+
+  function renderSelectMenu() {
+    selectMenu.innerHTML = INTERFACE_KINDS.map(k => `
+      <button type="button" class="r-select-opt" role="option" data-val="${k.value}" aria-selected="${k.value === state.interfaceKind}">
+        <span>${k.label}</span>
+        ${k.value === state.interfaceKind ? `<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>` : ''}
+      </button>
+    `).join('');
+    selectMenu.querySelectorAll('[data-val]').forEach(opt => {
+      opt.addEventListener('click', () => {
+        setInterfaceKind(opt.dataset.val);
+        closeSelect();
+      });
+    });
+  }
+  function closeSelect() {
+    selectMenu.classList.remove('open');
+    selectTrigger.setAttribute('aria-expanded', 'false');
+  }
+  selectTrigger.addEventListener('click', () => {
+    const open = selectMenu.classList.toggle('open');
+    selectTrigger.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!selectRoot.contains(e.target)) closeSelect();
+  });
+
+  // Password reveal buttons
+  document.querySelectorAll('[data-reveal]').forEach(btn => {
+    btn.innerHTML = EYE_OPEN;
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById(btn.dataset.reveal);
+      const next = inp.type === 'password';
+      inp.type = next ? 'text' : 'password';
+      btn.innerHTML = next ? EYE_OFF : EYE_OPEN;
+      btn.setAttribute('aria-pressed', String(next));
+      btn.setAttribute('aria-label', next ? '隐藏明文' : '显示明文');
+    });
+  });
+
+  // Quick fills for custom tab
+  document.querySelectorAll('[data-quick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.quick === 'ollama') {
+        document.getElementById('customName').value = resolveName('本机 Ollama');
+        setInterfaceKind('local:ollama');
+        document.getElementById('customUrl').value = 'http://127.0.0.1:11434';
+        document.getElementById('customKey').value = '';
+      } else {
+        document.getElementById('customName').value = resolveName('LM Studio 本机');
+        setInterfaceKind('local:openai-compatible');
+        document.getElementById('customUrl').value = 'http://127.0.0.1:1234/v1';
+        document.getElementById('customKey').value = '';
+      }
+      hideError();
+      updateSubmitState();
+    });
+  });
+
+  // Tabs events & keyboard navigation
+  document.getElementById('tabPreset').addEventListener('click', () => switchTab('preset'));
+  document.getElementById('tabCustom').addEventListener('click', () => switchTab('custom'));
+  document.querySelector('.ledger-tabs').addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = state.mode === 'preset' ? 'custom' : 'preset';
+      switchTab(next);
+      document.getElementById(next === 'preset' ? 'tabPreset' : 'tabCustom').focus();
+    }
+  });
+
+  // Input listeners
+  ['presetApiKey', 'customName', 'customUrl', 'customKey'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => { hideError(); updateSubmitState(); });
+  });
+
+  // Submit
+  document.getElementById('providerForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (state.mode === 'preset') {
+      const entry = PRESETS.find(p => p.id === state.presetId);
+      const key = document.getElementById('presetApiKey').value.trim();
+      if (!entry || !key) { showError('请选择服务商并填写 API 密钥'); return; }
+      const finalName = resolveName(entry.label);
+      const id = 'c' + Date.now();
+      connections.push({ id, name: finalName, provider: entry.provider, baseUrl: entry.baseUrl, mode: entry.mode, hasApiKey: true, models: [] });
+      activeConnId = id;
+      document.getElementById('presetApiKey').value = '';
+      closeModal();
+      renderConnections();
+      showToast(`已添加服务商「${finalName}」，下一步请在右侧添加并测试模型`);
+    } else {
+      const name = document.getElementById('customName').value.trim();
+      const url = document.getElementById('customUrl').value.trim();
+      if (!name || !url) { showError('请填写服务商名称和 Base URL'); return; }
+      if (!/^https?:\/\//i.test(url)) { showError('Base URL 必须以 http:// 或 https:// 开头'); return; }
+      const [mode, provider] = state.interfaceKind.split(':');
+      const id = 'c' + Date.now();
+      connections.push({ id, name, provider, baseUrl: url, mode, hasApiKey: Boolean(document.getElementById('customKey').value.trim()), models: [] });
+      activeConnId = id;
+      closeModal();
+      renderConnections();
+      showToast(`已添加自定义服务商「${name}」，下一步请在右侧添加并测试模型`);
+    }
+  });
+
+  // Open / Close Modal
+  const mask = document.getElementById('modalMask');
+  function openModal() { mask.classList.remove('hidden'); renderVendors(); renderMatched(); updateSubmitState(); }
+  function closeModal() { mask.classList.add('hidden'); }
+  document.getElementById('openModalBtn').addEventListener('click', openModal);
+  document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+  mask.addEventListener('mousedown', e => { if (e.target === mask) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (selectMenu.classList.contains('open')) closeSelect();
+      else if (!mask.classList.contains('hidden')) closeModal();
+    }
+  });
+
+  // Review controls
+  document.querySelectorAll('[data-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const root = document.documentElement;
+      root.classList.remove('theme-slate', 'theme-terracotta', 'theme-sage');
+      root.classList.add(btn.dataset.theme);
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      btn.querySelector('.swatch').classList.add('active');
+    });
+  });
+  document.getElementById('darkToggle').addEventListener('click', e => {
+    const on = document.documentElement.classList.toggle('invert');
+    e.currentTarget.classList.toggle('active', on);
+  });
+  document.getElementById('viewportToggle').addEventListener('click', e => {
+    const on = document.body.classList.toggle('mobile-preview');
+    e.currentTarget.classList.toggle('active', on);
+  });
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal();
+      const act = btn.dataset.action;
+      if (act === 'preset-default') { state.presetId = 'deepseek'; switchTab('preset'); renderVendors(); renderMatched(); updateSubmitState(); }
+      if (act === 'preset-empty') { state.presetId = ''; switchTab('preset'); renderVendors(); renderMatched(); updateSubmitState(); }
+      if (act === 'custom-ollama') {
+        switchTab('custom');
+        document.getElementById('customName').value = '本机 Ollama';
+        setInterfaceKind('local:ollama');
+        document.getElementById('customUrl').value = 'http://127.0.0.1:11434';
+        document.getElementById('customKey').value = '';
+        updateSubmitState();
+      }
+    });
+  });
+
+  // Init
+  renderConnections();
+  setInterfaceKind('cloud:openai-compatible');
+  renderVendors();
+  renderMatched();
+  updateSubmitState();
+})();
+</script>
+</body>
+</html>
