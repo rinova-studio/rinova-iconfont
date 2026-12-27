@@ -57,6 +57,17 @@ export interface MarkReleaseReadResponse {
  */
 export const PLATFORM_RELEASES: readonly PlatformReleaseNote[] = [
   {
+    version: '1.5.1',
+    releasedAt: '2026-12-27',
+    summary: '修复了使用 Docker 从源码安装或升级时因缺少文件而无法构建的问题。',
+    added: [],
+    improved: [],
+    fixed: [
+      '源码部署和离线制包现在会带上内置头像、站点图标、字体、服务商标志和模型规格文件。',
+      '修复了部分 Mac 在制作离线安装包时因脚本无法识别变量名而中断的问题。',
+    ],
+  },
+  {
     version: '1.5.0',
     releasedAt: '2026-12-27',
     summary: 'AI 创作可以随时换题，也能回到之前的图标继续修改。选图、导入和管理登录设备也更方便了。',

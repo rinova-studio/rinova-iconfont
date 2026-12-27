@@ -97,11 +97,13 @@ describe('about and per-user release update read tracking', () => {
       expect(body.hasUnreadUpdate).toBe(true);
       expect(body.releases.map((r) => r.version)).toEqual(PLATFORM_RELEASES.map((r) => r.version));
       expect(body.releases[0]?.version).toBe(APP_VERSION);
-      expect(body.releases[0]?.summary).toContain('AI 创作');
-      expect(body.releases.map((r) => r.version)).toContain('1.1.0');
-      expect(body.releases[0]?.added.length).toBeGreaterThan(0);
-      expect(body.releases[0]?.improved.length).toBeGreaterThan(0);
-      expect(body.releases[0]?.fixed.length).toBeGreaterThan(0);
+      expect(body.releases[0]).toEqual(PLATFORM_RELEASES[0]);
+      expect(body.releases.map((r) => r.version)).toEqual(expect.arrayContaining(['1.5.0', '1.1.0']));
+      const previous = body.releases.find((r) => r.version === '1.5.0');
+      expect(previous?.summary).toContain('AI 创作');
+      expect(previous?.added.length).toBeGreaterThan(0);
+      expect(previous?.improved.length).toBeGreaterThan(0);
+      expect(previous?.fixed.length).toBeGreaterThan(0);
     }
   });
 
@@ -131,7 +133,7 @@ describe('about and per-user release update read tracking', () => {
   });
 
   it('keeps unread badge when marking an older version read, clears it on current version, isolates users, and persists across re-login', async () => {
-    // Viewing/marking an older version (1.0.0) must NOT clear unread badge for current version (1.5.0)
+    // Viewing/marking an older version (1.0.0) must NOT clear unread badge for current version
     const oldRead = await app.inject({
       method: 'POST',
       url: '/api/about/read',
@@ -207,7 +209,7 @@ describe('about and per-user release update read tracking', () => {
   });
 
   it('shows unread update badge again for every user after upgrading to a newer platform version', async () => {
-    // Both admin and member read 1.5.0
+    // Both admin and member read the current version
     await app.inject({
       method: 'POST',
       url: '/api/about/read',
