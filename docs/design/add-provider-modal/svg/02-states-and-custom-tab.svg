@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" role="img" aria-label="图 02 · 映射地址编辑态、空态校验与自定义页签规范（方案 A）">
+  <title>图 02 · 映射地址编辑态、空态校验与自定义页签规范（方案 A）</title>
+  <desc>方案 A 关键交互状态矩阵：Base URL 自定义修改与恢复默认、重名自动编号、未选厂商空态、校验错误拦截以及自定义页签含 RSelect 浮层规范</desc>
+  <defs>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="112%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#07132c" flood-opacity="0.1"/>
+    </filter>
+    <filter id="pop-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#07132c" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1060" fill="#f5f8fb"/>
+  </g>
+
+  
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="80" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="80" x2="1600" y2="80" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="36" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26">图 02 · 映射地址修改态、空态校验与「自定义」页签规范（方案 A）</text>
+    <text x="32" y="60" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#576477">覆盖 4 类关键交互状态：原地修改 Base URL 激活恢复默认、重名自动编号、未选厂商空态与表单错误反馈，以及自定义手动配置 + 本机免密流程。</text>
+    <rect x="1322" y="24" width="246" height="30" fill="#edf1f8" stroke="#33599a" stroke-width="1"/>
+    <text x="1445" y="43" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">添加服务商弹窗 · 方案 A 定稿矢量 SVG</text>
+  </g>
+
+  <!-- PANEL 1: Edited Base URL + Duplicate Name -->
+  <g id="panel-edited-url">
+    <rect x="32" y="104" width="752" height="462" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="104" width="752" height="36" fill="#f5f8fb"/>
+    <line x1="32" y1="140" x2="784" y2="140" stroke="#dce3ed" stroke-width="1"/>
+    <text x="48" y="127" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26">状态 A · 映射服务商修改 Base URL（含重名自动编号与激活恢复默认）</text>
+    <text x="768" y="127" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#b7761d" text-anchor="end">URL ≠ preset.baseUrl</text>
+
+    <!-- Focus excerpt of matched bar + editable URL + API Key -->
+    <g transform="translate(64, 164)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="580" height="368" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="0" y="0" width="580" height="3" fill="#33599a"/>
+
+      <!-- Matched bar showing OpenAI duplicate auto-naming -->
+      <rect x="22" y="22" width="536" height="42" fill="#f0f4fa" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(36,35) scale(0.6667)"><g stroke="#171c26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></g>
+      <text x="60" y="47.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="650" fill="#171c26">OpenAI</text>
+      <text x="114" y="47.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">（存为 OpenAI 2）</text>
+      <rect x="378" y="32" width="114" height="22" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="435" y="47" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477" text-anchor="middle">OpenAI 官方协议</text>
+      <rect x="498" y="32" width="48" height="22" fill="#ebf5f1" stroke="#9ecab9" stroke-width="1"/>
+      <text x="522" y="47" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#238869" text-anchor="middle">已匹配</text>
+
+      <!-- Edited Base URL with Amber badge + Active Reset button + Focus ring -->
+      <text x="22" y="92" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">Base URL</text>
+      <text x="80" y="92" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <rect x="94" y="79" width="54" height="18" fill="#f9f3ea" stroke="#dfc092" stroke-width="1"/>
+      <text x="121" y="91.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#b7761d" text-anchor="middle">已自定义</text>
+
+      <!-- Active Reset Button -->
+      <rect x="480" y="76" width="78" height="22" fill="#edf1f8" stroke="#8ba2cb" stroke-width="1"/>
+      <g transform="translate(488,81) scale(0.75)" stroke="#33599a" stroke-width="1.6" stroke-linecap="square" fill="none"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4M3.2 3.8v3.7h3.7"/></g>
+      <text x="506" y="91" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#33599a">恢复默认</text>
+
+      <!-- Focused Input -->
+      <rect x="22" y="102" width="536" height="36" fill="#ffffff" stroke="#33599a" stroke-width="2"/>
+      <text x="34" y="125" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13" fill="#171c26">https://proxy.company.internal/openai/v1</text>
+      <text x="22" y="155" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#768295">默认地址：https://api.openai.com/v1</text>
+
+      <!-- Filled API Key (submit enabled) -->
+      <text x="22" y="190" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">API 密钥</text>
+      <text x="74" y="190" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <rect x="22" y="198" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="34" y="221" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13" fill="#171c26">••••••••••••••••••••••••••••••••••••••</text>
+      <g transform="translate(530,208) scale(0.67)" stroke="#576477" stroke-width="1.8" fill="none"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></g>
+      <text x="22" y="251" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">密钥仅加密存储在服务端，保存后永不回显。</text>
+
+      <!-- Enabled Primary CTA Footer -->
+      <rect x="0" y="308" width="580" height="60" fill="#f5f8fb"/>
+      <line x1="0" y1="308" x2="580" y2="308" stroke="#dce3ed" stroke-width="1"/>
+      <text x="22" y="342" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#768295">下一步在右侧添加并测试模型</text>
+      <rect x="400" y="320" width="64" height="36" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="432" y="342.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#171c26" text-anchor="middle">取消</text>
+      <rect x="472" y="320" width="86" height="36" fill="#33599a"/>
+      <text x="515" y="342.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#ffffff" text-anchor="middle">确定添加</text>
+    </g>
+
+    <!-- Micro notes on right inside Panel 1 -->
+    <text x="660" y="206" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#171c26">重名保护</text>
+    <text x="660" y="222" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">已有 OpenAI 时</text>
+    <text x="660" y="236" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">自动提示存为 2</text>
+
+    <text x="660" y="266" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#b7761d">已自定义态</text>
+    <text x="660" y="282" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">激活恢复默认，</text>
+    <text x="660" y="296" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">下方保留原 URL</text>
+    <text x="660" y="310" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">便于核对还原。</text>
+
+    <text x="660" y="486" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#238869">可提交态</text>
+    <text x="660" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">厂商 + 地址 + 密</text>
+    <text x="660" y="516" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477">钥齐全即启用。</text>
+  </g>
+
+  <!-- PANEL 2: Bottom-Left — Empty State + Error Banner -->
+  <g id="panel-empty-and-error">
+    <rect x="32" y="584" width="752" height="444" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="584" width="752" height="36" fill="#f5f8fb"/>
+    <line x1="32" y1="620" x2="784" y2="620" stroke="#dce3ed" stroke-width="1"/>
+    <text x="48" y="607" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26">状态 B · 未选厂商空态与表单校验错误态</text>
+    <text x="768" y="607" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#b63232" text-anchor="end">disabled + role="alert"</text>
+
+    <!-- Sub-card 2.1: Unselected empty state -->
+    <g transform="translate(56, 642)">
+      <text x="0" y="12" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#576477">1）尚未选择映射厂商时（Base URL 与 API 密钥保持禁用，防误输入）</text>
+      <rect x="0" y="24" width="680" height="44" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="14" y="39" width="14" height="14" fill="none" stroke="#768295" stroke-width="1.4"/>
+      <line x1="21" y1="42" x2="21" y2="47" stroke="#768295" stroke-width="1.5"/>
+      <circle cx="21" cy="50" r="0.9" fill="#768295"/>
+      <text x="38" y="50" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#768295">请先在上方选择一家映射服务商，系统将自动匹配接口类型并填入默认 Base URL。</text>
+
+      <!-- Disabled Base URL + Disabled API Key side by side preview -->
+      <text x="0" y="92" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">Base URL *</text>
+      <rect x="0" y="100" width="330" height="36" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="12" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#768295">选择服务商后自动填入默认地址（disabled）</text>
+
+      <text x="350" y="92" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">API 密钥 *</text>
+      <rect x="350" y="100" width="330" height="36" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="362" y="122" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#768295">输入服务商密钥（disabled）</text>
+    </g>
+
+    <line x1="56" y1="806" x2="736" y2="806" stroke="#dce3ed" stroke-width="1"/>
+
+    <!-- Sub-card 2.2: Validation error state -->
+    <g transform="translate(56, 826)">
+      <text x="0" y="12" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#576477">2）地址协议不合法或提交失败时（就近高亮错误输入框 + 底部 role="alert" 警示条，保留已有输入）</text>
+      <text x="0" y="42" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">Base URL *</text>
+      <rect x="0" y="50" width="680" height="36" fill="#ffffff" stroke="#b63232" stroke-width="1.5"/>
+      <text x="12" y="72.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13" fill="#171c26">api.deepseek.com/v1</text>
+
+      <rect x="0" y="102" width="680" height="38" fill="#f9ecec" stroke="#dfb0b0" stroke-width="1"/>
+      <rect x="0" y="102" width="4" height="38" fill="#b63232"/>
+      <text x="16" y="125.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#b63232">Base URL 必须以 http:// 或 https:// 开头，请补充协议后重试。</text>
+      <text x="0" y="164" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">• 任何表单错误均不清空已填写的密钥或名称；开始重新编辑后自动消除错误条。</text>
+    </g>
+  </g>
+
+  <!-- PANEL 3: Right — Custom Tab (Full Modal with RSelect Portal Open) -->
+  <g id="panel-custom-tab">
+    <rect x="808" y="104" width="760" height="924" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="808" y="104" width="760" height="36" fill="#f5f8fb"/>
+    <line x1="808" y1="140" x2="1568" y2="140" stroke="#dce3ed" stroke-width="1"/>
+    <text x="824" y="127" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26">状态 C · 「自定义」页签完整规范（本地模型与第三方服务）</text>
+    <text x="1552" y="127" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#33599a" text-anchor="end">含 RSelect Portal 展开示意</text>
+
+    <!-- Full 580px Custom Tab Modal (unobstructed 4-field stack) -->
+    <g id="modal-custom" filter="url(#card-shadow)">
+      <rect x="898" y="158" width="580" height="528" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <rect x="898" y="158" width="580" height="3" fill="#33599a"/>
+
+      <!-- Head -->
+      <text x="920" y="194" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26">添加服务商</text>
+      <g transform="translate(1442,182)" stroke="#576477" stroke-width="1.6" stroke-linecap="square"><path d="M0 0l10 10M10 0L0 10"/></g>
+
+      <!-- Tabs: Custom Active -->
+      <line x1="898" y1="256" x2="1478" y2="256" stroke="#dce3ed" stroke-width="1"/>
+      <text x="920" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="500" fill="#576477">映射服务商</text>
+      <text x="994" y="240" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#768295">6 家已核验</text>
+      <text x="1078" y="240" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">自定义</text>
+      <text x="1124" y="240" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a">本地 / 第三方</text>
+      <rect x="1078" y="254" width="128" height="3" fill="#33599a"/>
+
+      <!-- Local Quick Fill Note Bar -->
+      <rect x="920" y="274" width="536" height="40" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <text x="932" y="298" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#576477">适用于本地 Ollama / LM Studio 或第三方兼容网关</text>
+      <rect x="1280" y="282" width="84" height="24" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="1322" y="298" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477" text-anchor="middle">Ollama 示例</text>
+      <rect x="1370" y="282" width="76" height="24" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="1408" y="298" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477" text-anchor="middle">LM Studio</text>
+
+      <!-- Name Field -->
+      <text x="920" y="338" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">名称</text>
+      <text x="948" y="338" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <rect x="920" y="346" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="932" y="369" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" fill="#171c26">本机 Ollama</text>
+
+      <!-- Interface Kind Field -->
+      <text x="920" y="404" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">接口类型</text>
+      <rect x="920" y="412" width="536" height="36" fill="#ffffff" stroke="#33599a" stroke-width="1.5"/>
+      <text x="932" y="435" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#171c26">本地免密（Ollama）</text>
+      <path d="M1438 428l4 4 4-4" fill="none" stroke="#33599a" stroke-width="1.5" stroke-linecap="square"/>
+
+      <!-- Base URL Field -->
+      <text x="920" y="470" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">Base URL</text>
+      <text x="978" y="470" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <rect x="920" y="478" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="932" y="501" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13" fill="#171c26">http://127.0.0.1:11434</text>
+
+      <!-- API Key Field (Local mode optional) -->
+      <text x="920" y="536" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">API 密钥</text>
+      <text x="974" y="536" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#768295">（本地模式可留空）</text>
+      <rect x="920" y="544" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="932" y="567" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#768295">本地模式可留空免密</text>
+      <g transform="translate(1428,554) scale(0.67)" stroke="#576477" stroke-width="1.8" fill="none"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></g>
+      <text x="920" y="596" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">本地服务通常无需密钥；若开启了本地鉴权可在此填写。</text>
+
+      <!-- Foot -->
+      <rect x="898" y="626" width="580" height="60" fill="#f5f8fb"/>
+      <line x1="898" y1="626" x2="1478" y2="626" stroke="#dce3ed" stroke-width="1"/>
+      <text x="920" y="660" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#768295">下一步在右侧添加并测试模型</text>
+      <rect x="1298" y="638" width="64" height="36" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="1330" y="660.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#171c26" text-anchor="middle">取消</text>
+      <rect x="1370" y="638" width="86" height="36" fill="#33599a"/>
+      <text x="1413" y="660.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#ffffff" text-anchor="middle">确定添加</text>
+    </g>
+
+    <!-- Dedicated RSelect 6-Option Reference Block Below Modal -->
+    <g id="r-select-portal-demo">
+      <rect x="898" y="706" width="580" height="32" fill="#edf1f8" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="910" y="726" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#171c26">接口类型 RSelect 全部 6 项选项（body Portal · z-index: 120）</text>
+      <text x="1466" y="726" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#33599a" text-anchor="end">Esc 优先收起下拉</text>
+      
+      <rect x="898" y="738" width="290" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="910" y="759" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26">OpenAI 兼容（云端）</text>
+      
+      <rect x="1188" y="738" width="290" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="1200" y="759" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26">OpenAI 官方协议</text>
+      
+      <rect x="898" y="772" width="290" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="910" y="793" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26">Anthropic (Claude)</text>
+      
+      <rect x="1188" y="772" width="290" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="1200" y="793" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26">自定义兼容接口</text>
+      
+      <rect x="898" y="806" width="290" height="34" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="910" y="827" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#171c26">本地免密（OpenAI 兼容 / vLLM / LM Studio）</text>
+      
+      <rect x="1188" y="806" width="290" height="34" fill="#edf1f8" stroke="#dce3ed" stroke-width="1"/>
+      <text x="1200" y="827" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#33599a">本地免密（Ollama）</text>
+      <g transform="translate(1456,817) scale(0.7)" stroke="#33599a" stroke-width="2.3" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+    </g>
+
+    <!-- Bottom Caption inside Panel 3 -->
+    <text x="832" y="886" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 切换「自定义」与「映射服务商」时互不污染表单字段，保留各自上下文，仅清空瞬时错误提示。</text>
+    <text x="832" y="910" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 切换接口类型为本地免密（Ollama / LM Studio / vLLM）时，API 密钥自动切换为选填，placeholder 与底部说明同步更新。</text>
+    <text x="832" y="934" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 点击顶部「Ollama 示例 / LM Studio」快捷按钮可一键填入名称、对应本地协议及默认本机端口，降低部署门槛。</text>
+    <text x="832" y="958" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• Esc 逐层关闭守卫：RSelect 浮层展开时按 Esc 仅收起下拉并还焦触发器，再次按 Esc 才关闭「添加服务商」弹窗。</text>
+  </g>
+</svg>

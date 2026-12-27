@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" width="1600" height="1080" role="img" aria-label="图 01 · 添加服务商弹窗结构解剖与映射服务商默认态（方案 A）">
+  <title>图 01 · 添加服务商弹窗结构解剖与映射服务商默认态（方案 A）</title>
+  <desc>Rinova Iconfont 平台管理 · AI 配置：方案 A 底线分栏式弹窗 1:1 视觉稿、尺寸标红、焦点层次与组件规格表</desc>
+  <defs>
+    <filter id="modal-lift" x="-8%" y="-6%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#07132c" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1080" fill="#f5f8fb"/>
+  </g>
+
+  
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="80" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="80" x2="1600" y2="80" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="36" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26">图 01 · 添加服务商弹窗结构解剖与「映射服务商」默认态（方案 A）</text>
+    <text x="32" y="60" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#576477">严格遵循瑞士精密铸造厂 0px 直角与 1px 发丝线规范：全宽底线页签与正文矩阵完全分层，选中厂商自动匹配协议并填入可编辑默认 Base URL。</text>
+    <rect x="1322" y="24" width="246" height="30" fill="#edf1f8" stroke="#33599a" stroke-width="1"/>
+    <text x="1445" y="43" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">添加服务商弹窗 · 方案 A 定稿矢量 SVG</text>
+  </g>
+
+  <!-- Simulated Platform Backdrop Container -->
+  <g id="backdrop-context">
+    <rect x="32" y="102" width="760" height="780" fill="#e9eef5" stroke="#bfc9d9" stroke-width="1"/>
+    <!-- Dimmed platform masthead & admin page silhouette -->
+    <rect x="32" y="102" width="760" height="36" fill="#dce3ed"/>
+    <rect x="46" y="112" width="16" height="16" fill="#33599a" opacity="0.5"/>
+    <text x="68" y="124" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="700" fill="#576477">inova Iconfont · 平台管理 / AI 配置（弹窗遮罩层 --mask: #0a18345c）</text>
+    <!-- Top width dimension ruler -->
+    <line x1="110" y1="138" x2="690" y2="138" stroke="#33599a" stroke-width="1"/>
+    <line x1="110" y1="133" x2="110" y2="143" stroke="#33599a" stroke-width="1"/>
+    <line x1="690" y1="133" x2="690" y2="143" stroke="#33599a" stroke-width="1"/>
+    <rect x="336" y="128" width="128" height="18" fill="#edf1f8" stroke="#33599a" stroke-width="1"/>
+    <text x="400" y="140.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a" text-anchor="middle">modal-sm · 580px</text>
+  </g>
+
+  <!-- 1:1 Ratified Option A Modal -->
+  <g id="modal-option-a" filter="url(#modal-lift)">
+    <rect x="110" y="152" width="580" height="684" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="110" y="152" width="580" height="3" fill="#33599a"/>
+
+    <!-- Modal Head -->
+    <g id="modal-head">
+      <text x="132" y="188" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#171c26">添加服务商</text>
+      <g transform="translate(654,176)" stroke="#576477" stroke-width="1.6" stroke-linecap="square"><path d="M0 0l10 10M10 0L0 10"/></g>
+    </g>
+
+    <!-- Flush Ledger Subtabs -->
+    <g id="ledger-tabs">
+      <line x1="110" y1="252" x2="690" y2="252" stroke="#dce3ed" stroke-width="1"/>
+      <!-- Tab 1 Active -->
+      <text x="132" y="236" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">映射服务商</text>
+      <text x="206" y="236" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a">6 家已核验</text>
+      <rect x="132" y="250" width="132" height="3" fill="#33599a"/>
+      <!-- Tab 2 Inactive -->
+      <text x="290" y="236" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="500" fill="#576477">自定义</text>
+      <text x="336" y="236" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#768295">本地 / 第三方</text>
+    </g>
+
+    <!-- Body: Section Head -->
+    <g id="vendor-section-head">
+      <text x="132" y="286" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">选择云端厂商</text>
+      <text x="668" y="286" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295" text-anchor="end">自动匹配协议与默认地址，地址可直接修改</text>
+    </g>
+
+    <!-- 2x3 Seamless Hairline Vendor Matrix -->
+    <g id="vendor-matrix">
+      <rect x="131" y="299" width="538" height="190" fill="#dce3ed"/>
+      
+      <g id="vendor-cell-deepseek">
+        <rect x="132" y="300" width="267.5" height="62" fill="#edf1f8"/>
+        <rect x="132" y="300" width="267.5" height="62" fill="none" stroke="#33599a" stroke-width="2"/>
+        <rect x="146" y="315" width="32" height="32" fill="#ffffff" stroke="#8ba2cb" stroke-width="1"/>
+        <g transform="translate(152.5,321.5) scale(0.7917)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="190" y="329" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#33599a">DeepSeek</text>
+        <text x="190" y="346" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">OpenAI 兼容 · 官方直连</text>
+        <rect x="381.5" y="300" width="18" height="18" fill="#33599a"/><g transform="translate(385,303.5) scale(0.7)" stroke="#ffffff" stroke-width="2.3" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+      </g>
+      <g id="vendor-cell-openai">
+        <rect x="400.5" y="300" width="267.5" height="62" fill="#ffffff"/>
+        
+        <rect x="414.5" y="315" width="32" height="32" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(421,321.5) scale(0.7917)"><g stroke="#171c26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></g>
+        <text x="458.5" y="329" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#171c26">OpenAI</text>
+        <text x="458.5" y="346" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">OpenAI 官方协议</text>
+        
+      </g>
+      <g id="vendor-cell-anthropic">
+        <rect x="132" y="363" width="267.5" height="62" fill="#ffffff"/>
+        
+        <rect x="146" y="378" width="32" height="32" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(152.5,384.5) scale(0.7917)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+        <text x="190" y="392" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#171c26">Anthropic (Claude)</text>
+        <text x="190" y="409" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">Messages 官方协议</text>
+        
+      </g>
+      <g id="vendor-cell-moonshot">
+        <rect x="400.5" y="363" width="267.5" height="62" fill="#ffffff"/>
+        
+        <rect x="414.5" y="378" width="32" height="32" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(421,384.5) scale(0.7917)"><path d="M14.8 4.4a7.8 7.8 0 1 0 4.8 13.8A6.3 6.3 0 0 1 14.8 4.4Z" fill="#171c26"/><path d="M17.2 5.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#171c26"/></g>
+        <text x="458.5" y="392" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#171c26">Moonshot (Kimi 中国)</text>
+        <text x="458.5" y="409" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">中国站 · OpenAI 兼容</text>
+        
+      </g>
+      <g id="vendor-cell-siliconflow">
+        <rect x="132" y="426" width="267.5" height="62" fill="#ffffff"/>
+        
+        <rect x="146" y="441" width="32" height="32" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(152.5,447.5) scale(0.7917)"><path d="M18.2 6H10.6C7.8 6 5.8 7.7 5.8 10c0 2.1 1.6 3.5 4.4 3.5h3.4c1.3 0 2 .5 2 1.4 0 .9-.8 1.5-2.2 1.5H5.8v2.4h7.8c2.9 0 4.8-1.6 4.8-3.9 0-2.2-1.6-3.6-4.4-3.6h-3.4c-1.3 0-2-.5-2-1.3 0-.9.8-1.6 2.1-1.6h7.5V6Z" fill="#6139d6"/></g>
+        <text x="190" y="455" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#171c26">硅基流动 (中国)</text>
+        <text x="190" y="472" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">中国站 · OpenAI 兼容</text>
+        
+      </g>
+      <g id="vendor-cell-openrouter">
+        <rect x="400.5" y="426" width="267.5" height="62" fill="#ffffff"/>
+        
+        <rect x="414.5" y="441" width="32" height="32" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(421,447.5) scale(0.7917)"><path d="M3.5 12h4.2c1.8 0 2.8-1 3.8-2.6l.8-1.3C13.2 6.8 14.1 6.2 15.6 6.2h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M7.7 12c1.8 0 2.8 1 3.8 2.6l.8 1.3c.9 1.3 1.8 1.9 3.3 1.9h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M17.2 3.8 20.4 6.2 17.2 8.6" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/><path d="M17.2 15.4 20.4 17.8 17.2 20.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></g>
+        <text x="458.5" y="455" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="650" fill="#171c26">OpenRouter</text>
+        <text x="458.5" y="472" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">多模型路由 · OpenAI 兼容</text>
+        
+      </g>
+    </g>
+
+    <!-- Matched Summary Bar -->
+    <g id="matched-summary-bar">
+      <rect x="132" y="506" width="536" height="42" fill="#f0f4fa" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(146,519) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+      <text x="170" y="531.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="650" fill="#171c26">DeepSeek</text>
+      <rect x="472" y="516" width="128" height="22" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="536" y="531" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477" text-anchor="middle">OpenAI 兼容（云端）</text>
+      <rect x="606" y="516" width="48" height="22" fill="#ebf5f1" stroke="#9ecab9" stroke-width="1"/>
+      <text x="630" y="531" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#238869" text-anchor="middle">已匹配</text>
+    </g>
+
+    <!-- Editable Base URL Field -->
+    <g id="base-url-field">
+      <text x="132" y="576" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">Base URL</text>
+      <text x="190" y="576" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <!-- Disabled Reset Button (default URL unchanged) -->
+      <g opacity="0.55">
+        <g transform="translate(602,565) scale(0.75)" stroke="#768295" stroke-width="1.6" stroke-linecap="square" fill="none"><path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4M3.2 3.8v3.7h3.7"/></g>
+        <text x="620" y="576" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="500" fill="#768295">恢复默认</text>
+      </g>
+      <rect x="132" y="584" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="144" y="607" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="13" fill="#171c26">https://api.deepseek.com/v1</text>
+      <text x="132" y="637" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">已填入官方核验默认地址，如需走反代或镜像网关可直接编辑。</text>
+    </g>
+
+    <!-- API Key Field -->
+    <g id="api-key-field">
+      <text x="132" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#576477">API 密钥</text>
+      <text x="184" y="672" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#b63232">*</text>
+      <rect x="132" y="680" width="536" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+      <text x="144" y="703" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#768295">输入服务商密钥（加密存储，保存后不回显）</text>
+      <g transform="translate(640,690) scale(0.67)" stroke="#576477" stroke-width="1.8" fill="none"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></g>
+      <text x="132" y="733" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#768295">密钥仅加密存储在服务端，保存后永不回显。</text>
+    </g>
+
+    <!-- Modal Foot -->
+    <g id="modal-foot">
+      <rect x="110" y="776" width="580" height="60" fill="#f5f8fb"/>
+      <line x1="110" y1="776" x2="690" y2="776" stroke="#dce3ed" stroke-width="1"/>
+      <text x="132" y="810" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#768295">下一步在右侧添加并测试模型</text>
+      <rect x="510" y="788" width="64" height="36" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <text x="542" y="810.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#171c26" text-anchor="middle">取消</text>
+      <rect x="582" y="788" width="86" height="36" fill="#33599a" opacity="0.4"/>
+      <text x="625" y="810.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#ffffff" text-anchor="middle">确定添加</text>
+    </g>
+  </g>
+
+  <!-- Right Column: Redline Callouts -->
+  <g id="redline-callouts">
+    
+    <g class="callout">
+      <line x1="686" y1="154" x2="866" y2="134" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="686" cy="154" r="3" fill="#b63232"/>
+      <text x="874" y="138" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">① 顶部 3px 主题强调线 + 无圆角外壳</text>
+      <text x="874" y="153" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">border-top: 3px solid var(--accent); border-radius: 0</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="686" y1="236" x2="866" y2="210" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="686" cy="236" r="3" fill="#b63232"/>
+      <text x="874" y="214" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">② 一级底线页签与正文内容彻底分层</text>
+      <text x="874" y="229" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">无外框按钮，3px --accent 底条 + 计数副标；←/→ 键切换</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="668" y1="338" x2="866" y2="294" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="668" cy="338" r="3" fill="#b63232"/>
+      <text x="874" y="298" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">③ 2×3 共边 1px 发丝线厂商矩阵</text>
+      <text x="874" y="313" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">32×32 铭牌 + 矢量 Logo；选中态 2px 内框 + 18×18 角标 ✓</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="668" y1="527" x2="866" y2="390" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="668" cy="527" r="3" fill="#b63232"/>
+      <text x="874" y="394" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">④ 自动匹配协议条（只读锁定）</text>
+      <text x="874" y="409" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">选中即展示厂商、接口类型与「已匹配」标签；重名自动编号</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="668" y1="602" x2="866" y2="474" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="668" cy="602" r="3" fill="#b63232"/>
+      <text x="874" y="478" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">⑤ 可编辑默认 Base URL + 恢复默认</text>
+      <text x="874" y="493" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">自动填入官方地址，允许直接编辑；修改后激活「恢复默认」</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="668" y1="698" x2="866" y2="558" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="668" cy="698" r="3" fill="#b63232"/>
+      <text x="874" y="562" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">⑥ 唯一凭据输入：API 密钥（明文切换）</text>
+      <text x="874" y="577" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">36px --ctrl-h，password + eye toggle，服务端加密不回显</text>
+    </g>
+    
+    <g class="callout">
+      <line x1="668" y1="806" x2="866" y2="642" stroke="#b63232" stroke-width="1" stroke-dasharray="3 2"/>
+      <circle cx="668" cy="806" r="3" fill="#b63232"/>
+      <text x="874" y="646" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26" text-anchor="start">⑦ 单步提交底栏（模型留在下一步）</text>
+      <text x="874" y="661" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="start">未填密钥/空地址时主按钮禁用（opacity 0.38）；Esc 逐层关闭</text>
+    </g>
+  </g>
+
+  <!-- Bottom-Right: Specification Summary Table -->
+  <g id="spec-summary-table">
+    <rect x="874" y="708" width="694" height="32" fill="#edf1f8" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="888" y="728" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26">核心结构与尺寸规格速查</text>
+    <text x="1554" y="728" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#33599a" text-anchor="end">tokens.css · base.css</text>
+    <rect x="874" y="740" width="694" height="279" fill="none" stroke="#bfc9d9" stroke-width="1"/>
+    
+      <rect x="874" y="740" width="694" height="31" fill="#ffffff"/>
+      <line x1="874" y1="771" x2="1568" y2="771" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="759.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">弹窗容器宽度</text>
+      <text x="1014" y="759.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">580px (modal-sm) · 顶部 3px --accent 实线 · 0px 直角</text>
+      <rect x="874" y="771" width="694" height="31" fill="#f8fafd"/>
+      <line x1="874" y1="802" x2="1568" y2="802" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="790.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">标题栏高度</text>
+      <text x="1014" y="790.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">56px · padding 15px 22px · 标题 16px Bold -0.02em</text>
+      <rect x="874" y="802" width="694" height="31" fill="#ffffff"/>
+      <line x1="874" y1="833" x2="1568" y2="833" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="821.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">底线页签条</text>
+      <text x="1014" y="821.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">padding 0 22px · 选项间距 24px · 选中底条 3px --accent</text>
+      <rect x="874" y="833" width="694" height="31" fill="#f8fafd"/>
+      <line x1="874" y1="864" x2="1568" y2="864" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="852.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">厂商矩阵网格</text>
+      <text x="1014" y="852.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">2 列 × 3 行 · 1px --line 共边发丝线 · 单元格 62px 高</text>
+      <rect x="874" y="864" width="694" height="31" fill="#ffffff"/>
+      <line x1="874" y1="895" x2="1568" y2="895" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="883.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">厂商徽标铭牌</text>
+      <text x="1014" y="883.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">32×32px 框 + 19×19px 矢量 Logo · 选中 2px 内框 + 18×18 角标</text>
+      <rect x="874" y="895" width="694" height="31" fill="#f8fafd"/>
+      <line x1="874" y1="926" x2="1568" y2="926" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="914.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">匹配摘要栏</text>
+      <text x="1014" y="914.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">42px 高 · --bg-subtle + 5% --accent 底 · 展示厂商 + 协议 + 已匹配</text>
+      <rect x="874" y="926" width="694" height="31" fill="#ffffff"/>
+      <line x1="874" y1="957" x2="1568" y2="957" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="945.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">Base URL 输入</text>
+      <text x="1014" y="945.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">36px --ctrl-h · --mono 13.5px · 右侧常驻「恢复默认」按钮</text>
+      <rect x="874" y="957" width="694" height="31" fill="#f8fafd"/>
+      <line x1="874" y1="988" x2="1568" y2="988" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="976.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">API 密钥输入</text>
+      <text x="1014" y="976.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">36px --ctrl-h · password + 明文切换按钮 · 服务端加密提示</text>
+      <rect x="874" y="988" width="694" height="31" fill="#ffffff"/>
+      <line x1="874" y1="1019" x2="1568" y2="1019" stroke="#dce3ed" stroke-width="1"/>
+      <text x="888" y="1007.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">底部操作栏</text>
+      <text x="1014" y="1007.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477">60px 高 · 左置下一步提示，右置「取消」与唯一主按钮「确定添加」</text>
+  </g>
+
+  <!-- Bottom-Left Legend -->
+  <g id="footer-notes">
+    <rect x="32" y="902" width="760" height="142" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="32" y="902" width="760" height="32" fill="#f5f8fb"/>
+    <line x1="32" y1="934" x2="792" y2="934" stroke="#dce3ed" stroke-width="1"/>
+    <text x="48" y="922" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26">交互层次与键盘无障碍约定</text>
+    <text x="48" y="956" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 页签层（role="tablist"）：仅负责切换「映射服务商」与「自定义」，支持 ArrowLeft / ArrowRight 焦点切换。</text>
+    <text x="48" y="978" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 厂商选择层（aria-pressed）：视觉采用 1px 共边矩阵 + 2px 选中外框，与顶部的无边框底线页签形成明确主次。</text>
+    <text x="48" y="1000" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 地址编辑权：默认填入官方审核 URL，允许走内网反代/镜像时直接改写，点「恢复默认」还原且不强迫切去「自定义」。</text>
+    <text x="48" y="1022" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#576477">• 下一步解耦：点击「确定添加」保存服务商后关闭弹窗、选中新服务商并弹右下角 Toast，模型仍在右侧主区添加与检测。</text>
+  </g>
+</svg>

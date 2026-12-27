@@ -65,3 +65,40 @@
 ### 自检结果
 
 - 3 套 Demo 视觉层级与平台令牌保持一致，未改动生产代码与无关文件。
+
+## 2026-12-27 08:20 定稿方案 A 详细设计文档与 3 张纯矢量 SVG 视觉稿
+
+- 分支：master
+- 状态：已完成｜方案 A 详细设计说明、视觉稿索引、基线规范同步及 3 张纯矢量可编辑 SVG 已全部产出并通过 Chrome 渲染像素核验｜设计阶段收尾，待用户确认后交接开发实施
+
+### 过程
+
+用户选定 **方案 A（底线分栏式）** 并要求输出详细设计文档与视觉稿 SVG：
+
+- 编写详细设计文档 `docs/design/添加服务商弹窗设计说明.md`，涵盖弹窗结构与尺寸规格、底线页签与 2×3 厂商矩阵四态、6 家已审核厂商矢量徽标日/夜色值令牌、自动匹配摘要栏与重名编号、可编辑 Base URL 与「恢复默认」状态流转、自定义页签 6 种接口类型与本地免密适配、错误处理、键盘无障碍与 `Esc` 守卫、三色日夜与 `390px` 移动端适配及开发交接边界。
+- 建立设计稿目录索引 `docs/design/add-provider-modal/README.md`，明确方案 A 为唯一正式定稿，方案 B/C 仅作备选留档。
+- 同步更新根层基线 `docs/设计规范.md` §4.3，纳入方案 A 现行形态并链接详细设计说明（未链接里程碑）。
+- 产出 3 张纯矢量可编辑 SVG 视觉稿（零 `<image>` 嵌入、语义化 `<g id="...">` 分组、严格 `0px` 直角与 `1px` 发丝线）：
+  1. `01-modal-anatomy-and-preset-tab.svg`（`1600 × 1080`）：方案 A 1:1 弹窗解剖、标红标注与核心规格表；
+  2. `02-states-and-custom-tab.svg`（`1600 × 1060`）：Base URL 已修改态与重名保护、未选空态与校验错误、自定义页签与 `RSelect` 6 项选项；
+  3. `03-themes-logos-and-responsive.svg`（`1600 × 1060`）：6 家厂商矢量徽标日/夜色值、三套色盘 × 日夜六态联动与 `390px` 移动端贴底弹窗。
+
+### 改动文件
+
+- `docs/design/添加服务商弹窗设计说明.md`
+- `docs/design/add-provider-modal/README.md`
+- `docs/design/add-provider-modal/svg/01-modal-anatomy-and-preset-tab.svg`
+- `docs/design/add-provider-modal/svg/02-states-and-custom-tab.svg`
+- `docs/design/add-provider-modal/svg/03-themes-logos-and-responsive.svg`
+- `docs/设计规范.md`
+- `docs/logs/design/2026-12-27-jiuzhang-song-rina-add-provider-modal.md`
+
+### 检查结果
+
+- 使用本机 Chrome + Playwright 将 3 张 SVG 渲染为 1:1 高清 PNG 逐张目视核验；首轮发现图 01 右侧标红虚线轻触规格表、图 02 右侧 `RSelect` 展开浮层遮挡下方字段、图 03 缩略图角标缺少勾号，已全部修正并二次渲染复验通过。
+- 核对 `docs/设计规范.md`、`docs/design/添加服务商弹窗设计说明.md` 与 `docs/design/add-provider-modal/README.md` 之间的全部相对链接均有效，且根层文档不引用里程碑。
+
+### 自检结果
+
+- 严格遵守设计角色写入范围，未改动任何代码、契约或无关工作区文件。
+- 设计交付物完整齐备，已就绪交接开发角色实施（按协议待用户同意后由开发角色推进）。

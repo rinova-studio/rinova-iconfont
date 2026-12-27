@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" role="img" aria-label="图 03 · 厂商矢量徽标规范、三色日夜主题矩阵与 390px 移动端适配（方案 A）">
+  <title>图 03 · 厂商矢量徽标规范、三色日夜主题矩阵与 390px 移动端适配（方案 A）</title>
+  <desc>方案 A 6 家已审核厂商矢量 Logo 与日夜色值、雾蓝石青/陶土柔砂/鼠尾草玉六态主题矩阵，以及 390px 手机端贴底弹窗布局规范</desc>
+
+  <g id="canvas-background">
+    <rect x="0" y="0" width="1600" height="1060" fill="#f5f8fb"/>
+  </g>
+
+  
+  <g id="spec-sheet-header">
+    <rect x="0" y="0" width="1600" height="80" fill="#ffffff"/>
+    <rect x="0" y="0" width="1600" height="3" fill="#33599a"/>
+    <line x1="0" y1="80" x2="1600" y2="80" stroke="#dce3ed" stroke-width="1"/>
+    <text x="32" y="36" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#171c26">图 03 · 厂商矢量徽标矩阵、三色日夜主题与 390px 移动端适配（方案 A）</text>
+    <text x="32" y="60" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#576477">所有厂商图标均为 24×24 纯矢量内联 SVG（自适应日/夜高对比色值），严格跟随平台三套色盘与 ≤700px 贴底抽屉式适配。</text>
+    <rect x="1322" y="24" width="246" height="30" fill="#edf1f8" stroke="#33599a" stroke-width="1"/>
+    <text x="1445" y="43" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#33599a" text-anchor="middle">添加服务商弹窗 · 方案 A 定稿矢量 SVG</text>
+  </g>
+
+  <!-- Section 1: 6 Vendor Emblem Matrix -->
+  <g id="vendor-emblem-matrix">
+    <text x="32" y="132" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#171c26">一、6 家已审核映射服务商矢量徽标规范（24×24 viewBox · 日/夜对比色令牌）</text>
+    <text x="1568" y="132" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="11" fill="#576477" text-anchor="end">与 packages/shared/src/ai.ts · AI_CLOUD_PRESETS 一一对应</text>
+    
+      <g id="logo-spec-deepseek">
+        <rect x="32" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="32" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="155" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="155" y1="148" x2="155" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="32" y1="238" x2="278" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="73" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(81,176) scale(1.0000)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="93" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#3c5df0</text>
+
+        <!-- Dark plate -->
+        <rect x="196" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(204,176) scale(1.0000)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#82a0ff"/><circle cx="8.6" cy="12.5" r="1.15" fill="#13171f"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#13171f" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="216" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#82a0ff</text>
+
+        <!-- Meta -->
+        <text x="46" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">DeepSeek</text>
+        <text x="46" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">OpenAI 兼容（云端）</text>
+        <line x1="46" y1="298" x2="264" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="46" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="46" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">api.deepseek.com/v1</text>
+        <text x="46" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: deepseek</text>
+      </g>
+      <g id="logo-spec-openai">
+        <rect x="290" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="290" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="413" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="413" y1="148" x2="413" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="290" y1="238" x2="536" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="331" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(339,176) scale(1.0000)"><g stroke="#171c26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></g>
+        <text x="351" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#171c26</text>
+
+        <!-- Dark plate -->
+        <rect x="454" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(462,176) scale(1.0000)"><g stroke="#eef2f8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></g>
+        <text x="474" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#eef2f8</text>
+
+        <!-- Meta -->
+        <text x="304" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">OpenAI</text>
+        <text x="304" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">OpenAI 官方协议</text>
+        <line x1="304" y1="298" x2="522" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="304" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="304" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">api.openai.com/v1</text>
+        <text x="304" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: openai</text>
+      </g>
+      <g id="logo-spec-anthropic">
+        <rect x="548" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="548" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="671" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="671" y1="148" x2="671" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="548" y1="238" x2="794" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="589" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(597,176) scale(1.0000)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+        <text x="609" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#c96442</text>
+
+        <!-- Dark plate -->
+        <rect x="712" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(720,176) scale(1.0000)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#f09b7e"/></g>
+        <text x="732" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#f09b7e</text>
+
+        <!-- Meta -->
+        <text x="562" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">Anthropic (Claude)</text>
+        <text x="562" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">Anthropic (Claude)</text>
+        <line x1="562" y1="298" x2="780" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="562" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="562" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">api.anthropic.com</text>
+        <text x="562" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: anthropic</text>
+      </g>
+      <g id="logo-spec-moonshot">
+        <rect x="806" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="806" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="929" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="929" y1="148" x2="929" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="806" y1="238" x2="1052" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="847" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(855,176) scale(1.0000)"><path d="M14.8 4.4a7.8 7.8 0 1 0 4.8 13.8A6.3 6.3 0 0 1 14.8 4.4Z" fill="#171c26"/><path d="M17.2 5.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#171c26"/></g>
+        <text x="867" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#171c26</text>
+
+        <!-- Dark plate -->
+        <rect x="970" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(978,176) scale(1.0000)"><path d="M14.8 4.4a7.8 7.8 0 1 0 4.8 13.8A6.3 6.3 0 0 1 14.8 4.4Z" fill="#eef2f8"/><path d="M17.2 5.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#eef2f8"/></g>
+        <text x="990" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#eef2f8</text>
+
+        <!-- Meta -->
+        <text x="820" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">Moonshot (Kimi 中国)</text>
+        <text x="820" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">OpenAI 兼容（云端）</text>
+        <line x1="820" y1="298" x2="1038" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="820" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="820" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">api.moonshot.cn/v1</text>
+        <text x="820" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: moonshot</text>
+      </g>
+      <g id="logo-spec-siliconflow">
+        <rect x="1064" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="1064" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="1187" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="1187" y1="148" x2="1187" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="1064" y1="238" x2="1310" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="1105" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(1113,176) scale(1.0000)"><path d="M18.2 6H10.6C7.8 6 5.8 7.7 5.8 10c0 2.1 1.6 3.5 4.4 3.5h3.4c1.3 0 2 .5 2 1.4 0 .9-.8 1.5-2.2 1.5H5.8v2.4h7.8c2.9 0 4.8-1.6 4.8-3.9 0-2.2-1.6-3.6-4.4-3.6h-3.4c-1.3 0-2-.5-2-1.3 0-.9.8-1.6 2.1-1.6h7.5V6Z" fill="#6139d6"/></g>
+        <text x="1125" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#6139d6</text>
+
+        <!-- Dark plate -->
+        <rect x="1228" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(1236,176) scale(1.0000)"><path d="M18.2 6H10.6C7.8 6 5.8 7.7 5.8 10c0 2.1 1.6 3.5 4.4 3.5h3.4c1.3 0 2 .5 2 1.4 0 .9-.8 1.5-2.2 1.5H5.8v2.4h7.8c2.9 0 4.8-1.6 4.8-3.9 0-2.2-1.6-3.6-4.4-3.6h-3.4c-1.3 0-2-.5-2-1.3 0-.9.8-1.6 2.1-1.6h7.5V6Z" fill="#a88cff"/></g>
+        <text x="1248" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#a88cff</text>
+
+        <!-- Meta -->
+        <text x="1078" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">硅基流动 (中国)</text>
+        <text x="1078" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">OpenAI 兼容（云端）</text>
+        <line x1="1078" y1="298" x2="1296" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="1078" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="1078" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">api.siliconflow.cn/v1</text>
+        <text x="1078" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: siliconflow</text>
+      </g>
+      <g id="logo-spec-openrouter">
+        <rect x="1322" y="148" width="246" height="218" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+        <!-- Light vs Dark Emblem Preview Split -->
+        <rect x="1322" y="148" width="123" height="90" fill="#f5f8fb"/>
+        <rect x="1445" y="148" width="123" height="90" fill="#13171f"/>
+        <line x1="1445" y1="148" x2="1445" y2="238" stroke="#dce3ed" stroke-width="1"/>
+        <line x1="1322" y1="238" x2="1568" y2="238" stroke="#dce3ed" stroke-width="1"/>
+
+        <!-- Light plate -->
+        <rect x="1363" y="168" width="40" height="40" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(1371,176) scale(1.0000)"><path d="M3.5 12h4.2c1.8 0 2.8-1 3.8-2.6l.8-1.3C13.2 6.8 14.1 6.2 15.6 6.2h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M7.7 12c1.8 0 2.8 1 3.8 2.6l.8 1.3c.9 1.3 1.8 1.9 3.3 1.9h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M17.2 3.8 20.4 6.2 17.2 8.6" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/><path d="M17.2 15.4 20.4 17.8 17.2 20.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></g>
+        <text x="1383" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#576477" text-anchor="middle">#4f52d4</text>
+
+        <!-- Dark plate -->
+        <rect x="1486" y="168" width="40" height="40" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(1494,176) scale(1.0000)"><path d="M3.5 12h4.2c1.8 0 2.8-1 3.8-2.6l.8-1.3C13.2 6.8 14.1 6.2 15.6 6.2h4.2" stroke="#9ba0ff" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M7.7 12c1.8 0 2.8 1 3.8 2.6l.8 1.3c.9 1.3 1.8 1.9 3.3 1.9h4.2" stroke="#9ba0ff" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M17.2 3.8 20.4 6.2 17.2 8.6" stroke="#9ba0ff" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/><path d="M17.2 15.4 20.4 17.8 17.2 20.2" stroke="#9ba0ff" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></g>
+        <text x="1506" y="225" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#b0bed2" text-anchor="middle">#9ba0ff</text>
+
+        <!-- Meta -->
+        <text x="1336" y="264" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#171c26">OpenRouter</text>
+        <text x="1336" y="284" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">OpenAI 兼容（云端）</text>
+        <line x1="1336" y1="298" x2="1554" y2="298" stroke="#dce3ed" stroke-width="1"/>
+        <text x="1336" y="316" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#768295">DEFAULT BASE URL</text>
+        <text x="1336" y="334" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.2" fill="#171c26">openrouter.ai/api/v1</text>
+        <text x="1336" y="353" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="9.5" fill="#33599a">id: openrouter</text>
+      </g>
+  </g>
+
+  <!-- Section 2: 6 Theme Variants -->
+  <g id="theme-matrix">
+    <rect x="32" y="396" width="1032" height="632" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="32" y="396" width="1032" height="36" fill="#f5f8fb"/>
+    <line x1="32" y1="432" x2="1064" y2="432" stroke="#dce3ed" stroke-width="1"/>
+    <text x="48" y="419" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26">二、三套平台色盘 × 日间 / 夜间六态联动（无独立 AI 紫色，全量跟随 --accent）</text>
+    <text x="1048" y="419" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#576477" text-anchor="end">theme-slate / theme-terracotta / theme-sage × .invert</text>
+    
+      <g id="theme-preview-0">
+        <rect x="54" y="456" width="316" height="256" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <rect x="54" y="456" width="316" height="3" fill="#33599a"/>
+        <text x="68" y="481" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26">雾蓝石青 · 日间（默认）</text>
+        <text x="356" y="481" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#33599a" text-anchor="end">#33599a</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="54" y1="510" x2="370" y2="510" stroke="#dce3ed" stroke-width="1"/>
+        <text x="68" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#171c26">映射服务商</text>
+        <rect x="68" y="508" width="64" height="2.5" fill="#33599a"/>
+        <text x="150" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="68" y="522" width="142" height="44" fill="#edf1f8" stroke="#33599a" stroke-width="1.6"/>
+        <rect x="76" y="532" width="24" height="24" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(80,536) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="108" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#33599a">DeepSeek</text>
+        <text x="108" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方直连</text>
+        <rect x="196" y="522" width="14" height="14" fill="#33599a"/>
+        <g transform="translate(198.2,524.5) scale(0.58)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="214" y="522" width="142" height="44" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <rect x="222" y="532" width="24" height="24" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+        <g transform="translate(226,536) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+        <text x="254" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26">Anthropic</text>
+        <text x="254" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="68" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#576477">Base URL *</text>
+        <text x="356" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#33599a" text-anchor="end">↺ 恢复默认</text>
+        <rect x="68" y="592" width="288" height="28" fill="#ffffff" stroke="#33599a" stroke-width="1.4"/>
+        <text x="76" y="610" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#171c26">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="68" y="630" width="288" height="28" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <text x="76" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#576477">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="54" y="670" width="316" height="42" fill="#f5f8fb"/>
+        <line x1="54" y1="670" x2="370" y2="670" stroke="#dce3ed" stroke-width="1"/>
+        <rect x="236" y="679" width="50" height="24" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+        <text x="261" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#171c26" text-anchor="middle">取消</text>
+        <rect x="292" y="679" width="64" height="24" fill="#33599a"/>
+        <text x="324" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+      </g>
+      <g id="theme-preview-1">
+        <rect x="388" y="456" width="316" height="256" fill="#ffffff" stroke="#e7ded7" stroke-width="1"/>
+        <rect x="388" y="456" width="316" height="3" fill="#ac4933"/>
+        <text x="402" y="481" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26">陶土柔砂 · 日间</text>
+        <text x="690" y="481" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#ac4933" text-anchor="end">#ac4933</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="388" y1="510" x2="704" y2="510" stroke="#e7ded7" stroke-width="1"/>
+        <text x="402" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#171c26">映射服务商</text>
+        <rect x="402" y="508" width="64" height="2.5" fill="#ac4933"/>
+        <text x="484" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="402" y="522" width="142" height="44" fill="#f7efec" stroke="#ac4933" stroke-width="1.6"/>
+        <rect x="410" y="532" width="24" height="24" fill="#ffffff" stroke="#e7ded7" stroke-width="1"/>
+        <g transform="translate(414,536) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="442" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#ac4933">DeepSeek</text>
+        <text x="442" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方直连</text>
+        <rect x="530" y="522" width="14" height="14" fill="#ac4933"/>
+        <g transform="translate(532.2,524.5) scale(0.58)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="548" y="522" width="142" height="44" fill="#ffffff" stroke="#e7ded7" stroke-width="1"/>
+        <rect x="556" y="532" width="24" height="24" fill="#faf7f4" stroke="#e7ded7" stroke-width="1"/>
+        <g transform="translate(560,536) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+        <text x="588" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26">Anthropic</text>
+        <text x="588" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="402" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#576477">Base URL *</text>
+        <text x="690" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#ac4933" text-anchor="end">↺ 恢复默认</text>
+        <rect x="402" y="592" width="288" height="28" fill="#ffffff" stroke="#ac4933" stroke-width="1.4"/>
+        <text x="410" y="610" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#171c26">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="402" y="630" width="288" height="28" fill="#ffffff" stroke="#e7ded7" stroke-width="1"/>
+        <text x="410" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#576477">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="388" y="670" width="316" height="42" fill="#faf7f4"/>
+        <line x1="388" y1="670" x2="704" y2="670" stroke="#e7ded7" stroke-width="1"/>
+        <rect x="570" y="679" width="50" height="24" fill="#ffffff" stroke="#e7ded7" stroke-width="1"/>
+        <text x="595" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#171c26" text-anchor="middle">取消</text>
+        <rect x="626" y="679" width="64" height="24" fill="#ac4933"/>
+        <text x="658" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+      </g>
+      <g id="theme-preview-2">
+        <rect x="722" y="456" width="316" height="256" fill="#ffffff" stroke="#dce6e0" stroke-width="1"/>
+        <rect x="722" y="456" width="316" height="3" fill="#2e6b5b"/>
+        <text x="736" y="481" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#171c26">鼠尾草玉 · 日间</text>
+        <text x="1024" y="481" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#2e6b5b" text-anchor="end">#2e6b5b</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="722" y1="510" x2="1038" y2="510" stroke="#dce6e0" stroke-width="1"/>
+        <text x="736" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#171c26">映射服务商</text>
+        <rect x="736" y="508" width="64" height="2.5" fill="#2e6b5b"/>
+        <text x="818" y="502" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#576477">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="736" y="522" width="142" height="44" fill="#ecf2f0" stroke="#2e6b5b" stroke-width="1.6"/>
+        <rect x="744" y="532" width="24" height="24" fill="#ffffff" stroke="#dce6e0" stroke-width="1"/>
+        <g transform="translate(748,536) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="776" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#2e6b5b">DeepSeek</text>
+        <text x="776" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方直连</text>
+        <rect x="864" y="522" width="14" height="14" fill="#2e6b5b"/>
+        <g transform="translate(866.2,524.5) scale(0.58)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="882" y="522" width="142" height="44" fill="#ffffff" stroke="#dce6e0" stroke-width="1"/>
+        <rect x="890" y="532" width="24" height="24" fill="#f6f9f7" stroke="#dce6e0" stroke-width="1"/>
+        <g transform="translate(894,536) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+        <text x="922" y="545" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#171c26">Anthropic</text>
+        <text x="922" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#576477">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="736" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#576477">Base URL *</text>
+        <text x="1024" y="586" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#2e6b5b" text-anchor="end">↺ 恢复默认</text>
+        <rect x="736" y="592" width="288" height="28" fill="#ffffff" stroke="#2e6b5b" stroke-width="1.4"/>
+        <text x="744" y="610" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#171c26">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="736" y="630" width="288" height="28" fill="#ffffff" stroke="#dce6e0" stroke-width="1"/>
+        <text x="744" y="648" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#576477">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="722" y="670" width="316" height="42" fill="#f6f9f7"/>
+        <line x1="722" y1="670" x2="1038" y2="670" stroke="#dce6e0" stroke-width="1"/>
+        <rect x="904" y="679" width="50" height="24" fill="#ffffff" stroke="#dce6e0" stroke-width="1"/>
+        <text x="929" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#171c26" text-anchor="middle">取消</text>
+        <rect x="960" y="679" width="64" height="24" fill="#2e6b5b"/>
+        <text x="992" y="695" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#ffffff" text-anchor="middle">确定添加</text>
+      </g>
+      <g id="theme-preview-3">
+        <rect x="54" y="732" width="316" height="256" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+        <rect x="54" y="732" width="316" height="3" fill="#91b6f4"/>
+        <text x="68" y="757" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#eef2f8">雾蓝石青 · 夜间</text>
+        <text x="356" y="757" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#91b6f4" text-anchor="end">#91b6f4</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="54" y1="786" x2="370" y2="786" stroke="#313c50" stroke-width="1"/>
+        <text x="68" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#eef2f8">映射服务商</text>
+        <rect x="68" y="784" width="64" height="2.5" fill="#91b6f4"/>
+        <text x="150" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#b0bed2">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="68" y="798" width="142" height="44" fill="#222c3e" stroke="#91b6f4" stroke-width="1.6"/>
+        <rect x="76" y="808" width="24" height="24" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(80,812) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#82a0ff"/><circle cx="8.6" cy="12.5" r="1.15" fill="#13171f"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#13171f" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="108" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#91b6f4">DeepSeek</text>
+        <text x="108" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#b0bed2">官方直连</text>
+        <rect x="196" y="798" width="14" height="14" fill="#91b6f4"/>
+        <g transform="translate(198.2,800.5) scale(0.58)" stroke="#111923" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="214" y="798" width="142" height="44" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+        <rect x="222" y="808" width="24" height="24" fill="#1a202b" stroke="#313c50" stroke-width="1"/>
+        <g transform="translate(226,812) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#f09b7e"/></g>
+        <text x="254" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#eef2f8">Anthropic</text>
+        <text x="254" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#b0bed2">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="68" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#b0bed2">Base URL *</text>
+        <text x="356" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#91b6f4" text-anchor="end">↺ 恢复默认</text>
+        <rect x="68" y="868" width="288" height="28" fill="#13171f" stroke="#91b6f4" stroke-width="1.4"/>
+        <text x="76" y="886" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#eef2f8">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="68" y="906" width="288" height="28" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+        <text x="76" y="924" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#b0bed2">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="54" y="946" width="316" height="42" fill="#1a202b"/>
+        <line x1="54" y1="946" x2="370" y2="946" stroke="#313c50" stroke-width="1"/>
+        <rect x="236" y="955" width="50" height="24" fill="#13171f" stroke="#313c50" stroke-width="1"/>
+        <text x="261" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#eef2f8" text-anchor="middle">取消</text>
+        <rect x="292" y="955" width="64" height="24" fill="#91b6f4"/>
+        <text x="324" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#111923" text-anchor="middle">确定添加</text>
+      </g>
+      <g id="theme-preview-4">
+        <rect x="388" y="732" width="316" height="256" fill="#191715" stroke="#3e3835" stroke-width="1"/>
+        <rect x="388" y="732" width="316" height="3" fill="#f5a58e"/>
+        <text x="402" y="757" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#eef2f8">陶土柔砂 · 夜间</text>
+        <text x="690" y="757" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#f5a58e" text-anchor="end">#f5a58e</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="388" y1="786" x2="704" y2="786" stroke="#3e3835" stroke-width="1"/>
+        <text x="402" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#eef2f8">映射服务商</text>
+        <rect x="402" y="784" width="64" height="2.5" fill="#f5a58e"/>
+        <text x="484" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#c2b8ae">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="402" y="798" width="142" height="44" fill="#332724" stroke="#f5a58e" stroke-width="1.6"/>
+        <rect x="410" y="808" width="24" height="24" fill="#191715" stroke="#3e3835" stroke-width="1"/>
+        <g transform="translate(414,812) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#82a0ff"/><circle cx="8.6" cy="12.5" r="1.15" fill="#13171f"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#13171f" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="442" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#f5a58e">DeepSeek</text>
+        <text x="442" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#c2b8ae">官方直连</text>
+        <rect x="530" y="798" width="14" height="14" fill="#f5a58e"/>
+        <g transform="translate(532.2,800.5) scale(0.58)" stroke="#111923" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="548" y="798" width="142" height="44" fill="#191715" stroke="#3e3835" stroke-width="1"/>
+        <rect x="556" y="808" width="24" height="24" fill="#221f1c" stroke="#3e3835" stroke-width="1"/>
+        <g transform="translate(560,812) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#f09b7e"/></g>
+        <text x="588" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#eef2f8">Anthropic</text>
+        <text x="588" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#c2b8ae">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="402" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#c2b8ae">Base URL *</text>
+        <text x="690" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#f5a58e" text-anchor="end">↺ 恢复默认</text>
+        <rect x="402" y="868" width="288" height="28" fill="#191715" stroke="#f5a58e" stroke-width="1.4"/>
+        <text x="410" y="886" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#eef2f8">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="402" y="906" width="288" height="28" fill="#191715" stroke="#3e3835" stroke-width="1"/>
+        <text x="410" y="924" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#c2b8ae">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="388" y="946" width="316" height="42" fill="#221f1c"/>
+        <line x1="388" y1="946" x2="704" y2="946" stroke="#3e3835" stroke-width="1"/>
+        <rect x="570" y="955" width="50" height="24" fill="#191715" stroke="#3e3835" stroke-width="1"/>
+        <text x="595" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#eef2f8" text-anchor="middle">取消</text>
+        <rect x="626" y="955" width="64" height="24" fill="#f5a58e"/>
+        <text x="658" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#111923" text-anchor="middle">确定添加</text>
+      </g>
+      <g id="theme-preview-5">
+        <rect x="722" y="732" width="316" height="256" fill="#131917" stroke="#35453f" stroke-width="1"/>
+        <rect x="722" y="732" width="316" height="3" fill="#86c5b4"/>
+        <text x="736" y="757" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#eef2f8">鼠尾草玉 · 夜间</text>
+        <text x="1024" y="757" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#86c5b4" text-anchor="end">#86c5b4</text>
+
+        <!-- Mini Ledger Tabs -->
+        <line x1="722" y1="786" x2="1038" y2="786" stroke="#35453f" stroke-width="1"/>
+        <text x="736" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="700" fill="#eef2f8">映射服务商</text>
+        <rect x="736" y="784" width="64" height="2.5" fill="#86c5b4"/>
+        <text x="818" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#b0c2ba">自定义</text>
+
+        <!-- Mini 2-cell preview (selected + unselected) -->
+        <rect x="736" y="798" width="142" height="44" fill="#21302c" stroke="#86c5b4" stroke-width="1.6"/>
+        <rect x="744" y="808" width="24" height="24" fill="#131917" stroke="#35453f" stroke-width="1"/>
+        <g transform="translate(748,812) scale(0.6667)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#82a0ff"/><circle cx="8.6" cy="12.5" r="1.15" fill="#13171f"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#13171f" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+        <text x="776" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="650" fill="#86c5b4">DeepSeek</text>
+        <text x="776" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#b0c2ba">官方直连</text>
+        <rect x="864" y="798" width="14" height="14" fill="#86c5b4"/>
+        <g transform="translate(866.2,800.5) scale(0.58)" stroke="#111923" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+
+        <rect x="882" y="798" width="142" height="44" fill="#131917" stroke="#35453f" stroke-width="1"/>
+        <rect x="890" y="808" width="24" height="24" fill="#1b2320" stroke="#35453f" stroke-width="1"/>
+        <g transform="translate(894,812) scale(0.6667)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#f09b7e"/></g>
+        <text x="922" y="821" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="600" fill="#eef2f8">Anthropic</text>
+        <text x="922" y="834" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9" fill="#b0c2ba">官方协议</text>
+
+        <!-- Mini editable Base URL -->
+        <text x="736" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#b0c2ba">Base URL *</text>
+        <text x="1024" y="862" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="600" fill="#86c5b4" text-anchor="end">↺ 恢复默认</text>
+        <rect x="736" y="868" width="288" height="28" fill="#131917" stroke="#86c5b4" stroke-width="1.4"/>
+        <text x="744" y="886" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#eef2f8">https://proxy.internal/deepseek/v1</text>
+
+        <!-- Mini Key Input -->
+        <rect x="736" y="906" width="288" height="28" fill="#131917" stroke="#35453f" stroke-width="1"/>
+        <text x="744" y="924" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10" fill="#b0c2ba">输入服务商密钥（加密存储）</text>
+
+        <!-- Mini Foot -->
+        <rect x="722" y="946" width="316" height="42" fill="#1b2320"/>
+        <line x1="722" y1="946" x2="1038" y2="946" stroke="#35453f" stroke-width="1"/>
+        <rect x="904" y="955" width="50" height="24" fill="#131917" stroke="#35453f" stroke-width="1"/>
+        <text x="929" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#eef2f8" text-anchor="middle">取消</text>
+        <rect x="960" y="955" width="64" height="24" fill="#86c5b4"/>
+        <text x="992" y="971" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" font-weight="600" fill="#111923" text-anchor="middle">确定添加</text>
+      </g>
+  </g>
+
+  <!-- Section 3: Mobile 390px Sheet -->
+  <g id="mobile-responsive-spec">
+    <rect x="1084" y="396" width="484" height="632" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <rect x="1084" y="396" width="484" height="36" fill="#f5f8fb"/>
+    <line x1="1084" y1="432" x2="1568" y2="432" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1100" y="419" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#171c26">三、移动端 390px 适配（≤700px 底部贴边弹窗）</text>
+
+    <!-- Phone Shell Backdrop -->
+    <rect x="1131" y="458" width="390" height="548" fill="#0a1834" opacity="0.16"/>
+    <rect x="1131" y="458" width="390" height="548" fill="none" stroke="#171c26" stroke-width="1.5"/>
+
+    <!-- Bottom Sheet Modal (starts at mby+32) -->
+    <rect x="1131" y="490" width="390" height="516" fill="#ffffff"/>
+    <rect x="1131" y="490" width="390" height="3" fill="#33599a"/>
+    <text x="1147" y="522" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#171c26">添加服务商</text>
+    <g transform="translate(1493,511)" stroke="#576477" stroke-width="1.6" stroke-linecap="square"><path d="M0 0l10 10M10 0L0 10"/></g>
+
+    <!-- Mobile Tabs -->
+    <line x1="1131" y1="572" x2="1521" y2="572" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1147" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#171c26">映射服务商</text>
+    <text x="1217" y="558" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#33599a">6 家</text>
+    <rect x="1147" y="570" width="96" height="3" fill="#33599a"/>
+    <text x="1263" y="558" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#576477">自定义</text>
+    <text x="1307" y="558" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10.5" fill="#768295">本地 / 第三方</text>
+
+    <!-- 2-col Compact Vendor Grid -->
+    <rect x="1146" y="597" width="360" height="148" fill="#dce3ed"/>
+    
+      <rect x="1147" y="598" width="178.5" height="48" fill="#edf1f8"/>
+      <rect x="1147" y="598" width="178.5" height="48" fill="none" stroke="#33599a" stroke-width="1.8"/>
+      <rect x="1155" y="609" width="26" height="26" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1160.5,614.5) scale(0.6250)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+      <text x="1189" y="621" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#33599a">DeepSeek</text>
+      <text x="1189" y="635" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">OpenAI 兼容</text>
+      <rect x="1311.5" y="598" width="14" height="14" fill="#33599a"/><g transform="translate(1313.7,600.5) scale(0.58)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8"/></g>
+      <rect x="1326.5" y="598" width="178.5" height="48" fill="#ffffff"/>
+      
+      <rect x="1334.5" y="609" width="26" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1340,614.5) scale(0.6250)"><g stroke="#171c26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(0 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(60 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(120 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(180 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(240 12 12)"/><path d="M12 3.2a3.3 3.3 0 0 1 3.1 2.2l1.9 3.3-3.5 2-2.6-1.5V5.5A2.3 2.3 0 0 1 12 3.2Z" transform="rotate(300 12 12)"/></g></g>
+      <text x="1368.5" y="621" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">OpenAI</text>
+      <text x="1368.5" y="635" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">OpenAI 官方协议</text>
+      
+      <rect x="1147" y="647" width="178.5" height="48" fill="#ffffff"/>
+      
+      <rect x="1155" y="658" width="26" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1160.5,663.5) scale(0.6250)"><path d="M13.6 5.5h2.5l4.9 13h-2.5l-4.9-13ZM7.9 5.5h2.6l4.9 13h-2.5l-1-2.8H6.5l-1 2.8H3l4.9-13Zm-.6 7.9h3.8L9.2 8.2l-1.9 5.2Z" fill="#c96442"/></g>
+      <text x="1189" y="670" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">Anthropic (C…</text>
+      <text x="1189" y="684" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">Messages 官方协议</text>
+      
+      <rect x="1326.5" y="647" width="178.5" height="48" fill="#ffffff"/>
+      
+      <rect x="1334.5" y="658" width="26" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1340,663.5) scale(0.6250)"><path d="M14.8 4.4a7.8 7.8 0 1 0 4.8 13.8A6.3 6.3 0 0 1 14.8 4.4Z" fill="#171c26"/><path d="M17.2 5.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#171c26"/></g>
+      <text x="1368.5" y="670" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">Moonshot (Ki…</text>
+      <text x="1368.5" y="684" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">中国站</text>
+      
+      <rect x="1147" y="696" width="178.5" height="48" fill="#ffffff"/>
+      
+      <rect x="1155" y="707" width="26" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1160.5,712.5) scale(0.6250)"><path d="M18.2 6H10.6C7.8 6 5.8 7.7 5.8 10c0 2.1 1.6 3.5 4.4 3.5h3.4c1.3 0 2 .5 2 1.4 0 .9-.8 1.5-2.2 1.5H5.8v2.4h7.8c2.9 0 4.8-1.6 4.8-3.9 0-2.2-1.6-3.6-4.4-3.6h-3.4c-1.3 0-2-.5-2-1.3 0-.9.8-1.6 2.1-1.6h7.5V6Z" fill="#6139d6"/></g>
+      <text x="1189" y="719" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">硅基流动 (中国)</text>
+      <text x="1189" y="733" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">中国站</text>
+      
+      <rect x="1326.5" y="696" width="178.5" height="48" fill="#ffffff"/>
+      
+      <rect x="1334.5" y="707" width="26" height="26" fill="#f5f8fb" stroke="#dce3ed" stroke-width="1"/>
+      <g transform="translate(1340,712.5) scale(0.6250)"><path d="M3.5 12h4.2c1.8 0 2.8-1 3.8-2.6l.8-1.3C13.2 6.8 14.1 6.2 15.6 6.2h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M7.7 12c1.8 0 2.8 1 3.8 2.6l.8 1.3c.9 1.3 1.8 1.9 3.3 1.9h4.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" fill="none"/><path d="M17.2 3.8 20.4 6.2 17.2 8.6" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/><path d="M17.2 15.4 20.4 17.8 17.2 20.2" stroke="#4f52d4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></g>
+      <text x="1368.5" y="719" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="650" fill="#171c26">OpenRouter</text>
+      <text x="1368.5" y="733" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="9.5" fill="#768295">多模型路由</text>
+      
+
+    <!-- Matched Bar -->
+    <rect x="1147" y="756" width="358" height="36" fill="#f0f4fa" stroke="#dce3ed" stroke-width="1"/>
+    <g transform="translate(1157,766) scale(0.6250)"><path d="M19.8 6.8c-1.7.3-3 1.3-3.6 2.7-1.1-1.6-3-2.6-5.3-2.6-3.9 0-6.9 2.8-6.9 6.6 0 3.5 2.8 5.7 7.1 5.7 4 0 6.8-2.1 7.6-5.6.4-1.8 1.1-3.1 2.1-3.9-.8-.2-1.5-.1-2 .3.6-1.1.9-2.2 1-3.2Z" fill="#3c5df0"/><circle cx="8.6" cy="12.5" r="1.15" fill="#ffffff"/><path d="M11.6 15.6c1.5.2 2.9-.4 3.7-1.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>
+    <text x="1179" y="778" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="650" fill="#171c26">DeepSeek</text>
+    <rect x="1381" y="764" width="114" height="20" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1438" y="777.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.5" fill="#576477" text-anchor="middle">OpenAI 兼容（云端）</text>
+
+    <!-- Base URL -->
+    <text x="1147" y="814" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#576477">Base URL *</text>
+    <text x="1505" y="814" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11" fill="#33599a" text-anchor="end">↺ 恢复默认</text>
+    <rect x="1147" y="820" width="358" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="1157" y="842.5" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="12" fill="#171c26">https://api.deepseek.com/v1</text>
+
+    <!-- API Key -->
+    <text x="1147" y="878" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#576477">API 密钥 *</text>
+    <rect x="1147" y="884" width="358" height="36" fill="#ffffff" stroke="#bfc9d9" stroke-width="1"/>
+    <text x="1157" y="906.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12" fill="#768295">输入服务商密钥（加密存储）</text>
+    <g transform="translate(1479,894) scale(0.67)" stroke="#576477" stroke-width="1.8" fill="none"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></g>
+
+    <!-- Mobile Sticky Foot (hides left note for clean CTA row) -->
+    <rect x="1131" y="950" width="390" height="56" fill="#f5f8fb"/>
+    <line x1="1131" y1="950" x2="1521" y2="950" stroke="#dce3ed" stroke-width="1"/>
+    <rect x="1351" y="960" width="64" height="36" fill="#ffffff" stroke="#dce3ed" stroke-width="1"/>
+    <text x="1383" y="982.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" fill="#171c26" text-anchor="middle">取消</text>
+    <rect x="1423" y="960" width="82" height="36" fill="#33599a"/>
+    <text x="1464" y="982.5" font-family="'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="500" fill="#ffffff" text-anchor="middle">确定添加</text>
+
+    <!-- Dimension Footer Note -->
+    <text x="1131" y="1020" font-family="'SF Mono', Menlo, Consolas, 'JetBrains Mono', monospace" font-size="10" fill="#576477">390px · max-height: 92dvh · body 独立滚动 · 输入框 16px 防 iOS 缩放</text>
+  </g>
+</svg>
