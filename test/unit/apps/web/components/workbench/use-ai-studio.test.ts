@@ -175,9 +175,12 @@ describe('切换对话', () => {
     studio.toggleCompare('i1');
     studio.togglePick('i1');
     studio.view.style = '圆润';
+    studio.dark = true;
     studio.draft = '还没发出去';
     await studio.open('c2');
     expect(studio.view).toMatchObject({ focusId: undefined, compareIds: [], pickIds: [], style: '' });
+    // 底色是查看习惯，不属于某一段对话。
+    expect(studio.dark).toBe(true);
     expect([studio.draft, studio.dirty]).toEqual(['', true]);
     await studio.open('c1');
     expect(studio.draft).toBe('还没发出去');

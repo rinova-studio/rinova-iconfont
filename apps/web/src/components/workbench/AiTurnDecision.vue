@@ -94,7 +94,7 @@ const cells = computed(() => Array.from({ length: progress.value?.target ?? 0 },
 .target { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); text-align: left; }
 .target:hover:not(:disabled) { border-color: var(--accent); background: var(--soft); }
 .target:disabled { opacity: .5; cursor: not-allowed; }
-.target :deep(.svg-glyph) { flex: none; }
+.target :deep(.svg-glyph) { flex: none; background: var(--specimen-bg, none); color: var(--specimen-ink, inherit); box-shadow: 0 0 0 4px var(--specimen-bg, transparent); }
 .target span { min-width: 0; display: grid; }
 .target :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .target strong { font-size: 12px; font-weight: 600; }

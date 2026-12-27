@@ -42,7 +42,7 @@ ul { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll
 li { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
 li:last-child { border-bottom: 0; }
 li.active { background: var(--soft); }
-.thumb { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.thumb { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--specimen-bg, var(--bg)); color: var(--specimen-ink, var(--ink)); }
 .active .thumb { border-color: var(--accent); }
 .info { flex: 1; min-width: 0; display: grid; }
 .info :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

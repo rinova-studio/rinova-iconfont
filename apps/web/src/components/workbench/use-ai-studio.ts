@@ -1,5 +1,5 @@
 import {
-  AI_COMPARE_MAX, AI_PROMPT_MAX, createUlid, parseIconMentions,
+  AI_COMPARE_MAX, AI_PROMPT_MAX, createUlid,
   type AiCommitInput, type AiConversationIcon, type AiConversationMessage, type AiConversationSummary,
   type AiConversationSync, type AiMemory, type AiRegionSelection, type AiTurnInput,
 } from '@rinova/shared';
@@ -7,7 +7,7 @@ import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue';
 import { aiConversationsApi } from '../../api/ai-conversations';
 import { ApiError } from '../../api/client';
 import { useAuthStore } from '../../stores/auth';
-import { savedBlocks } from './ai-timeline';
+import { mentionRefs, savedBlocks } from './ai-timeline';
 import { useAiRequest, type AiTurnBody } from './use-ai-request';
 import { useIconTune } from './use-icon-tune';
 
@@ -50,6 +50,8 @@ export function useAiStudio(projectId: string) {
   const memory = shallowRef(emptyMemory());
   const state = ref<'ready' | 'loading' | 'failed'>('ready');
   const view = ref(createView());
+  // 深底查看。详情和对话里的图标一起切换，换对话后不变。
+  const dark = ref(false);
   const draft = ref('');
   const drafts = ref(new Map<string, string>());
   const restored = ref(false);
@@ -310,13 +312,9 @@ export function useAiStudio(projectId: string) {
   }
   // 服务端确认之前先把这句话显示出来。
   function preview(prompt: string): AiConversationMessage {
-    const refs = parseIconMentions(prompt).map(({ code, name }) => {
-      const icon = icons.value.find(item => item.code === code);
-      return { code, name: icon?.name ?? name, iconId: icon?.id ?? null };
-    });
     return {
       id: 'outgoing', seq: (messages.value.at(-1)?.seq ?? 0) + 1, turn: (messages.value.at(-1)?.turn ?? 0) + 1,
-      role: 'user', status: 'done', content: prompt, createdAt: Date.now(), refs,
+      role: 'user', status: 'done', content: prompt, createdAt: Date.now(), refs: mentionRefs(prompt, icons.value),
     };
   }
   // 不传内容时发送输入栏里的话，传入的是起手示例。
@@ -374,7 +372,7 @@ export function useAiStudio(projectId: string) {
   return reactive({
     request, tuning,
     list, listState, loadList,
-    openId, turnId, conversation, messages, icons, memory, state, view, draft, restored, problem, outgoing,
+    openId, turnId, conversation, messages, icons, memory, state, view, dark, draft, restored, problem, outgoing,
     focused, archived, working, elsewhere, remote, ready, live, dirty,
     start, open, create, reload: () => read(openId.value), setArchived, remove,
     send, answer, resume, refine, stop, toggleCompare, togglePick, commit, discard,

@@ -231,7 +231,7 @@ defineExpose({
           <AiSessionRail :studio="studio" @open="openSession" @create="createSession" @archive="archive" @remove="askRemove" @close="panels.close('left')" />
         </div>
       </aside>
-      <section class="tl-center" aria-label="对话时间线" :inert="drawer">
+      <section class="tl-center" :class="{ 'specimen-surface-dark': studio.dark }" aria-label="对话时间线" :inert="drawer">
         <div v-if="studio.restored" class="restore-banner" role="status">
           <span>已恢复上次对话进度</span><button type="button" class="btn btn-xs" @click="studio.restored = false">知道了</button>
         </div>

@@ -1,7 +1,7 @@
 import { AI_PROMPT_MAX, type AiConversationIcon, type AiConversationMessage } from '@rinova/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  appendMention, drawNote, drawState, failureText, insertMention, lineage, mentionQuery, savedBlocks, searchIcons,
+  appendMention, branch, drawNote, drawState, failureText, insertMention, mentionQuery, mentionRefs, savedBlocks, searchIcons,
   textParts, turnBlocks, variantLabel,
 } from '@src/web/components/workbench/ai-timeline';
 
@@ -21,14 +21,30 @@ const refined = icon('i4', { code: 'A1-R1', kind: 'refined', parentId: 'i1', mes
 const other = icon('i5', { code: 'B1', name: '帆船', slug: 'boat', topic: '海边', turn: 4 });
 const icons = [root, derived, tuned, refined, other];
 
-describe('来源与变体', () => {
-  it('来源只列直接祖先，不混入同一批的兄弟图标，循环或缺失时停下', () => {
-    expect(lineage(icons, 'i3').map(item => item.code)).toEqual(['A1', 'A1-1', 'A1-1-T1']);
-    expect(lineage(icons, 'i4').map(item => item.code)).toEqual(['A1', 'A1-R1']);
-    expect(lineage(icons, 'i5').map(item => item.code)).toEqual(['B1']);
-    expect(lineage(icons, 'missing')).toEqual([]);
-    expect(lineage([icon('x', { parentId: 'y' }), icon('y', { parentId: 'x' })], 'x')).toHaveLength(2);
-    expect(lineage([tuned], 'i3').map(item => item.id)).toEqual(['i3']);
+describe('分支与变体', () => {
+  const rows = (id: string, list = icons) => branch(list, id).map(node => `${node.side} ${node.depth} ${node.icon.code}`);
+
+  it('任何图标都列出全部来源和全部去向，去向按层级展开', () => {
+    expect(rows('i1')).toEqual(['self 0 A1', 'to 0 A1-1', 'to 1 A1-1-T1', 'to 0 A1-R1']);
+    expect(rows('i3')).toEqual(['from 0 A1', 'from 0 A1-1', 'self 0 A1-1-T1']);
+    expect(rows('i5')).toEqual(['self 0 B1']);
+  });
+
+  it('同一来源的其他图标既不算来源也不算去向', () => {
+    expect(rows('i2')).toEqual(['from 0 A1', 'self 0 A1-1', 'to 0 A1-1-T1']);
+    expect(rows('i4')).toEqual(['from 0 A1', 'self 0 A1-R1']);
+  });
+
+  it('改看其中任意一张时，其余图标的先后不变', () => {
+    const order = (id: string) => branch(icons, id).map(node => node.icon.id);
+    for (const id of ['i2', 'i3', 'i4']) expect(order(id)).toEqual(order('i1').filter(item => order(id).includes(item)));
+  });
+
+  it('来源缺失、互为来源或图标不存在时停下，不会重复列出', () => {
+    expect(rows('missing')).toEqual([]);
+    expect(rows('i3', [tuned])).toEqual(['self 0 A1-1-T1']);
+    expect(rows('x', [icon('x', { code: 'X1', parentId: 'y' }), icon('y', { code: 'Y1', parentId: 'x' })])).toEqual(['from 0 Y1', 'self 0 X1']);
+    expect(rows('x', [icon('x', { code: 'X1', parentId: 'x' })])).toEqual(['self 0 X1']);
   });
 
   it('变体优先用说明，没有说明时按来源方式命名', () => {
@@ -91,12 +107,22 @@ describe('引用', () => {
 
   it('旧消息按发送时记下的编号还原，之后改名或删除都不影响，邮箱和未知编号按原文显示', () => {
     expect(textParts('把 @旧名字#A1 和 @帆船#b1 放一起', refs)).toEqual([
-      { type: 'text', text: '把 ' }, { type: 'mention', name: '极简灯塔', code: 'A1', iconId: 'i1' },
-      { type: 'text', text: ' 和 ' }, { type: 'mention', name: '帆船', code: 'B1', iconId: null },
+      { type: 'text', text: '把 ' }, { type: 'mention', text: '@旧名字#A1', name: '极简灯塔', code: 'A1', iconId: 'i1' },
+      { type: 'text', text: ' 和 ' }, { type: 'mention', text: '@帆船#b1', name: '帆船', code: 'B1', iconId: null },
       { type: 'text', text: ' 放一起' },
     ]);
     expect(textParts('发到 a@b.com 的 @谁#C9', refs)).toEqual([{ type: 'text', text: '发到 a@b.com 的 @谁#C9' }]);
     expect(textParts('')).toEqual([]);
+  });
+
+  it('输入里的引用按编号对应图标，找不到的也标出来，拼回去与原文一致', () => {
+    const draft = '参考 @旧名字#a1-1，\n再看 @谁#C9 和 @没写完';
+    expect(mentionRefs(draft, icons)).toEqual([
+      { code: 'A1-1', name: '极简灯塔', iconId: 'i2' }, { code: 'C9', name: '谁', iconId: null },
+    ]);
+    const parts = textParts(draft, mentionRefs(draft, icons));
+    expect(parts.filter(part => part.type === 'mention').map(part => part.text)).toEqual(['@旧名字#a1-1', '@谁#C9']);
+    expect(parts.map(part => part.text).join('')).toBe(draft);
   });
 
   it('光标前有未写完的 @ 才弹出，写完整的引用后面不再弹出', () => {

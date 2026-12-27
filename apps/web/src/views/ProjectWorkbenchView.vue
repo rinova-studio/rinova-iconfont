@@ -2041,8 +2041,13 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+.wb-bar-ai .wb-ai-back-btn,
 .wb-bar-ai .wb-bar-right {
   flex: none;
+}
+
+.wb-bar-ai .wb-switcher-btn {
+  min-width: 0;
 }
 
 .wb-ai-draft-btn {
@@ -2411,6 +2416,10 @@ onBeforeUnmount(() => {
   .wb-bar-ai {
     min-height: 40px;
     padding-block: 1px;
+  }
+
+  .wb-bar-ai .tag {
+    display: none;
   }
 
   .tool-icon-btn {

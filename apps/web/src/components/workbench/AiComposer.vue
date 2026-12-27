@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { AI_PROMPT_MAX, type AiConversationIcon } from '@rinova/shared';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import RSelect from '../base/RSelect.vue';
 import AiModelPicker from '../AiModelPicker.vue';
 import AiAtMentionPopover from './AiAtMentionPopover.vue';
+import AiIconPeek from './AiIconPeek.vue';
 import { sendsMessage } from './ai-canvas';
-import { appendMention, insertMention, mentionQuery, searchIcons } from './ai-timeline';
+import { appendMention, insertMention, mentionQuery, mentionRefs, searchIcons, textParts } from './ai-timeline';
 import { effortOptions } from './reasoning-effort';
 import type { AiStudio } from './use-ai-studio';
 
@@ -35,6 +36,7 @@ watch(query, (value, last) => {
 });
 function track() {
   caret.value = field.value?.selectionStart ?? 0;
+  shown.value = field.value?.value ?? '';
 }
 function place(text: string, at: number) {
   props.studio.draft = text;
@@ -74,6 +76,39 @@ function keydown(event: KeyboardEvent) {
   if (!event.repeat) submit();
 }
 
+// 输入框不能单独给一段文字上色，由排版相同的一层盖在上面染色。组字时 v-model 不更新，所以按框里实际显示的文字排版。
+const shown = ref('');
+const tint = ref<HTMLElement>();
+// 只给对话里找得到的引用上色。
+const parts = computed(() => textParts(shown.value, mentionRefs(shown.value, props.studio.icons).filter(ref => ref.iconId)));
+const marked = computed(() => parts.value.some(part => part.type === 'mention'));
+function align() {
+  if (tint.value && field.value) tint.value.scrollTop = field.value.scrollTop;
+  aim();
+}
+watch(parts, align, { flush: 'post' });
+
+// 引用在输入框里不是独立元素，悬停时按染色层里的位置判断指着哪一个。
+const peek = shallowRef<{ icon: AiConversationIcon; anchor: { getBoundingClientRect: () => DOMRect } }>();
+let aimed: HTMLElement | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+function markAt({ clientX: x, clientY: y }: PointerEvent) {
+  for (const mark of tint.value?.querySelectorAll('mark') ?? []) {
+    const box = [...mark.getClientRects()].find(rect => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+    if (box) return { mark, box };
+  }
+}
+function aim(event?: PointerEvent) {
+  const hit = event && event.pointerType !== 'touch' && !event.buttons && !mentioning.value ? markAt(event) : undefined;
+  if (hit?.mark === aimed) return;
+  aimed = hit?.mark;
+  clearTimeout(timer);
+  peek.value = undefined;
+  const icon = hit && props.studio.icons.find(item => item.id === hit.mark.dataset.icon);
+  if (icon) timer = setTimeout(() => { peek.value = { icon, anchor: { getBoundingClientRect: () => hit.box } }; }, 150);
+}
+onBeforeUnmount(() => clearTimeout(timer));
+
 // 随内容增高，超过上限后在框内滚动。
 function grow() {
   const el = field.value;
@@ -81,7 +116,8 @@ function grow() {
   el.style.height = 'auto';
   el.style.height = el.scrollHeight + 'px';
 }
-watch(() => props.studio.draft, () => {
+watch(() => props.studio.draft, draft => {
+  shown.value = draft;
   void nextTick(() => {
     grow();
     if (document.activeElement === field.value) track();
@@ -111,10 +147,16 @@ defineExpose({
     <AiAtMentionPopover v-if="mentioning" :icons="found" :query="query ?? ''" :active="active" :through="studio.memory.through"
       @pick="pick" @hover="active = $event" />
     <div class="composer-input-wrap" :class="{ 'is-over': over }">
-      <textarea ref="field" v-model="studio.draft" rows="2" :maxlength="AI_PROMPT_MAX" :placeholder="placeholder" :readonly="studio.archived"
-        aria-label="对话内容" aria-autocomplete="list" :aria-controls="mentioning ? 'ai-mention-list' : undefined"
-        :aria-activedescendant="mentioning && found.length ? 'ai-mention-' + active : undefined" data-testid="ai-composer-input"
-        @keydown="keydown" @input="track" @click="track" @keyup="track" @focus="focused = true; track()" @blur="focused = false" />
+      <div class="composer-field">
+        <textarea ref="field" v-model="studio.draft" rows="2" :maxlength="AI_PROMPT_MAX" :placeholder="placeholder" :readonly="studio.archived"
+          aria-label="对话内容" aria-autocomplete="list" :aria-controls="mentioning ? 'ai-mention-list' : undefined"
+          :aria-activedescendant="mentioning && found.length ? 'ai-mention-' + active : undefined" data-testid="ai-composer-input"
+          @keydown="keydown" @input="track" @click="track" @keyup="track" @focus="focused = true; track()" @blur="focused = false"
+          @scroll="align" @pointermove="aim" @pointerleave="aim()" />
+        <!-- 末尾的零宽空格让结尾的换行也占一行，与输入框一致。 -->
+        <div v-if="marked" ref="tint" class="tint" aria-hidden="true"><template v-for="(part, i) in parts" :key="i"><mark v-if="part.type === 'mention'" :data-icon="part.iconId">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>&#8203;</div>
+      </div>
+      <AiIconPeek v-if="peek" :icon="peek.icon" :dark="studio.dark" :anchor="peek.anchor" @close="peek = undefined" />
       <div class="composer-toolbar">
         <span v-if="full" class="count mono">{{ studio.draft.length }}/{{ AI_PROMPT_MAX }}</span>
         <div class="model">
@@ -137,11 +179,14 @@ defineExpose({
 .composer-input-wrap { position: relative; border: 1px solid var(--line-strong); background: var(--bg); transition: border-color .14s var(--ease); }
 .composer-input-wrap:focus-within { border-color: var(--accent); }
 .composer-input-wrap.is-over { border-color: var(--danger); }
-textarea {
-  display: block; width: 100%; min-height: 52px; max-height: 168px; padding: 9px 12px 4px; border: 0; outline: none; resize: none; overflow-y: auto;
-  background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; line-height: 1.6; scrollbar-width: thin;
-}
+.composer-field { position: relative; isolation: isolate; background: var(--bg); }
+textarea, .tint { padding: 9px 12px 4px; overflow: hidden auto; font: inherit; font-size: 13.5px; line-height: 1.6; scrollbar-width: thin; }
+textarea { display: block; width: 100%; min-height: 52px; max-height: 168px; border: 0; outline: none; resize: none; background: transparent; color: var(--ink); }
 textarea::placeholder { color: var(--ink-3); }
+/* 只给下面的深色字换颜色，底色、光标、选区和输入法下划线都照常显示。夜间是浅色字，反过来混合。 */
+.tint { position: absolute; inset: 0; pointer-events: none; user-select: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; scrollbar-color: transparent transparent; mix-blend-mode: lighten; }
+.invert .tint { mix-blend-mode: darken; }
+mark { background: var(--accent); color: inherit; }
 .composer-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; padding: 4px 6px 6px; }
 .count { margin-right: auto; padding-left: 6px; font-size: 11px; color: var(--ink-3); }
 .model { min-width: 0; max-width: 220px; }
@@ -160,7 +205,9 @@ textarea::placeholder { color: var(--ink-3); }
 .over, .over:hover:not(:disabled) { background: var(--danger); }
 @media (max-width: 820px) {
   .composer-box { padding-inline: 10px; }
-  textarea { min-height: 46px; max-height: 132px; font-size: 16px; line-height: 1.5; }
+  textarea, .tint { font-size: 16px; line-height: 1.5; }
+  textarea { min-height: 46px; max-height: 132px; }
   .model { max-width: 46vw; }
 }
+@media (forced-colors: active) { .tint { display: none; } }
 </style>

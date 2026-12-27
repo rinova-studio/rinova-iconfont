@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { formatClock, formatDateTime } from '../../utils/format';
 import AppIcon from '../base/AppIcon.vue';
 import AiGlyph from './AiGlyph.vue';
+import AiIconPeek from './AiIconPeek.vue';
 import AiProcessItem from './AiProcessItem.vue';
 import AiReplyText from './AiReplyText.vue';
 import AiTimelineIconCard from './AiTimelineIconCard.vue';
@@ -57,12 +58,14 @@ const failure = computed(() => {
     <div class="tl-bubble">
       <p v-if="message.region" class="context">局部精修 {{ message.refs?.map(item => '#' + item.code).join('、') }} · 选区 {{ message.region.width }} × {{ message.region.height }}</p>
       <template v-for="(part, i) in parts" :key="i">
-        <button v-if="part.icon" type="button" class="inline-ref" :class="{ early: early(part.icon) }" title="定位到这个图标"
-          data-testid="ai-inline-ref" @click="emit('locate', part.icon.id)"><AiGlyph :svg="part.icon.svg" :size="13" />{{ part.mention }}</button>
+        <AiIconPeek v-if="part.icon" :icon="part.icon" :dark="studio.dark" hint="点击定位到这个图标">
+          <button type="button" class="inline-ref" :class="{ early: early(part.icon) }" data-testid="ai-inline-ref"
+            @click="emit('locate', part.icon.id)"><AiGlyph :svg="part.icon.svg" :size="13" />{{ part.mention }}</button>
+        </AiIconPeek>
         <span v-else-if="part.mention" class="inline-ref lost" title="这个图标暂时无法读取">{{ part.mention }}</span>
         <template v-else>{{ part.text }}</template>
       </template>
-      <p v-if="message.style || message.reference" class="context">
+      <p v-if="message.style || message.reference" class="context extra">
         <span v-if="message.reference">参考 · {{ message.reference.name }}</span><span v-if="message.style">风格 · {{ message.style }}</span>
       </p>
     </div>
@@ -113,12 +116,12 @@ time { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .is-ai .tl-bubble { max-width: min(88%, 68ch); }
 .is-user .tl-bubble { max-width: min(76%, 600px); border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); background: var(--soft); line-height: 1.62; white-space: pre-wrap; }
 .context { margin: 0; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 11.5px; color: var(--ink-2); white-space: normal; }
-.context:last-child { margin-top: 6px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); }
+.extra { margin-top: 6px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); }
 .inline-ref {
-  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 0 1px; padding: 0 5px; vertical-align: baseline; text-align: left;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 0 1px; padding: 0 5px; vertical-align: baseline; text-align: left;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--bg); color: var(--accent); font: 12px/1.6 var(--mono); overflow-wrap: anywhere;
 }
-.inline-ref :deep(.svg-glyph) { flex: none; color: var(--ink); }
+.inline-ref :deep(.svg-glyph) { flex: none; background: var(--specimen-bg, none); color: var(--specimen-ink, var(--ink)); box-shadow: 0 0 0 2px var(--specimen-bg, transparent); }
 button.inline-ref:hover { border-color: var(--accent); background: var(--bg-well); }
 .inline-ref.early { border-color: var(--warn); }
 .inline-ref.lost { border-color: var(--danger); color: var(--danger); }

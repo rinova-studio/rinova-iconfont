@@ -52,10 +52,11 @@ button.pick:disabled { opacity: .5; cursor: not-allowed; }
 .pick[aria-checked='true'] i { border-color: var(--mint); background: var(--mint); }
 .done { color: var(--mint); }
 .done i { border-color: var(--mint); background: var(--mint-soft); color: var(--mint); }
+/* 右侧切到深底时由工作区给出底色，平时跟随主题。 */
 .stage {
-  --wire: color-mix(in srgb, var(--line) 70%, transparent);
-  position: relative; display: grid; place-items: center; width: 100%; height: 86px; overflow: hidden; color: var(--ink);
-  background: linear-gradient(var(--wire) 1px, transparent 1px) 0 -1px / 14px 14px, linear-gradient(90deg, var(--wire) 1px, transparent 1px) -1px 0 / 14px 14px, var(--bg-subtle);
+  --wire: color-mix(in srgb, var(--specimen-line, var(--line)) 70%, transparent);
+  position: relative; display: grid; place-items: center; width: 100%; height: 86px; overflow: hidden; color: var(--specimen-ink, var(--ink));
+  background: linear-gradient(var(--wire) 1px, transparent 1px) 0 -1px / 14px 14px, linear-gradient(90deg, var(--wire) 1px, transparent 1px) -1px 0 / 14px 14px, var(--specimen-bg, var(--bg-subtle));
 }
 .stage :deep(.svg-glyph) { transition: transform 180ms var(--ease); }
 .tl-card:hover .stage :deep(.svg-glyph) { transform: scale(1.12); }

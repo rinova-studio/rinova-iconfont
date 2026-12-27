@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const read = (name: string) => readFileSync(new URL('../../../../../../apps/web/src/components/workbench/' + name, import.meta.url), 'utf8');
 const names = [
   'AiWorkspace', 'AiSessionRail', 'AiSessionItem', 'AiNewSessionStage', 'AiConversation', 'AiTimelineNode', 'AiTimelineIconCard', 'AiTurnDecision',
-  'AiReplyText', 'AiComposer', 'AiAtMentionPopover', 'AiDraftPickTray', 'AiCompareDrawer', 'AiRightInspector', 'AiRefinePad', 'AiBatchCommitModal', 'AiPanelToggles',
+  'AiReplyText', 'AiComposer', 'AiAtMentionPopover', 'AiIconPeek', 'AiDraftPickTray', 'AiCompareDrawer', 'AiRightInspector', 'AiRefinePad', 'AiBatchCommitModal', 'AiPanelToggles',
 ] as const;
 const parts = Object.fromEntries(names.map(name => [name, read(name + '.vue')])) as Record<(typeof names)[number], string>;
 const template = (name: (typeof names)[number]) => parts[name].slice(parts[name].indexOf('<template>'), parts[name].lastIndexOf('</template>'));
@@ -92,6 +92,56 @@ describe('布局与开合', () => {
     '%s 的动效在减弱动态时停用', name => {
       expect(parts[name]).toContain('@media (prefers-reduced-motion: reduce)');
     });
+});
+
+describe('分支、底色与引用预览', () => {
+  it('分支默认收起，概括直接来源和去向数量，点任意一项都能定位', () => {
+    const view = template('AiRightInspector');
+    expect(parts.AiRightInspector).toContain('const branchOpen = ref(false);');
+    expect(view).toContain('<span>分支</span>');
+    expect(view).not.toContain('<span>来源</span>');
+    expect(parts.AiRightInspector).toContain("from: '来源 ' + count('from')");
+    expect(parts.AiRightInspector).toContain("to: '去向 ' + count('to')");
+    expect(between(view, 'id="ai-branch-body"', '</ol>')).toContain("@click=\"emit('locate', node.icon.id)\"");
+    // 同一分支里靠编号区分，放不下时换行，不截断。
+    expect(parts.AiRightInspector).toMatch(/\.names b \{[^}]*flex-wrap: wrap;/);
+    expect(parts.AiRightInspector).toMatch(/\.names code \{[^}]*overflow-wrap: anywhere;/);
+  });
+
+  it('右侧切到深底时，对话里的卡片、澄清卡、引用和检索列表一起变，没切换时仍跟随主题', () => {
+    expect(template('AiWorkspace')).toContain(`class="tl-center" :class="{ 'specimen-surface-dark': studio.dark }"`);
+    expect(parts.AiRightInspector.match(/@click="studio\.dark = !studio\.dark"/g)).toHaveLength(2);
+    expect(parts.AiTimelineIconCard).toContain('var(--specimen-bg, var(--bg-subtle))');
+    expect(parts.AiTimelineIconCard).toContain('color: var(--specimen-ink, var(--ink))');
+    for (const name of ['AiTurnDecision', 'AiTimelineNode', 'AiAtMentionPopover'] as const) expect(parts[name]).toMatch(/var\(--specimen-bg, [^;]+;[^}]*var\(--specimen-ink, /);
+    // 浮层挂在 body 下，继承不到，单独给底色。对比抽屉有自己的开关。
+    expect(parts.AiIconPeek).toContain("'specimen-surface-dark': dark");
+    expect(parts.AiCompareDrawer).toContain('const dark = ref(false);');
+  });
+
+  it('输入栏仍是原生输入框，引用只在上面染色，不挡点击、光标和读屏', () => {
+    const composer = parts.AiComposer;
+    expect(template('AiComposer')).toMatch(/<div v-if="marked" ref="tint" class="tint" aria-hidden="true">/);
+    expect(composer).toMatch(/\.tint \{[^}]*pointer-events: none;[^}]*color: transparent;[^}]*mix-blend-mode: lighten;/);
+    expect(composer).toContain('.invert .tint { mix-blend-mode: darken; }');
+    // 两层的字号、行高和内边距必须一起改，否则颜色会错位。
+    expect(composer).toContain('textarea, .tint { padding: 9px 12px 4px;');
+    expect(between(composer, '@media (max-width: 820px)', '\n}\n')).toContain('textarea, .tint { font-size: 16px; line-height: 1.5; }');
+    expect(composer).not.toMatch(/\n\s*textarea \{[^}]*(?:font-size|line-height|padding)/);
+    // 找不到的引用不上色，免得看起来像是认出来了。
+    expect(composer).toContain('mentionRefs(shown.value, props.studio.icons).filter(ref => ref.iconId)');
+  });
+
+  it('悬停预览只看不点，触屏和正在选字时不出现，气泡里的引用用键盘也能看到', () => {
+    expect(between(parts.AiComposer, 'function aim(', '\n}')).toMatch(/pointerType !== 'touch' && !event\.buttons && !mentioning\.value/);
+    expect(parts.AiIconPeek).toContain('disable-hoverable-content');
+    expect(parts.AiIconPeek).toContain('ignore-non-keyboard-focus');
+    expect(parts.AiIconPeek).toContain('z-index: 130;');
+    // 键盘聚焦会带动滚动，滚动又会收起浮层，所以晚一帧打开。
+    expect(parts.AiIconPeek).toContain('requestAnimationFrame(() => { open.value = true; })');
+    expect(template('AiIconPeek')).toContain('<TooltipRoot :open="open" @update:open="change">');
+    expect(template('AiTimelineNode')).toMatch(/<AiIconPeek v-if="part\.icon"[^>]*>\s*<button type="button" class="inline-ref"/);
+  });
 });
 
 describe('对话归档与删除', () => {

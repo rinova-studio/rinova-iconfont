@@ -11,17 +11,31 @@ export function variantLabel(icon: Pick<AiConversationIcon, 'kind' | 'note'>): s
   return icon.note || kinds[icon.kind];
 }
 
-// 从最早的原图到当前图标，逐级列出直接来源。
-export function lineage(icons: readonly AiConversationIcon[], id: string): AiConversationIcon[] {
-  const chain: AiConversationIcon[] = [];
-  let next: string | null | undefined = id;
-  while (next) {
-    const icon = icons.find(item => item.id === next);
-    if (!icon || chain.includes(icon)) break;
-    chain.unshift(icon);
-    next = icon.parentId;
+export interface BranchNode {
+  icon: AiConversationIcon;
+  side: 'from' | 'self' | 'to';
+  // 去向可以逐层再分，来源只有一条线，不缩进。
+  depth: number;
+}
+// 一张图标的全部来源和去向。来源从最早的原图排到直接来源，去向包括由它得到的每一层。同一来源的其他图标两边都不算。
+export function branch(icons: readonly AiConversationIcon[], id: string): BranchNode[] {
+  const nodes: BranchNode[] = [];
+  const seen = new Set<AiConversationIcon>();
+  const find = (key: string | null) => icons.find(icon => icon.id === key && !seen.has(icon));
+  for (let icon = find(id); icon; icon = find(icon.parentId)) {
+    seen.add(icon);
+    nodes.unshift({ icon, side: nodes.length ? 'from' : 'self', depth: 0 });
   }
-  return chain;
+  const spread = (parentId: string, depth: number) => {
+    for (const icon of icons) {
+      if (icon.parentId !== parentId || seen.has(icon)) continue;
+      seen.add(icon);
+      nodes.push({ icon, side: 'to', depth });
+      spread(icon.id, depth + 1);
+    }
+  };
+  if (nodes.length) spread(id, 0);
+  return nodes;
 }
 
 // 手调副本不占本轮名额，与服务端补缺的口径一致。
@@ -65,9 +79,18 @@ export function savedBlocks(blocks: readonly TurnBlock[]): AiMessageBlock[] {
   return blocks.map(block => block.type === 'text' ? { type: 'text', text: block.text } : { type: 'process', process: block.process });
 }
 
+// 按编号找到引用的图标。找不到的也保留，由界面标明。
+export function mentionRefs(text: string, icons: readonly AiConversationIcon[]) {
+  return parseIconMentions(text).map(({ code, name }) => {
+    const icon = icons.find(item => item.code === code);
+    return { code, name: icon?.name ?? name, iconId: icon?.id ?? null };
+  });
+}
+
 export type TextPart =
   | { type: 'text'; text: string }
-  | { type: 'mention'; name: string; code: string; iconId: string | null };
+  // text 是原文，名称以记下的为准。
+  | { type: 'mention'; text: string; name: string; code: string; iconId: string | null };
 // 引用只认发送时记下的编号，之后改名或切换关注都不影响旧消息。
 export function textParts(text: string, refs: AiConversationMessage['refs'] = []): TextPart[] {
   const parts: TextPart[] = [];
@@ -76,7 +99,7 @@ export function textParts(text: string, refs: AiConversationMessage['refs'] = []
     const ref = refs.find(item => item.code === mention.code);
     if (!ref) continue;
     if (mention.index > at) parts.push({ type: 'text', text: text.slice(at, mention.index) });
-    parts.push({ type: 'mention', name: ref.name, code: ref.code, iconId: ref.iconId });
+    parts.push({ type: 'mention', text: mention.text, ...ref });
     at = mention.index + mention.text.length;
   }
   if (at < text.length) parts.push({ type: 'text', text: text.slice(at) });
