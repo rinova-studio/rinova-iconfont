@@ -65,6 +65,12 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
     return { config: aiService.toggleAdminConfig(input) };
   });
 
+  app.post('/api/admin/ai-config/debug', async (request) => {
+    const { enabled } = parseInput(aiConfigToggleSchema, request.body);
+    aiService.setDebugEnabled(enabled);
+    return { debugEnabled: enabled };
+  });
+
   app.get('/api/ai/status', async () => {
     return aiService.getPublicStatus();
   });
@@ -183,7 +189,7 @@ export async function aiRoutes(app: FastifyInstance, options: AiRoutesOptions): 
         metrics.progress = (elapsed, writing) => send({ type: 'progress', elapsed, writing });
       }
       if (streaming && 'process' in input && input.process) metrics.process = createProcessLog(process => send({ type: 'process', process }));
-      if (streaming && input.debug) {
+      if (streaming && input.debug && aiService.isDebugEnabled()) {
         const start = performance.now();
         if (input.debugOutput) {
           metrics.inspect = createOutputInspector(output => send({ type: 'debug-output', output }),

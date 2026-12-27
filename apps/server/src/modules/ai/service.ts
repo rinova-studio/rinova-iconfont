@@ -105,6 +105,8 @@ export interface AiService {
   referenceIcon(projectId: string, iconId: string): { id: string; name: string; svg: string };
   getCatalog(): AiCatalog;
   mutate(revision: number, change: AiChange): Promise<AiCatalog>;
+  isDebugEnabled(): boolean;
+  setDebugEnabled(enabled: boolean): void;
   getAdminConfig(): AiConfigSummary;
   updateAdminConfig(input: AiConfigUpdateInput): AiConfigSummary;
   listAdminModels(input: AiListModelsInput): Promise<AiListModelsResponse>;
@@ -520,7 +522,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
     getPublicStatus() {
       const status = catalog.getPublicStatus();
       const counts = instructionTokens();
-      return { ...status, models: status.models?.map(m => ({
+      return { ...status, debugEnabled: catalog.isDebugEnabled(), models: status.models?.map(m => ({
         ...m, instructionTokens: counts,
       })) };
     },

@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.spyOn(aiApi, 'getStatus').mockResolvedValue({
     ...model,
     enabled: true,
+    debugEnabled: true,
     models: [model],
     defaultKey: model.key,
   });
@@ -229,6 +230,21 @@ it('停止时保留本次状态，迟到诊断不能进入关闭后重开的面�
 
 const debugOutput = (value: string, extra: object = {}) =>
   transient({ type: 'debug-output', output: { state: 'available', call: 1, task: 'chat', chunks: [value], ...extra } });
+
+it('发送前发现平台未授权时清空已有记录并移除调试参数', async () => {
+  const r = await setup();
+  r.debug.value = true;
+  r.fetch.mockResolvedValueOnce(stream(started(0), debugOutput('PRIVATE'), fail('format')))
+    .mockResolvedValueOnce(stream(started(0), fail('format')));
+  await r.submit(turn);
+  expect(r.logs.value).toHaveLength(1);
+  vi.mocked(aiApi.getStatus).mockResolvedValue({ ...model, enabled: true, models: [model], defaultKey: model.key });
+  await r.submit(turn);
+  expect(r.debug.value).toBe(false);
+  expect(r.logs.value).toEqual([]);
+  expect(r.body(1)).not.toHaveProperty('debug');
+  expect(r.body(1)).not.toHaveProperty('debugOutput');
+});
 
 it('原文在失败后仍可查看，独立于聊天、消息历史、持久诊断，关闭后释放', async () => {
   const r = await setup();

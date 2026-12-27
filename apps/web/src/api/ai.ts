@@ -150,6 +150,9 @@ export const aiApi = {
     }
   },
 
+  setDebugEnabled(enabled: boolean): Promise<{ debugEnabled: boolean }> {
+    return apiPost('/api/admin/ai-config/debug', { enabled });
+  },
   checkCanvas(svg: string): Promise<{ ok: boolean }> {
     return apiPost('/api/ai/check-canvas', { svg });
   },

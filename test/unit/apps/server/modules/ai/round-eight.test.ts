@@ -43,6 +43,7 @@ beforeAll(async () => {
   service.updateAdminConfig({ provider: 'anthropic', mode: 'cloud', model: 'unit', apiKey: 'HIDDEN_KEY', baseUrl: 'https://example.invalid' });
   await service.testAdminConfig();
   service.toggleAdminConfig({ enabled: true });
+  service.setDebugEnabled(true);
   app.setErrorHandler((error, _, reply) => error instanceof AppError
     ? reply.status(error.statusCode).send(errorBody(error.code, error.message, error.details)) : reply.send(error));
   app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
@@ -62,6 +63,18 @@ async function run(outputs: (object | string)[], extra: object = {}, path = 'cha
   return { response, frames, events, last: frames.at(-1), requests: data('request'), outputs: data('output'),
     checks: data('check'), steps: events.filter(e => e.type === 'debug').map(e => e.step) };
 }
+it('平台关闭后忽略手工传入的 Debug 参数并正常生成', async () => {
+  const toggle = (enabled: boolean) => app.inject({ method: 'POST', url: '/api/admin/ai-config/debug', payload: { enabled } });
+  await toggle(false);
+  try {
+    const r = await run([plan, verify, icons]);
+    expect(r.last.messageMetadata.mode).toBe('generate');
+    expect(r.events.filter(e => e.type.startsWith('debug'))).toEqual([]);
+  } finally {
+    await toggle(true);
+  }
+});
+
 const old = { name: '星星', svg: sun(9).svg };
 const mixed = [{ ...plan, candidates: [old, old] }, JSON.stringify(plan) + '\n\n已生成星星 <svg/>'];
 

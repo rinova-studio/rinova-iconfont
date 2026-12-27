@@ -117,6 +117,7 @@ beforeAll(async () => {
     payload: { provider: 'anthropic', mode: 'cloud', model: 'unit', apiKey: 'HIDDEN_KEY', baseUrl: 'https://example.invalid' } });
   await call('POST', '/api/admin/ai-config/test', {});
   await call('POST', '/api/admin/ai-config/toggle', { enabled: true });
+  await call('POST', '/api/admin/ai-config/debug', { enabled: true });
 });
 beforeEach(async () => {
   const { body } = await call<{ project: { id: string } }>('POST', '/api/projects', { name: '项目 ' + createUlid().slice(-6) });

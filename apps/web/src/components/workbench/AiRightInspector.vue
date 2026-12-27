@@ -40,7 +40,12 @@ const icon = computed(() => props.studio.focused);
 const tuning = computed(() => props.studio.tuning);
 const request = computed(() => props.studio.request);
 const logCount = computed(() => (request.value.debug ? request.value.logs.length : 0));
+const debugAllowed = computed(() => request.value.status?.debugEnabled === true);
+watch(debugAllowed, allowed => {
+  if (!allowed) tab.value = 'detail';
+}, { immediate: true });
 function switchTab() {
+  if (!debugAllowed.value) return;
   tab.value = tab.value === 'detail' ? 'debug' : 'detail';
   void nextTick(() => document.getElementById('ai-tab-' + tab.value)?.focus());
 }
@@ -106,7 +111,7 @@ const referenceStroke = computed(() => {
       <div class="tabs" role="tablist" aria-label="右侧面板切换" @keydown.left.prevent="switchTab" @keydown.right.prevent="switchTab">
         <button id="ai-tab-detail" type="button" role="tab" :aria-selected="tab === 'detail'" :tabindex="tab === 'detail' ? 0 : -1"
           aria-controls="ai-panel-detail" @click="tab = 'detail'">详情</button>
-        <button id="ai-tab-debug" type="button" role="tab" :aria-selected="tab === 'debug'" :tabindex="tab === 'debug' ? 0 : -1"
+        <button v-if="debugAllowed" id="ai-tab-debug" type="button" role="tab" :aria-selected="tab === 'debug'" :tabindex="tab === 'debug' ? 0 : -1"
           aria-controls="ai-panel-debug" title="查看请求链路与诊断信息" data-testid="ai-tab-debug" @click="tab = 'debug'">
           <i :class="{ on: request.debug }" aria-hidden="true" />Debug<span v-if="logCount" class="mono">{{ logCount }}</span>
         </button>

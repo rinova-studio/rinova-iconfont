@@ -45,6 +45,7 @@ beforeAll(async () => {
   output = JSON.stringify({ svg });
   await aiService.testAdminConfig();
   aiService.toggleAdminConfig({ enabled: true });
+  aiService.setDebugEnabled(true);
   app.setErrorHandler((err, _, reply) => err instanceof AppError
     ? reply.status(err.statusCode).send(errorBody(err.code, err.message, err.details)) : reply.send(err));
   app.register(aiRoutes, { aiService, turnRunner: noTurns });

@@ -32,6 +32,7 @@ import { parseCandidatesFromModelOutput, validateAndRepairAiSvg } from './valida
 type Connection = Omit<AiConnection, 'hasApiKey'> & { encryptedApiKey: string | null };
 type State = Omit<AiCatalog, 'connections'> & { connections: Connection[]; legacy: boolean };
 const setting = 'ai_config';
+const debugSetting = 'ai_debug_enabled';
 // 检测失败会停用模型，时限要容得下思考较久的模型。后台检测没有停止按钮，所以仍保留上限。
 const testLimit = 300_000;
 const untested = {
@@ -397,6 +398,15 @@ export function createCatalog(
         }
       }
       return save(state);
+    },
+    isDebugEnabled() {
+      const row = orm.select().from(systemSettings).where(eq(systemSettings.key, debugSetting)).get();
+      return row?.valueJson === 'true';
+    },
+    setDebugEnabled(enabled: boolean) {
+      const fields = { valueJson: JSON.stringify(enabled), updatedAt: Date.now() };
+      orm.insert(systemSettings).values({ key: debugSetting, ...fields })
+        .onConflictDoUpdate({ target: systemSettings.key, set: fields }).run();
     },
     getAdminConfig: () => legacySummary(read()),
     updateAdminConfig(input: AiConfigUpdateInput) {

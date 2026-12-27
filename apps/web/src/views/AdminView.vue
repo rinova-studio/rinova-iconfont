@@ -12,6 +12,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { backupsApi, type AutoBackupEntry } from '../api/backups';
 import { ApiError, apiGet, apiPatch, apiPost } from '../api/client';
 import { sourcesApi } from '../api/sources';
+import AdminPlatformPanel from '../components/admin/AdminPlatformPanel.vue';
 import AdminAiConfigPanel from '../components/admin/AdminAiConfigPanel.vue';
 import AdminLoginLogsPanel from '../components/admin/AdminLoginLogsPanel.vue';
 import AdminSiteBackupPanel from '../components/admin/AdminSiteBackupPanel.vue';
@@ -37,7 +38,7 @@ import { formatErrorMessage } from '../utils/error-messages';
 import { formatDate, formatDateTime } from '../utils/format';
 import { formatFileSize } from '../utils/release';
 
-type AdminTab = 'members' | 'backup' | 'offline-sync' | 'ai' | 'login-logs';
+type AdminTab = 'platform' | 'members' | 'backup' | 'offline-sync' | 'ai' | 'login-logs';
 type MemberStatusFilter = 'all' | 'active' | 'disabled';
 type ConfirmType = 'reset' | 'disable' | 'enable';
 
@@ -74,6 +75,11 @@ const ADMIN_SECTIONS: ReadonlyArray<{
     subtitle: '管理外部图标库服务器副本与定时同步计划；断网离线时成员仍可检索已同步副本。',
   },
   {
+    id: 'platform',
+    label: '平台配置',
+    subtitle: '以下设置对所有成员生效。',
+  },
+  {
     id: 'ai',
     label: 'AI 服务',
     subtitle: '配置模型服务商连接、加密密钥与可用模型；通过合规测试并启用后对成员生效。',
@@ -99,7 +105,7 @@ const runtime = useRuntimeStore();
 const toast = useToastStore();
 
 function normalizeTab(raw: unknown): AdminTab {
-  if (raw === 'backup' || raw === 'ai' || raw === 'login-logs') {
+  if (raw === 'platform' || raw === 'backup' || raw === 'ai' || raw === 'login-logs') {
     return raw;
   }
   if (raw === 'offline-sync' || raw === 'sync') {
@@ -1352,6 +1358,7 @@ onMounted(() => {
         </div>
 
         <!-- ==================== TAB 4: AI SERVICE ==================== -->
+        <AdminPlatformPanel v-else-if="activeTab === 'platform'" />
         <AdminAiConfigPanel v-else-if="activeTab === 'ai'" />
 
         <!-- ==================== TAB 5: LOGIN LOGS ==================== -->

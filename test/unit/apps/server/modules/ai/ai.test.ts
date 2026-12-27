@@ -104,6 +104,20 @@ describe('AI crypto & SVG validator', () => {
 });
 
 describe('AI config routes & lifecycle guards', () => {
+  it('平台 Debug 缺省关闭，仅管理员可切换，成员可读取结果', async () => {
+    const read = async () => (await app.inject({ method: 'GET', url: '/api/ai/status',
+      headers: { cookie: memberCookie } })).json().debugEnabled;
+    const write = (cookie: string, enabled: unknown) => app.inject({ method: 'POST',
+      url: '/api/admin/ai-config/debug', headers: { cookie }, payload: { enabled } });
+    expect(await read()).toBe(false);
+    expect((await write(memberCookie, true)).statusCode).toBe(403);
+    expect((await write(adminCookie, 'true')).statusCode).toBe(400);
+    for (const enabled of [true, false]) {
+      expect((await write(adminCookie, enabled)).statusCode).toBe(200);
+      expect(await read()).toBe(enabled);
+    }
+  });
+
   it('defaults to disabled, enforces admin-only config, never echoes API key, and requires passing test before enabling', async () => {
     const statusRes = await app.inject({
       method: 'GET',

@@ -269,6 +269,7 @@ export const reasoningEffortSchema = z.enum(['off', 'low', 'medium', 'high']);
 export type ReasoningEffort = z.infer<typeof reasoningEffortSchema>;
 
 export interface AiStatusResponse {
+  debugEnabled?: boolean;
   models?: AiChoice[];
   defaultKey?: string | null;
   connectionId?: string;

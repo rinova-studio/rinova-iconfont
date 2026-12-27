@@ -155,6 +155,7 @@ export function useAiRequest(
   }
   function update(next: AiStatusResponse, previous?: AiChoice) {
     status.value = next;
+    if (next.debugEnabled !== true) debug.value = false;
     const m = model.value;
     if (!previous || !m) {
       choose(m?.key ?? next.defaultKey ?? '');

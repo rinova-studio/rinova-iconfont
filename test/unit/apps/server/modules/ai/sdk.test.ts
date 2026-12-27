@@ -108,6 +108,7 @@ it('Vue Chat → Fastify → Core → 模拟渠道 → SDK 消息，等待确认
     service.updateAdminConfig({ ...base, mode: 'cloud', apiKey: 'private-key' });
     await service.testAdminConfig();
     service.toggleAdminConfig({ enabled: true });
+    service.setDebugEnabled(true);
     app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const result = await app.inject({
