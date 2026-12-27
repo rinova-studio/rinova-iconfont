@@ -11,18 +11,23 @@ build_rinova_image() {
   tag="rinova-iconfont:$revision-$arch"
   inputs=(.dockerignore docker/Dockerfile LICENSE package.json pnpm-workspace.yaml
           pnpm-lock.yaml tsconfig.base.json test/unit/package.json test/e2e/package.json
-          apps/web/index.html apps/web/vite.config.ts packages/shared/src/dict/zh-icon-dict.json)
+          apps/web/index.html apps/web/vite.config.ts packages/shared/src/dict/zh-icon-dict.json
+          apps/server/src/modules/ai/model-specs.json apps/web/src/assets/avatar-sheet.png
+          apps/web/public/favicon.ico apps/web/public/fonts/greeting.woff2
+          apps/web/public/fonts/Bricolage-OFL.txt)
   list=$(git ls-tree -r --name-only "$revision" -- apps packages)
   while IFS= read -r file; do
     case "$file" in
       *.test.ts|*.spec.ts|*/data/*|*/node_modules/*|*/dist/*|*/.*) continue ;;
     esac
-    if [[ $file =~ ^(apps/(web|server)|packages/(shared|svg-engine|font-compiler))/(package\.json|tsconfig\.json|src/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(ts|vue|css))$ ||
+    # 只收录目录内的服务商 SVG，名称可能包含点号（如 wafer.ai）。
+    if [[ $file =~ ^apps/web/public/provider-logos/[a-zA-Z0-9_][a-zA-Z0-9_.-]*\.svg$ ||
+          $file =~ ^(apps/(web|server)|packages/(shared|svg-engine|font-compiler))/(package\.json|tsconfig\.json|src/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(ts|vue|css))$ ||
           $file =~ ^apps/server/drizzle/([0-9]+_[a-zA-Z0-9_]+\.sql|meta/[a-zA-Z0-9_]+\.json)$ ]]; then
       inputs+=("$file")
     fi
   done <<< "$list"
-  echo "构建 linux/$arch，仅使用 Git HEAD $revision，忽略未提交内容"
+  echo "构建 linux/${arch}，仅使用 Git HEAD ${revision}，忽略未提交内容"
   git archive --format=tar "$revision" -- "${inputs[@]}" |
     docker buildx build --platform "linux/$arch" --load --provenance=false \
       --label "org.opencontainers.image.revision=$revision" -f docker/Dockerfile -t "$tag" -

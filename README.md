@@ -8,14 +8,13 @@ Rinova Iconfont 是一款可私有化部署的开源团队图标管理平台。�
 
 在能联网的 Linux 主机（amd64 或 arm64）上准备 Git、Bash 4.4+、Docker Engine（rootful）、Docker CLI 和 Buildx。一个容器同时提供网页和 API，数据保存在本机 Docker 卷，无需单独安装数据库。[完整主机要求](docs/部署与离线运行.md#目标主机)
 
-> [!WARNING]
-> 当前主干的 Docker 构建清单漏掉了内置头像图片，前端打包会因找不到文件而失败。清单也未包含站点图标、字体和服务商标志。以下是部署入口，修复前可通过[本地开发](#本地开发)体验。
-
 ```bash
 git clone https://github.com/rinova-studio/rinova-iconfont.git
 cd rinova-iconfont
 sudo bash docker/deploy.sh
 ```
+
+旧版 `v1.5.0` 的 Docker 构建清单缺少头像、公共资源和模型规格文件。以上命令使用已补齐这些文件的主干源码。
 
 部署成功后，在主机上打开[初始化页面](http://127.0.0.1:3000/setup)，创建首位管理员。默认仅监听本机回环地址。远程部署请按[首次访问与网络](docs/部署与离线运行.md#首次访问与网络)建立 SSH 隧道，初始化前不要对外开放。
 
