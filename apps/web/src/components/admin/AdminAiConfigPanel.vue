@@ -236,7 +236,10 @@ async function change(input: AiChange) {
   });
   if (!busy.value && !error.value && dialog.value) close();
 }
+const fetchingModels = ref(false);
 function list() {
+  if (busy.value) return;
+  fetchingModels.value = true;
   const c = current.value!;
   void perform(async () => {
     fetched.value = (
@@ -248,7 +251,7 @@ function list() {
       })
     ).models;
     if (!fetched.value.length) error.value = '未返回模型，请手动输入 ID';
-  });
+  }).finally(() => { fetchingModels.value = false; });
 }
 const nameError = computed(() => {
   if (!form.displayName.trim()) return editing.value ? '请填写显示名' : '';
@@ -605,7 +608,15 @@ function toggle(m: AiManagedModel) {
               />
             </div>
           </template>
-          <div class="full-row-field">
+          <div class="full-row-field" :class="{ 'key-field': editing && current?.hasApiKey }">
+            <label v-if="editing && current?.hasApiKey" class="clear-key">
+              <input
+                v-model="form.clearApiKey"
+                type="checkbox"
+                @change="form.apiKey = ''"
+              />
+              清除已保存密钥
+            </label>
             <RInput
               v-model="form.apiKey"
               label="API Key"
@@ -617,21 +628,15 @@ function toggle(m: AiManagedModel) {
               :required="usePreset"
               :placeholder="
                 editing && current?.hasApiKey
-                  ? '已加密保存（不回显），留空沿用'
+                  ? (form.clearApiKey ? '保存后清除密钥' : '已加密保存（不回显），留空沿用')
                   : form.mode === 'local'
                     ? '本地模式可留空免密'
                     : '输入服务商密钥（加密存储，保存后不回显）'
               "
-              hint="密钥仅加密存储在服务端，保存后永不回显。"
+              :hint="form.clearApiKey
+                ? '保存后将清除原密钥，取消勾选可继续沿用。'
+                : '密钥仅加密存储在服务端，保存后永不回显。'"
             />
-          </div>
-
-          <div v-if="editing && current?.hasApiKey" class="line full-row-field">
-            <RSwitch
-              v-model="form.clearApiKey"
-              @change="form.apiKey = ''"
-              aria-label="清除密钥"
-            />清除已保存密钥
           </div>
           <p v-if="editing" class="full-row-field">
             修改接口类型、Base URL 或密钥会停用该服务商下的
@@ -640,32 +645,22 @@ function toggle(m: AiManagedModel) {
           </p>
         </template>
         <template v-else>
-          <div v-if="!editing" class="line full-row-field">
-            <button
-              data-testid="ai-fetch-models-btn"
-              class="btn"
-              type="button"
-              :disabled="busy || (!current?.hasApiKey && current?.mode !== 'local')"
-              @click="list"
-            >
-              获取模型列表
-            </button>
+          <div class="full-row-field model-id-field">
+            <div class="model-id-heading">
+              <label for="ai-model-id">模型 ID</label>
+              <button
+                v-if="!editing"
+                data-testid="ai-fetch-models-btn"
+                type="button"
+                :aria-busy="fetchingModels"
+                :disabled="busy || (!current?.hasApiKey && current?.mode !== 'local')"
+                @click="list"
+              >
+                {{ fetchingModels ? '正在获取…' : '获取模型列表' }}
+              </button>
+            </div>
             <input
-              v-if="fetched.length"
-              v-model="search"
-              placeholder="筛选模型名称或 ID"
-              class="input"
-            />
-            <RSelect
-              v-if="fetched.length"
-              aria-label="可选模型"
-              :options="filtered"
-              :model-value="form.model"
-              @change="form.model = $event"
-            />
-          </div>
-          <label class="full-row-field"
-            >模型 ID<input
+              id="ai-model-id"
               ref="field"
               v-model="form.model"
               :readonly="!!editing"
@@ -673,8 +668,22 @@ function toggle(m: AiManagedModel) {
               maxlength="120"
               @input="modelTouched.model = true"
               @blur="modelTouched.model = true"
-            /><small v-if="showIdError" class="failed">{{ showIdError }}</small></label
-          >
+            />
+            <small v-if="showIdError" class="failed">{{ showIdError }}</small>
+            <template v-if="!editing && fetched.length">
+              <input
+                v-model="search"
+                placeholder="筛选模型名称或 ID"
+                class="input"
+              />
+              <RSelect
+                aria-label="可选模型"
+                :options="filtered"
+                :model-value="form.model"
+                @change="form.model = $event"
+              />
+            </template>
+          </div>
           <label class="full-row-field"
             >显示名称{{ editing ? '' : '（选填，默认使用模型 ID）' }}<input
               v-model="form.displayName"
@@ -891,6 +900,59 @@ nav i {
 }
 .del-link {
   color: var(--danger) !important;
+}
+.full-row-field.key-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+.key-field > .field {
+  display: contents;
+}
+.key-field :deep(.field-label) {
+  grid-area: 1 / 1;
+}
+.key-field :deep(.input-reveal-wrap),
+.key-field :deep(.field-hint) {
+  grid-column: 1 / -1;
+}
+.clear-key {
+  grid-area: 1 / 2;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.clear-key input {
+  margin: 0;
+  accent-color: var(--danger);
+}
+.clear-key:has(:checked) {
+  color: var(--danger);
+}
+.model-id-field {
+  min-width: 0;
+}
+.model-id-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.model-id-heading button {
+  padding: 2px 0;
+  min-height: 28px;
+  border: 0;
+  white-space: nowrap;
+}
+.model-id-heading button:enabled:hover {
+  text-decoration: underline;
 }
 .full-row-field {
   grid-column: 1 / -1;

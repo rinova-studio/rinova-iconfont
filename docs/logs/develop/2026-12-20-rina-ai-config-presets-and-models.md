@@ -47,3 +47,9 @@
 - 改动文件包括 apps/web/src/components/admin/AdminAiConfigPanel.vue、apps/web/src/views/HomeGalleryView.vue、packages/shared/src/ai.ts、apps/server/src/modules/ai/catalog.ts、scripts/sync-ai-presets.mjs、docs/develop/AI服务商预设.md、docs/接口契约.md、test/unit/apps/server/modules/ai/catalog.test.ts、test/unit/apps/web/views/HomeGalleryView.test.ts 和本日志。
 - 自检通过 pnpm typecheck、pnpm build、git diff --check。pnpm test 增量覆盖服务端 AI catalog、provider、ai，前端 model-tests、HomeGalleryView，共 5 文件 63 项通过。同步脚本读取真实目录无已审项差异，模拟换址与缺项返回 1。
 - 交测试核对双 Tab、同名与别名、跨来源取消和确认、清除与重测、首页跳转。未执行 E2E、真实密钥调用或设备验收。未 push。
+
+## 2026-12-27 08:00 · 合并表单中的辅助操作
+
+- 开发 Rina，分支 master，里程碑外独立调整。跳过 产品 / 设计：Jove 指定直接调整两处控件。
+- 仅改 apps/web/src/components/admin/AdminAiConfigPanel.vue 和本日志。获取模型列表放在模型 ID 标签右侧，窄屏允许换行，获取中显示状态，筛选和选择放到输入框下方。编辑已有密钥时在 API Key 标签右侧勾选清除，可取消，仍在保存时生效。添加服务商和接口不变。
+- 自检通过前端 typecheck、build、git diff --check，增量单测 model-tests 与 catalog 共 35 项通过。单测未覆盖界面排版。交测试核对窄屏、获取后筛选与手填、取消清除及保存。未执行 E2E，未 push。
