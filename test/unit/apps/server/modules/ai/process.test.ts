@@ -1,9 +1,11 @@
 import Fastify from 'fastify';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import type { AiProcess } from '@rinova/shared';
+import { AI_THOUGHT_MAX, aiProcessSchema, type AiProcess, type AiProvider } from '@rinova/shared';
 import { createOrm, openSqliteDatabase } from '@src/server/db/client.js';
 import { runMigrations } from '@src/server/db/migrate.js';
 import { AppError, errorBody } from '@src/server/errors.js';
+import { createProcessLog } from '@src/server/modules/ai/process.js';
+import { streamAiProvider } from '@src/server/modules/ai/provider.js';
 import { aiRoutes } from '@src/server/modules/ai/routes.js';
 import { createAiService } from '@src/server/modules/ai/service.js';
 import { withChatCheck } from './chat-check.js';
@@ -29,7 +31,11 @@ let script: Part[][] = [];
 const sent: { system: string; messages: { role: string; content: string }[] }[] = [];
 const text = (value: string | object): Part => ({ type: 'content_block_delta',
   delta: { type: 'text_delta', text: typeof value === 'string' ? value : JSON.stringify(value) } });
-const hidden: Part = { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'PRIVATE_TRACE' } };
+const thought = (value: string): Part => ({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: value } });
+const hidden = thought('逐步推敲');
+// 签名和加密内容不是文字，任何时候都不显示。
+const sealed: Part[] = [{ type: 'content_block_start', content_block: { type: 'redacted_thinking', data: 'SEALED_TRACE' } },
+  { type: 'content_block_delta', delta: { type: 'signature_delta', signature: 'SEALED_TRACE' } }];
 // 上游没说完就断开。
 const cut: Part = {};
 const explain = (value: string): Part => ({ type: 'content_block_delta', delta: { type: 'summary_text_delta', text: value } });
@@ -43,7 +49,7 @@ beforeAll(async () => {
     ? reply.status(error.statusCode).send(errorBody(error.code, error.message, error.details)) : reply.send(error));
   app.register(aiRoutes, { aiService: service, turnRunner: noTurns });
 });
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 afterAll(async () => { await app.close(); sqlite.close(); });
 
 async function run(replies: Part[][], input: object, path = 'chat') {
@@ -51,7 +57,7 @@ async function run(replies: Part[][], input: object, path = 'chat') {
   sent.length = 0;
   const response = await app.inject({ method: 'POST', url: '/api/ai/' + path,
     headers: { accept: 'text/event-stream' }, payload: { process: true, ...input } });
-  expect(response.body).not.toMatch(/HIDDEN_KEY|PRIVATE_TRACE|RINOVA_|example\.invalid/);
+  expect(response.body).not.toMatch(/HIDDEN_KEY|SEALED_TRACE|RINOVA_|example\.invalid/);
   const frames = response.body.trim().split('\n\n').slice(0, -1).map(row => JSON.parse(row.slice(6)));
   // 按页面收到的顺序还原：每条记录占第一次出现的位置，内容取最后一次更新。
   const timeline: (string | AiProcess)[] = [];
@@ -139,21 +145,100 @@ it('QA07-15 标识取模型给出的英文，拼音、缺失或不合规时不�
 it('思考、正文和再次思考按发生顺序各占一条，正文合起来仍完整', async () => {
   const first = '先定一个主色，再用同色系拉开层次，图标在小尺寸下才清楚。';
   const second = '\n\n最后检查深色背景。';
-  const r = await run([[hidden, text({ action: 'respond' })],
-    [explain('先比较'), explain('两种配色'), hidden, text(first), hidden, text(second)]], { prompt: '怎么配色' });
+  const r = await run([[thought('先判断'), thought('意图'), text({ action: 'respond' })],
+    [explain('先比较'), explain('两种配色'), text(first), ...sealed, text(second)]], { prompt: '怎么配色' });
   expect(r.timeline.map(row => typeof row === 'string' ? row : [row.title, row.state, row.text])).toEqual([
-    ['理解要求', 'done', undefined], ['组织回答', 'done', '先比较两种配色'], first, ['组织回答', 'done', undefined], second,
+    ['理解要求', 'done', '先判断意图'], ['组织回答', 'done', '先比较两种配色'], first, ['组织回答', 'done', undefined], second,
   ]);
   expect(r.items.every(item => typeof item.elapsed === 'number' && item.kind === 'thinking')).toBe(true);
   expect(new Set(r.items.map(item => item.id)).size).toBe(3);
-  // 过程里已有公开说明，不再另发一份。
+  // 过程里已有思考内容，不再另发一份。
   expect(r.events.some(e => e.type === 'reasoning')).toBe(false);
 });
 
-it('公开说明里的密钥和凭据与工具记录一样写成 ***', async () => {
+it('思考里的密钥和凭据与工具记录一样写成 ***，分两次到达的密钥也不会先露出一半', async () => {
   const r = await run([[text({ action: 'respond' })],
-    [explain('检出令牌 Bearer abcdefgh12345678 和 sk-abcdefgh12345678，以及 HIDDEN_KEY。'), text('已忽略。')]], { prompt: '看看配置' });
+    [thought('检出令牌 Bearer abcdefgh12345678 和 sk-abcdefgh12345678，以及 HIDDEN'), thought('_KEY。'), text('已忽略。')]], { prompt: '看看配置' });
   expect(r.items.at(-1)).toMatchObject({ kind: 'thinking', state: 'done', text: '检出令牌 Bearer *** 和 ***，以及 ***。' });
+  expect(JSON.stringify(r.events)).not.toContain('HIDDEN');
+});
+
+const chunk = (delta: object) => ({ choices: [{ delta }] });
+async function think(provider: AiProvider, frames: object[]) {
+  const seen: AiProcess[] = [];
+  const summary = vi.fn();
+  const body = vi.fn();
+  const stream = provider === 'ollama' ? frames.map(row => JSON.stringify(row) + '\n').join('')
+    : frames.map(row => 'data: ' + JSON.stringify(row) + '\n\n').join('') + (provider === 'anthropic' ? '' : 'data: [DONE]\n\n');
+  await streamAiProvider({
+    provider, baseUrl: 'https://example.invalid', model: 'unit', apiKey: 'HIDDEN_KEY', task: 'reply', systemPrompt: '', userPrompt: '你好',
+    signal: new AbortController().signal, metrics: { phase: 'prepare', requested: 0, accepted: 0, rejected: 0, frames: 0,
+      process: createProcessLog(item => { seen.push(item); }) },
+  }, () => {}, body, async () => new Response(stream), summary);
+  expect(JSON.stringify(seen)).not.toContain('SEALED_TRACE');
+  return { last: seen.at(-1), body: body.mock.calls.flat().join(''), summary };
+}
+
+it.each<[AiProvider, object[]]>([
+  ['ollama', [{ message: { thinking: '先想' } }, { message: { thinking: '清楚' } }, { message: { content: '好' }, done: true }]],
+  ['anthropic', [{ type: 'content_block_start', content_block: { type: 'thinking', thinking: '先' } }, thought('想清楚'), ...sealed,
+    { type: 'content_block_stop' }, text('好'), { type: 'message_stop' }]],
+  ['openai', [chunk({ reasoning: '先想' }), chunk({ reasoning: '清楚' }), chunk({ content: '好' })]],
+  ['openai-compatible', [chunk({ reasoning_content: '先想', reasoning: '先想' }), chunk({ reasoning_content: '清楚' }),
+    chunk({ reasoning_details: [{ type: 'reasoning.encrypted', data: 'SEALED_TRACE' }] }), chunk({ content: '好' })]],
+  ['openai-compatible', [chunk({ content: '<think>\n先' }), chunk({ content: '想清楚\n</th' }), chunk({ content: 'ink>\n\n好' })]],
+  ['openai-compatible', [chunk({ content: '<think>先想清楚</think>好' })]],
+])('%s 返回的思考原文写进思考记录，不当作公开摘要另行交出 %#', async (provider, frames) => {
+  const r = await think(provider, frames);
+  expect(r.last).toMatchObject({ kind: 'thinking', title: '组织回答', state: 'done', text: '先想清楚' });
+  expect(r.body).toBe('好');
+  expect(r.summary).not.toHaveBeenCalled();
+});
+
+it('公开摘要和原文同时到达时只取一份，没有写完的思考块也保留内容', async () => {
+  const both = await think('openai-compatible', [chunk({ reasoning: '先想清楚', reasoning_summary: '先想清楚' }), chunk({ content: '好' })]);
+  expect(both.last!.text).toBe('先想清楚');
+  expect(both.summary.mock.calls).toEqual([['先想清楚']]);
+  const open = await think('openai-compatible', [chunk({ content: '<think>只想没说，后面断开了' })]);
+  expect(open).toMatchObject({ body: '', last: { state: 'done', text: '只想没说，后面断开了' } });
+  // 关闭思考时有的渠道仍会写一个空的思考块。
+  expect((await think('openai-compatible', [chunk({ content: '<think>\n\n</think>\n\n好' })])).last).toBeUndefined();
+});
+
+it('长思考逐字到达时放慢更新，停止时也补齐最后收到的内容', () => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  const seen: AiProcess[] = [];
+  const log = createProcessLog(item => { seen.push(item); });
+  const { add } = log.think('reply', null)!;
+  const words = Array.from({ length: 20_000 }, (_, i) => String.fromCodePoint(0x4e00 + i % 5000));
+  for (const word of words) {
+    add(word);
+    vi.advanceTimersByTime(5);
+  }
+  expect(seen.length).toBeGreaterThan(50);
+  expect(seen.length).toBeLessThan(200);
+  // 逐字重发要传 2 亿字。
+  expect(seen.reduce((sum, item) => sum + (item.text?.length ?? 0), 0)).toBeLessThan(1_000_000);
+  expect(seen.at(-1)!.text!.length).toBeLessThan(words.length);
+  log.close();
+  expect(seen.at(-1)).toMatchObject({ state: 'stopped', text: words.join('') });
+});
+
+it('过长的思考只保留前面的内容并注明，结尾的半个密钥不显示', () => {
+  const seen: AiProcess[] = [];
+  const log = createProcessLog(item => { seen.push(item); });
+  const long = log.think('reply', 'HIDDEN_KEY')!;
+  long.add('长'.repeat(AI_THOUGHT_MAX - 10));
+  long.add('后面的内容'.repeat(10));
+  long.add('不再保留');
+  long.end();
+  expect(seen.at(-1)!.text).toHaveLength(AI_THOUGHT_MAX);
+  expect(seen.at(-1)!.text).toMatch(/长\n\n（思考较长，后面的内容没有保留）$/);
+  expect(aiProcessSchema.safeParse(seen.at(-1)).success).toBe(true);
+  const half = log.think('reply', 'HIDDEN_KEY')!;
+  half.add('密钥是 HIDDEN_K');
+  half.end();
+  expect(seen.at(-1)).toMatchObject({ state: 'done', text: '密钥是' });
 });
 
 it('代码块中途插入思考时不拆开正文', async () => {
@@ -165,9 +250,10 @@ it('代码块中途插入思考时不拆开正文', async () => {
 it('没有思考信号的普通回答不产生思考记录，未开启时不发送过程', async () => {
   const r = await run([[text({ action: 'respond' })], [text('可以。')]], { prompt: '可以吗' });
   expect(r.timeline).toEqual(['可以。']);
-  const off = await run([[hidden, text({ action: 'respond' })], [explain('公开说明'), text('可以。')]], { prompt: '可以吗', process: false });
+  const off = await run([[hidden, text({ action: 'respond' })], [explain('公开说明'), hidden, text('可以。')]], { prompt: '可以吗', process: false });
   expect(off.items).toEqual([]);
-  expect(off.events.some(e => e.type === 'reasoning')).toBe(true);
+  // 思考原文只写进思考记录，这里仍只有公开摘要。
+  expect(off.events.flatMap(e => e.type === 'reasoning' ? [e.text] : [])).toEqual(['公开说明']);
 });
 
 it('出图过程记录真实参数、逐枚进度和拦截原因，不编造命令', async () => {

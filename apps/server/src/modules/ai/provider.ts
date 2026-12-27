@@ -556,7 +556,16 @@ function parsePayload(req: AiCompletionRequest, raw: string) {
   return part;
 }
 
-// 原生 Ollama 使用 NDJSON。其余协议的服务端帧在此归一化，隐藏推理从不进入 Core。
+// 模型返回的思考原文。签名和加密内容不是文字，不取。
+function thoughtDelta(provider: AiProvider, part: ReturnType<typeof parsePayload>): string {
+  const text = (value: unknown) => typeof value === 'string' ? value : '';
+  if (provider === 'ollama') return text(part.message?.thinking);
+  if (provider === 'anthropic') return text((part.type === 'content_block_start' ? part.content_block : part.delta)?.thinking);
+  const delta = part.choices?.[0]?.delta;
+  return text(delta?.reasoning_content) || text(delta?.reasoning);
+}
+
+// 原生 Ollama 使用 NDJSON。其余协议的服务端帧在此归一化。
 async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnType<AiFetchFn>>):
   AsyncGenerator<LanguageModelV3StreamPart> {
   const ollama = req.provider === 'ollama';
@@ -578,6 +587,9 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
     thinkingOpen = false;
     yield { type: 'reasoning-end', id: 'thinking-' + thoughts };
   }
+  // 原文带标记，只供思考记录使用，不当作公开摘要交出。
+  const original = (delta: string): LanguageModelV3StreamPart =>
+    ({ type: 'reasoning-delta', id: 'thinking-' + thoughts, delta, providerMetadata: { rinova: { original: true } } });
   function* publish(pieces: string[]): Generator<LanguageModelV3StreamPart> {
     for (const delta of pieces) {
       if (!delta) continue;
@@ -630,22 +642,20 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
         if (typeof kind === 'string') thinking = kind.includes('thinking') || kind === 'signature_delta';
         else if (part.type === 'content_block_stop') thinking = false;
       }
-      // 仅观察增量是否存在。私有推理不进入 Core、日志或工作台。
+      const raw = thoughtDelta(req.provider, part);
       // Anthropic 默认不返回思考文字，思考块打开期间只有空增量和心跳，按官方说明都算仍在进行。
-      const advanced = (v: unknown) => typeof v === 'string' && v.length > 0;
-      const choice = part.choices?.[0]?.delta;
-      const internal = anthropic ? thinking
-        : ollama ? advanced(part.message?.thinking)
-        : advanced(choice?.reasoning_content) || advanced(choice?.reasoning);
+      const internal = anthropic ? thinking : !!raw;
       const progressed = delta || summary || internal;
       const previousTokens = usage.outputTokens.total ?? 0;
       if (progressed) req.onProgress?.();
       const pieces = filter.push(delta);
-      // 只报告思考的起止。文字仅取渠道标明可公开的说明。
-      if (summary || internal || filter.thinking) {
+      // 摘要和原文同时到达时是同一份内容，只取摘要。
+      const thought = (summary ? '' : raw) + filter.takeThought();
+      if (summary || internal || filter.thinking || thought.trim()) {
         if (!thinkingOpen) yield { type: 'reasoning-start', id: 'thinking-' + ++thoughts };
         thinkingOpen = true;
         if (summary) yield { type: 'reasoning-delta', id: 'thinking-' + thoughts, delta: summary };
+        if (thought) yield original(thought);
       }
       yield* publish(pieces);
       finishReason = observe(req, usage, counters, part) ?? finishReason;
@@ -659,7 +669,10 @@ async function* modelParts(req: AiCompletionRequest, response: Awaited<ReturnTyp
     if (!complete && !(ollama && frames === 1 && singleJson &&
         response.headers?.get('content-type')?.includes('application/json'))) throw new AiStreamInterrupted();
     if (req.metrics) req.metrics.terminal = true;
-    yield* publish(filter.finish());
+    const rest = filter.finish();
+    const unfinished = filter.takeThought();
+    if (unfinished && thinkingOpen) yield original(unfinished);
+    yield* publish(rest);
     yield* endThinking();
     if (textStarted) yield { type: 'text-end', id: 'body' };
     yield { type: 'finish', finishReason, usage };
@@ -866,8 +879,8 @@ export async function streamAiProvider(
           thought = req.metrics?.process?.think(req.task, req.apiKey);
           break;
         case 'reasoning-delta':
-          if (onReasoning) thought?.explain(part.text);
-          onReasoning?.(part.text);
+          thought?.add(part.text);
+          if (!part.providerMetadata?.rinova?.original) onReasoning?.(part.text);
           break;
         case 'reasoning-end': thought?.end(); break;
         case 'text-delta':

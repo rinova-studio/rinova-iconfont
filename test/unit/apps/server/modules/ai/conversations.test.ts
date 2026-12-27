@@ -17,6 +17,7 @@ import { createAiService, type AiService } from '@src/server/modules/ai/service.
 import { createTurnRunner } from '@src/server/modules/ai/turns.js';
 import { createIconsService } from '@src/server/modules/icons/service.js';
 import type { AiFetchFn } from '@src/server/modules/ai/provider.js';
+import type { GenerationMetrics } from '@src/server/diagnostics.js';
 import { withChatCheck } from './chat-check.js';
 
 type Reply = string | object | ((signal: AbortSignal) => Promise<never> | void);
@@ -53,7 +54,8 @@ const fetchFn: AiFetchFn = withChatCheck(async (_, init) => {
         return controller.close();
       }
       if (typeof part === 'function') return void await part(init.signal!);
-      controller.enqueue(encoder.encode(delta(part)));
+      controller.enqueue(encoder.encode(typeof part === 'object' && 'thinking' in part
+        ? frame({ type: 'content_block_delta', delta: { type: 'thinking_delta', ...part } }) : delta(part)));
     },
   }));
 });
@@ -141,6 +143,19 @@ describe('图标编号', () => {
 });
 
 describe('连续对话', () => {
+  it('思考原文随回复保存，之后的请求不带给模型', async () => {
+    await send('怎么配色', [[{ thinking: '先看品牌色' }, respond], [{ thinking: '再看 HIDDEN_KEY 和对比度' }, '先定主色。']]);
+    const { reply } = await detail();
+    expect(reply.blocks).toMatchObject([
+      { type: 'process', process: { title: '理解要求', state: 'done', text: '先看品牌色' } },
+      { type: 'process', process: { title: '组织回答', state: 'done', text: '再看 *** 和对比度' } },
+      { type: 'text', text: '先定主色。' },
+    ]);
+    await send('再具体一点', [respond, '好']);
+    expect(JSON.stringify(sent)).toContain('先定主色');
+    expect(JSON.stringify(sent)).not.toMatch(/先看品牌色|对比度/);
+  });
+
   it('首条消息才建立对话，逐枚落库，换题和从旧图衍生都留在同一段对话', async () => {
     expect((await call<{ conversations: AiConversationSummary[] }>('GET', url())).body.conversations).toEqual([]);
     const first = await send('画 2 个首页图标。要简洁', [plan(2), verify(2), icons(shape(3), shape(4, '首页', '圆角屋顶'))]);
@@ -443,6 +458,20 @@ describe('停止与占用', () => {
     const done = await conversations.detail(target);
     expect(done.icons.map(icon => icon.code)).toEqual(['A1', 'A2', 'A3']);
     expect(done.messages).toHaveLength(2);
+  });
+
+  it('思考到一半停止时保留已收到的原文', async () => {
+    const controller = new AbortController();
+    const state: GenerationMetrics = metrics();
+    script = [[{ thinking: '先看清' }, { thinking: '要求再画' }, hang]];
+    const running = runner.send(actor, { projectId, conversationId, prompt: '画 1 个首页' }, { signal: controller.signal, emit: vi.fn(), metrics: state });
+    const ended = expect(running).rejects.toThrow();
+    await vi.waitFor(() => expect(state.progressCount).toBe(2));
+    controller.abort();
+    await ended;
+    const { messages } = await conversations.detail({ projectId, ownerId: actor.id, id: conversationId });
+    expect(messages.at(-1)).toMatchObject({ status: 'stopped',
+      blocks: [{ type: 'process', process: { kind: 'thinking', state: 'stopped', text: '先看清要求再画' } }] });
   });
 
   it('服务中断留下的进行中回复按已停止读取，可以重试', async () => {

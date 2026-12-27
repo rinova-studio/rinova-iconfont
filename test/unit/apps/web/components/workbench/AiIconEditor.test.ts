@@ -33,8 +33,9 @@ describe('AiEditorConversation, AiIconEditor & AiGlyph M6 07–09 contract', () 
     expect(conversationSource.match(/:opened="opened"/g)).toHaveLength(3);
     expect(processSource).toContain(':aria-expanded="open"');
     expect(processSource).toContain(':hidden="!open"');
-    expect(processSource).toContain('本段思考无公开说明，仅记录真实状态。');
-    // 参数、结果和公开说明都只作文本节点输出。
+    expect(processSource).toContain('aria-label="思考内容"');
+    expect(processSource).toContain('这段思考没有可显示的内容。');
+    // 参数、结果和思考内容都只作文本节点输出。
     expect(processSource + turnSource).not.toMatch(/v-html|innerHTML/);
     // 上下文与过程互不跳转。
     expect(processSource).not.toMatch(/ContextDock|上下文窗口/);

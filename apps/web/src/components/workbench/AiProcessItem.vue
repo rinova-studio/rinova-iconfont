@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { AiProcess } from '@rinova/shared';
+import { atLatest } from './ai-canvas';
 import { processStatus } from './ai-process';
 
 // 一条思考或工具记录。展开状态由对话保存，流式更新和整轮结束都不会替用户展开或收起。
@@ -16,6 +17,16 @@ watch(() => props.process.state === 'running', running => {
 onBeforeUnmount(() => window.clearInterval(timer));
 const status = computed(() => processStatus(props.process, Math.max(0, now.value - (props.since ?? mounted))));
 const thinking = computed(() => props.process.kind === 'thinking');
+
+// 思考还在进行时停在最新一行，用户往上翻看就不再跟随。结束后才展开的从头显示。
+const thought = ref<HTMLElement>();
+let following = true;
+function track() {
+  if (thought.value) following = atLatest(thought.value);
+}
+watch(() => [props.open, props.process.state === 'running', props.process.text] as const, ([open, running], [, before]) => {
+  if (open && (running || before) && following && thought.value) thought.value.scrollTop = thought.value.scrollHeight;
+}, { flush: 'post' });
 </script>
 <template>
   <div class="process" :class="['is-' + process.kind, 'state-' + process.state, { open }]"
@@ -29,8 +40,9 @@ const thinking = computed(() => props.process.kind === 'thinking');
     </button>
     <div :id="'process-' + id" class="body" :hidden="!open">
       <template v-if="thinking">
-        <div v-if="process.text" class="summary">{{ process.text }}</div>
-        <div v-else class="blank">本段思考无公开说明，仅记录真实状态。</div>
+        <div v-if="process.text" ref="thought" class="thought" role="group" aria-label="思考内容" tabindex="0"
+          @scroll.passive="track">{{ process.text }}</div>
+        <div v-else class="blank">{{ process.state === 'running' ? '还没有收到思考内容。' : '这段思考没有可显示的内容。' }}</div>
       </template>
       <dl v-else>
         <dt>调用标识</dt><dd class="mono">{{ process.tool }}</dd>
@@ -66,7 +78,11 @@ const thinking = computed(() => props.process.kind === 'thinking');
 .head svg { flex: none; color: var(--ink-3); transition: transform .14s var(--ease); }
 .open .head svg { transform: rotate(180deg); color: var(--accent); }
 .body { padding: 9px 11px 10px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
-.summary { white-space: pre-wrap; color: var(--ink); overflow-wrap: anywhere; }
+.thought {
+  max-height: min(320px, 45vh); margin: -9px -11px -10px; padding: 9px 11px 10px; overflow-y: auto; scrollbar-width: thin;
+  white-space: pre-wrap; color: var(--ink); overflow-wrap: anywhere;
+}
+.thought:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .blank { padding: 5px 8px; border: 1px dashed var(--line-strong); background: var(--bg-subtle); color: var(--ink-3); }
 dl { margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 5px 8px; align-items: start; }
 dt { font: 11px/1.7 var(--mono); color: var(--ink-3); }
