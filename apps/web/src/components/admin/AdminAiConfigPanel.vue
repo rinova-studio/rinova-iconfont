@@ -1021,6 +1021,7 @@ nav i {
   overflow-wrap: anywhere;
 }
 main {
+  container-type: inline-size;
   padding: 22px 26px;
   min-width: 0;
 }
@@ -1046,10 +1047,26 @@ main {
   font-size: 13px;
 }
 .row {
-  grid-template-columns: minmax(0, 1fr) minmax(90px, 18%) 52px 100px 112px;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 18%) 52px 100px 152px;
   padding: 11px 12px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
+}
+.row > .line {
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+}
+.row > .line > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding-inline: 0;
+  white-space: nowrap;
+}
+.row > .line > button:first-child {
+  min-width: 64px;
 }
 .labels {
   margin-top: 12px;
@@ -1122,8 +1139,19 @@ label {
   }
 }
 @media (max-width: 680px) {
-  .labels,
   section > svg {
+    display: none;
+  }
+  .summary,
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .ai-admin {
+    padding: 18px 10px;
+  }
+}
+@container (max-width: 620px) {
+  .labels {
     display: none;
   }
   .row {
@@ -1134,13 +1162,6 @@ label {
   .row > :nth-child(3) {
     grid-area: 1/2;
     justify-self: end;
-  }
-  .summary,
-  .pair {
-    grid-template-columns: 1fr;
-  }
-  .ai-admin {
-    padding: 18px 10px;
   }
   .row .line {
     grid-column: 1/-1;

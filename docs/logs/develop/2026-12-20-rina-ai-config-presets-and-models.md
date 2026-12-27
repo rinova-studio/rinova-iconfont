@@ -59,3 +59,9 @@
 - 开发 Rina，分支 master，里程碑外独立调整。跳过 产品 / 设计：Jove 已指定单框交互及范围。
 - 修改 apps/web/src/components/admin/AdminAiConfigPanel.vue，新增同目录 model-combobox.ts 和 test/unit/apps/web/components/admin/model-combobox.test.ts，追加本日志。保留获取按钮及错误反馈，获取后聚焦并展开，输入过滤、点击或键盘选择、允许自由 ID，编辑保留只读。未改接口或添加服务商。
 - 前端 typecheck、build、git diff --check 通过。pnpm test 增量覆盖 model-combobox、model-tests、escape-guard 共 27 项通过，其中新增 8 项测试交互状态与按键。未执行 E2E 或浏览器实测，交测试核对焦点、浮层、触屏与真实获取失败。未 push。
+
+## 2026-12-27 08:06 · 模型列表操作列单行显示
+
+- 开发 Rina，分支 master，里程碑外布局修正。跳过 产品 / 设计：Jove 指定三按钮保持一行，不改功能。
+- 仅修改 apps/web/src/components/admin/AdminAiConfigPanel.vue 样式和本日志。操作列宽 152px，按钮和文字不折行，首项预留状态图标空间。列表可用宽度不超过 620px 时操作组跨列，极窄时组内可横向滚动。
+- 前端 typecheck、build 和 git diff --check 通过，model-tests 增量单测 9 项通过。未运行 E2E 或浏览器实测，交测试核对排队中、测试中及窄屏显示。未 push。
